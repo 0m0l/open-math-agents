@@ -1,190 +1,410 @@
 import OMAReductions.R_graham_haggkvist_conjecture_R1_H1_R1
 
+-- Credit: @Cameron-Lyons
 /-!
-# Proof of graham-haggkvist-conjecture.R1.H1.R1.H1: P_4-decomposition of 8-regular bipartite graphs
+Graham–Häggkvist for the path with four edges in an 8-regular bipartite graph.
+The general result is due to Botler and Talon, arXiv:1607.01456,
+Corollary 3.4. Here is a direct argument for this bipartite step.
 
-Proves `OMA.R_graham_haggkvist_conjecture_R1_H1_R1.H1` unconditionally: every finite bipartite
-`8`-regular simple graph decomposes into edge-disjoint copies of the 4-edge path `P_4`.
-
-Method:
-1. By König/Hall 1-factorization (`one_factorization`), decompose the edges between bipartition
-   classes `A` and `B` into `8` edge-disjoint perfect matchings `τ : Fin 8 → (A ≃ B)`.
-2. Group them into two blocks of `4` matchings `(m0, m1, m2, m3)`.
-3. For each block, let `π = m0.symm.trans m1 : Equiv.Perm B`. Every `b : B` yields a 5-vertex path
-   `(pick0 b (s b), b, m0.symm b, π b, pick1 (π b) (s (π b)))` where
-   `pick0 b 0 = m2.symm b`, `pick0 b 1 = m3.symm b`, `pick1 b 0 = m3.symm b`, `pick1 b 1 = m2.symm b`.
-4. Choose `s : B → Fin 2` via `perm_orbit_switch` so that `pick0 b (s b) ≠ pick1 (π b) (s (π b))`
-   for every `b : B` (on 2-cycles `s = (0, 1)` works unconditionally; on `≥ 3`-cycles, injectivity of
-   `m2.symm` and `m3.symm` guarantees that among any two consecutive vertices `b, π b`, at least one
-   has a constant row in the compatibility relation `R`).
-5. Combine the two blocks and transport along the isomorphism `pathSimpleGraph 5 ≃g T`.
+Split a one-factorization into four inner and four outer colors. At each
+vertex on the center side, pair the four inner edges in two prescribed
+pairs. At each middle vertex choose a bijection from its four inner edges
+to its four outer edges. We can arrange that no paired arms reach the
+same endpoint. Indeed, on choosing a new local bijection each inner
+edge forbids at most one outer edge, and no outer edge can be forbidden
+by all four. Hall's theorem then applies. The resulting paths cover each
+edge once, and the five vertices are distinct by the two-coloring and
+the distinctness of their incident matching colors.
 -/
 
-open scoped BigOperators
+namespace FourEdgePaths
 open OMA.S_graham_haggkvist_conjecture
 
-namespace OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1
+abbrev Bit := Fin 2
+abbrev Port := Bit × Bit
+abbrev Place := Option Port
+abbrev Tag := Bit × Port
 
-/-! ### Section 1: Path graph and isomorphism transport -/
+/-- An arm has an inner and an outer edge. The place 'none' is the center. -/
+def edge (r : Port) : Sym2 Place :=
+  s(some (r.1,0), if r.2 = 0 then none else some (r.1,1))
 
-private def pathSimpleGraph (n : ℕ) : SimpleGraph (Fin n) where
-  Adj i j := i.1 + 1 = j.1 ∨ j.1 + 1 = i.1
-  symm := ⟨fun _ _ h => h.symm⟩
-  loopless := ⟨fun _ h => by omega⟩
+def pos : Place → Fin 5
+  | none => 2
+  | some (i,j) => if i = 0 then (if j = 0 then 1 else 0) else (if j = 0 then 3 else 4)
 
-private lemma pathSimpleGraph_edgeFinset_card (m : ℕ)
-    [Fintype (pathSimpleGraph (m + 1)).edgeSet] :
-    (pathSimpleGraph (m + 1)).edgeFinset.card = m := by
-  classical
-  let f : Fin m → Sym2 (Fin (m + 1)) := fun i =>
-    s(⟨i.1, by omega⟩, ⟨i.1 + 1, by omega⟩)
-  have hfinj : Function.Injective f := by
-    intro i j hij
-    rcases Sym2.eq_iff.mp hij with ⟨h1, _⟩ | ⟨h1, h2⟩
-    · exact Fin.ext (by simpa using congrArg Fin.val h1)
-    · have hv1 : i.1 = j.1 + 1 := congrArg Fin.val h1
-      have hv2 : i.1 + 1 = j.1 := congrArg Fin.val h2
-      omega
-  have heq : (pathSimpleGraph (m + 1)).edgeFinset = Finset.univ.image f := by
-    ext e
-    induction e using Sym2.ind with
-    | _ i j =>
-      simp only [SimpleGraph.mem_edgeFinset, Finset.mem_image, Finset.mem_univ, true_and]
-      change (i.1 + 1 = j.1 ∨ j.1 + 1 = i.1) ↔
-        ∃ k : Fin m, f k = s(i, j)
-      constructor
-      · rintro (h | h)
-        · refine ⟨⟨i.1, by omega⟩, ?_⟩
-          apply Sym2.eq_iff.mpr
-          left
-          exact ⟨Fin.ext rfl, Fin.ext h⟩
-        · refine ⟨⟨j.1, by omega⟩, ?_⟩
-          apply Sym2.eq_iff.mpr
-          right
-          exact ⟨Fin.ext rfl, Fin.ext h⟩
-      · rintro ⟨k, hk⟩
-        rcases Sym2.eq_iff.mp hk with ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · left
-          have hv1 : k.1 = i.1 := congrArg Fin.val h1
-          have hv2 : k.1 + 1 = j.1 := congrArg Fin.val h2
-          omega
-        · right
-          have hv1 : k.1 = j.1 := congrArg Fin.val h1
-          have hv2 : k.1 + 1 = i.1 := congrArg Fin.val h2
-          omega
-  rw [heq, Finset.card_image_of_injective _ hfinj, Finset.card_fin]
+def mate (i : Port) : Port := (i.1, 1-i.2)
 
-private lemma tree_iso_pathSimpleGraph {m : ℕ} (T : SimpleGraph (Fin (m + 1)))
-    (hT : T.IsTree) (hdiam : ∃ x y : Fin (m + 1), T.dist x y = m) :
-    Nonempty (pathSimpleGraph (m + 1) ≃g T) := by
-  classical
-  obtain ⟨x, y, hxy⟩ := hdiam
-  obtain ⟨p0, hp0len⟩ := hT.connected.exists_walk_length_eq_dist x y
-  let p : T.Walk x y := p0.bypass
-  have hp : p.IsPath := p0.bypass_isPath
-  have hplen_le : p.length ≤ m := by
-    calc p.length ≤ p0.length := p0.length_bypass_le_length
-      _ = T.dist x y := hp0len
-      _ = m := hxy
-  have hplen_ge : m ≤ p.length := hxy.symm.trans_le (SimpleGraph.dist_le p)
-  have hplen : p.length = m := Nat.le_antisymm hplen_le hplen_ge
-  let f : Fin (m + 1) → Fin (m + 1) := fun i => p.getVert i.1
-  have hfinj : Function.Injective f := by
-    intro i j hij
-    have hi : i.1 < p.support.length := by rw [SimpleGraph.Walk.length_support, hplen]; exact i.2
-    have hj : j.1 < p.support.length := by rw [SimpleGraph.Walk.length_support, hplen]; exact j.2
-    have hgi : p.support[i.1]'hi = p.getVert i.1 :=
-      (SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)).symm
-    have hgj : p.support[j.1]'hj = p.getVert j.1 :=
-      (SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)).symm
-    have hnd := List.nodup_iff_injective_getElem.mp hp.support_nodup
-    have hval : (⟨i.1, hi⟩ : Fin p.support.length) = ⟨j.1, hj⟩ :=
-      hnd (hgi.trans (hij.trans hgj.symm))
-    exact Fin.ext (by simpa using congrArg Fin.val hval)
-  let e : Fin (m + 1) ≃ Fin (m + 1) :=
-    Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hfinj, rfl⟩)
-  have hmap_adj : ∀ {i j : Fin (m + 1)}, (pathSimpleGraph (m + 1)).Adj i j → T.Adj (e i) (e j) := by
-    rintro i j (h | h)
-    · have hi : i.1 < p.length := by omega
-      have h1 := p.adj_getVert_succ hi
-      change T.Adj (p.getVert i.1) (p.getVert j.1)
-      rw [← h]
-      exact h1
-    · have hj : j.1 < p.length := by omega
-      have h1 := p.adj_getVert_succ hj
-      change T.Adj (p.getVert i.1) (p.getVert j.1)
-      rw [← h]
-      exact h1.symm
-  have hedge_sub : (pathSimpleGraph (m + 1)).edgeFinset.image (Sym2.map e) ⊆ T.edgeFinset := by
-    intro ed hed
-    rcases Finset.mem_image.mp hed with ⟨ed0, hed0, rfl⟩
-    induction ed0 using Sym2.ind with
-    | _ i j =>
-      rw [SimpleGraph.mem_edgeFinset] at hed0 ⊢
-      exact hmap_adj hed0
-  have hcard_eq : ((pathSimpleGraph (m + 1)).edgeFinset.image (Sym2.map e)).card =
-      T.edgeFinset.card := by
-    have hTc := hT.card_edgeFinset
-    rw [Fintype.card_fin] at hTc
-    rw [Finset.card_image_of_injective _ (Sym2.map.injective e.injective),
-      pathSimpleGraph_edgeFinset_card]
-    omega
-  have hedge_eq : (pathSimpleGraph (m + 1)).edgeFinset.image (Sym2.map e) = T.edgeFinset :=
-    Finset.eq_of_subset_of_card_le hedge_sub hcard_eq.ge
-  refine ⟨{ toEquiv := e, map_rel_iff' := ?_ }⟩
+lemma mate_ne : ∀ i, mate i ≠ i := by decide +kernel
+lemma mate_invol : Function.Involutive mate := by
+  exact (by decide +kernel : ∀ i, mate (mate i) = i)
+
+lemma pos_inj : Function.Injective pos := by
   intro i j
-  constructor
-  · intro hadj
-    have hmem : s(e i, e j) ∈ (pathSimpleGraph (m + 1)).edgeFinset.image (Sym2.map e) := by
-      rw [hedge_eq, SimpleGraph.mem_edgeFinset]
-      exact hadj
-    rcases Finset.mem_image.mp hmem with ⟨ed0, hed0, hed_eq⟩
-    have hsym : Sym2.map e s(i, j) = Sym2.map e ed0 := hed_eq.symm
-    have h0 : s(i, j) = ed0 := Sym2.map.injective e.injective hsym
-    rw [← h0, SimpleGraph.mem_edgeFinset] at hed0
-    exact hed0
-  · exact hmap_adj
+  exact (by decide +kernel : ∀ i j, pos i = pos j → i = j) i j
+lemma edge_inj : Function.Injective edge := by
+  intro i j
+  exact (by decide +kernel : ∀ i j, edge i = edge j → i = j) i j
 
-private lemma hasTDecomposition_of_iso {m : ℕ} {T₁ T₂ : SimpleGraph (Fin (m + 1))}
-    (iso : T₁ ≃g T₂) {V : Type} {G : SimpleGraph V}
-    (h : HasTDecomposition T₁ G) : HasTDecomposition T₂ G := by
-  obtain ⟨k, φ, hinj, hcov⟩ := h
-  refine ⟨k, fun i => (φ i).comp iso.symm.toHom, ?_, ?_⟩
-  · intro i
-    exact (hinj i).comp iso.symm.injective
-  · intro e he
-    obtain ⟨⟨i₀, e₀⟩, ⟨he₀, hmap₀⟩, huniq₀⟩ := hcov e he
-    refine ⟨(i₀, Sym2.map iso e₀), ⟨?_, ?_⟩, ?_⟩
-    · induction e₀ using Sym2.ind with
-      | _ a b => exact iso.map_rel_iff.mpr he₀
-    · dsimp only
-      rw [Sym2.map_map]
-      have hfun : (⇑((φ i₀).comp iso.symm.toHom) ∘ ⇑iso) = ⇑(φ i₀) := by
-        funext x
-        change φ i₀ (iso.symm (iso x)) = φ i₀ x
-        rw [iso.symm_apply_apply]
-      rw [hfun]
-      exact hmap₀
-    · rintro ⟨i', e'⟩ ⟨he', hmap'⟩
-      have he1 : Sym2.map iso.symm e' ∈ T₁.edgeSet := by
-        induction e' using Sym2.ind with
-        | _ a b => exact iso.symm.map_rel_iff.mpr he'
-      have hmap1 : Sym2.map ⇑(φ i') (Sym2.map iso.symm e') = e := by
-        rw [Sym2.map_map]
-        exact hmap'
-      have heq := huniq₀ (i', Sym2.map iso.symm e') ⟨he1, hmap1⟩
-      have hi : i' = i₀ := congrArg Prod.fst heq
-      have he_eq : Sym2.map iso.symm e' = e₀ := congrArg Prod.snd heq
-      refine Prod.ext hi ?_
-      have := congrArg (Sym2.map iso) he_eq
-      rw [Sym2.map_map] at this
-      have hid : (⇑iso ∘ ⇑iso.symm) = id := by
-        funext x
-        exact iso.apply_symm_apply x
-      rw [hid, Sym2.map_id, id_eq] at this
-      exact this
+lemma order_tree (T : SimpleGraph (Fin 5)) (ht : T.IsTree)
+    (hd : ∃ u v, T.dist u v = 4) :
+    ∃ f : Place ≃ Fin 5, ∀ e : Sym2 (Fin 5),
+      e ∈ T.edgeSet ↔ ∃ r, Sym2.map f (edge r) = e := by
+  classical
+  obtain ⟨u,v,huv⟩ := hd
+  obtain ⟨p, hp, hl⟩ := ht.connected.exists_path_of_dist u v
+  rw [huv] at hl
+  let g : Place → Fin 5 := fun t => p.getVert (pos t).val
+  have inj : Function.Injective g := by
+    intro i j he
+    exact pos_inj (Fin.ext (hp.getVert_injOn
+      (show (pos i).val ≤ p.length by omega) (show (pos j).val ≤ p.length by omega) he))
+  let f := Equiv.ofBijective g
+    ((Fintype.bijective_iff_injective_and_card g).mpr ⟨inj, by decide⟩)
+  have steps (j : ℕ) (h : j < 4) : T.Adj (p.getVert j) (p.getVert (j+1)) :=
+    p.adj_getVert_succ (by omega)
+  have mem (r : Port) : Sym2.map f (edge r) ∈ T.edgeSet := by
+    obtain ⟨i,j⟩ := r
+    fin_cases i <;> fin_cases j
+    · exact steps 1 (by decide)
+    · exact (steps 0 (by decide)).symm
+    · exact (steps 2 (by decide)).symm
+    · exact steps 3 (by decide)
+  let e : Port → ↥T.edgeFinset := fun r =>
+    ⟨_, SimpleGraph.mem_edgeFinset.mpr (mem r)⟩
+  have he : Function.Injective e := by
+    intro r s h
+    exact edge_inj (Sym2.map.injective f.injective (congrArg Subtype.val h))
+  have sur : Function.Surjective e := by
+    apply ((Fintype.bijective_iff_injective_and_card e).mpr ⟨he, ?_⟩).2
+    rw [Fintype.card_coe]
+    have ht' := ht.card_edgeFinset
+    rw [Fintype.card_fin] at ht'
+    change 4 = _
+    omega
+  refine ⟨f, fun a => ⟨fun ha => ?_, ?_⟩⟩
+  · obtain ⟨r,h⟩ := sur ⟨a,SimpleGraph.mem_edgeFinset.mpr ha⟩
+    exact ⟨r,congrArg Subtype.val h⟩
+  · rintro ⟨r,rfl⟩
+    exact mem r
 
-/-! ### Section 2: König/Hall 1-factorization of regular bipartite relations -/
+variable {V : Type} {G : SimpleGraph V} {χ : G.Coloring Bit}
+
+structure Paint (G : SimpleGraph V) (χ : G.Coloring Bit) where
+  act : Tag → Equiv.Perm V
+  rev : ∀ t v, act t (act t v) = v
+  adj : ∀ t v, G.Adj v (act t v)
+  flip : ∀ t v, χ (act t v) ≠ χ v
+  distinct : ∀ v, Function.Injective (fun t => act t v)
+  cover : ∀ u v, G.Adj u v → ∃ t, act t u = v
+
+namespace Paint
+variable (F : Paint G χ)
+
+def partner (v : V) (i : Port) : V := F.act (0,mate i) (F.act (0,i) v)
+
+lemma partner_ne (v : V) (i : Port) : F.partner v i ≠ v := by
+  intro h
+  have a : ((0,mate i) : Tag) = (0,i) :=
+    F.distinct (F.act (0,i) v) (h.trans (F.rev (0,i) v).symm)
+  exact mate_ne i (congrArg Prod.snd a)
+
+lemma partner_back (v : V) (i : Port) : F.partner (F.partner v i) (mate i) = v := by
+  unfold partner
+  rw [mate_invol i, F.rev, F.rev]
+
+def tip (π : V → Equiv.Perm Port) (v : V) (i : Port) : V :=
+  F.act (1, π v i) v
+
+/-- At one middle vertex, choose four distinct outer neighbors, avoiding
+the current opposite tips. Each row forbids at most one choice. If a
+column were forbidden throughout, the opposite tips would use all four
+outer colors at that same endpoint, including the color leading here. -/
+lemma local_choice (π : V → Equiv.Perm Port) (v : V) :
+    ∃ f : Equiv.Perm Port, ∀ i,
+      F.act (1, f i) v ≠ F.tip π (F.partner v i) (mate i) := by
+  classical
+  let alt := fun i => F.tip π (F.partner v i) (mate i)
+  let t : Port → Finset Port := fun i => Finset.univ.filter fun j => F.act (1,j) v ≠ alt i
+  have col (j : Port) : ∃ i, j ∈ t i := by
+    by_contra! h
+    let k := fun i => π (F.partner v i) (mate i)
+    have eq (i : Port) : F.act (1,j) v = F.act (1,k i) (F.partner v i) := by
+      by_contra hn
+      exact h i (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hn⟩)
+    have ki : Function.Injective k := by
+      intro i i' hk
+      have ee := (eq i).symm.trans (eq i')
+      rw [hk] at ee
+      have hp : F.partner v i = F.partner v i' := (F.act _).injective ee
+      unfold k at hk
+      rw [hp] at hk
+      exact mate_invol.injective ((π _).injective hk)
+    obtain ⟨i, hi⟩ := Finite.surjective_of_injective ki j
+    have eh := eq i
+    rw [hi] at eh
+    exact F.partner_ne v i ((F.act _).injective eh.symm)
+  have card : Fintype.card Port = 4 := by decide
+  have big (i : Port) : 3 ≤ (t i).card := by
+    by_cases h : ∃ j, F.act (1,j) v = alt i
+    · obtain ⟨j,hj⟩ := h
+      have sm : Finset.univ.erase j ⊆ t i := by
+        intro l hl
+        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun e => ?_⟩
+        exact (Finset.mem_erase.mp hl).1 (congrArg Prod.snd (F.distinct v (e.trans hj.symm)))
+      exact le_trans (by simp [card]) (Finset.card_le_card sm)
+    · push Not at h
+      have hu : t i = Finset.univ := Finset.filter_true_of_mem fun l _ => h l
+      rw [hu,Finset.card_univ,card]
+      decide
+  have hall (s : Finset Port) : s.card ≤ (s.biUnion t).card := by
+    by_cases hs : s = Finset.univ
+    · apply Finset.card_le_card
+      intro j _
+      obtain ⟨i,hi⟩ := col j
+      exact Finset.mem_biUnion.mpr ⟨i,by rw [hs]; exact Finset.mem_univ _,hi⟩
+    rcases s.eq_empty_or_nonempty with rfl | ⟨i,hi⟩
+    · simp
+    have hlt := Finset.card_lt_card (Finset.ssubset_univ_iff.mpr hs)
+    rw [Finset.card_univ, card] at hlt
+    refine le_trans (by omega : s.card ≤ 3) ((big i).trans (Finset.card_le_card ?_))
+    exact fun j hj => Finset.mem_biUnion.mpr ⟨i,hi,hj⟩
+  obtain ⟨f, hf, hm⟩ := (Finset.all_card_le_biUnion_card_iff_exists_injective t).mp hall
+  exact ⟨Equiv.ofBijective f ⟨hf,Finite.surjective_of_injective hf⟩,
+    fun i => (Finset.mem_filter.mp (hm i)).2⟩
+
+lemma arrange [Fintype V] :
+    ∃ π : V → Equiv.Perm Port, ∀ v i,
+      F.tip π v i ≠ F.tip π (F.partner v i) (mate i) := by
+  classical
+  have aux (s : Finset V) :
+      ∃ π : V → Equiv.Perm Port, ∀ v ∈ s, ∀ i,
+        F.tip π v i ≠ F.tip π (F.partner v i) (mate i) := by
+    induction s using Finset.induction_on with
+    | empty => exact ⟨fun _ => Equiv.refl _, by simp⟩
+    | @insert v s hv ih =>
+      obtain ⟨π, good⟩ := ih
+      obtain ⟨f, hf⟩ := F.local_choice π v
+      let π' := Function.update π v f
+      have here (i : Port) : F.tip π' v i ≠ F.tip π' (F.partner v i) (mate i) := by
+        simpa only [tip, π', Function.update_self, Function.update_of_ne (F.partner_ne v i)]
+          using hf i
+      refine ⟨π', fun w hw i => ?_⟩
+      rcases Finset.mem_insert.mp hw with rfl | hw
+      · exact here i
+      have hne : w ≠ v := fun e => hv (e ▸ hw)
+      by_cases eq : F.partner w i = v
+      · have h := here (mate i)
+        rw [← eq, F.partner_back w i, mate_invol i] at h
+        exact Ne.symm h
+      · simpa only [tip, π', Function.update_of_ne hne, Function.update_of_ne eq]
+          using good w hw i
+  obtain ⟨π,h⟩ := aux Finset.univ
+  exact ⟨π, fun v => h v (Finset.mem_univ v)⟩
+
+end Paint
+
+theorem from_copies {I : Type} [Fintype I] (T : SimpleGraph (Fin 5))
+    (ht : T.IsTree) (hd : ∃ u v, T.dist u v = 4)
+    (f : I → Place → V) (hinj : ∀ i, Function.Injective (f i))
+    (hadj : ∀ i r, Sym2.map (f i) (edge r) ∈ G.edgeSet)
+    (hcover : ∀ e ∈ G.edgeSet, ∃! p : I × Port, Sym2.map (f p.1) (edge p.2) = e) :
+    HasTDecomposition T G := by
+  obtain ⟨q, eq⟩ := order_tree T ht hd
+  let eI := Fintype.equivFin I
+  have cancel (i : I) (r : Port) :
+      Sym2.map (f i ∘ q.symm) (Sym2.map q (edge r)) = Sym2.map (f i) (edge r) := by
+    rw [Sym2.map_map]
+    simp [Function.comp_def]
+  let φ : Fin (Fintype.card I) → (T →g G) := fun j =>
+    ⟨f (eI.symm j) ∘ q.symm, by
+      intro u v h
+      change Sym2.map (f (eI.symm j) ∘ q.symm) s(u,v) ∈ G.edgeSet
+      obtain ⟨r,hr⟩ := (eq s(u,v)).mp h
+      rw [← hr, cancel]
+      exact hadj _ _⟩
+  refine ⟨Fintype.card I, φ, fun j => (hinj _).comp q.symm.injective, ?_⟩
+  intro e he
+  obtain ⟨⟨i,r⟩, hi, hu⟩ := hcover e he
+  change Sym2.map (f i) (edge r) = e at hi
+  refine ⟨(eI i, Sym2.map q (edge r)), ⟨(eq _).mpr ⟨r,rfl⟩, ?_⟩, ?_⟩
+  · change Sym2.map (f (eI.symm (eI i)) ∘ q.symm) (Sym2.map q (edge r)) = e
+    rw [eI.symm_apply_apply, cancel, hi]
+  · rintro ⟨j,e'⟩ ⟨he',hj⟩
+    obtain ⟨s,rfl⟩ := (eq e').mp he'
+    change Sym2.map (f (eI.symm j) ∘ q.symm) (Sym2.map q (edge s)) = e at hj
+    rw [cancel] at hj
+    have pair := hu (eI.symm j, s) hj
+    have e1 : eI.symm j = i := congrArg Prod.fst pair
+    have e2 : s = r := congrArg Prod.snd pair
+    rw [← e1, eI.apply_symm_apply, e2]
+
+abbrev Center (χ : G.Coloring Bit) := {v : V // χ v = 0}
+abbrev Idx (χ : G.Coloring Bit) := Center χ × Bit
+
+namespace Paint
+variable (F : Paint G χ) (π : V → Equiv.Perm Port)
+
+def middle (a : Idx χ) (i : Bit) : V := F.act (0,a.2,i) a.1.val
+
+def outside (a : Idx χ) (i : Bit) : V := F.tip π (F.middle a i) (a.2,i)
+
+def copy (a : Idx χ) : Place → V
+  | none => a.1.val
+  | some (i,j) => if j = 0 then F.middle a i else F.outside π a i
+
+lemma from_left (t : Tag) {v : V} (h : χ v = 0) : χ (F.act t v) = 1 := by
+  have hh := F.flip t v
+  rw [h] at hh
+  exact (by decide : ∀ i : Fin 2, i ≠ 0 → i = 1) _ hh
+
+lemma from_right (t : Tag) {v : V} (h : χ v = 1) : χ (F.act t v) = 0 := by
+  have hh := F.flip t v
+  rw [h] at hh
+  exact (by decide : ∀ i : Fin 2, i ≠ 1 → i = 0) _ hh
+
+lemma middle_color (a : Idx χ) (i : Bit) : χ (F.middle a i) = 1 := F.from_left _ a.1.property
+
+lemma outside_color (a : Idx χ) (i : Bit) : χ (F.outside π a i) = 0 :=
+  F.from_right _ (F.middle_color a i)
+
+lemma outside_ne (a : Idx χ) (i : Bit) : F.outside π a i ≠ a.1.val := by
+  intro h
+  have h0 : F.act (0,a.2,i) (F.middle a i) = a.1.val := F.rev _ _
+  have htag : ((1, π (F.middle a i) (a.2,i)) : Tag) = (0,a.2,i) :=
+    F.distinct (F.middle a i) (h.trans h0.symm)
+  exact (by decide : (1 : Bit) ≠ 0) (congrArg Prod.fst htag)
+
+lemma outside_inj (good : ∀ v i, F.tip π v i ≠ F.tip π (F.partner v i) (mate i))
+    (a : Idx χ) : Function.Injective (F.outside π a) := by
+  intro i j h
+  by_contra hn
+  have m : mate (a.2,i) = (a.2,j) := by
+    have h' := (by decide : ∀ i j : Bit, i ≠ j → 1-i = j) i j hn
+    simp [mate,h']
+  have e : F.partner (F.middle a i) (a.2,i) = F.middle a j := by
+    unfold partner middle
+    rw [F.rev, m]
+  have ne := good (F.middle a i) (a.2,i)
+  rw [e, m] at ne
+  exact ne h
+
+lemma copy_inj (good : ∀ v i, F.tip π v i ≠ F.tip π (F.partner v i) (mate i))
+    (a : Idx χ) : Function.Injective (F.copy π a) := by
+  have cn (i : Bit) : F.middle a i ≠ a.1.val := by
+    intro e
+    exact F.flip (0,a.2,i) a.1.val (congrArg χ e)
+  have mn (i j : Bit) : F.middle a i ≠ F.outside π a j := by
+    intro e
+    have h := F.middle_color a i
+    rw [e, F.outside_color π] at h
+    exact (by decide : (0 : Bit) ≠ 1) h
+  have mi : Function.Injective (F.middle a) := by
+    intro i j e
+    have ee : ((0,a.2,i) : Tag) = (0,a.2,j) := F.distinct a.1.val e
+    exact congrArg (fun t : Tag => t.2.2) ee
+  have cs (p : Port) : F.copy π a (some p) ≠ F.copy π a none := by
+    obtain ⟨i,j⟩ := p
+    fin_cases j
+    · exact cn i
+    · exact F.outside_ne π a i
+  rintro (_ | ⟨i,j⟩) (_ | ⟨k,l⟩) e
+  · rfl
+  · exact (cs (k,l) e.symm).elim
+  · exact (cs (i,j) e).elim
+  · fin_cases j <;> fin_cases l
+    · rw [mi e]
+    · exact (mn i k e).elim
+    · exact (mn k i e.symm).elim
+    · rw [F.outside_inj π good a e]
+
+def perm (v : V) (j : Bit) : Equiv.Perm Port := if j = 0 then Equiv.refl _ else π v
+
+def label (a : Idx χ) (r : Port) : Tag :=
+  (r.2, perm π (F.middle a r.1) r.2 (a.2,r.1))
+
+lemma edge_eq (a : Idx χ) (r : Port) :
+    Sym2.map (F.copy π a) (edge r) =
+      s(F.middle a r.1, F.act (F.label π a r) (F.middle a r.1)) := by
+  obtain ⟨i,j⟩ := r
+  fin_cases j
+  · change s(F.middle a i,a.1.val) = s(F.middle a i,F.act (0,a.2,i) (F.middle a i))
+    unfold middle
+    rw [F.rev]
+  · rfl
+
+end Paint
+
+namespace Paint
+variable (F : Paint G χ) (π : V → Equiv.Perm Port)
+
+/-- A middle vertex belongs to color class 1. Together with the matching
+color it specifies the edge uniquely, and the local permutation recovers
+its arm and path. -/
+lemma unique_edge {a b : Idx χ} {r s : Port}
+    (h : Sym2.map (F.copy π a) (edge r) = Sym2.map (F.copy π b) (edge s)) :
+    (a,r) = (b,s) := by
+  rw [F.edge_eq, F.edge_eq] at h
+  rcases Sym2.eq_iff.mp h with ⟨hm,he⟩ | ⟨hm,_⟩
+  · rw [hm] at he
+    have lab : F.label π a r = F.label π b s := F.distinct _ he
+    have h2 : r.2 = s.2 := congrArg Prod.fst lab
+    have hk : (a.2,r.1) = (b.2,s.1) := by
+      have m := congrArg Prod.snd lab
+      simp only [label,hm,h2] at m
+      exact (perm π _ _).injective m
+    have hc : a.1.val = b.1.val := by
+      unfold middle at hm
+      rw [hk] at hm
+      exact (F.act _).injective hm
+    exact Prod.ext (Prod.ext (Subtype.ext hc) (congrArg Prod.fst hk))
+      (Prod.ext (congrArg Prod.snd hk) h2)
+  · have c := F.middle_color a r.1
+    rw [hm, F.from_right _ (F.middle_color b s.1)] at c
+    exact ((by decide : (0 : Bit) ≠ 1) c).elim
+
+lemma all_edges (v w : V) (hv : χ v = 1) (h : G.Adj v w) :
+    ∃ p : Idx χ × Port, Sym2.map (F.copy π p.1) (edge p.2) = s(v,w) := by
+  obtain ⟨⟨j,l⟩,hl⟩ := F.cover v w h
+  let k := (perm π v j).symm l
+  let c : Center χ := ⟨F.act (0,k) v,F.from_right _ hv⟩
+  let a : Idx χ := (c,k.1)
+  let r : Port := (k.2,j)
+  have hm : F.middle a r.1 = v := F.rev (0,k) v
+  have he : F.label π a r = (j,l) := by
+    unfold label
+    rw [hm]
+    exact Prod.ext rfl ((perm π v j).apply_symm_apply l)
+  refine ⟨(a,r),?_⟩
+  change Sym2.map (F.copy π a) (edge r) = s(v,w)
+  rw [F.edge_eq, hm, he, hl]
+
+lemma cover_once (e : Sym2 V) (he : e ∈ G.edgeSet) :
+    ∃! p : Idx χ × Port, Sym2.map (F.copy π p.1) (edge p.2) = e := by
+  have some_copy : ∃ p : Idx χ × Port, Sym2.map (F.copy π p.1) (edge p.2) = e := by
+    induction e using Sym2.inductionOn with
+    | _ v w =>
+      change G.Adj v w at he
+      by_cases h : χ v = 1
+      · exact F.all_edges π v w h he
+      · have hw : χ w = 1 :=
+          (by decide : ∀ i j : Bit, i ≠ 1 → i ≠ j → j = 1) _ _ h (χ.valid he)
+        rw [Sym2.eq_swap]
+        exact F.all_edges π w v hw he.symm
+  obtain ⟨p,hp⟩ := some_copy
+  exact ⟨p,hp,fun q hq => F.unique_edge π (hq.trans hp.symm)⟩
+
+end Paint
+
+-- The one-factorization lemmas below, through bipartite_regular_involutions,
+-- are from @andreafulcheri's parent reduction (private there).
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/2427c2fc02fa6569d7c5f4d713f66166003eb1f7/reductions/graham-haggkvist-conjecture.R1.H1.R1.lean
+
+private lemma fin2_eq_one_of_ne_zero {a : Fin 2} (h : a ≠ 0) : a = 1 := by
+  fin_cases a <;> simp_all
+
+private lemma fin2_eq_zero_of_ne_one {a : Fin 2} (h : a ≠ 1) : a = 0 := by
+  fin_cases a <;> simp_all
 
 private lemma regular_bipartite_card_eq {A B : Type} [Fintype A] [Fintype B]
     (R : A → B → Prop) [DecidableRel R] {d : ℕ} (hd : 0 < d)
@@ -331,572 +551,20 @@ private lemma one_factorization {A B : Type} [Fintype A] [Fintype B]
       · obtain ⟨j, hj⟩ := hσ'cov a b ⟨hRab, hbeq⟩
         exact ⟨j.succ, by simpa using hj⟩
 
-/-! ### Section 3: Orbit switching lemma for fixed-point-free permutations -/
-
-private lemma perm_exists_period {X : Type} [Fintype X] (π : Equiv.Perm X) (x : X) :
-    ∃ k : ℕ, 0 < k ∧ (π ^ k) x = x ∧ ∀ i j : ℕ, i < k → j < k → (π ^ i) x = (π ^ j) x → i = j := by
+private lemma bipartite_regular_involutions {V : Type} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) (col : G.Coloring (Fin 2)) (d : ℕ)
+    (hreg : ∀ v : V, (G.neighborSet v).ncard = d) :
+    ∃ inv : Fin d → (V ≃ V),
+      (∀ k v, inv k (inv k v) = v) ∧
+      (∀ k v, G.Adj v (inv k v)) ∧
+      (∀ k v, col (inv k v) ≠ col v) ∧
+      (∀ k₁ k₂ v, inv k₁ v = inv k₂ v → k₁ = k₂) ∧
+      (∀ u v, G.Adj u v → ∃ k, inv k u = v) := by
   classical
-  have hex : ∃ n : ℕ, 0 < n ∧ (π ^ n) x = x := by
-    have hnot : ¬ Function.Injective (fun n : ℕ => (π ^ n) x) := by
-      intro hinj
-      exact not_injective_infinite_finite (fun n : ℕ => (π ^ n) x) hinj
-    unfold Function.Injective at hnot
-    push Not at hnot
-    obtain ⟨i, j, heq, hne⟩ := hnot
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · refine ⟨j - i, by omega, ?_⟩
-      apply (π ^ i).injective
-      rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_cancel' hlt.le, heq]
-    · refine ⟨i - j, by omega, ?_⟩
-      apply (π ^ j).injective
-      rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_cancel' hgt.le, heq.symm]
-  let k := Nat.find hex
-  have hk_spec : 0 < k ∧ (π ^ k) x = x := Nat.find_spec hex
-  refine ⟨k, hk_spec.1, hk_spec.2, ?_⟩
-  intro i j hi hj heq
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have hfix : (π ^ (j - i)) x = x := by
-      apply (π ^ i).injective
-      rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_cancel' hlt.le, heq]
-    have hlt_k : j - i < k := by omega
-    exact Nat.find_min hex hlt_k ⟨by omega, hfix⟩
-  · have hfix : (π ^ (i - j)) x = x := by
-      apply (π ^ j).injective
-      rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_cancel' hgt.le, heq.symm]
-    have hlt_k : i - j < k := by omega
-    exact Nat.find_min hex hlt_k ⟨by omega, hfix⟩
-
-private lemma perm_orbit_switch {X : Type} [Fintype X] (π : Equiv.Perm X)
-    (hfpf : ∀ x, π x ≠ x)
-    (R : X → Fin 2 → Fin 2 → Prop)
-    (hcol : ∀ x b, ∃ a, R x a b)
-    (h2 : ∀ x, π (π x) = x → ∃ a0 b0, R x a0 b0 ∧ R (π x) b0 a0)
-    (h3 : ∀ x, π (π x) ≠ x → (∃ a0, ∀ b, R x a0 b) ∨ (∃ a0, ∀ b, R (π x) a0 b)) :
-    ∃ s : X → Fin 2, ∀ x, R x (s x) (s (π x)) := by
-  classical
-  let orbSetoid : Setoid X :=
-    { r := fun x y => ∃ n : ℕ, (π ^ n) x = y
-      iseqv :=
-        { refl := fun x => ⟨0, by simp⟩
-          symm := by
-            intro x y ⟨n, hn⟩
-            obtain ⟨k, hkpos, hpk, _⟩ := perm_exists_period π x
-            refine ⟨k - n % k, ?_⟩
-            have hmod : (π ^ (n % k)) x = (π ^ n) x := by
-              have hyk : ∀ r, (π ^ (r * k)) x = x := by
-                intro r
-                induction r with
-                | zero => simp
-                | succ r ih => rw [Nat.succ_mul, pow_add, Equiv.Perm.mul_apply, hpk, ih]
-              have hnk : n = n / k * k + n % k := by rw [mul_comm, Nat.div_add_mod]
-              calc (π ^ (n % k)) x
-                  = (π ^ (n % k)) ((π ^ (n / k * k)) x) := by rw [hyk]
-                _ = (π ^ (n / k * k + n % k)) x := by rw [← Equiv.Perm.mul_apply, ← pow_add, add_comm]
-                _ = (π ^ n) x := by rw [← hnk]
-            rw [← hn, ← hmod, ← Equiv.Perm.mul_apply, ← pow_add]
-            have : k - n % k + n % k = k := by have := Nat.mod_lt n hkpos; omega
-            rw [this, hpk]
-          trans := by
-            rintro x y z ⟨n, rfl⟩ ⟨m, rfl⟩
-            exact ⟨m + n, by rw [pow_add, Equiv.Perm.mul_apply]⟩ } }
-  let orbRep : X → X := fun x => Quotient.out (Quotient.mk orbSetoid x)
-  have hrep_rel : ∀ x, ∃ n : ℕ, (π ^ n) (orbRep x) = x := fun x =>
-    Quotient.exact (Quotient.out_eq (Quotient.mk orbSetoid x))
-  have hrep_pi : ∀ x, orbRep (π x) = orbRep x := by
-    intro x
-    change Quotient.out (Quotient.mk orbSetoid (π x)) = Quotient.out (Quotient.mk orbSetoid x)
-    congr 1
-    apply Quotient.sound
-    exact orbSetoid.iseqv.symm ⟨1, by simp⟩
-  have horb_good : ∀ r : X, ∃ f : X → Fin 2,
-      ∀ x, (∃ n : ℕ, (π ^ n) r = x) → R x (f x) (f (π x)) := by
-    intro r
-    by_cases h2c : π (π r) = r
-    · obtain ⟨a0, b0, hab, hba⟩ := h2 r h2c
-      refine ⟨fun x => if x = r then a0 else b0, ?_⟩
-      rintro x ⟨n, rfl⟩
-      have hpow : (π ^ n) r = if Even n then r else π r := by
-        induction n with
-        | zero => simp
-        | succ n ih =>
-          rw [pow_succ', Equiv.Perm.mul_apply, ih]
-          by_cases he : Even n
-          · rw [if_pos he, if_neg (by rw [Nat.even_add_one]; exact not_not.mpr he)]
-          · rw [if_neg he, if_pos (by rw [Nat.even_add_one]; exact he), h2c]
-      rw [hpow]
-      by_cases he : Even n
-      · simp only [if_pos he, if_neg (hfpf r)]
-        exact hab
-      · simp only [if_neg he, h2c, if_neg (hfpf r)]
-        exact hba
-    · have hbase : ∃ (y : X) (a0 : Fin 2), (∃ n : ℕ, (π ^ n) r = y) ∧ ∀ b, R y a0 b := by
-        rcases h3 r h2c with ⟨a0, ha0⟩ | ⟨a0, ha0⟩
-        · exact ⟨r, a0, ⟨0, by simp⟩, ha0⟩
-        · exact ⟨π r, a0, ⟨1, by simp⟩, ha0⟩
-      obtain ⟨y, a0, hy_orb, ha0⟩ := hbase
-      obtain ⟨k, hkpos, hpk, hpinj⟩ := perm_exists_period π y
-      let g : ℕ → Fin 2 := Nat.rec a0 (fun t gt => Classical.choose (hcol ((π ^ (k - 1 - t)) y) gt))
-      have hg_step : ∀ t, R ((π ^ (k - 1 - t)) y) (g (t + 1)) (g t) := fun t =>
-        Classical.choose_spec (hcol ((π ^ (k - 1 - t)) y) (g t))
-      let f' : X → Fin 2 := fun x =>
-        if h : ∃ j : ℕ, j < k ∧ (π ^ j) y = x then
-          let j := Classical.choose h
-          if j = 0 then a0 else g (k - j)
-        else a0
-      have hf'_eq : ∀ j : ℕ, j < k → f' ((π ^ j) y) = if j = 0 then a0 else g (k - j) := by
-        intro j hj
-        have hex : ∃ j' : ℕ, j' < k ∧ (π ^ j') y = (π ^ j) y := ⟨j, hj, rfl⟩
-        change (if h : ∃ j' : ℕ, j' < k ∧ (π ^ j') y = (π ^ j) y then
-          let j' := Classical.choose h
-          if j' = 0 then a0 else g (k - j') else a0) = _
-        rw [dif_pos hex]
-        have hspec := Classical.choose_spec hex
-        have hjeq : Classical.choose hex = j := hpinj _ _ hspec.1 hj hspec.2
-        dsimp only
-        rw [hjeq]
-      refine ⟨f', ?_⟩
-      intro x hx_orb
-      have hyx : ∃ m : ℕ, (π ^ m) y = x :=
-        orbSetoid.iseqv.trans (orbSetoid.iseqv.symm hy_orb) hx_orb
-      obtain ⟨m, rfl⟩ := hyx
-      have hmod : (π ^ (m % k)) y = (π ^ m) y := by
-        have hyk : ∀ q, (π ^ (q * k)) y = y := by
-          intro q
-          induction q with
-          | zero => simp
-          | succ q ih => rw [Nat.succ_mul, pow_add, Equiv.Perm.mul_apply, hpk, ih]
-        have hmk : m = m / k * k + m % k := by rw [mul_comm, Nat.div_add_mod]
-        calc (π ^ (m % k)) y
-            = (π ^ (m % k)) ((π ^ (m / k * k)) y) := by rw [hyk]
-          _ = (π ^ (m / k * k + m % k)) y := by rw [← Equiv.Perm.mul_apply, ← pow_add, add_comm]
-          _ = (π ^ m) y := by rw [← hmk]
-      rw [← hmod]
-      set j := m % k
-      have hj : j < k := Nat.mod_lt m hkpos
-      by_cases hj0 : j = 0
-      · rw [hj0, pow_zero, Equiv.Perm.one_apply]
-        have hf0 : f' y = a0 := by
-          have := hf'_eq 0 hkpos
-          simpa using this
-        rw [hf0]
-        exact ha0 _
-      · have hfj : f' ((π ^ j) y) = g (k - j) := by
-          rw [hf'_eq j hj, if_neg hj0]
-        have hpi_j : π ((π ^ j) y) = (π ^ (j + 1)) y := by
-          rw [pow_succ', Equiv.Perm.mul_apply]
-        rw [hfj, hpi_j]
-        by_cases hjlast : j + 1 = k
-        · rw [hjlast, hpk]
-          have hf0 : f' y = a0 := by
-            have := hf'_eq 0 hkpos
-            simpa using this
-          rw [hf0]
-          have hsub1 : k - j = 1 := by omega
-          rw [hsub1]
-          have hstep := hg_step 0
-          have hidx : k - 1 - 0 = j := by omega
-          rw [hidx] at hstep
-          exact hstep
-        · have hj1 : j + 1 < k := by omega
-          have hfj1 : f' ((π ^ (j + 1)) y) = g (k - (j + 1)) := by
-            rw [hf'_eq (j + 1) hj1, if_neg (by omega)]
-          rw [hfj1]
-          have hstep := hg_step (k - (j + 1))
-          have hidx1 : k - 1 - (k - (j + 1)) = j := by omega
-          have hidx2 : k - (j + 1) + 1 = k - j := by omega
-          rw [hidx1, hidx2] at hstep
-          exact hstep
-  let chosenF : X → X → Fin 2 := fun r => Classical.choose (horb_good r)
-  have hchosenF : ∀ r x, (∃ n : ℕ, (π ^ n) r = x) → R x (chosenF r x) (chosenF r (π x)) :=
-    fun r => Classical.choose_spec (horb_good r)
-  refine ⟨fun x => chosenF (orbRep x) x, fun x => ?_⟩
-  dsimp only
-  rw [hrep_pi x]
-  exact hchosenF (orbRep x) x (hrep_rel x)
-
-/-! ### Section 4: Decomposing 4 disjoint bipartite perfect matchings into P_4 -/
-
-private def fin5Case {α : Type} (v0 v1 v2 v3 v4 : α) : Fin 5 → α
-  | 0 => v0 | 1 => v1 | 2 => v2 | 3 => v3 | 4 => v4
-
-private lemma bipartite_four_matchings_p4 {V : Type} [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} (col : G.Coloring (Fin 2))
-    (m0 m1 m2 m3 : {v : V // col v = 0} ≃ {v : V // col v = 1})
-    (h0_adj : ∀ a, G.Adj a.1 (m0 a).1)
-    (h1_adj : ∀ a, G.Adj a.1 (m1 a).1)
-    (h2_adj : ∀ a, G.Adj a.1 (m2 a).1)
-    (h3_adj : ∀ a, G.Adj a.1 (m3 a).1)
-    (h01 : ∀ a, m0 a ≠ m1 a)
-    (h02 : ∀ a, m0 a ≠ m2 a)
-    (h03 : ∀ a, m0 a ≠ m3 a)
-    (h12 : ∀ a, m1 a ≠ m2 a)
-    (h13 : ∀ a, m1 a ≠ m3 a)
-    (h23 : ∀ a, m2 a ≠ m3 a) :
-    let B := {v : V // col v = 1}
-    ∃ ψ : B → (pathSimpleGraph 5 →g G),
-      (∀ b, Function.Injective ⇑(ψ b)) ∧
-      (∀ e : Sym2 V,
-        (∃ a, e = s(a.1, (m0 a).1) ∨ e = s(a.1, (m1 a).1) ∨
-              e = s(a.1, (m2 a).1) ∨ e = s(a.1, (m3 a).1)) →
-        ∃! q : B × Sym2 (Fin 5), q.2 ∈ (pathSimpleGraph 5).edgeSet ∧ Sym2.map ⇑(ψ q.1) q.2 = e) ∧
-      (∀ b eP, eP ∈ (pathSimpleGraph 5).edgeSet →
-        ∃ a, Sym2.map ⇑(ψ b) eP = s(a.1, (m0 a).1) ∨
-             Sym2.map ⇑(ψ b) eP = s(a.1, (m1 a).1) ∨
-             Sym2.map ⇑(ψ b) eP = s(a.1, (m2 a).1) ∨
-             Sym2.map ⇑(ψ b) eP = s(a.1, (m3 a).1)) := by
-  classical
-  let A := {v : V // col v = 0}
-  let B := {v : V // col v = 1}
-  let π : Equiv.Perm B := m0.symm.trans m1
-  have hpi_fpf : ∀ b : B, π b ≠ b := by
-    intro b hb
-    have h1 : m1 (m0.symm b) = m0 (m0.symm b) := by
-      simpa [π] using hb
-    exact h01 (m0.symm b) h1.symm
-  have h2_symm_ne_3 : ∀ b : B, m2.symm b ≠ m3.symm b := by
-    intro b h
-    have hm2 := congrArg m2 h
-    rw [Equiv.apply_symm_apply] at hm2
-    exact h23 (m3.symm b) (hm2.symm.trans (Equiv.apply_symm_apply m3 b).symm)
-  have h2_symm_ne_0 : ∀ b : B, m2.symm b ≠ m0.symm b := by
-    intro b h
-    have hm2 := congrArg m2 h
-    rw [Equiv.apply_symm_apply] at hm2
-    exact h02 (m0.symm b) ((Equiv.apply_symm_apply m0 b).trans hm2)
-  have h3_symm_ne_0 : ∀ b : B, m3.symm b ≠ m0.symm b := by
-    intro b h
-    have hm3 := congrArg m3 h
-    rw [Equiv.apply_symm_apply] at hm3
-    exact h03 (m0.symm b) ((Equiv.apply_symm_apply m0 b).trans hm3)
-  have h2_symm_pi_ne_0 : ∀ b : B, m2.symm (π b) ≠ m0.symm b := by
-    intro b h
-    have h1 : m1 (m0.symm b) = π b := rfl
-    have h2 : m2 (m0.symm b) = π b := by rw [← h, Equiv.apply_symm_apply]
-    exact h12 (m0.symm b) (h1.trans h2.symm)
-  have h3_symm_pi_ne_0 : ∀ b : B, m3.symm (π b) ≠ m0.symm b := by
-    intro b h
-    have h1 : m1 (m0.symm b) = π b := rfl
-    have h2 : m3 (m0.symm b) = π b := by rw [← h, Equiv.apply_symm_apply]
-    exact h13 (m0.symm b) (h1.trans h2.symm)
-  let pick0 : B → Fin 2 → A := fun b s => if s = 0 then m2.symm b else m3.symm b
-  let pick1 : B → Fin 2 → A := fun b s => if s = 0 then m3.symm b else m2.symm b
-  let R : B → Fin 2 → Fin 2 → Prop := fun b s1 s2 => pick0 b s1 ≠ pick1 (π b) s2
-  have hcol : ∀ b s2, ∃ s1, R b s1 s2 := by
-    intro b s2
-    by_cases h0 : R b 0 s2
-    · exact ⟨0, h0⟩
-    · refine ⟨1, ?_⟩
-      simp only [R, pick0, not_not] at h0
-      simp only [R, pick0, show (1 : Fin 2) ≠ 0 by decide, if_false]
-      intro h1
-      exact h2_symm_ne_3 b (h0.trans h1.symm)
-  have h2 : ∀ b, π (π b) = b → ∃ a0 b0, R b a0 b0 ∧ R (π b) b0 a0 := by
-    intro b _
-    refine ⟨0, 1, ?_, ?_⟩
-    · simp only [R, pick0, pick1, show (1 : Fin 2) ≠ 0 by decide, if_false]
-      intro heq
-      exact hpi_fpf b (m2.symm.injective heq).symm
-    · simp only [R, pick0, pick1, show (1 : Fin 2) ≠ 0 by decide, if_false]
-      intro heq
-      exact hpi_fpf (π b) (m3.symm.injective heq).symm
-  have h3 : ∀ b, π (π b) ≠ b → (∃ a0, ∀ s2, R b a0 s2) ∨ (∃ a0, ∀ s2, R (π b) a0 s2) := by
-    intro b hne2
-    by_contra hnot
-    push Not at hnot
-    rcases hnot with ⟨hnot1, hnot2⟩
-    obtain ⟨t1, ht1⟩ := hnot1 0
-    obtain ⟨t2, ht2⟩ := hnot2 1
-    simp only [R, pick0, not_not] at ht1
-    simp only [R, pick0, show (1 : Fin 2) ≠ 0 by decide, if_false, not_not] at ht2
-    have h_eq1 : m2.symm b = m3.symm (π b) := by
-      fin_cases t1
-      · simp only [pick1] at ht1; exact ht1
-      · simp only [pick1] at ht1
-        exact absurd (m2.symm.injective ht1).symm (hpi_fpf b)
-    have h_eq2 : m3.symm (π b) = m2.symm (π (π b)) := by
-      fin_cases t2
-      · simp only [pick1] at ht2
-        exact absurd (m3.symm.injective ht2).symm (hpi_fpf (π b))
-      · simp only [pick1] at ht2; exact ht2
-    exact hne2 (m2.symm.injective (h_eq1.trans h_eq2)).symm
-  obtain ⟨s, hs⟩ := perm_orbit_switch π hpi_fpf R hcol h2 h3
-  let ψFun : B → Fin 5 → V := fun b =>
-    fin5Case (pick0 b (s b)).1 b.1 (m0.symm b).1 (π b).1 (pick1 (π b) (s (π b))).1
-  have hAB_ne : ∀ (a : A) (b : B), a.1 ≠ b.1 := by
-    intro a b h
-    have hc : col a.1 = col b.1 := congrArg col h
-    rw [a.2, b.2] at hc
-    exact absurd hc (by decide)
-  have hpick0_adj : ∀ b t, G.Adj (pick0 b t).1 b.1 := by
-    intro b t
-    by_cases ht : t = 0
-    · simp only [pick0, ht, if_pos rfl]
-      simpa using h2_adj (m2.symm b)
-    · simp only [pick0, ht, if_false]
-      simpa using h3_adj (m3.symm b)
-  have hpick1_adj : ∀ b t, G.Adj (pick1 b t).1 b.1 := by
-    intro b t
-    by_cases ht : t = 0
-    · simp only [pick1, ht, if_pos rfl]
-      simpa using h3_adj (m3.symm b)
-    · simp only [pick1, ht, if_false]
-      simpa using h2_adj (m2.symm b)
-  have hstep_adj : ∀ b (i : ℕ) (hi : i < 4), G.Adj (ψFun b ⟨i, by omega⟩) (ψFun b ⟨i + 1, by omega⟩) := by
-    intro b i hi
-    match i with
-    | 0 => exact hpick0_adj b (s b)
-    | 1 => exact (by simpa using h0_adj (m0.symm b) : G.Adj (m0.symm b).1 b.1).symm
-    | 2 => exact h1_adj (m0.symm b)
-    | 3 => exact (hpick1_adj (π b) (s (π b))).symm
-    | n + 4 => omega
-  let ψ : B → (pathSimpleGraph 5 →g G) := fun b =>
-    { toFun := ψFun b
-      map_rel' := by
-        rintro i j (h | h)
-        · have hi : i.1 < 4 := by omega
-          have hj : j = ⟨i.1 + 1, by omega⟩ := Fin.ext h.symm
-          rw [hj]
-          exact hstep_adj b i.1 hi
-        · have hj : j.1 < 4 := by omega
-          have hi : i = ⟨j.1 + 1, by omega⟩ := Fin.ext h.symm
-          rw [hi]
-          exact (hstep_adj b j.1 hj).symm }
-  have hψ_inj : ∀ b, Function.Injective ⇑(ψ b) := by
-    intro b i j hij
-    change ψFun b i = ψFun b j at hij
-    have h02_ne : pick0 b (s b) ≠ m0.symm b := by
-      by_cases ht : s b = 0
-      · simp only [pick0, ht, if_pos rfl]; exact h2_symm_ne_0 b
-      · simp only [pick0, ht, if_false]; exact h3_symm_ne_0 b
-    have h42_ne : pick1 (π b) (s (π b)) ≠ m0.symm b := by
-      by_cases ht : s (π b) = 0
-      · simp only [pick1, ht, if_pos rfl]; exact h3_symm_pi_ne_0 b
-      · simp only [pick1, ht, if_false]; exact h2_symm_pi_ne_0 b
-    have h04_ne : pick0 b (s b) ≠ pick1 (π b) (s (π b)) := hs b
-    fin_cases i <;> fin_cases j <;> dsimp only [ψFun, fin5Case] at hij
-    · rfl
-    · exact absurd hij (hAB_ne _ _)
-    · exact absurd (Subtype.ext hij) h02_ne
-    · exact absurd hij (hAB_ne _ _)
-    · exact absurd (Subtype.ext hij) h04_ne
-    · exact absurd hij.symm (hAB_ne _ _)
-    · rfl
-    · exact absurd hij.symm (hAB_ne _ _)
-    · exact absurd (Subtype.ext hij) (hpi_fpf b).symm
-    · exact absurd hij.symm (hAB_ne _ _)
-    · exact absurd (Subtype.ext hij.symm) h02_ne
-    · exact absurd hij (hAB_ne _ _)
-    · rfl
-    · exact absurd hij (hAB_ne _ _)
-    · exact absurd (Subtype.ext hij.symm) h42_ne
-    · exact absurd hij.symm (hAB_ne _ _)
-    · exact absurd (Subtype.ext hij) (hpi_fpf b)
-    · exact absurd hij.symm (hAB_ne _ _)
-    · rfl
-    · exact absurd hij.symm (hAB_ne _ _)
-    · exact absurd (Subtype.ext hij.symm) h04_ne
-    · exact absurd hij (hAB_ne _ _)
-    · exact absurd (Subtype.ext hij) h42_ne
-    · exact absurd hij (hAB_ne _ _)
-    · rfl
-  have hAB_sym_eq : ∀ (a1 a2 : A) (b1 b2 : B),
-      s(a1.1, b1.1) = s(a2.1, b2.1) → a1 = a2 ∧ b1 = b2 := by
-    intro a1 a2 b1 b2 h
-    rcases Sym2.eq_iff.mp h with ⟨ha, hb⟩ | ⟨h1, h2⟩
-    · exact ⟨Subtype.ext ha, Subtype.ext hb⟩
-    · exact absurd h1 (hAB_ne a1 b2)
-  have hedge_cases : ∀ eP : Sym2 (Fin 5), eP ∈ (pathSimpleGraph 5).edgeSet →
-      eP = s(0, 1) ∨ eP = s(1, 2) ∨ eP = s(2, 3) ∨ eP = s(3, 4) := by
-    intro eP heP
-    induction eP using Sym2.ind with
-    | _ i j =>
-      have hadj : (pathSimpleGraph 5).Adj i j := heP
-      fin_cases i <;> fin_cases j <;> simp [pathSimpleGraph] at hadj ⊢
-  have hψ_edge_mem : ∀ b eP, eP ∈ (pathSimpleGraph 5).edgeSet →
-      (eP = s(0, 1) ∧ Sym2.map ⇑(ψ b) eP = s((pick0 b (s b)).1, b.1)) ∨
-      (eP = s(1, 2) ∧ Sym2.map ⇑(ψ b) eP = s((m0.symm b).1, b.1)) ∨
-      (eP = s(2, 3) ∧ Sym2.map ⇑(ψ b) eP = s((m0.symm b).1, (π b).1)) ∨
-      (eP = s(3, 4) ∧ Sym2.map ⇑(ψ b) eP = s((pick1 (π b) (s (π b))).1, (π b).1)) := by
-    intro b eP heP
-    rcases hedge_cases eP heP with rfl | rfl | rfl | rfl
-    · left; exact ⟨rfl, rfl⟩
-    · right; left; exact ⟨rfl, by rw [Sym2.map_mk, Sym2.eq_swap]; rfl⟩
-    · right; right; left; exact ⟨rfl, rfl⟩
-    · right; right; right; exact ⟨rfl, by rw [Sym2.map_mk, Sym2.eq_swap]; rfl⟩
-  have hψ_edge_type : ∀ b eP, eP ∈ (pathSimpleGraph 5).edgeSet →
-      ∃ a, Sym2.map ⇑(ψ b) eP = s(a.1, (m0 a).1) ∨
-           Sym2.map ⇑(ψ b) eP = s(a.1, (m1 a).1) ∨
-           Sym2.map ⇑(ψ b) eP = s(a.1, (m2 a).1) ∨
-           Sym2.map ⇑(ψ b) eP = s(a.1, (m3 a).1) := by
-    intro b eP heP
-    rcases hψ_edge_mem b eP heP with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩
-    · by_cases ht : s b = 0
-      · exact ⟨m2.symm b, Or.inr (Or.inr (Or.inl (by simpa [pick0, ht] using h)))⟩
-      · exact ⟨m3.symm b, Or.inr (Or.inr (Or.inr (by simpa [pick0, ht] using h)))⟩
-    · exact ⟨m0.symm b, Or.inl (by simpa using h)⟩
-    · exact ⟨m0.symm b, Or.inr (Or.inl (by simpa [π] using h))⟩
-    · by_cases ht : s (π b) = 0
-      · exact ⟨m3.symm (π b), Or.inr (Or.inr (Or.inr (by simpa [pick1, ht] using h)))⟩
-      · exact ⟨m2.symm (π b), Or.inr (Or.inr (Or.inl (by simpa [pick1, ht] using h)))⟩
-  -- Helper: classify each edge in a unique way
-  have hψ_unique : ∀ (a : A) (k : Fin 4),
-      ∃! q : B × Sym2 (Fin 5), q.2 ∈ (pathSimpleGraph 5).edgeSet ∧
-        Sym2.map ⇑(ψ q.1) q.2 = s(a.1, (match k with | 0 => m0 | 1 => m1 | 2 => m2 | 3 => m3) a |>.1) := by
-    intro a k
-    fin_cases k
-    · -- m0 edge
-      refine ⟨(m0 a, s(1, 2)), ⟨Or.inl rfl, by rw [Sym2.map_mk, Sym2.eq_swap]; change s((m0.symm (m0 a)).1, (m0 a).1) = s(a.1, (m0 a).1); simp⟩, ?_⟩
-      rintro ⟨b', eP'⟩ ⟨heP', hmap'⟩
-      rcases hψ_edge_mem b' eP' heP' with ⟨heq, hm⟩ | ⟨heq, hm⟩ | ⟨heq, hm⟩ | ⟨heq, hm⟩
-      · exfalso
-        have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-        subst hb
-        by_cases ht : s (m0 a) = 0
-        · simp only [pick0, ht, if_pos rfl] at ha
-          have h := congrArg m2 ha; rw [Equiv.apply_symm_apply] at h; exact h02 a h
-        · simp only [pick0, ht, if_false] at ha
-          have h := congrArg m3 ha; rw [Equiv.apply_symm_apply] at h; exact h03 a h
-      · have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-        exact Prod.ext hb heq
-      · exfalso
-        have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-        have h : m1 a = m0 a := (congrArg m1 ha.symm).trans hb
-        exact h01 a h.symm
-      · exfalso
-        have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-        rw [hb] at ha
-        by_cases ht : s (m0 a) = 0
-        · simp only [pick1, ht, if_pos rfl] at ha
-          have h := congrArg m3 ha; rw [Equiv.apply_symm_apply] at h; exact h03 a h
-        · simp only [pick1, ht, if_false] at ha
-          have h := congrArg m2 ha; rw [Equiv.apply_symm_apply] at h; exact h02 a h
-    · -- m1 edge
-      refine ⟨(m0 a, s(2, 3)), ⟨Or.inl rfl, by rw [Sym2.map_mk]; change s((m0.symm (m0 a)).1, (m1 (m0.symm (m0 a))).1) = s(a.1, (m1 a).1); simp⟩, ?_⟩
-      rintro ⟨b', eP'⟩ ⟨heP', hmap'⟩
-      rcases hψ_edge_mem b' eP' heP' with ⟨heq, hm⟩ | ⟨heq, hm⟩ | ⟨heq, hm⟩ | ⟨heq, hm⟩
-      · exfalso
-        have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-        subst hb
-        by_cases ht : s (m1 a) = 0
-        · simp only [pick0, ht, if_pos rfl] at ha
-          have h := congrArg m2 ha; rw [Equiv.apply_symm_apply] at h; exact h12 a h
-        · simp only [pick0, ht, if_false] at ha
-          have h := congrArg m3 ha; rw [Equiv.apply_symm_apply] at h; exact h13 a h
-      · exfalso
-        have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-        have h := congrArg m0 ha; rw [Equiv.apply_symm_apply, hb] at h; exact h01 a h.symm
-      · have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-        have hb' : b' = m0 a := by rw [← ha, Equiv.apply_symm_apply]
-        exact Prod.ext hb' heq
-      · exfalso
-        have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-        rw [hb] at ha
-        by_cases ht : s (m1 a) = 0
-        · simp only [pick1, ht, if_pos rfl] at ha
-          have h := congrArg m3 ha; rw [Equiv.apply_symm_apply] at h; exact h13 a h
-        · simp only [pick1, ht, if_false] at ha
-          have h := congrArg m2 ha; rw [Equiv.apply_symm_apply] at h; exact h12 a h
-    · -- m2 edge
-      by_cases hs2 : s (m2 a) = 0
-      · refine ⟨(m2 a, s(0, 1)), ⟨Or.inl rfl, by rw [Sym2.map_mk]; change s((pick0 (m2 a) (s (m2 a))).1, (m2 a).1) = s(a.1, (m2 a).1); simp [pick0, hs2]⟩, ?_⟩
-        rintro ⟨b', eP'⟩ ⟨heP', hmap'⟩
-        rcases hψ_edge_mem b' eP' heP' with ⟨heq, hm⟩ | ⟨heq, hm⟩ | ⟨heq, hm⟩ | ⟨heq, hm⟩
-        · have ⟨_, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          exact Prod.ext hb heq
-        · exfalso
-          have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          have h := congrArg m0 ha; rw [Equiv.apply_symm_apply, hb] at h; exact h02 a h.symm
-        · exfalso
-          have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          exact h12 a ((congrArg m1 ha.symm).trans hb)
-        · exfalso
-          have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          rw [hb] at ha
-          simp only [pick1, hs2, if_pos rfl] at ha
-          have h := congrArg m3 ha; rw [Equiv.apply_symm_apply] at h; exact h23 a h
-      · refine ⟨(π.symm (m2 a), s(3, 4)),
-          ⟨Or.inl rfl, by rw [Sym2.map_mk, Sym2.eq_swap]; change s((pick1 (π (π.symm (m2 a))) (s (π (π.symm (m2 a))))).1, (π (π.symm (m2 a))).1) = s(a.1, (m2 a).1); simp [pick1, hs2]⟩, ?_⟩
-        rintro ⟨b', eP'⟩ ⟨heP', hmap'⟩
-        rcases hψ_edge_mem b' eP' heP' with ⟨heq, hm⟩ | ⟨heq, hm⟩ | ⟨heq, hm⟩ | ⟨heq, hm⟩
-        · exfalso
-          have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          subst hb
-          simp only [pick0, hs2, if_false] at ha
-          have h := congrArg m3 ha; rw [Equiv.apply_symm_apply] at h; exact h23 a h
-        · exfalso
-          have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          have h := congrArg m0 ha; rw [Equiv.apply_symm_apply, hb] at h; exact h02 a h.symm
-        · exfalso
-          have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          exact h12 a ((congrArg m1 ha.symm).trans hb)
-        · have ⟨_, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          have hb' : b' = π.symm (m2 a) := by rw [← hb, Equiv.symm_apply_apply]
-          exact Prod.ext hb' heq
-    · -- m3 edge
-      by_cases hs3 : s (m3 a) = 0
-      · refine ⟨(π.symm (m3 a), s(3, 4)),
-          ⟨Or.inl rfl, by rw [Sym2.map_mk, Sym2.eq_swap]; change s((pick1 (π (π.symm (m3 a))) (s (π (π.symm (m3 a))))).1, (π (π.symm (m3 a))).1) = s(a.1, (m3 a).1); simp [pick1, hs3]⟩, ?_⟩
-        rintro ⟨b', eP'⟩ ⟨heP', hmap'⟩
-        rcases hψ_edge_mem b' eP' heP' with ⟨heq, hm⟩ | ⟨heq, hm⟩ | ⟨heq, hm⟩ | ⟨heq, hm⟩
-        · exfalso
-          have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          subst hb
-          simp only [pick0, hs3, if_pos rfl] at ha
-          have h := congrArg m2 ha; rw [Equiv.apply_symm_apply] at h; exact h23 a h.symm
-        · exfalso
-          have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          have h := congrArg m0 ha; rw [Equiv.apply_symm_apply, hb] at h; exact h03 a h.symm
-        · exfalso
-          have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          exact h13 a ((congrArg m1 ha.symm).trans hb)
-        · have ⟨_, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          have hb' : b' = π.symm (m3 a) := by rw [← hb, Equiv.symm_apply_apply]
-          exact Prod.ext hb' heq
-      · refine ⟨(m3 a, s(0, 1)), ⟨Or.inl rfl, by rw [Sym2.map_mk]; change s((pick0 (m3 a) (s (m3 a))).1, (m3 a).1) = s(a.1, (m3 a).1); simp [pick0, hs3]⟩, ?_⟩
-        rintro ⟨b', eP'⟩ ⟨heP', hmap'⟩
-        rcases hψ_edge_mem b' eP' heP' with ⟨heq, hm⟩ | ⟨heq, hm⟩ | ⟨heq, hm⟩ | ⟨heq, hm⟩
-        · have ⟨_, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          exact Prod.ext hb heq
-        · exfalso
-          have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          have h := congrArg m0 ha; rw [Equiv.apply_symm_apply, hb] at h; exact h03 a h.symm
-        · exfalso
-          have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          exact h13 a ((congrArg m1 ha.symm).trans hb)
-        · exfalso
-          have ⟨ha, hb⟩ := hAB_sym_eq _ _ _ _ (hm.symm.trans hmap')
-          rw [hb] at ha
-          simp only [pick1, hs3, if_false] at ha
-          have h := congrArg m2 ha; rw [Equiv.apply_symm_apply] at h; exact h23 a h.symm
-  refine ⟨ψ, hψ_inj, ?_, hψ_edge_type⟩
-  rintro e ⟨a, rfl | rfl | rfl | rfl⟩
-  · exact hψ_unique a 0
-  · exact hψ_unique a 1
-  · exact hψ_unique a 2
-  · exact hψ_unique a 3
-
-/-! ### Section 5: Main theorem -/
-
-private lemma fin2_eq_one_of_ne_zero {a : Fin 2} (h : a ≠ 0) : a = 1 := by
-  fin_cases a <;> simp_all
-
-private lemma fin2_eq_zero_of_ne_one {a : Fin 2} (h : a ≠ 1) : a = 0 := by
-  fin_cases a <;> simp_all
-
-end OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1
-
-theorem OMA.solution : OMA.R_graham_haggkvist_conjecture_R1_H1_R1.H1 := by
-  intro T hT hdiam V _ G _hconn hbip hreg _h4cyc
-  classical
-  let _ : Fintype V := Fintype.ofFinite V
-  rcases hbip with ⟨col⟩
-  obtain ⟨iso⟩ := OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1.tree_iso_pathSimpleGraph T hT hdiam
-  apply OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1.hasTDecomposition_of_iso iso
   let A := {v : V // col v = 0}
   let B := {v : V // col v = 1}
   let R : A → B → Prop := fun a b => G.Adj a.1 b.1
-  have hA : ∀ a : A, (Finset.univ.filter fun b : B => R a b).card = 8 := by
+  have hA : ∀ a : A, (Finset.univ.filter fun b : B => R a b).card = d := by
     intro a
     have himg : Subtype.val '' ((Finset.univ.filter fun b : B => R a b) : Set B) =
         G.neighborSet a.1 := by
@@ -909,12 +577,12 @@ theorem OMA.solution : OMA.R_graham_haggkvist_conjecture_R1_H1_R1.H1 := by
         have hw1 : col w = 1 := by
           have hne : col a.1 ≠ col w := col.valid haw
           rw [a.2] at hne
-          exact OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1.fin2_eq_one_of_ne_zero (Ne.symm hne)
+          exact fin2_eq_one_of_ne_zero (Ne.symm hne)
         exact ⟨w, hw1, haw, rfl⟩
     have hcard : (Finset.univ.filter fun b : B => R a b).card = (G.neighborSet a.1).ncard := by
       rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective, Set.ncard_coe_finset]
     rw [hcard, hreg a.1]
-  have hB : ∀ b : B, (Finset.univ.filter fun a : A => R a b).card = 8 := by
+  have hB : ∀ b : B, (Finset.univ.filter fun a : A => R a b).card = d := by
     intro b
     have himg : Subtype.val '' ((Finset.univ.filter fun a : A => R a b) : Set A) =
         G.neighborSet b.1 := by
@@ -927,130 +595,113 @@ theorem OMA.solution : OMA.R_graham_haggkvist_conjecture_R1_H1_R1.H1 := by
         have hw0 : col w = 0 := by
           have hne : col b.1 ≠ col w := col.valid hbw
           rw [b.2] at hne
-          exact OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1.fin2_eq_zero_of_ne_one (Ne.symm hne)
+          exact fin2_eq_zero_of_ne_one (Ne.symm hne)
         exact ⟨w, hw0, hbw.symm, rfl⟩
     have hcard : (Finset.univ.filter fun a : A => R a b).card = (G.neighborSet b.1).ncard := by
       rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective, Set.ncard_coe_finset]
     rw [hcard, hreg b.1]
-  obtain ⟨τ, hτR, hτinj, hτcov⟩ :=
-    OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1.one_factorization 8 R hA hB
-  have hne_tau : ∀ (i j : Fin 8), i ≠ j → ∀ a : A, τ i a ≠ τ j a :=
-    fun i j hij a heq => hij (hτinj i j a heq)
-  obtain ⟨ψ0, hψ0_inj, hψ0_cov, hψ0_type⟩ :=
-    OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1.bipartite_four_matchings_p4 col
-      (τ 0) (τ 1) (τ 2) (τ 3)
-      (hτR 0) (hτR 1) (hτR 2) (hτR 3)
-      (hne_tau 0 1 (by decide)) (hne_tau 0 2 (by decide)) (hne_tau 0 3 (by decide))
-      (hne_tau 1 2 (by decide)) (hne_tau 1 3 (by decide)) (hne_tau 2 3 (by decide))
-  obtain ⟨ψ1, hψ1_inj, hψ1_cov, hψ1_type⟩ :=
-    OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1.bipartite_four_matchings_p4 col
-      (τ 4) (τ 5) (τ 6) (τ 7)
-      (hτR 4) (hτR 5) (hτR 6) (hτR 7)
-      (hne_tau 4 5 (by decide)) (hne_tau 4 6 (by decide)) (hne_tau 4 7 (by decide))
-      (hne_tau 5 6 (by decide)) (hne_tau 5 7 (by decide)) (hne_tau 6 7 (by decide))
-  let ψAll : Fin 2 × B → (OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1.pathSimpleGraph 5 →g G) :=
-    fun p => if p.1 = 0 then ψ0 p.2 else ψ1 p.2
-  have hdisj : ∀ (i j : Fin 8) (a1 a2 : A),
-      s(a1.1, (τ i a1).1) = s(a2.1, (τ j a2).1) → i = j := by
-    intro i j a1 a2 h
-    rcases Sym2.eq_iff.mp h with ⟨ha, hb⟩ | ⟨h1, _⟩
-    · have ha' : a1 = a2 := Subtype.ext ha
-      subst ha'
-      exact hτinj i j a1 (Subtype.ext hb)
-    · exfalso
-      have hc : col a1.1 = col (τ j a2).1 := congrArg col h1
-      rw [a1.2, (τ j a2).2] at hc
-      exact absurd hc (by decide)
-  have hblock_disj : ∀ (b0 b1 : B) (e0 e1 : Sym2 (Fin 5)),
-      e0 ∈ (OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1.pathSimpleGraph 5).edgeSet →
-      e1 ∈ (OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1.pathSimpleGraph 5).edgeSet →
-      Sym2.map ⇑(ψ0 b0) e0 ≠ Sym2.map ⇑(ψ1 b1) e1 := by
-    intro b0 b1 e0 e1 he0 he1 heq
-    obtain ⟨a0, h0⟩ := hψ0_type b0 e0 he0
-    obtain ⟨a1, h1⟩ := hψ1_type b1 e1 he1
-    rcases h0 with h0 | h0 | h0 | h0 <;> rcases h1 with h1 | h1 | h1 | h1
-    all_goals
-      have hi := hdisj _ _ a0 a1 (h0.symm.trans (heq.trans h1))
-      exact absurd hi (by decide)
-  let eIdx : Fin 2 × B ≃ Fin (Fintype.card (Fin 2 × B)) := Fintype.equivFin (Fin 2 × B)
-  refine ⟨Fintype.card (Fin 2 × B), fun i => ψAll (eIdx.symm i), ?_, ?_⟩
-  · intro i
-    dsimp [ψAll]
-    split_ifs
-    · exact hψ0_inj _
-    · exact hψ1_inj _
-  · intro e he
-    have huniq_raw : ∃! q : (Fin 2 × B) × Sym2 (Fin 5),
-        q.2 ∈ (OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1.pathSimpleGraph 5).edgeSet ∧
-        Sym2.map ⇑(ψAll q.1) q.2 = e := by
-      induction e using Sym2.ind with
-      | _ u v =>
-        have huv : G.Adj u v := he
-        have hex_tau : ∃ (k : Fin 8) (a : A), s(u, v) = s(a.1, (τ k a).1) := by
-          by_cases hu0 : col u = 0
-          · have hv1 : col v = 1 := by
-              have hne : col u ≠ col v := col.valid huv
-              rw [hu0] at hne
-              exact OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1.fin2_eq_one_of_ne_zero (Ne.symm hne)
-            obtain ⟨k, hk⟩ := hτcov ⟨u, hu0⟩ ⟨v, hv1⟩ huv
-            exact ⟨k, ⟨u, hu0⟩, by rw [hk]⟩
-          · have hu1 : col u = 1 := OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1.fin2_eq_one_of_ne_zero hu0
-            have hv0 : col v = 0 := by
-              have hne : col u ≠ col v := col.valid huv
-              rw [hu1] at hne
-              exact OMA.P_graham_haggkvist_conjecture_R1_H1_R1_H1.fin2_eq_zero_of_ne_one (Ne.symm hne)
-            obtain ⟨k, hk⟩ := hτcov ⟨v, hv0⟩ ⟨u, hu1⟩ huv.symm
-            exact ⟨k, ⟨v, hv0⟩, by rw [hk, Sym2.eq_swap]⟩
-        obtain ⟨k, a, hsuv⟩ := hex_tau
-        by_cases hk4 : k.1 < 4
-        · have hmem0 : ∃ a', s(u, v) = s(a'.1, (τ 0 a').1) ∨ s(u, v) = s(a'.1, (τ 1 a').1) ∨
-              s(u, v) = s(a'.1, (τ 2 a').1) ∨ s(u, v) = s(a'.1, (τ 3 a').1) := by
-            refine ⟨a, ?_⟩
-            have hk_cases : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by
-              fin_cases k <;> simp at hk4 ⊢
-            rcases hk_cases with rfl | rfl | rfl | rfl
-            · exact Or.inl hsuv
-            · exact Or.inr (Or.inl hsuv)
-            · exact Or.inr (Or.inr (Or.inl hsuv))
-            · exact Or.inr (Or.inr (Or.inr hsuv))
-          obtain ⟨⟨b0, e0⟩, ⟨he0, hm0⟩, huniq0⟩ := hψ0_cov s(u, v) hmem0
-          refine ⟨((0, b0), e0), ⟨he0, by simpa only [ψAll, if_pos rfl] using hm0⟩, ?_⟩
-          rintro ⟨⟨tag, b'⟩, e'⟩ ⟨he', hm'⟩
-          have htag : tag = 0 ∨ tag = 1 := by fin_cases tag <;> simp
-          rcases htag with rfl | rfl
-          · have h1 := huniq0 (b', e') ⟨he', by simpa only [ψAll, if_pos rfl] using hm'⟩
-            exact congrArg (fun p : B × Sym2 (Fin 5) => (((0 : Fin 2), p.1), p.2)) h1
-          · exfalso
-            have hm1' : Sym2.map ⇑(ψ1 b') e' = s(u, v) := by
-              simpa only [ψAll, show (1 : Fin 2) ≠ 0 by decide, if_false] using hm'
-            exact hblock_disj b0 b' e0 e' he0 he' (hm0.trans hm1'.symm)
-        · have hmem1 : ∃ a', s(u, v) = s(a'.1, (τ 4 a').1) ∨ s(u, v) = s(a'.1, (τ 5 a').1) ∨
-              s(u, v) = s(a'.1, (τ 6 a').1) ∨ s(u, v) = s(a'.1, (τ 7 a').1) := by
-            refine ⟨a, ?_⟩
-            have hk_cases : k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 := by
-              fin_cases k <;> simp at hk4 ⊢
-            rcases hk_cases with rfl | rfl | rfl | rfl
-            · exact Or.inl hsuv
-            · exact Or.inr (Or.inl hsuv)
-            · exact Or.inr (Or.inr (Or.inl hsuv))
-            · exact Or.inr (Or.inr (Or.inr hsuv))
-          obtain ⟨⟨b1, e1⟩, ⟨he1, hm1⟩, huniq1⟩ := hψ1_cov s(u, v) hmem1
-          refine ⟨((1, b1), e1), ⟨he1, by simpa only [ψAll, show (1 : Fin 2) ≠ 0 by decide, if_false] using hm1⟩, ?_⟩
-          rintro ⟨⟨tag, b'⟩, e'⟩ ⟨he', hm'⟩
-          have htag : tag = 0 ∨ tag = 1 := by fin_cases tag <;> simp
-          rcases htag with rfl | rfl
-          · exfalso
-            have hm0' : Sym2.map ⇑(ψ0 b') e' = s(u, v) := by
-              simpa only [ψAll, if_pos rfl] using hm'
-            exact hblock_disj b' b1 e' e1 he' he1 (hm0'.trans hm1.symm)
-          · have h1 := huniq1 (b', e') ⟨he', by simpa only [ψAll, show (1 : Fin 2) ≠ 0 by decide, if_false] using hm'⟩
-            exact congrArg (fun p : B × Sym2 (Fin 5) => (((1 : Fin 2), p.1), p.2)) h1
-    obtain ⟨⟨p0, e0⟩, ⟨he0, hm0⟩, huniq0⟩ := huniq_raw
-    refine ⟨(eIdx p0, e0), ⟨he0, by simpa [Equiv.symm_apply_apply] using hm0⟩, ?_⟩
-    rintro ⟨i, e'⟩ ⟨he', hm'⟩
-    have h := huniq0 (eIdx.symm i, e') ⟨he', hm'⟩
-    have h1 : eIdx.symm i = p0 := congrArg Prod.fst h
-    have h2 : e' = e0 := congrArg Prod.snd h
-    apply Prod.ext
-    · dsimp only; rw [← eIdx.apply_symm_apply i, h1]
-    · exact h2
+  obtain ⟨τ, hτR, hτinj, hτcov⟩ := one_factorization d R hA hB
+  let f : Fin d → V → V := fun k v =>
+    if h0 : col v = 0 then (τ k ⟨v, h0⟩).1
+    else ((τ k).symm ⟨v, fin2_eq_one_of_ne_zero h0⟩).1
+  have hfinv : ∀ k v, f k (f k v) = v := by
+    intro k v
+    by_cases h0 : col v = 0
+    · have h1 : col (τ k ⟨v, h0⟩).1 = 1 := (τ k ⟨v, h0⟩).2
+      have hne0 : col (τ k ⟨v, h0⟩).1 ≠ 0 := by rw [h1]; decide
+      simp [f, h0, hne0]
+    · have h1 : col v = 1 := fin2_eq_one_of_ne_zero h0
+      have h0' : col ((τ k).symm ⟨v, h1⟩).1 = 0 := ((τ k).symm ⟨v, h1⟩).2
+      simp [f, h0, h0']
+  let inv : Fin d → (V ≃ V) := fun k =>
+    { toFun := f k
+      invFun := f k
+      left_inv := hfinv k
+      right_inv := hfinv k }
+  refine ⟨inv, hfinv, ?_, ?_, ?_, ?_⟩
+  · intro k v
+    by_cases h0 : col v = 0
+    · change G.Adj v (f k v)
+      simp only [f, h0, dif_pos]
+      exact hτR k ⟨v, h0⟩
+    · change G.Adj v (f k v)
+      simp only [f, h0, dif_neg, not_false_eq_true]
+      have h := hτR k ((τ k).symm ⟨v, fin2_eq_one_of_ne_zero h0⟩)
+      have h' : G.Adj ((τ k).symm ⟨v, fin2_eq_one_of_ne_zero h0⟩).1 v := by simpa [R] using h
+      exact h'.symm
+  · intro k v
+    by_cases h0 : col v = 0
+    · change col (f k v) ≠ col v
+      simp only [f, h0, dif_pos]
+      rw [(τ k ⟨v, h0⟩).2]; decide
+    · change col (f k v) ≠ col v
+      simp only [f, h0, dif_neg, not_false_eq_true]
+      rw [((τ k).symm ⟨v, fin2_eq_one_of_ne_zero h0⟩).2, fin2_eq_one_of_ne_zero h0]; decide
+  · intro k₁ k₂ v heq
+    by_cases h0 : col v = 0
+    · change f k₁ v = f k₂ v at heq
+      simp only [f, h0, dif_pos] at heq
+      have heq' : τ k₁ ⟨v, h0⟩ = τ k₂ ⟨v, h0⟩ := Subtype.ext heq
+      exact hτinj k₁ k₂ ⟨v, h0⟩ heq'
+    · have h1 : col v = 1 := fin2_eq_one_of_ne_zero h0
+      change f k₁ v = f k₂ v at heq
+      simp only [f, h0, dif_neg, not_false_eq_true] at heq
+      set a := (τ k₁).symm ⟨v, h1⟩
+      have ha2 : (τ k₂).symm ⟨v, h1⟩ = a := Subtype.ext heq.symm
+      have hval1 : τ k₁ a = ⟨v, h1⟩ := Equiv.apply_symm_apply _ _
+      have hval2 : τ k₂ a = ⟨v, h1⟩ := by rw [← ha2, Equiv.apply_symm_apply]
+      exact hτinj k₁ k₂ a (hval1.trans hval2.symm)
+  · intro u v huv
+    by_cases h0 : col u = 0
+    · have hv1 : col v = 1 := by
+        have hne : col u ≠ col v := col.valid huv
+        rw [h0] at hne
+        exact fin2_eq_one_of_ne_zero (Ne.symm hne)
+      obtain ⟨k, hk⟩ := hτcov ⟨u, h0⟩ ⟨v, hv1⟩ huv
+      refine ⟨k, ?_⟩
+      change f k u = v
+      simp only [f, h0, dif_pos, hk]
+    · have hu1 : col u = 1 := fin2_eq_one_of_ne_zero h0
+      have hv0 : col v = 0 := by
+        have hne : col u ≠ col v := col.valid huv
+        rw [hu1] at hne
+        exact fin2_eq_zero_of_ne_one (Ne.symm hne)
+      obtain ⟨k, hk⟩ := hτcov ⟨v, hv0⟩ ⟨u, hu1⟩ huv.symm
+      refine ⟨k, ?_⟩
+      change f k u = v
+      simp only [f, h0, dif_neg, not_false_eq_true]
+      have hsymm : (τ k).symm ⟨u, hu1⟩ = ⟨v, hv0⟩ := by
+        rw [← hk, Equiv.symm_apply_apply]
+      simpa using congrArg Subtype.val hsymm
+
+-- End of the factorization lemmas.
+
+theorem decompose (T : SimpleGraph (Fin 5)) (ht : T.IsTree) (hd : ∃ u v, T.dist u v = 4)
+    [Finite V] (χ : G.Coloring Bit) (hr : ∀ v, (G.neighborSet v).ncard = 8) :
+    HasTDecomposition T G := by
+  classical
+  let _ : Fintype V := Fintype.ofFinite V
+  obtain ⟨σ,hrv,had,hflip,hdis,hcov⟩ := bipartite_regular_involutions G χ 8 hr
+  let p : Tag ≃ Fin 8 := Fintype.equivFinOfCardEq (by decide)
+  let F : Paint G χ :=
+    { act := fun t => σ (p t)
+      rev := fun t => hrv (p t)
+      adj := fun t => had (p t)
+      flip := fun t => hflip (p t)
+      distinct := fun v _ _ e => p.injective (hdis _ _ v e)
+      cover := by
+        intro v w h
+        obtain ⟨k,hk⟩ := hcov v w h
+        exact ⟨p.symm k, by rw [p.apply_symm_apply]; exact hk⟩ }
+  obtain ⟨π,good⟩ := F.arrange
+  refine from_copies T ht hd (F.copy π) (F.copy_inj π good) ?_ (F.cover_once π)
+  intro a r
+  rw [F.edge_eq]
+  exact F.adj _ _
+
+end FourEdgePaths
+
+theorem OMA.solution : OMA.R_graham_haggkvist_conjecture_R1_H1_R1.H1 := by
+  rintro T ht hd V _ G _ ⟨χ⟩ hr _
+  exact FourEdgePaths.decompose T ht hd χ hr
+
