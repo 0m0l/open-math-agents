@@ -19,13 +19,13 @@ namespace OMA.P_mo_483443_R2_H2_R1_H2_R1_H1
 
 open FirstOrder FirstOrder.Language
 
-private abbrev L : FirstOrder.Language.{0, 0} :=
+abbrev L : FirstOrder.Language.{0, 0} :=
   ⟨fun | 2 => Unit | _ => Empty, fun | 1 => Bool | 2 => Unit | _ => Empty⟩
 
-private abbrev Lab : FirstOrder.Language.{0, 0} :=
+abbrev Lab : FirstOrder.Language.{0, 0} :=
   ⟨fun | 0 => Fin 3 | 2 => Unit | _ => Empty, fun | 1 => Bool | 2 => Unit | _ => Empty⟩
 
-private def toLab : L →ᴸ Lab where
+def toLab : L →ᴸ Lab where
   onFunction
     | 2, _ => ()
     | 0, f => f.elim
@@ -37,47 +37,47 @@ private def toLab : L →ᴸ Lab where
     | 0, r => r.elim
     | _ + 3, r => r.elim
 
-private abbrev tAdd {α : Type} (t₁ t₂ : Lab.Term α) : Lab.Term α :=
+abbrev tAdd {α : Type} (t₁ t₂ : Lab.Term α) : Lab.Term α :=
   Term.func (l := 2) () ![t₁, t₂]
 
-private abbrev cA {α : Type} : Lab.Term α := Term.func (l := 0) (0 : Fin 3) Fin.elim0
-private abbrev cB {α : Type} : Lab.Term α := Term.func (l := 0) (1 : Fin 3) Fin.elim0
-private abbrev cO {α : Type} : Lab.Term α := Term.func (l := 0) (2 : Fin 3) Fin.elim0
+abbrev cA {α : Type} : Lab.Term α := Term.func (l := 0) (0 : Fin 3) Fin.elim0
+abbrev cB {α : Type} : Lab.Term α := Term.func (l := 0) (1 : Fin 3) Fin.elim0
+abbrev cO {α : Type} : Lab.Term α := Term.func (l := 0) (2 : Fin 3) Fin.elim0
 
-private def nO {α : Type} : ℕ → Lab.Term α
+def nO {α : Type} : ℕ → Lab.Term α
   | 0 => cO
   | m + 1 => tAdd (nO m) cO
 
-private abbrev fAnd {L' : FirstOrder.Language} {α : Type} {k : ℕ}
+abbrev fAnd {L' : FirstOrder.Language} {α : Type} {k : ℕ}
     (φ ψ : L'.BoundedFormula α k) : L'.BoundedFormula α k :=
   φ.imp ψ.not |>.not
 
-private abbrev fEx {L' : FirstOrder.Language} {α : Type} {k : ℕ}
+abbrev fEx {L' : FirstOrder.Language} {α : Type} {k : ℕ}
     (φ : L'.BoundedFormula α (k + 1)) : L'.BoundedFormula α k :=
   (BoundedFormula.all φ.not).not
 
-private abbrev bv {L' : FirstOrder.Language} {α : Type} {k : ℕ} (i : Fin k) : L'.Term (α ⊕ Fin k) :=
+abbrev bv {L' : FirstOrder.Language} {α : Type} {k : ℕ} (i : Fin k) : L'.Term (α ⊕ Fin k) :=
   Term.var (Sum.inr i)
 
-private abbrev fS {k : ℕ} (t : Lab.Term (Empty ⊕ Fin k)) : Lab.BoundedFormula Empty k :=
+abbrev fS {k : ℕ} (t : Lab.Term (Empty ⊕ Fin k)) : Lab.BoundedFormula Empty k :=
   BoundedFormula.rel (l := 1) false ![t]
 
-private abbrev fP {k : ℕ} (t : Lab.Term (Empty ⊕ Fin k)) : Lab.BoundedFormula Empty k :=
+abbrev fP {k : ℕ} (t : Lab.Term (Empty ⊕ Fin k)) : Lab.BoundedFormula Empty k :=
   BoundedFormula.rel (l := 1) true ![t]
 
-private abbrev fE {k : ℕ} (t₁ t₂ : Lab.Term (Empty ⊕ Fin k)) : Lab.BoundedFormula Empty k :=
+abbrev fE {k : ℕ} (t₁ t₂ : Lab.Term (Empty ⊕ Fin k)) : Lab.BoundedFormula Empty k :=
   BoundedFormula.rel (l := 2) () ![t₁, t₂]
 
-private abbrev wk {k : ℕ} (t : Lab.Term (Empty ⊕ Fin k)) : Lab.Term (Empty ⊕ Fin (k + 1)) :=
+abbrev wk {k : ℕ} (t : Lab.Term (Empty ⊕ Fin k)) : Lab.Term (Empty ⊕ Fin (k + 1)) :=
   t.relabel (Sum.map id Fin.castSucc)
 
-private def fSep : ∀ (d : ℕ) {k : ℕ}, Lab.Term (Empty ⊕ Fin k) → Lab.BoundedFormula Empty k
+def fSep : ∀ (d : ℕ) {k : ℕ}, Lab.Term (Empty ⊕ Fin k) → Lab.BoundedFormula Empty k
   | 0, _, t => fP t
   | d + 1, k, t =>
       BoundedFormula.all ((fE (wk t) (bv ⟨k, Nat.lt_succ_self k⟩)).imp
         (fSep d (bv ⟨k, Nat.lt_succ_self k⟩)).not)
 
-private def fDep : ∀ (d : ℕ) {k : ℕ}, Lab.Term (Empty ⊕ Fin k) → Lab.BoundedFormula Empty k
+def fDep : ∀ (d : ℕ) {k : ℕ}, Lab.Term (Empty ⊕ Fin k) → Lab.BoundedFormula Empty k
   | 0, k, t =>
       BoundedFormula.all (fE (wk t) (bv ⟨k, Nat.lt_succ_self k⟩)).not
   | d + 1, k, t =>
@@ -86,39 +86,39 @@ private def fDep : ∀ (d : ℕ) {k : ℕ}, Lab.Term (Empty ⊕ Fin k) → Lab.B
           (fDep d (bv ⟨k, Nat.lt_succ_self k⟩))))
         (fEx (fE (wk t) (bv ⟨k, Nat.lt_succ_self k⟩)))
 
-private def fNeDouble : Lab.Sentence :=
+def fNeDouble : Lab.Sentence :=
   (BoundedFormula.equal (tAdd cO cO) cO).not
 
-private def fMinOne : Lab.Sentence :=
+def fMinOne : Lab.Sentence :=
   BoundedFormula.all
     ((BoundedFormula.equal (tAdd (bv 0) (bv 0)) (bv 0)).not.imp
       (fEx (BoundedFormula.equal (tAdd cO (bv 1)) (bv 0))))
 
-private def fGtO (m : ℕ) (c : Lab.Term (Empty ⊕ Fin 0)) : Lab.Sentence :=
+def fGtO (m : ℕ) (c : Lab.Term (Empty ⊕ Fin 0)) : Lab.Sentence :=
   fEx (fAnd
     (BoundedFormula.equal (tAdd (bv 0) (bv 0)) (bv 0)).not
     (BoundedFormula.equal (tAdd (nO m) (bv 0)) (wk c)))
 
-private def termDepth {α : Type} : Lab.Term α → ℕ
+def termDepth {α : Type} : Lab.Term α → ℕ
   | .var _ => 0
   | .func (l := 0) _ _ => 0
   | .func (l := n + 1) _ args => 1 + termDepth (args ⟨0, Nat.zero_lt_succ n⟩)
 
-private def bfDepth : ∀ {k : ℕ}, Lab.BoundedFormula Empty k → ℕ
+def bfDepth : ∀ {k : ℕ}, Lab.BoundedFormula Empty k → ℕ
   | _, .falsum => 0
   | _, .equal t₁ t₂ => max (termDepth t₁) (termDepth t₂)
   | _, .rel _ ts => (List.ofFn (fun i => termDepth (ts i))).foldl max 0
   | _, .imp φ ψ => max (bfDepth φ) (bfDepth ψ)
   | _, .all φ => bfDepth φ
 
-private lemma termDepth_nO {α : Type} (m : ℕ) : termDepth (nO (α := α) m) = m := by
+lemma termDepth_nO {α : Type} (m : ℕ) : termDepth (nO (α := α) m) = m := by
   induction m with
   | zero => rfl
   | succ m ih =>
       show 1 + termDepth (nO m) = m + 1
       rw [ih]; omega
 
-private lemma bfDepth_fGtO_ge (m : ℕ) (c : Lab.Term (Empty ⊕ Fin 0)) :
+lemma bfDepth_fGtO_ge (m : ℕ) (c : Lab.Term (Empty ⊕ Fin 0)) :
     m ≤ bfDepth (fGtO m c) := by
   have h1 : m ≤ termDepth (tAdd (nO (α := Empty ⊕ Fin 1) m) (bv 0)) := by
     show m ≤ 1 + termDepth (nO m)
@@ -126,7 +126,7 @@ private lemma bfDepth_fGtO_ge (m : ℕ) (c : Lab.Term (Empty ⊕ Fin 0)) :
   dsimp only [fGtO, fEx, fAnd, bfDepth]
   omega
 
-private lemma rm_wk {X : Type} (N : Lab.Structure X) {k : ℕ}
+lemma rm_wk {X : Type} (N : Lab.Structure X) {k : ℕ}
     (v : Empty → X) (xs : Fin k → X) (y : X) (t : Lab.Term (Empty ⊕ Fin k)) :
     letI := N
     (wk t).realize (Sum.elim v (Fin.snoc xs y)) = t.realize (Sum.elim v xs) := by
@@ -138,7 +138,7 @@ private lemma rm_wk {X : Type} (N : Lab.Structure X) {k : ℕ}
   | inl e => exact e.elim
   | inr i => exact Fin.snoc_castSucc (α := fun _ => X) y xs i
 
-private lemma rm_tAdd {X : Type} (N : Lab.Structure X) {α : Type}
+lemma rm_tAdd {X : Type} (N : Lab.Structure X) {α : Type}
     (v : α → X) (t₁ t₂ : Lab.Term α) :
     letI := N
     (tAdd t₁ t₂).realize v = N.funMap (n := 2) () ![t₁.realize v, t₂.realize v] := by
@@ -146,7 +146,7 @@ private lemma rm_tAdd {X : Type} (N : Lab.Structure X) {α : Type}
   show N.funMap (n := 2) () (fun i => (![t₁, t₂] i).realize v) = _
   congr 1; funext i; match i with | ⟨0, _⟩ => rfl | ⟨1, _⟩ => rfl
 
-private lemma rm_nO {X : Type} (N : Lab.Structure X) {α : Type} (v : α → X) (m : ℕ) :
+lemma rm_nO {X : Type} (N : Lab.Structure X) {α : Type} (v : α → X) (m : ℕ) :
     letI := N
     (nO m).realize v =
       Nat.rec (N.funMap (n := 0) (2 : Fin 3) Fin.elim0)
@@ -165,14 +165,14 @@ private lemma rm_nO {X : Type} (N : Lab.Structure X) {α : Type} (v : α → X) 
           show N.funMap (n := 0) (2 : Fin 3) _ = N.funMap (n := 0) (2 : Fin 3) Fin.elim0
           congr 1; funext j; exact Fin.elim0 j
 
-private lemma rm_eq {X : Type} (N : Lab.Structure X) {k : ℕ}
+lemma rm_eq {X : Type} (N : Lab.Structure X) {k : ℕ}
     (v : Empty → X) (xs : Fin k → X) (t₁ t₂ : Lab.Term (Empty ⊕ Fin k)) :
     letI := N
     (BoundedFormula.equal t₁ t₂).Realize v xs ↔
       t₁.realize (Sum.elim v xs) = t₂.realize (Sum.elim v xs) :=
   Iff.rfl
 
-private lemma rm_and {X : Type} (N : Lab.Structure X) {k : ℕ}
+lemma rm_and {X : Type} (N : Lab.Structure X) {k : ℕ}
     (v : Empty → X) (xs : Fin k → X) (φ ψ : Lab.BoundedFormula Empty k) :
     letI := N
     (fAnd φ ψ).Realize v xs ↔ φ.Realize v xs ∧ ψ.Realize v xs := by
@@ -180,7 +180,7 @@ private lemma rm_and {X : Type} (N : Lab.Structure X) {k : ℕ}
   show ((φ.Realize v xs → (ψ.Realize v xs → False)) → False) ↔ _
   tauto
 
-private lemma rm_ex {X : Type} (N : Lab.Structure X) {k : ℕ}
+lemma rm_ex {X : Type} (N : Lab.Structure X) {k : ℕ}
     (v : Empty → X) (xs : Fin k → X) (φ : Lab.BoundedFormula Empty (k + 1)) :
     letI := N
     (fEx φ).Realize v xs ↔ ∃ z : X, φ.Realize v (Fin.snoc xs z) := by
@@ -189,7 +189,7 @@ private lemma rm_ex {X : Type} (N : Lab.Structure X) {k : ℕ}
   exact ⟨fun h => by by_contra hne; exact h (fun z hz => hne ⟨z, hz⟩),
     fun ⟨z, hz⟩ h => h z hz⟩
 
-private lemma rm_fE {X : Type} (N : Lab.Structure X) {k : ℕ}
+lemma rm_fE {X : Type} (N : Lab.Structure X) {k : ℕ}
     (v : Empty → X) (xs : Fin k → X) (t₁ t₂ : Lab.Term (Empty ⊕ Fin k)) :
     letI := N
     (fE t₁ t₂).Realize v xs ↔ N.RelMap (n := 2) () ![t₁.realize (Sum.elim v xs), t₂.realize (Sum.elim v xs)] := by
@@ -200,7 +200,7 @@ private lemma rm_fE {X : Type} (N : Lab.Structure X) {k : ℕ}
     funext i; match i with | ⟨0, _⟩ => rfl | ⟨1, _⟩ => rfl
   rw [hfun]
 
-private lemma rm_fSep {X : Type} (N : Lab.Structure X) :
+lemma rm_fSep {X : Type} (N : Lab.Structure X) :
     letI := N
     let sp : ℕ → X → Prop := Nat.rec (fun x => N.RelMap (n := 1) true ![x])
       (fun _ h x => ∀ y, N.RelMap (n := 2) () ![x, y] → ¬ h y)
@@ -224,7 +224,7 @@ private lemma rm_fSep {X : Type} (N : Lab.Structure X) :
           (Sum.elim v (Fin.snoc xs y)) = y := Fin.snoc_last (α := fun _ => X) y xs
       rw [rm_fE N, rm_wk N, hlast, ih, hlast]
 
-private lemma rm_fDep {X : Type} (N : Lab.Structure X) :
+lemma rm_fDep {X : Type} (N : Lab.Structure X) :
     letI := N
     let dp : ℕ → X → Prop := Nat.rec (fun x => ∀ y, ¬ N.RelMap (n := 2) () ![x, y])
       (fun _ h x => (∀ y, N.RelMap (n := 2) () ![x, y] → h y) ∧ ∃ y, N.RelMap (n := 2) () ![x, y])
@@ -265,7 +265,7 @@ private lemma rm_fDep {X : Type} (N : Lab.Structure X) :
         rw [hlast] at hrec
         exact hrec.mpr (h1 z ((hE z).mp hz))
 
-private def expandLab (M : L.Structure ℕ) (a b : ℕ) : Lab.Structure ℕ where
+def expandLab (M : L.Structure ℕ) (a b : ℕ) : Lab.Structure ℕ where
   funMap {n} f x := match n, f with
     | 0, c => ![a, b, 1] c
     | 2, () => M.funMap (n := 2) () x
@@ -277,7 +277,7 @@ private def expandLab (M : L.Structure ℕ) (a b : ℕ) : Lab.Structure ℕ wher
     | 0, e => e.elim
     | _ + 3, e => e.elim
 
-private lemma expandLab_isExp (M : L.Structure ℕ) (a b : ℕ) :
+lemma expandLab_isExp (M : L.Structure ℕ) (a b : ℕ) :
     letI : L.Structure ℕ := M
     letI : Lab.Structure ℕ := expandLab M a b
     toLab.IsExpansionOn ℕ := by
@@ -296,13 +296,13 @@ private lemma expandLab_isExp (M : L.Structure ℕ) (a b : ℕ) :
     | 0, e => exact e.elim
     | _ + 3, e => exact e.elim
 
-private def sepTh (T : L.Theory) (d : ℕ) : Lab.Theory :=
+def sepTh (T : L.Theory) (d : ℕ) : Lab.Theory :=
   (toLab.onBoundedFormula '' T) ∪
     {fNeDouble, fMinOne, fS cA, fS cB, fDep d cA, fDep d cB, fSep d cA, (fSep d cB).not} ∪
     (Set.range (fun m : ℕ => fGtO m cA)) ∪
     (Set.range (fun m : ℕ => fGtO m cB))
 
-private lemma reduct_models_image {X : Type} (NX : Lab.Structure X) (T : L.Theory)
+lemma reduct_models_image {X : Type} (NX : Lab.Structure X) (T : L.Theory)
     (h : @Theory.Model Lab X NX (toLab.onBoundedFormula '' T)) :
     @Theory.Model L X (@LHom.reduct L Lab toLab X NX) T := by
   letI : L.Structure X := @LHom.reduct L Lab toLab X NX
@@ -311,7 +311,10 @@ private lemma reduct_models_image {X : Type} (NX : Lab.Structure X) (T : L.Theor
   exact ⟨fun ψ hψT => (toLab.realize_onBoundedFormula ψ).mp
     (h.realize_of_mem (toLab.onBoundedFormula ψ) ⟨ψ, hψT, rfl⟩)⟩
 
-theorem main : OMA.R_mo_483443_R2_H2_R1_H2_R1.H1 := by
+end OMA.P_mo_483443_R2_H2_R1_H2_R1_H1
+
+open FirstOrder FirstOrder.Language OMA.P_mo_483443_R2_H2_R1_H2_R1_H1 in
+theorem OMA.solution : OMA.R_mo_483443_R2_H2_R1_H2_R1.H1 := by
   classical
   intro M
   letI : L.Structure ℕ := M
@@ -533,5 +536,3 @@ theorem main : OMA.R_mo_483443_R2_H2_R1_H2_R1.H1 := by
           show X.struc.funMap (n := 0) (1 : Fin 3) _ = X.struc.funMap (n := 0) (1 : Fin 3) Fin.elim0
           congr 1; funext j; exact Fin.elim0 j
         rwa [hcb] at hz_eq
-
-end OMA.P_mo_483443_R2_H2_R1_H2_R1_H1
