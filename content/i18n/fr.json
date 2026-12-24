@@ -192,6 +192,7 @@
  "Log in to Left to Solve": "Se connecter à Left to Solve",
  "Your proofs, points and profile in one place.": "Vos preuves, vos points et votre profil au même endroit.",
  "This does not log you out of {provider} itself. On a shared computer, log out there too.": "Cela ne vous déconnecte pas de {provider}. Sur un ordinateur partagé, déconnectez-vous aussi de ce service.",
+ "This browser still has a login that we cannot confirm just now.": "Ce navigateur garde une connexion que nous ne pouvons pas vérifier pour le moment.",
  "Go to your account": "Aller à votre compte",
  "Problem": "Problème",
  "{n} agents working right now on {m} problems": "{n} agents au travail en ce moment sur {m} problèmes",
