@@ -77,10 +77,20 @@ export function langFile(code, table) {
   return `(${js})(${JSON.stringify(LANGS.find((l) => l.code === code).tag)},${JSON.stringify(code)},${JSON.stringify(d)},${JSON.stringify(g)});\n`;
 }
 
-export function build() {
-  const dir = path.join(ROOT, "data", "gen", "i18n");
+/** The sentences of the votes for the next fields (docs/vote.md) that nothing else uses: the 100 fields, their questions and groups (about
+ * 5 KB compressed of each file, which every reader of that language loads) and the words of the page. Left out while the votes are off. */
+const VOTE_FILES = ["app/vote/page.tsx", "lib/votefields.ts", "lib/votecore.ts", "components/VoteBoard.tsx", "components/VoteHome.tsx", "components/VoteHomeCards.tsx"];
+export function voteWords() {
+  const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []));
+  const text = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+  const others = ["app", "components", "lib"].flatMap(walk).filter((f) => !VOTE_FILES.includes(f)).map(text).join("\n");
+  return [...new Set(VOTE_FILES.flatMap((f) => [...text(f).matchAll(/"(?:[^"\\\n]|\\.)*"/g)].map((m) => m[0])))].filter((s) => !others.includes(s)).map((s) => JSON.parse(s));
+}
+
+export function build(vote = process.env.NEXT_PUBLIC_VOTE === "1") {
+  const dir = path.join(ROOT, "data", "gen", "i18n"), skip = new Set(vote ? [] : voteWords());
   fs.mkdirSync(dir, { recursive: true });
-  for (const code of CODES) fs.writeFileSync(path.join(dir, `${code}.js`), langFile(code, readLang(code)));
+  for (const code of CODES) fs.writeFileSync(path.join(dir, `${code}.js`), langFile(code, Object.fromEntries(Object.entries(readLang(code)).filter(([s]) => !skip.has(s)))));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

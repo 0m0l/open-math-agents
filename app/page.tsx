@@ -17,6 +17,7 @@ import { biologyProblems } from "@/lib/biology";
 import csMeta from "@/content/cs/meta.json";
 import { CHEMISTRY_SHOWN, chemOpenLeft } from "@/lib/chemistry-meta";
 import HomeDomains from "@/components/HomeDomains";
+import { votesBefore } from "@/components/VoteHome";
 import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, sourceStats, type Problem } from "@/lib/catalog";
 import { getStatsKept, getLiveMap, getLeaderboardKept, boardMadeAt, getCalendar, deskOnline } from "@/lib/db";
 import { MATH_PROMPT, SITE, REPO_URL } from "@/lib/site";
@@ -161,10 +162,10 @@ export default async function Home() {
         {oldMin >= 10 && <p className="updated" {...tx("Proofs and points as of {time} UTC, {n} min ago.", { time: new Date(countedAt).toISOString().slice(11, 16), n: oldMin })} />}
       </section>
 
-      <section className="block wrap home-people-block" id="leaderboard">
+      {votesBefore(<section className="block wrap home-people-block" id="leaderboard">
         <div className="h2"><h2 {...tx("Leaderboard")} /><Link href="/contributors" style={{ color: "var(--muted)" }} {...tx("See all contributors →")} /></div>
         <HomePeople rows={people(100)} shown={10} />
-      </section>
+      </section>)}
 
       <section className="block wrap" style={{ paddingTop: 8 }}>
         <div className="hype">

@@ -10,7 +10,7 @@ const ENDS = ["/account", "/account/work", "/account/settings"];
 export const samePage = (v: unknown): v is string => typeof v === "string" && /^\/(?![/\\])[^\s\\]*$/.test(v) && !/^\/(?:login|account|api)(?:[/?#]|$)/.test(v);
 
 export function rememberPage(): void {
-  try { sessionStorage.setItem(KEY, JSON.stringify({ to: location.pathname + location.search, at: Date.now() })); } catch { /* the login then ends on the person's page */ }
+  try { sessionStorage.setItem(KEY, JSON.stringify({ to: location.pathname + location.search + location.hash, at: Date.now() })); } catch { /* the login then ends on the person's page */ }
 }
 
 let leaving = false;

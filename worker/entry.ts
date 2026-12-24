@@ -36,7 +36,7 @@ const ORIGIN = "https://lefttosolve.com";
 // day in every data centre that had one. (Inlined at build when set, like every NEXT_PUBLIC_* value.)
 const SECTION_FLAGS = (() => {
   try {
-    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}|chemistry=${process.env.NEXT_PUBLIC_CHEMISTRY ?? ""}${process.env.NEXT_PUBLIC_CERT_PDF === "1" ? "|cert=1" : ""}${process.env.NEXT_PUBLIC_RANKINGS === "1" ? "|rankings=1" : ""}${process.env.NEXT_PUBLIC_SEARCH === "1" ? "|search=1" : ""}${process.env.NEXT_PUBLIC_LANGS === "1" ? `|langs=1${process.env.LANGS_BUILD}` : ""}`;
+    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}|chemistry=${process.env.NEXT_PUBLIC_CHEMISTRY ?? ""}${process.env.NEXT_PUBLIC_CERT_PDF === "1" ? "|cert=1" : ""}${process.env.NEXT_PUBLIC_RANKINGS === "1" ? "|rankings=1" : ""}${process.env.NEXT_PUBLIC_SEARCH === "1" ? "|search=1" : ""}${process.env.NEXT_PUBLIC_VOTE === "1" ? "|vote=1" : ""}${process.env.NEXT_PUBLIC_LANGS === "1" ? `|langs=1${process.env.LANGS_BUILD}` : ""}`;
   } catch {
     return "";
   }
@@ -130,6 +130,8 @@ const ROUTE_TTL: [RegExp, number][] = [
   [/^\/track$/, 60],
   // /search?q=<words>&<filters> (app/search): one address is one page for everybody, never served older than its minute (NO_STALE too).
   [/^\/search$/, 60],
+  // The votes for the next fields: the same page for everybody, never served older than its minute (NO_STALE too).
+  [/^\/vote$/, 60],
   // The bots' status and queue: a page past its minute may say "working" about a bot that has stopped (NO_STALE too).
   [OPS_PAGE, 60],
   // Biology (launch): its pages read only the bundled catalogue and the biology repository's results (5 minutes,
@@ -443,7 +445,7 @@ const FRESH_UNTIL = "x-page-cache-fresh-until";
 // 24 hours: a page nobody opened for a while in this data centre is still served at once from the stored copy (and
 // re-rendered in the background for the next visitor) instead of making the visitor wait 1-2 s for a full render.
 // Status lookups, search results (they say what is open), the bots' status and queue, and physics instructions must expire even when a refresh returns 404.
-const noStale = (path: string) => path === "/track" || path === "/search" || OPS_PAGE.test(path) || PHYSICS_PAGE.test(path);
+const noStale = (path: string) => path === "/track" || path === "/search" || path === "/vote" || OPS_PAGE.test(path) || PHYSICS_PAGE.test(path);
 function expired(r: Response): boolean {
   const t = Number(r.headers.get(FRESH_UNTIL) ?? 0);
   return t > 0 && Date.now() > t;

@@ -50,6 +50,8 @@ env:
   NEXT_PUBLIC_RANKINGS: "1"
   # The PDF certificates (lib/certsheet.ts): the links of the profile and of /account/work, and the check of a printed code. "0": none.
   NEXT_PUBLIC_CERT_PDF: "1"
+  # The votes for the next fields (/vote, the block of the home page, docs/vote.md). Needs migration 054. "0": none, no vote is lost.
+  NEXT_PUBLIC_VOTE: "1"
   # A click on a page stored before a deploy that changed no script takes the data instead of loading the page twice, and the shared
   # text pages are stored from their first render (scripts/stable_compat_id.mjs, worker/entry.ts). "0": as before.
   NEXT_PUBLIC_FAST_CLICKS: "1"

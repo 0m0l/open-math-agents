@@ -288,7 +288,7 @@ test("a problem settled without Lean: its accepted results are its news, new unt
 
 test("after a login asked for by Follow: back to that page, once, in this tab, and only on this site", async (t) => {
   const { goBack, rememberPage, samePage } = await import("../lib/backto.ts"), tick = () => new Promise((r) => setTimeout(r, 5));
-  const kept = new Map(), went = [], at = (pathname, search = "") => { globalThis.location = { pathname, search, replace: (x) => went.push(x) }; };
+  const kept = new Map(), went = [], at = (pathname, search = "") => { globalThis.location = { pathname, search, hash: "", replace: (x) => went.push(x) }; };
   globalThis.sessionStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
   t.after(() => { delete globalThis.location; delete globalThis.sessionStorage; });
   at("/account/work"); goBack(); assert.deepEqual(went, []);

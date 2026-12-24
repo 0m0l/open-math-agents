@@ -38,3 +38,7 @@ export const SEARCH_ENABLED = process.env.NEXT_PUBLIC_SEARCH === "1";
 /** NEXT_PUBLIC_LANGS=1 turns on the site's other languages (lib/i18n.ts, docs/languages.md): the choice on /account and its route
  * /api/account/lang (otherwise 404), and the marks the translations are put on. Needs migration 049 for the choice to be kept. */
 export const LANGS_ENABLED = process.env.NEXT_PUBLIC_LANGS === "1";
+
+/** NEXT_PUBLIC_VOTE=1 turns on the votes for the next fields (/vote and its route /api/account/votes, docs/vote.md). Off by default:
+ * both answer 404 and nothing links to them. Voting needs migration 054. */
+export const VOTE_ENABLED = process.env.NEXT_PUBLIC_VOTE === "1";
