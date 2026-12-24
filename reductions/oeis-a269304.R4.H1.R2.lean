@@ -5,7 +5,7 @@ For n = pk with greatest prime factor p, a smaller admissible q in
 (q+1)t = (p+1)k gives t > k, hence qt < pk but step (qt) = step (pk).
 Only the least admissible prime for each such product needs further work. -/
 
-namespace OMA.R_oeis_a269304_R4_H1_R1
+namespace OMA.R_oeis_a269304_R4_H1_R2
 
 open OMA.S_oeis_a269304
 
@@ -95,4 +95,4 @@ theorem main : H1 → H2 → OMA.R_oeis_a269304_R4.H1 := by
     rw [Function.iterate_succ_apply, Function.iterate_add_apply, meet,
         Function.Commute.iterate_iterate_self step u j m, eq, Function.iterate_add_apply]
 
-end OMA.R_oeis_a269304_R4_H1_R1
+end OMA.R_oeis_a269304_R4_H1_R2
