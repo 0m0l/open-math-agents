@@ -1,1691 +1,936 @@
 import OMAStatements.S_mo_235470
-import Mathlib.GroupTheory.Abelianization.Defs
-import Mathlib.GroupTheory.FreeGroup.Basic
-import Mathlib.Tactic.Group
+import Mathlib.Algebra.Group.Defs
 
+namespace OMA.MooreK
 open OMA.S_mo_235470
 
-namespace OMA.P_mo_235470
+@[simp] theorem inv1 {G : Type} [Group G] : (1 : G)⁻¹ = 1 := inv_eq_of_mul_eq_one_right (one_mul 1)
 
-/-! ### Basic GroupHom and Quotient Group Infrastructure -/
+theorem hone {A B : Type} [Group A] [Group B] (f : GroupHom A B) : f.toFun 1 = 1 := by
+  have h : f.toFun 1 * f.toFun 1 = f.toFun 1 := by rw [← f.map_mul, one_mul]
+  have h2 := congrArg (fun z => (f.toFun 1)⁻¹ * z) h
+  simpa only [inv_mul_cancel_left, inv_mul_cancel] using h2
 
-lemma groupHom_map_one {A B : Type} [Group A] [Group B] (f : GroupHom A B) :
-    f.toFun 1 = 1 := by
-  have h1 : f.toFun 1 * f.toFun 1 = f.toFun 1 := by
-    rw [← f.map_mul, one_mul]
-  have h2 := congrArg (fun z => (f.toFun 1)⁻¹ * z) h1
-  rw [← mul_assoc, inv_mul_cancel, one_mul] at h2
-  exact h2
+theorem hmul {A B : Type} [Group A] [Group B] (f : GroupHom A B) (x y : A) :
+    f.toFun (x * y) = f.toFun x * f.toFun y := f.map_mul x y
 
-lemma groupHom_map_inv {A B : Type} [Group A] [Group B] (f : GroupHom A B) (x : A) :
+theorem hinv {A B : Type} [Group A] [Group B] (f : GroupHom A B) (x : A) :
     f.toFun x⁻¹ = (f.toFun x)⁻¹ := by
-  have hmul : f.toFun x * f.toFun x⁻¹ = 1 := by
-    rw [← f.map_mul, mul_inv_cancel, groupHom_map_one]
-  have h2 := congrArg (fun z => (f.toFun x)⁻¹ * z) hmul
-  rw [← mul_assoc, inv_mul_cancel, one_mul, mul_one] at h2
-  exact h2
+  have h : f.toFun x * f.toFun x⁻¹ = 1 := by rw [← f.map_mul, mul_inv_cancel, hone]
+  have h2 := congrArg (fun z => (f.toFun x)⁻¹ * z) h
+  simpa only [inv_mul_cancel_left, mul_one] using h2
 
-def groupHomId (A : Type) [Group A] : GroupHom A A where
-  toFun := id
-  map_mul := fun _ _ => rfl
+def hcomp {A B C : Type} [Group A] [Group B] [Group C] (g : GroupHom B C) (f : GroupHom A B) :
+    GroupHom A C := ⟨fun x => g.toFun (f.toFun x), fun x y => by rw [f.map_mul, g.map_mul]⟩
 
-def groupHomComp {A B C : Type} [Group A] [Group B] [Group C]
-    (g : GroupHom B C) (f : GroupHom A B) : GroupHom A C where
-  toFun := fun x => g.toFun (f.toFun x)
-  map_mul := fun x y => by rw [f.map_mul, g.map_mul]
+structure Cong {Z : Type} [Group Z] (r : Z → Z → Prop) : Prop where
+  refl : ∀ x, r x x
+  symm : ∀ {x y}, r x y → r y x
+  trans : ∀ {x y z}, r x y → r y z → r x z
+  mul : ∀ {x y u v}, r x y → r u v → r (x * u) (y * v)
+  inv : ∀ {x y}, r x y → r x⁻¹ y⁻¹
 
-def groupHomOfMonoidHom {A B : Type} [Group A] [Group B] (f : A →* B) : GroupHom A B where
-  toFun := f
-  map_mul := f.map_mul
-
-def monoidHomOfGroupHom {A B : Type} [Group A] [Group B] (f : GroupHom A B) : A →* B where
-  toFun := f.toFun
-  map_one' := groupHom_map_one f
-  map_mul' := f.map_mul
-
-abbrev quotRel {G : Type} [Group G] (N : SubgroupP G) (x y : G) : Prop :=
-  N.mem (x⁻¹ * y)
-
-lemma quotRel_equiv {G : Type} [Group G] (N : SubgroupP G) :
-    Equivalence (quotRel N) where
-  refl x := by
-    change N.mem (x⁻¹ * x)
-    rw [inv_mul_cancel]
-    exact N.one_mem
+theorem Cong.of {Z : Type} [Group Z] {r : Z → Z → Prop} (N : Z → Prop) (h1 : N 1)
+    (hm : ∀ x y, N x → N y → N (x * y)) (hi : ∀ x, N x → N x⁻¹)
+    (hc : ∀ z x, N x → N (z * x * z⁻¹)) (hr : ∀ x y, r x y ↔ N (x⁻¹ * y)) : Cong r where
+  refl x := by rw [hr, inv_mul_cancel]; exact h1
   symm {x y} h := by
-    change N.mem (y⁻¹ * x)
-    have hinv := N.inv_mem h
-    simpa [mul_inv_rev, inv_inv] using hinv
-  trans {x y z} hxy hyz := by
-    change N.mem (x⁻¹ * z)
-    have hmul := N.mul_mem hxy hyz
-    simpa [mul_assoc] using hmul
+    rw [hr] at h ⊢
+    have := hi _ h
+    rwa [mul_inv_rev, inv_inv] at this
+  trans {x y z} h k := by
+    rw [hr] at h k ⊢
+    have := hm _ _ h k
+    rwa [mul_assoc, mul_inv_cancel_left] at this
+  mul {x y u v} h k := by
+    rw [hr] at h k ⊢
+    have := hm _ _ (hc u⁻¹ _ h) k
+    have e : u⁻¹ * (x⁻¹ * y) * u⁻¹⁻¹ * (u⁻¹ * v) = (x * u)⁻¹ * (y * v) := by simp [mul_assoc]
+    rwa [e] at this
+  inv {x y} h := by
+    rw [hr] at h ⊢
+    have := hc x _ (hi _ h)
+    have e : x * (x⁻¹ * y)⁻¹ * x⁻¹ = x⁻¹⁻¹ * y⁻¹ := by simp [mul_assoc]
+    rwa [e] at this
 
-lemma quotMk_eq_iff {G : Type} [Group G] (N : SubgroupP G) (x y : G) :
-    Quot.mk (quotRel N) x = Quot.mk (quotRel N) y ↔ N.mem (x⁻¹ * y) := by
-  constructor
-  · intro h
-    let P : Quot (quotRel N) → Prop := Quot.lift (fun z => N.mem (x⁻¹ * z))
-      (fun a b hab => propext ⟨
-        fun hxa => by
-          have := N.mul_mem hxa hab
-          simpa [mul_assoc] using this,
-        fun hxb => by
-          have := N.mul_mem hxb (N.inv_mem hab)
-          simpa [mul_assoc] using this⟩)
-    have hx : P (Quot.mk (quotRel N) x) := by
-      change N.mem (x⁻¹ * x)
-      rw [inv_mul_cancel]
-      exact N.one_mem
-    have hy : P (Quot.mk (quotRel N) y) := h ▸ hx
-    exact hy
-  · intro h
-    exact Quot.sound h
+theorem Cong.exact {Z : Type} [Group Z] {r : Z → Z → Prop} (c : Cong r) {x y : Z}
+    (h : Quot.mk r x = Quot.mk r y) : r x y :=
+  @Quotient.exact Z ⟨r, ⟨c.refl, c.symm, c.trans⟩⟩ x y h
 
-abbrev quotGroup (G : Type) [Group G] (N : SubgroupP G)
-    (hNorm : ∀ z x : G, N.mem x → N.mem (z * x * z⁻¹)) : Group (Quot (quotRel N)) where
-  mul := fun u v => Quot.lift
-    (fun x => Quot.lift (fun y => Quot.mk (quotRel N) (x * y))
-      (fun b1 b2 hb => Quot.sound (by
-        change N.mem ((x * b1)⁻¹ * (x * b2))
-        have : (x * b1)⁻¹ * (x * b2) = b1⁻¹ * b2 := by group
-        rw [this]
-        exact hb)) v)
-    (fun a1 a2 ha => by
-      refine Quot.inductionOn v fun b => Quot.sound (by
-        change N.mem ((a1 * b)⁻¹ * (a2 * b))
-        have : (a1 * b)⁻¹ * (a2 * b) = b⁻¹ * (a1⁻¹ * a2) * b := by group
-        rw [this]
-        have hconj := hNorm b⁻¹ (a1⁻¹ * a2) ha
-        simpa [inv_inv, mul_assoc] using hconj))
-    u
-  mul_assoc := fun x y z =>
-    Quot.inductionOn x fun a => Quot.inductionOn y fun b => Quot.inductionOn z fun c =>
-      congrArg (Quot.mk (quotRel N)) (mul_assoc a b c)
-  one := Quot.mk (quotRel N) 1
-  one_mul := fun x => Quot.inductionOn x fun a =>
-    congrArg (Quot.mk (quotRel N)) (one_mul a)
-  mul_one := fun x => Quot.inductionOn x fun a =>
-    congrArg (Quot.mk (quotRel N)) (mul_one a)
-  inv := Quot.lift (fun x => Quot.mk (quotRel N) x⁻¹)
-    (fun a b hab => Quot.sound (by
-      change N.mem (a⁻¹⁻¹ * b⁻¹)
-      have : a⁻¹⁻¹ * b⁻¹ = a * (a⁻¹ * b)⁻¹ * a⁻¹ := by group
-      rw [this]
-      exact hNorm a (a⁻¹ * b)⁻¹ (N.inv_mem hab)))
-  inv_mul_cancel := fun x => Quot.inductionOn x fun a =>
-    congrArg (Quot.mk (quotRel N)) (inv_mul_cancel a)
+def Cong.op {Z : Type} [Group Z] {r : Z → Z → Prop} (c : Cong r) (p q : Quot r) : Quot r :=
+  Quot.lift (fun x => Quot.lift (fun y => Quot.mk r (x * y))
+      (fun _ _ h => Quot.sound (c.mul (c.refl x) h)))
+    (fun a b h => funext fun q => by
+      obtain ⟨y⟩ := q
+      exact Quot.sound (c.mul h (c.refl y))) p q
 
-lemma quotGroup_one_eq {G : Type} [Group G] (N : SubgroupP G)
-    (hNorm : ∀ z x : G, N.mem x → N.mem (z * x * z⁻¹)) :
-    (quotGroup G N hNorm).one = Quot.mk (quotRel N) 1 :=
-  rfl
+abbrev Cong.grp {Z : Type} [Group Z] {r : Z → Z → Prop} (c : Cong r) : Group (Quot r) where
+  mul := c.op
+  mul_assoc := by
+    rintro ⟨a⟩ ⟨b⟩ ⟨d⟩
+    exact congrArg (Quot.mk r) (mul_assoc a b d)
+  one := Quot.mk r 1
+  one_mul := by
+    rintro ⟨a⟩
+    exact congrArg (Quot.mk r) (one_mul a)
+  mul_one := by
+    rintro ⟨a⟩
+    exact congrArg (Quot.mk r) (mul_one a)
+  inv := Quot.lift (fun x => Quot.mk r x⁻¹) (fun _ _ h => Quot.sound (c.inv h))
+  inv_mul_cancel := by
+    rintro ⟨a⟩
+    exact congrArg (Quot.mk r) (inv_mul_cancel a)
 
-lemma quotGroup_mul_eq {G : Type} [Group G] (N : SubgroupP G)
-    (hNorm : ∀ z x : G, N.mem x → N.mem (z * x * z⁻¹)) (x y : G) :
-    (quotGroup G N hNorm).mul (Quot.mk (quotRel N) x) (Quot.mk (quotRel N) y) =
-      Quot.mk (quotRel N) (x * y) :=
-  rfl
+def Cong.map {Z W : Type} [Group Z] [Group W] {r : Z → Z → Prop} {t : W → W → Prop}
+    (c : Cong r) (k : Cong t) (f : GroupHom Z W)
+    (h : ∀ x y, r x y → t (f.toFun x) (f.toFun y)) :
+    @GroupHom (Quot r) (Quot t) c.grp k.grp :=
+  @GroupHom.mk _ _ c.grp k.grp
+    (Quot.lift (fun x => Quot.mk t (f.toFun x)) (fun x y e => Quot.sound (h x y e))) (by
+      rintro ⟨a⟩ ⟨b⟩
+      exact congrArg (Quot.mk t) (f.map_mul a b))
 
-lemma quotGroup_isInduced {G : Type} [Group G] (N : SubgroupP G)
-    (hNorm : ∀ z x : G, N.mem x → N.mem (z * x * z⁻¹)) :
-    @IsInducedGroupOp G (Quot (quotRel N)) _ (Quot.mk (quotRel N)) (quotGroup G N hNorm) :=
-  ⟨rfl, fun _ _ => rfl⟩
+section faces
+variable (S : SimplicialGroup)
 
-/-! ### Part 1: Moore Complex and Absolute Homotopy Groups -/
+theorem ds10 (n) (h h') (x : S.G n) : (S.d n 1 h).toFun ((S.s n 0 h').toFun x) = x :=
+  S.d_s_succ n 0 h' x
+theorem ds21 (n) (h h') (x : S.G n) : (S.d n 2 h).toFun ((S.s n 1 h').toFun x) = x :=
+  S.d_s_succ n 1 h' x
+theorem ds32 (n) (h h') (x : S.G n) : (S.d n 3 h).toFun ((S.s n 2 h').toFun x) = x :=
+  S.d_s_succ n 2 h' x
+theorem ds01 (m) (h h') (x : S.G (m + 1)) : (S.d (m + 1) 0 h).toFun ((S.s (m + 1) 1 h').toFun x) =
+    (S.s m 0 (by omega)).toFun ((S.d m 0 (by omega)).toFun x) :=
+  S.d_s_lt m 0 1 (by omega) h' (by omega) x
+theorem ds02 (m) (h h') (x : S.G (m + 1)) : (S.d (m + 1) 0 h).toFun ((S.s (m + 1) 2 h').toFun x) =
+    (S.s m 1 (by omega)).toFun ((S.d m 0 (by omega)).toFun x) :=
+  S.d_s_lt m 0 2 (by omega) h' (by omega) x
 
-lemma mooreMem_one (S : SimplicialGroup) (n : Nat) : mooreMem S n 1 := by
-  cases n with
-  | zero => trivial
-  | succ k =>
-    intro i hi
-    exact groupHom_map_one (S.d k (i + 1) (by omega))
+variable {S} {m : Nat} {x : S.G (m + 1)} (hx : mooreMem S (m + 1) x)
+include hx
+theorem md (i) (h : i + 1 ≤ m + 1) : (S.d m (i + 1) h).toFun x = 1 := hx i (by omega)
+theorem ds20 (i) (h h') : (S.d (m + 1) (i + 2) h).toFun ((S.s (m + 1) 0 h').toFun x) = 1 :=
+  (S.d_s_gt m (i + 2) 0 h h' (by omega) x).trans
+    ((congrArg _ (md hx i (by omega))).trans (hone _))
+theorem ds31 (i) (h h') : (S.d (m + 1) (i + 3) h).toFun ((S.s (m + 1) 1 h').toFun x) = 1 :=
+  (S.d_s_gt m (i + 3) 1 h h' (by omega) x).trans
+    ((congrArg _ (md hx (i + 1) (by omega))).trans (hone _))
+theorem ds42 (i) (h h') : (S.d (m + 1) (i + 4) h).toFun ((S.s (m + 1) 2 h').toFun x) = 1 :=
+  (S.d_s_gt m (i + 4) 2 h h' (by omega) x).trans
+    ((congrArg _ (md hx (i + 2) (by omega))).trans (hone _))
+theorem ds12 (h h') : (S.d (m + 1) 1 h).toFun ((S.s (m + 1) 2 h').toFun x) = 1 :=
+  (S.d_s_lt m 1 2 (by omega) h' (by omega) x).trans
+    ((congrArg _ (md hx 0 (by omega))).trans (hone _))
+omit hx in
+theorem dd0 {k : Nat} {x : S.G (k + 2)} (hx : mooreMem S (k + 2) x) (i) (h h') :
+    (S.d k i h).toFun ((S.d (k + 1) 0 h').toFun x) = 1 :=
+  (S.d_d k 0 (i + 1) (by omega) (by omega) (by omega) x).symm.trans
+    ((congrArg _ (md hx i (by omega))).trans (hone _))
+end faces
 
-lemma mooreMem_mul (S : SimplicialGroup) (n : Nat) {x y : S.G n}
-    (hx : mooreMem S n x) (hy : mooreMem S n y) : mooreMem S n (x * y) := by
-  cases n with
-  | zero => trivial
-  | succ k =>
-    intro i hi
-    rw [(S.d k (i + 1) (by omega)).map_mul, hx i hi, hy i hi, one_mul]
+section moore
+variable (S : SimplicialGroup)
 
-lemma mooreMem_inv (S : SimplicialGroup) (n : Nat) {x : S.G n}
-    (hx : mooreMem S n x) : mooreMem S n x⁻¹ := by
-  cases n with
-  | zero => trivial
-  | succ k =>
-    intro i hi
-    rw [groupHom_map_inv, hx i hi, inv_one]
-
-lemma mooreMem_conj (S : SimplicialGroup) (n : Nat) (z : S.G n) {x : S.G n}
-    (hx : mooreMem S n x) : mooreMem S n (z * x * z⁻¹) := by
-  cases n with
-  | zero => trivial
-  | succ k =>
-    intro i hi
-    rw [(S.d k (i + 1) (by omega)).map_mul, (S.d k (i + 1) (by omega)).map_mul,
-      hx i hi, mul_one, ← (S.d k (i + 1) (by omega)).map_mul, mul_inv_cancel, groupHom_map_one]
-
-def mooreSubgroup (S : SimplicialGroup) (n : Nat) : SubgroupP (S.G n) where
+abbrev mooreP (n : Nat) : SubgroupP (S.G n) where
   mem := mooreMem S n
-  one_mem := mooreMem_one S n
-  mul_mem := mooreMem_mul S n
-  inv_mem := mooreMem_inv S n
-
-lemma mooreCycleMem_one (S : SimplicialGroup) (n : Nat) : mooreCycleMem S n 1 := by
-  cases n with
-  | zero => trivial
-  | succ k => exact ⟨mooreMem_one S (k + 1), groupHom_map_one _⟩
-
-lemma mooreCycleMem_mul (S : SimplicialGroup) (n : Nat) {x y : S.G n}
-    (hx : mooreCycleMem S n x) (hy : mooreCycleMem S n y) : mooreCycleMem S n (x * y) := by
-  cases n with
-  | zero => trivial
-  | succ k =>
-    refine ⟨mooreMem_mul S (k + 1) hx.1 hy.1, ?_⟩
-    rw [(S.d k 0 (Nat.zero_le (k + 1))).map_mul, hx.2, hy.2, one_mul]
-
-lemma mooreCycleMem_inv (S : SimplicialGroup) (n : Nat) {x : S.G n}
-    (hx : mooreCycleMem S n x) : mooreCycleMem S n x⁻¹ := by
-  cases n with
-  | zero => trivial
-  | succ k =>
-    refine ⟨mooreMem_inv S (k + 1) hx.1, ?_⟩
-    rw [groupHom_map_inv, hx.2, inv_one]
-
-def mooreCycleSubgroup (S : SimplicialGroup) (n : Nat) : SubgroupP (S.G n) where
-  mem := mooreCycleMem S n
-  one_mem := mooreCycleMem_one S n
-  mul_mem := mooreCycleMem_mul S n
-  inv_mem := mooreCycleMem_inv S n
-
-lemma mooreBoundary_subset_cycle (S : SimplicialGroup) (n : Nat) {x : S.G n}
-    (hx : mooreBoundaryMem S n x) : mooreCycleMem S n x := by
-  rcases hx with ⟨y, hy, rfl⟩
-  cases n with
-  | zero => trivial
-  | succ k =>
-    refine ⟨?_, ?_⟩
-    · intro i hi
-      have hdd := S.d_d k 0 (i + 2) (Nat.zero_le (k + 1)) (by omega) (by omega) y
-      have hsub : i + 2 - 1 = i + 1 := by omega
-      have hy1 : (S.d (k + 1) (i + 2) (by omega)).toFun y = 1 := hy (i + 1) (by omega)
-      rw [hy1, groupHom_map_one] at hdd
-      simpa [hsub] using hdd.symm
-    · have hdd := S.d_d k 0 1 (Nat.zero_le (k + 1)) (by omega) (by omega) y
-      have hy0 : (S.d (k + 1) 1 (by omega)).toFun y = 1 := hy 0 (Nat.zero_le (k + 1))
-      rw [hy0, groupHom_map_one] at hdd
-      simpa using hdd.symm
-
-lemma mooreBoundary_one (S : SimplicialGroup) (n : Nat) : mooreBoundaryMem S n 1 :=
-  ⟨1, mooreMem_one S (n + 1), groupHom_map_one _⟩
-
-lemma mooreBoundary_mul (S : SimplicialGroup) (n : Nat) {x y : S.G n}
-    (hx : mooreBoundaryMem S n x) (hy : mooreBoundaryMem S n y) : mooreBoundaryMem S n (x * y) := by
-  rcases hx with ⟨u, hu, rfl⟩
-  rcases hy with ⟨v, hv, rfl⟩
-  exact ⟨u * v, mooreMem_mul S (n + 1) hu hv, (S.d n 0 (Nat.zero_le (n + 1))).map_mul u v⟩
-
-lemma mooreBoundary_inv (S : SimplicialGroup) (n : Nat) {x : S.G n}
-    (hx : mooreBoundaryMem S n x) : mooreBoundaryMem S n x⁻¹ := by
-  rcases hx with ⟨u, hu, rfl⟩
-  exact ⟨u⁻¹, mooreMem_inv S (n + 1) hu, groupHom_map_inv (S.d n 0 (Nat.zero_le (n + 1))) u⟩
-
-lemma mooreBoundary_conj (S : SimplicialGroup) (n : Nat) (z x : S.G n)
-    (hz : mooreMem S n z) (hx : mooreBoundaryMem S n x) : mooreBoundaryMem S n (z * x * z⁻¹) := by
-  rcases hx with ⟨y, hy, rfl⟩
-  let sz := (S.s n 0 (Nat.zero_le n)).toFun z
-  refine ⟨sz * y * sz⁻¹, ?_, ?_⟩
-  · intro i hi
-    rw [(S.d n (i + 1) (by omega)).map_mul, (S.d n (i + 1) (by omega)).map_mul,
-      hy i hi, mul_one, ← (S.d n (i + 1) (by omega)).map_mul, mul_inv_cancel, groupHom_map_one]
-  · have hd0 : (S.d n 0 (Nat.zero_le (n + 1))).toFun sz = z := S.d_s_eq n 0 (Nat.zero_le n) z
-    rw [(S.d n 0 (Nat.zero_le (n + 1))).map_mul, (S.d n 0 (Nat.zero_le (n + 1))).map_mul,
-      groupHom_map_inv, hd0]
-
-def mooreBoundarySubgroupZ (S : SimplicialGroup) (n : Nat) :
-    @SubgroupP {a : S.G n // mooreCycleMem S n a} (subgroupGroup (mooreCycleSubgroup S n)) :=
-  @SubgroupP.mk {a : S.G n // mooreCycleMem S n a} (subgroupGroup (mooreCycleSubgroup S n))
-    (fun x => mooreBoundaryMem S n x.1)
-    (mooreBoundary_one S n)
-    (fun hx hy => mooreBoundary_mul S n hx hy)
-    (fun hx => mooreBoundary_inv S n hx)
-
-lemma mooreBoundarySubgroupZ_norm (S : SimplicialGroup) (n : Nat)
-    (z x : {a : S.G n // mooreCycleMem S n a}) (hx : mooreBoundaryMem S n x.1) :
-    mooreBoundaryMem S n (z.1 * x.1 * z.1⁻¹) := by
-  have hz : mooreMem S n z.1 := by
+  one_mem := by
     cases n with
     | zero => trivial
-    | succ k => exact z.2.1
-  exact mooreBoundary_conj S n z.1 x.1 hz hx
+    | succ k => exact fun i hi => hone _
+  mul_mem {x y} hx hy := by
+    cases n with
+    | zero => trivial
+    | succ k => exact fun i hi => by rw [hmul, hx i hi, hy i hi, one_mul]
+  inv_mem {x} hx := by
+    cases n with
+    | zero => trivial
+    | succ k => exact fun i hi => by rw [hinv, hx i hi, inv1]
 
-lemma mooreCycle_comm_mem_boundary (S : SimplicialGroup) (k : Nat) (a b : S.G (k + 1))
-    (ha : mooreCycleMem S (k + 1) a) (hb : mooreCycleMem S (k + 1) b) :
-    mooreBoundaryMem S (k + 1) (a * b * a⁻¹ * b⁻¹) := by
-  let u := (S.s (k + 1) 0 (Nat.zero_le (k + 1))).toFun a
-  let v := (S.s (k + 1) 0 (Nat.zero_le (k + 1))).toFun b *
-           ((S.s (k + 1) 1 (by omega)).toFun b)⁻¹
-  refine ⟨u * v * u⁻¹ * v⁻¹, ?_, ?_⟩
+abbrev cycP (n : Nat) : SubgroupP (S.G n) where
+  mem := mooreCycleMem S n
+  one_mem := by
+    cases n with
+    | zero => trivial
+    | succ k => exact ⟨(mooreP S (k + 1)).one_mem, hone _⟩
+  mul_mem {x y} hx hy := by
+    cases n with
+    | zero => trivial
+    | succ k => exact ⟨(mooreP S (k + 1)).mul_mem hx.1 hy.1, by
+        rw [hmul, hx.2, hy.2, one_mul]⟩
+  inv_mem {x} hx := by
+    cases n with
+    | zero => trivial
+    | succ k => exact ⟨(mooreP S (k + 1)).inv_mem hx.1, by rw [hinv, hx.2, inv1]⟩
+
+variable {S}
+
+theorem cyc_moore {n : Nat} {x : S.G n} (h : mooreCycleMem S n x) : mooreMem S n x := by
+  cases n with
+  | zero => trivial
+  | succ k => exact h.1
+
+theorem bd_one (n) : mooreBoundaryMem S n 1 := ⟨1, (mooreP S (n + 1)).one_mem, hone _⟩
+
+theorem bd_mul {n} {x y : S.G n} : mooreBoundaryMem S n x → mooreBoundaryMem S n y →
+    mooreBoundaryMem S n (x * y) := by
+  rintro ⟨a, ha, rfl⟩ ⟨b, hb, rfl⟩
+  exact ⟨a * b, (mooreP S (n + 1)).mul_mem ha hb, hmul _ _ _⟩
+
+theorem bd_inv {n} {x : S.G n} : mooreBoundaryMem S n x → mooreBoundaryMem S n x⁻¹ := by
+  rintro ⟨a, ha, rfl⟩
+  exact ⟨a⁻¹, (mooreP S (n + 1)).inv_mem ha, hinv _ _⟩
+
+theorem bd_conj {n} (z : S.G n) {x : S.G n} : mooreBoundaryMem S n x →
+    mooreBoundaryMem S n (z * x * z⁻¹) := by
+  rintro ⟨a, ha, rfl⟩
+  refine ⟨(S.s n 0 (by omega)).toFun z * a * ((S.s n 0 (by omega)).toFun z)⁻¹, ?_, ?_⟩
   · intro i hi
-    rcases i with _ | m
-    · have hdv : (S.d (k + 1) 1 (by omega)).toFun v = 1 := by
-        dsimp [v]
-        rw [(S.d (k + 1) 1 (by omega)).map_mul, groupHom_map_inv,
-          S.d_s_succ (k + 1) 0 (Nat.zero_le (k + 1)) b,
-          S.d_s_eq (k + 1) 1 (by omega) b, mul_inv_cancel]
-      rw [(S.d (k + 1) 1 (by omega)).map_mul, (S.d (k + 1) 1 (by omega)).map_mul,
-        (S.d (k + 1) 1 (by omega)).map_mul, groupHom_map_inv, groupHom_map_inv, hdv]
-      group
-    · have hdu : (S.d (k + 1) (m + 2) (by omega)).toFun u = 1 := by
-        dsimp [u]
-        have hgt := S.d_s_gt k (m + 2) 0 (by omega) (Nat.zero_le (k + 1)) (by omega) a
-        have hda : (S.d k (m + 1) (by omega)).toFun a = 1 := ha.1 m (by omega)
-        simpa [show m + 2 - 1 = m + 1 from by omega, hda, groupHom_map_one] using hgt
-      rw [(S.d (k + 1) (m + 2) (by omega)).map_mul, (S.d (k + 1) (m + 2) (by omega)).map_mul,
-        (S.d (k + 1) (m + 2) (by omega)).map_mul, groupHom_map_inv, groupHom_map_inv, hdu]
-      group
-  · have hdu0 : (S.d (k + 1) 0 (Nat.zero_le (k + 2))).toFun u = a :=
-      S.d_s_eq (k + 1) 0 (Nat.zero_le (k + 1)) a
-    have hdv0 : (S.d (k + 1) 0 (Nat.zero_le (k + 2))).toFun v = b := by
-      dsimp [v]
-      have hlt := S.d_s_lt k 0 1 (Nat.zero_le (k + 1)) (by omega) (by omega) b
-      rw [hb.2, groupHom_map_one] at hlt
-      rw [(S.d (k + 1) 0 (Nat.zero_le (k + 2))).map_mul, groupHom_map_inv,
-        S.d_s_eq (k + 1) 0 (Nat.zero_le (k + 1)) b, hlt, inv_one, mul_one]
-    rw [(S.d (k + 1) 0 (Nat.zero_le (k + 2))).map_mul,
-      (S.d (k + 1) 0 (Nat.zero_le (k + 2))).map_mul,
-      (S.d (k + 1) 0 (Nat.zero_le (k + 2))).map_mul,
-      groupHom_map_inv, groupHom_map_inv, hdu0, hdv0]
+    rw [hmul, hmul, hinv, ha i hi]
+    simp
+  · rw [hmul, hmul, hinv, S.d_s_eq n 0]
 
-abbrev piGroup (S : SimplicialGroup) (n : Nat) : Group (OMA.S_mo_235470.PiType S n) :=
-  @quotGroup _ (subgroupGroup (mooreCycleSubgroup S n)) (mooreBoundarySubgroupZ S n)
-    (fun z x hx => mooreBoundarySubgroupZ_norm S n z x hx)
+theorem bd_cyc {n} {x : S.G n} : mooreBoundaryMem S n x → mooreCycleMem S n x := by
+  rintro ⟨a, ha, rfl⟩
+  cases n with
+  | zero => trivial
+  | succ k => exact ⟨fun i hi => dd0 ha (i + 1) _ _, dd0 ha 0 _ _⟩
 
-lemma piGroup_mul (S : SimplicialGroup) (n : Nat)
-    (x y : {a : S.G n // mooreCycleMem S n a}) :
-    (piGroup S n).mul (piMk S n x) (piMk S n y) =
-      piMk S n ⟨x.1 * y.1, mooreCycleMem_mul S n x.2 y.2⟩ :=
-  @quotGroup_mul_eq _ (subgroupGroup (mooreCycleSubgroup S n)) (mooreBoundarySubgroupZ S n)
-    (fun z x hx => mooreBoundarySubgroupZ_norm S n z x hx) x y
+theorem comm0 {m : Nat} {x y : S.G (m + 1)} (hx : mooreCycleMem S (m + 1) x)
+    (hy : mooreCycleMem S (m + 1) y) : mooreBoundaryMem S (m + 1) (x * y * x⁻¹ * y⁻¹) := by
+  let X := (S.s (m + 1) 0 (by omega)).toFun x
+  let Y := (S.s (m + 1) 0 (by omega)).toFun y * ((S.s (m + 1) 1 (by omega)).toFun y)⁻¹
+  refine ⟨X * Y * X⁻¹ * Y⁻¹, fun i hi => ?_, ?_⟩
+  · match i, hi with
+    | 0, hi =>
+      show (S.d (m + 1) 1 _).toFun _ = 1
+      simp only [X, Y, hmul, hinv, ds10, S.d_s_eq (m + 1) 1]
+      simp
+    | 1, hi =>
+      show (S.d (m + 1) 2 _).toFun _ = 1
+      simp only [X, Y, hmul, hinv, ds20 hx.1 0, ds20 hy.1 0, ds21]
+      simp
+    | i + 2, hi =>
+      show (S.d (m + 1) (i + 3) _).toFun _ = 1
+      simp only [X, Y, hmul, hinv, ds20 hx.1 (i + 1), ds20 hy.1 (i + 1), ds31 hy.1 i]
+      simp
+  · simp only [X, Y, hmul, hinv, S.d_s_eq (m + 1) 0, ds01, hy.2, hone]
+    simp [mul_assoc]
 
-lemma piMk_eq_iff (S : SimplicialGroup) (n : Nat)
-    (x y : {a : S.G n // mooreCycleMem S n a}) :
-    piMk S n x = piMk S n y ↔ mooreBoundaryMem S n (x.1⁻¹ * y.1) :=
-  @quotMk_eq_iff _ (subgroupGroup (mooreCycleSubgroup S n)) (mooreBoundarySubgroupZ S n) x y
+variable (S)
 
-lemma piGroup_comm (S : SimplicialGroup) (n : Nat) (hn : n ≥ 1) (u v : OMA.S_mo_235470.PiType S n) :
-    (piGroup S n).mul u v = (piGroup S n).mul v u := by
-  rcases n with _ | k
-  · omega
-  · refine Quot.inductionOn u fun x => Quot.inductionOn v fun y => ?_
-    change (piGroup S (k + 1)).mul (piMk S (k + 1) x) (piMk S (k + 1) y) =
-      (piGroup S (k + 1)).mul (piMk S (k + 1) y) (piMk S (k + 1) x)
-    rw [piGroup_mul, piGroup_mul, piMk_eq_iff]
-    change mooreBoundaryMem S (k + 1) ((x.1 * y.1)⁻¹ * (y.1 * x.1))
-    have hinv : (x.1 * y.1)⁻¹ * (y.1 * x.1) = y.1⁻¹ * x.1⁻¹ * (y.1⁻¹)⁻¹ * (x.1⁻¹)⁻¹ := by group
-    rw [hinv]
-    exact mooreCycle_comm_mem_boundary S k y.1⁻¹ x.1⁻¹
-      (mooreCycleMem_inv S (k + 1) y.2) (mooreCycleMem_inv S (k + 1) x.2)
+abbrev cycG (n : Nat) : Group {a : S.G n // mooreCycleMem S n a} := subgroupGroup (cycP S n)
 
-/-! ### Part 2: Relative Moore Homotopy Groups and Long Exact Sequence -/
+theorem piC (n : Nat) : @Cong _ (cycG S n) (piRel S n) :=
+  @Cong.of _ (cycG S n) _ (fun z => mooreBoundaryMem S n z.1) (bd_one n) (fun _ _ => bd_mul)
+    (fun _ => bd_inv) (fun z _ => bd_conj z.1) (fun _ _ => Iff.rfl)
 
-lemma relCycleMem_one (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat) :
-    relCycleMem S H n 1 := by
-  refine ⟨mooreMem_one S (n + 1), ?_⟩
-  rw [groupHom_map_one]
-  exact (H.sub n).one_mem
+abbrev piG (n : Nat) : Group (PiType S n) := @Cong.grp _ (cycG S n) _ (piC S n)
 
-lemma relCycleMem_mul (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat)
-    {x y : S.G (n + 1)} (hx : relCycleMem S H n x) (hy : relCycleMem S H n y) :
-    relCycleMem S H n (x * y) := by
-  refine ⟨mooreMem_mul S (n + 1) hx.1 hy.1, ?_⟩
-  rw [(S.d n 0 (Nat.zero_le (n + 1))).map_mul]
-  exact (H.sub n).mul_mem hx.2 hy.2
+end moore
 
-lemma relCycleMem_inv (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat)
-    {x : S.G (n + 1)} (hx : relCycleMem S H n x) :
-    relCycleMem S H n x⁻¹ := by
-  refine ⟨mooreMem_inv S (n + 1) hx.1, ?_⟩
-  rw [groupHom_map_inv]
-  exact (H.sub n).inv_mem hx.2
+section rel
+variable {S : SimplicialGroup} {H : SimplicialSubgroup S}
 
-def relCycleSubgroup (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat) :
-    SubgroupP (S.G (n + 1)) where
-  mem := relCycleMem S H n
-  one_mem := relCycleMem_one S H n
-  mul_mem := relCycleMem_mul S H n
-  inv_mem := relCycleMem_inv S H n
+theorem rb_conj {n} {z x : S.G (n + 1)} (hz : relCycleMem S H n z) :
+    relBoundaryMem S H n x → relBoundaryMem S H n (z * x * z⁻¹) := by
+  rintro ⟨b, h, hb, hh, hH, rfl⟩
+  let t := (S.s n 0 (by omega)).toFun ((S.d n 0 (by omega)).toFun z)
+  have ht : (H.sub (n + 1)).mem t := H.s_closed _ _ _ _ hz.2
+  refine ⟨z * b * z⁻¹ * (z * h * z⁻¹ * (t * h⁻¹ * t⁻¹)), t * h * t⁻¹, bd_mul (bd_conj z hb) ?_,
+    fun i hi => ?_, (H.sub _).mul_mem ((H.sub _).mul_mem ht hH) ((H.sub _).inv_mem ht), by simp [mul_assoc]⟩
+  · let A := (S.s (n + 1) 0 (by omega)).toFun z
+    let B := (S.s (n + 1) 0 (by omega)).toFun h
+    let C := (S.s (n + 1) 1 (by omega)).toFun z
+    refine ⟨A * B * A⁻¹ * (C * B⁻¹ * C⁻¹), fun i hi => ?_, ?_⟩
+    · match i, hi with
+      | 0, hi =>
+        show (S.d (n + 1) 1 _).toFun _ = 1
+        simp only [A, B, C, hmul, hinv, ds10, S.d_s_eq (n + 1) 1]
+        simp [mul_assoc]
+      | i + 1, hi =>
+        show (S.d (n + 1) (i + 2) _).toFun _ = 1
+        simp only [A, B, C, hmul, hinv, ds20 hh i]
+        simp
+    · simp only [A, B, C, t, hmul, hinv, S.d_s_eq (n + 1) 0, ds01]
+  · rw [hmul, hmul, hh i hi, hinv]
+    simp
 
-lemma relBoundary_subset_relCycle (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat)
-    {x : S.G (n + 1)} (hx : relBoundaryMem S H n x) : relCycleMem S H n x := by
-  rcases hx with ⟨b, h, hb, hh, hH, rfl⟩
-  have hbc := mooreBoundary_subset_cycle S (n + 1) hb
-  refine ⟨mooreMem_mul S (n + 1) hbc.1 hh, ?_⟩
-  rw [(S.d n 0 (Nat.zero_le (n + 1))).map_mul, hbc.2, one_mul]
-  exact H.d_closed n 0 (Nat.zero_le (n + 1)) h hH
+theorem rb_one (n) : relBoundaryMem S H n 1 :=
+  ⟨1, 1, bd_one _, (mooreP S (n + 1)).one_mem, (H.sub _).one_mem, (one_mul 1).symm⟩
 
-lemma relBoundary_one (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat) :
-    relBoundaryMem S H n 1 :=
-  ⟨1, 1, mooreBoundary_one S (n + 1), mooreMem_one S (n + 1), (H.sub (n + 1)).one_mem, (mul_one 1).symm⟩
-
-lemma relBoundary_mul (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat)
-    {x y : S.G (n + 1)} (hx : relBoundaryMem S H n x) (hy : relBoundaryMem S H n y) :
+theorem rb_mul {n} {x y : S.G (n + 1)} : relBoundaryMem S H n x → relBoundaryMem S H n y →
     relBoundaryMem S H n (x * y) := by
-  rcases hx with ⟨b1, h1, hb1, hh1, hH1, rfl⟩
-  rcases hy with ⟨b2, h2, hb2, hh2, hH2, rfl⟩
-  have hconj := mooreBoundary_conj S (n + 1) h1 b2 hh1 hb2
-  refine ⟨b1 * (h1 * b2 * h1⁻¹), h1 * h2,
-    mooreBoundary_mul S (n + 1) hb1 hconj,
-    mooreMem_mul S (n + 1) hh1 hh2,
-    (H.sub (n + 1)).mul_mem hH1 hH2, ?_⟩
-  group
+  rintro ⟨b, h, hb, hh, hH, rfl⟩ ⟨b', h', hb', hh', hH', rfl⟩
+  exact ⟨b * (h * b' * h⁻¹), h * h', bd_mul hb (bd_conj h hb'), (mooreP S (n + 1)).mul_mem hh hh',
+    (H.sub _).mul_mem hH hH', by simp [mul_assoc]⟩
 
-lemma relBoundary_inv (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat)
-    {x : S.G (n + 1)} (hx : relBoundaryMem S H n x) :
-    relBoundaryMem S H n x⁻¹ := by
-  rcases hx with ⟨b, h, hb, hh, hH, rfl⟩
-  have hconj := mooreBoundary_conj S (n + 1) h⁻¹ b⁻¹ (mooreMem_inv S (n + 1) hh)
-    (mooreBoundary_inv S (n + 1) hb)
-  refine ⟨h⁻¹ * b⁻¹ * h⁻¹⁻¹, h⁻¹, hconj,
-    mooreMem_inv S (n + 1) hh, (H.sub (n + 1)).inv_mem hH, ?_⟩
-  group
+theorem rb_inv {n} {x : S.G (n + 1)} : relBoundaryMem S H n x → relBoundaryMem S H n x⁻¹ := by
+  rintro ⟨b, h, hb, hh, hH, rfl⟩
+  exact ⟨h⁻¹ * b⁻¹ * h⁻¹⁻¹, h⁻¹, bd_conj h⁻¹ (bd_inv hb), (mooreP S (n + 1)).inv_mem hh,
+    (H.sub _).inv_mem hH, by simp [mul_assoc]⟩
 
-lemma relCycle_conj_mooreH (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat)
-    (z h : S.G (n + 1)) (hz : relCycleMem S H n z) (hh : mooreMem S (n + 1) h)
-    (hH : (H.sub (n + 1)).mem h) :
-    relBoundaryMem S H n (z * h * z⁻¹) := by
-  let z0 := (S.s n 0 (Nat.zero_le n)).toFun ((S.d n 0 (Nat.zero_le (n + 1))).toFun z)
-  have hz0H : (H.sub (n + 1)).mem z0 := H.s_closed n 0 (Nat.zero_le n) _ hz.2
-  let h1 := z0 * h * z0⁻¹
-  have hh1 : mooreMem S (n + 1) h1 := mooreMem_conj S (n + 1) z0 hh
-  have hh1H : (H.sub (n + 1)).mem h1 :=
-    (H.sub (n + 1)).mul_mem ((H.sub (n + 1)).mul_mem hz0H hH) ((H.sub (n + 1)).inv_mem hz0H)
-  let u := (S.s (n + 1) 0 (Nat.zero_le (n + 1))).toFun z *
-           ((S.s (n + 1) 1 (by omega)).toFun z)⁻¹
-  let v := (S.s (n + 1) 0 (Nat.zero_le (n + 1))).toFun h1
-  have hw_moore : mooreMem S (n + 2) (u * v * u⁻¹ * v⁻¹) := by
-    intro i hi
-    rcases i with _ | m
-    · have hdu : (S.d (n + 1) 1 (by omega)).toFun u = 1 := by
-        dsimp [u]
-        rw [(S.d (n + 1) 1 (by omega)).map_mul, groupHom_map_inv,
-          S.d_s_succ (n + 1) 0 (Nat.zero_le (n + 1)) z,
-          S.d_s_eq (n + 1) 1 (by omega) z, mul_inv_cancel]
-      rw [(S.d (n + 1) 1 (by omega)).map_mul, (S.d (n + 1) 1 (by omega)).map_mul,
-        (S.d (n + 1) 1 (by omega)).map_mul, groupHom_map_inv, groupHom_map_inv, hdu]
-      group
-    · have hdv : (S.d (n + 1) (m + 2) (by omega)).toFun v = 1 := by
-        dsimp [v]
-        have hgt := S.d_s_gt n (m + 2) 0 (by omega) (Nat.zero_le (n + 1)) (by omega) h1
-        have hdh : (S.d n (m + 1) (by omega)).toFun h1 = 1 := hh1 m (by omega)
-        simpa [show m + 2 - 1 = m + 1 from by omega, hdh, groupHom_map_one] using hgt
-      rw [(S.d (n + 1) (m + 2) (by omega)).map_mul, (S.d (n + 1) (m + 2) (by omega)).map_mul,
-        (S.d (n + 1) (m + 2) (by omega)).map_mul, groupHom_map_inv, groupHom_map_inv, hdv]
-      group
-  have hdu0 : (S.d (n + 1) 0 (Nat.zero_le (n + 2))).toFun u = z * z0⁻¹ := by
-    dsimp [u, z0]
-    have hlt := S.d_s_lt n 0 1 (Nat.zero_le (n + 1)) (by omega) (by omega) z
-    rw [(S.d (n + 1) 0 (Nat.zero_le (n + 2))).map_mul, groupHom_map_inv,
-      S.d_s_eq (n + 1) 0 (Nat.zero_le (n + 1)) z, hlt]
-  have hdv0 : (S.d (n + 1) 0 (Nat.zero_le (n + 2))).toFun v = h1 :=
-    S.d_s_eq (n + 1) 0 (Nat.zero_le (n + 1)) h1
-  have hdw0 : (S.d (n + 1) 0 (Nat.zero_le (n + 2))).toFun (u * v * u⁻¹ * v⁻¹) =
-      z * h * z⁻¹ * h1⁻¹ := by
-    rw [(S.d (n + 1) 0 (Nat.zero_le (n + 2))).map_mul,
-      (S.d (n + 1) 0 (Nat.zero_le (n + 2))).map_mul,
-      (S.d (n + 1) 0 (Nat.zero_le (n + 2))).map_mul,
-      groupHom_map_inv, groupHom_map_inv, hdu0, hdv0]
-    dsimp [h1]
-    group
-  refine ⟨z * h * z⁻¹ * h1⁻¹, h1, ⟨u * v * u⁻¹ * v⁻¹, hw_moore, hdw0⟩, hh1, hh1H, ?_⟩
-  group
+theorem comm1 {k : Nat} {x y : S.G (k + 2)} (hx : relCycleMem S H (k + 1) x)
+    (hy : relCycleMem S H (k + 1) y) : relBoundaryMem S H (k + 1) (x * y * x⁻¹ * y⁻¹) := by
+  let a := (S.d (k + 1) 0 (by omega)).toFun x
+  let b := (S.d (k + 1) 0 (by omega)).toFun y
+  let A := (S.s (k + 1) 0 (by omega)).toFun a
+  let B := (S.s (k + 1) 0 (by omega)).toFun b * ((S.s (k + 1) 1 (by omega)).toFun b)⁻¹
+  let c := A * B * A⁻¹ * B⁻¹
+  have hA : (H.sub _).mem A := H.s_closed _ _ _ _ hx.2
+  have hB : (H.sub _).mem B := (H.sub _).mul_mem (H.s_closed _ _ _ _ hy.2)
+    ((H.sub _).inv_mem (H.s_closed _ _ _ _ hy.2))
+  have ha : mooreMem S (k + 1) a := fun i hi => dd0 hx.1 _ _ _
+  have hb : mooreMem S (k + 1) b := fun i hi => dd0 hy.1 _ _ _
+  refine ⟨x * y * x⁻¹ * y⁻¹ * c⁻¹, c, ?_, fun i hi => ?_, (H.sub _).mul_mem ((H.sub _).mul_mem
+    ((H.sub _).mul_mem hA hB) ((H.sub _).inv_mem hA)) ((H.sub _).inv_mem hB), by simp [mul_assoc]⟩
+  · let P := (S.s (k + 2) 0 (by omega)).toFun x
+    let Q := (S.s (k + 2) 0 (by omega)).toFun y
+    let U := (S.s (k + 2) 1 (by omega)).toFun x
+    let V := (S.s (k + 2) 1 (by omega)).toFun y * ((S.s (k + 2) 2 (by omega)).toFun y)⁻¹
+    refine ⟨P * Q * P⁻¹ * Q⁻¹ * (U * V * U⁻¹ * V⁻¹)⁻¹, fun i hi => ?_, ?_⟩
+    · match i, hi with
+      | 0, hi =>
+        show (S.d (k + 2) 1 _).toFun _ = 1
+        simp only [P, Q, U, V, hmul, hinv, ds10, S.d_s_eq (k + 2) 1, ds12 hy.1]
+        simp [mul_assoc]
+      | 1, hi =>
+        show (S.d (k + 2) 2 _).toFun _ = 1
+        simp only [P, Q, U, V, hmul, hinv, ds20 hx.1 0, ds20 hy.1 0, ds21,
+          S.d_s_eq (k + 2) 2]
+        simp
+      | 2, hi =>
+        show (S.d (k + 2) 3 _).toFun _ = 1
+        simp only [P, Q, U, V, hmul, hinv, ds20 hx.1 1, ds20 hy.1 1, ds31 hx.1 0,
+          ds31 hy.1 0, ds32]
+        simp
+      | i + 3, hi =>
+        show (S.d (k + 2) (i + 4) _).toFun _ = 1
+        simp only [P, Q, U, V, hmul, hinv, ds20 hx.1 (i + 2), ds20 hy.1 (i + 2),
+          ds31 hx.1 (i + 1), ds31 hy.1 (i + 1), ds42 hy.1 i]
+        simp
+    · simp only [P, Q, U, V, c, A, B, a, b, hmul, hinv, S.d_s_eq (k + 2) 0, ds01, ds02]
+  · match i, hi with
+    | 0, hi =>
+      show (S.d (k + 1) 1 _).toFun _ = 1
+      simp only [c, A, B, hmul, hinv, ds10, S.d_s_eq (k + 1) 1]
+      simp
+    | 1, hi =>
+      show (S.d (k + 1) 2 _).toFun _ = 1
+      simp only [c, A, B, hmul, hinv, ds20 ha 0, ds20 hb 0, ds21]
+      simp
+    | i + 2, hi =>
+      show (S.d (k + 1) (i + 3) _).toFun _ = 1
+      simp only [c, A, B, hmul, hinv, ds20 ha (i + 1), ds20 hb (i + 1), ds31 hb i]
+      simp
 
-lemma relBoundary_conj (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat)
-    (z x : S.G (n + 1)) (hz : relCycleMem S H n z) (hx : relBoundaryMem S H n x) :
-    relBoundaryMem S H n (z * x * z⁻¹) := by
-  rcases hx with ⟨b, h, hb, hh, hH, rfl⟩
-  have h1 : relBoundaryMem S H n (z * b * z⁻¹) :=
-    ⟨z * b * z⁻¹, 1, mooreBoundary_conj S (n + 1) z b hz.1 hb,
-      mooreMem_one S (n + 1), (H.sub (n + 1)).one_mem, (mul_one _).symm⟩
-  have h2 : relBoundaryMem S H n (z * h * z⁻¹) :=
-    relCycle_conj_mooreH S H n z h hz hh hH
-  have heq : z * (b * h) * z⁻¹ = (z * b * z⁻¹) * (z * h * z⁻¹) := by group
-  rw [heq]
-  exact relBoundary_mul S H n h1 h2
+variable (S H)
 
-def relBoundarySubgroupZ (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat) :
-    @SubgroupP {a : S.G (n + 1) // relCycleMem S H n a} (subgroupGroup (relCycleSubgroup S H n)) :=
-  @SubgroupP.mk {a : S.G (n + 1) // relCycleMem S H n a} (subgroupGroup (relCycleSubgroup S H n))
-    (fun x => relBoundaryMem S H n x.1)
-    (relBoundary_one S H n)
-    (fun hx hy => relBoundary_mul S H n hx hy)
-    (fun hx => relBoundary_inv S H n hx)
+abbrev relP (n : Nat) : SubgroupP (S.G (n + 1)) where
+  mem := relCycleMem S H n
+  one_mem := ⟨(mooreP S (n + 1)).one_mem, by rw [hone]; exact (H.sub n).one_mem⟩
+  mul_mem hx hy := ⟨(mooreP S (n + 1)).mul_mem hx.1 hy.1, by
+    rw [hmul]; exact (H.sub n).mul_mem hx.2 hy.2⟩
+  inv_mem hx := ⟨(mooreP S (n + 1)).inv_mem hx.1, by rw [hinv]; exact (H.sub n).inv_mem hx.2⟩
 
-abbrev piRelGroup (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat) :
-    Group (PiRelType S H n) :=
-  @quotGroup _ (subgroupGroup (relCycleSubgroup S H n)) (relBoundarySubgroupZ S H n)
-    (fun z x hx => relBoundary_conj S H n z.1 x.1 z.2 hx)
+abbrev relZ (n : Nat) : Group {a : S.G (n + 1) // relCycleMem S H n a} :=
+  subgroupGroup (relP S H n)
 
-lemma piRelGroup_mul (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat)
-    (x y : {a : S.G (n + 1) // relCycleMem S H n a}) :
-    (piRelGroup S H n).mul (piRelMk S H n x) (piRelMk S H n y) =
-      piRelMk S H n ⟨x.1 * y.1, relCycleMem_mul S H n x.2 y.2⟩ :=
-  @quotGroup_mul_eq _ (subgroupGroup (relCycleSubgroup S H n)) (relBoundarySubgroupZ S H n)
-    (fun z x hx => relBoundary_conj S H n z.1 x.1 z.2 hx) x y
+theorem relC (n : Nat) : @Cong _ (relZ S H n) (piRelPairRel S H n) :=
+  @Cong.of _ (relZ S H n) _ (fun z => relBoundaryMem S H n z.1) (rb_one n) (fun _ _ => rb_mul)
+    (fun _ => rb_inv) (fun z _ => rb_conj z.2) (fun _ _ => Iff.rfl)
 
-lemma piRelMk_eq_iff (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat)
-    (x y : {a : S.G (n + 1) // relCycleMem S H n a}) :
-    piRelMk S H n x = piRelMk S H n y ↔ relBoundaryMem S H n (x.1⁻¹ * y.1) :=
-  @quotMk_eq_iff _ (subgroupGroup (relCycleSubgroup S H n)) (relBoundarySubgroupZ S H n) x y
+abbrev relG (n : Nat) : Group (PiRelType S H n) := @Cong.grp _ (relZ S H n) _ (relC S H n)
+end rel
 
-lemma relCycle_comm_mem_relBoundary (S : SimplicialGroup) (H : SimplicialSubgroup S) (k : Nat)
-    (x y : S.G (k + 2)) (hx : relCycleMem S H (k + 1) x) (hy : relCycleMem S H (k + 1) y) :
-    relBoundaryMem S H (k + 1) (x * y * x⁻¹ * y⁻¹) := by
-  let sx0 := (S.s (k + 2) 0 (Nat.zero_le (k + 2))).toFun x
-  let sx1 := (S.s (k + 2) 1 (by omega)).toFun x
-  let sy0 := (S.s (k + 2) 0 (Nat.zero_le (k + 2))).toFun y
-  let sy1 := (S.s (k + 2) 1 (by omega)).toFun y
-  let sy2 := (S.s (k + 2) 2 (by omega)).toFun y
-  let w1 := sx0 * sy0 * sx0⁻¹ * sy0⁻¹
-  let w2 := (sx1 * (sy2⁻¹ * sy1) * sx1⁻¹ * (sy2⁻¹ * sy1)⁻¹)⁻¹
-  let w := w1 * w2
-  have hw_moore : mooreMem S (k + 3) w := by
-    intro i hi
-    rcases i with _ | _ | m
-    · -- i = 0, face d_1
-      have hd1_sx0 : (S.d (k + 2) 1 (by omega)).toFun sx0 = x :=
-        S.d_s_succ (k + 2) 0 (Nat.zero_le (k + 2)) x
-      have hd1_sx1 : (S.d (k + 2) 1 (by omega)).toFun sx1 = x :=
-        S.d_s_eq (k + 2) 1 (by omega) x
-      have hd1_sy0 : (S.d (k + 2) 1 (by omega)).toFun sy0 = y :=
-        S.d_s_succ (k + 2) 0 (Nat.zero_le (k + 2)) y
-      have hd1_sy1 : (S.d (k + 2) 1 (by omega)).toFun sy1 = y :=
-        S.d_s_eq (k + 2) 1 (by omega) y
-      have hd1_sy2 : (S.d (k + 2) 1 (by omega)).toFun sy2 = 1 := by
-        dsimp [sy2]
-        have hlt := S.d_s_lt (k + 1) 1 2 (by omega) (by omega) (by omega) y
-        have hdy1 : (S.d (k + 1) 1 (by omega)).toFun y = 1 := hy.1 0 (Nat.zero_le (k + 1))
-        rw [hdy1, groupHom_map_one] at hlt
-        exact hlt
-      have hd1_w1 : (S.d (k + 2) 1 (by omega)).toFun w1 = x * y * x⁻¹ * y⁻¹ := by
-        dsimp [w1]
-        rw [(S.d (k + 2) 1 (by omega)).map_mul, (S.d (k + 2) 1 (by omega)).map_mul,
-          (S.d (k + 2) 1 (by omega)).map_mul, groupHom_map_inv, groupHom_map_inv,
-          hd1_sx0, hd1_sy0]
-      have hd1_w2 : (S.d (k + 2) 1 (by omega)).toFun w2 = (x * y * x⁻¹ * y⁻¹)⁻¹ := by
-        dsimp [w2]
-        rw [groupHom_map_inv, (S.d (k + 2) 1 (by omega)).map_mul,
-          (S.d (k + 2) 1 (by omega)).map_mul, (S.d (k + 2) 1 (by omega)).map_mul,
-          groupHom_map_inv, (S.d (k + 2) 1 (by omega)).map_mul, groupHom_map_inv,
-          groupHom_map_inv, (S.d (k + 2) 1 (by omega)).map_mul, groupHom_map_inv,
-          hd1_sx1, hd1_sy2, hd1_sy1, inv_one, one_mul]
-      dsimp [w]
-      rw [(S.d (k + 2) 1 (by omega)).map_mul, hd1_w1, hd1_w2, mul_inv_cancel]
-    · -- i = 1, face d_2
-      have hd2_sx0 : (S.d (k + 2) 2 (by omega)).toFun sx0 = 1 := by
-        dsimp [sx0]
-        have hgt := S.d_s_gt (k + 1) 2 0 (by omega) (Nat.zero_le (k + 2)) (by omega) x
-        have hdx1 : (S.d (k + 1) 1 (by omega)).toFun x = 1 := hx.1 0 (Nat.zero_le (k + 1))
-        simpa [hdx1, groupHom_map_one] using hgt
-      have hd2_sy21 : (S.d (k + 2) 2 (by omega)).toFun (sy2⁻¹ * sy1) = 1 := by
-        dsimp [sy2, sy1]
-        rw [(S.d (k + 2) 2 (by omega)).map_mul, groupHom_map_inv,
-          S.d_s_eq (k + 2) 2 (by omega) y,
-          S.d_s_succ (k + 2) 1 (by omega) y, inv_mul_cancel]
-      have hd2_w1 : (S.d (k + 2) 2 (by omega)).toFun w1 = 1 := by
-        dsimp [w1]
-        rw [(S.d (k + 2) 2 (by omega)).map_mul, (S.d (k + 2) 2 (by omega)).map_mul,
-          (S.d (k + 2) 2 (by omega)).map_mul, groupHom_map_inv, groupHom_map_inv, hd2_sx0]
-        group
-      have hd2_w2 : (S.d (k + 2) 2 (by omega)).toFun w2 = 1 := by
-        dsimp [w2]
-        rw [groupHom_map_inv, (S.d (k + 2) 2 (by omega)).map_mul,
-          (S.d (k + 2) 2 (by omega)).map_mul, (S.d (k + 2) 2 (by omega)).map_mul,
-          groupHom_map_inv, groupHom_map_inv, hd2_sy21]
-        group
-      dsimp [w]
-      rw [(S.d (k + 2) 2 (by omega)).map_mul, hd2_w1, hd2_w2, one_mul]
-    · -- i = m + 2, face d_{m+3}
-      have hd_sx0 : (S.d (k + 2) (m + 3) (by omega)).toFun sx0 = 1 := by
-        dsimp [sx0]
-        have hgt := S.d_s_gt (k + 1) (m + 3) 0 (by omega) (Nat.zero_le (k + 2)) (by omega) x
-        have hdx : (S.d (k + 1) (m + 2) (by omega)).toFun x = 1 := hx.1 (m + 1) (by omega)
-        simpa [show m + 3 - 1 = m + 2 from by omega, hdx, groupHom_map_one] using hgt
-      have hd_sx1 : (S.d (k + 2) (m + 3) (by omega)).toFun sx1 = 1 := by
-        dsimp [sx1]
-        have hgt := S.d_s_gt (k + 1) (m + 3) 1 (by omega) (by omega) (by omega) x
-        have hdx : (S.d (k + 1) (m + 2) (by omega)).toFun x = 1 := hx.1 (m + 1) (by omega)
-        simpa [show m + 3 - 1 = m + 2 from by omega, hdx, groupHom_map_one] using hgt
-      have hd_w1 : (S.d (k + 2) (m + 3) (by omega)).toFun w1 = 1 := by
-        dsimp [w1]
-        rw [(S.d (k + 2) (m + 3) (by omega)).map_mul,
-          (S.d (k + 2) (m + 3) (by omega)).map_mul,
-          (S.d (k + 2) (m + 3) (by omega)).map_mul,
-          groupHom_map_inv, groupHom_map_inv, hd_sx0]
-        group
-      have hd_w2 : (S.d (k + 2) (m + 3) (by omega)).toFun w2 = 1 := by
-        dsimp [w2]
-        rw [groupHom_map_inv,
-          (S.d (k + 2) (m + 3) (by omega)).map_mul,
-          (S.d (k + 2) (m + 3) (by omega)).map_mul,
-          (S.d (k + 2) (m + 3) (by omega)).map_mul,
-          groupHom_map_inv, groupHom_map_inv, hd_sx1]
-        group
-      dsimp [w]
-      rw [(S.d (k + 2) (m + 3) (by omega)).map_mul, hd_w1, hd_w2, one_mul]
-  let a := (S.d (k + 1) 0 (Nat.zero_le (k + 2))).toFun x
-  let b := (S.d (k + 1) 0 (Nat.zero_le (k + 2))).toFun y
-  let sa0 := (S.s (k + 1) 0 (Nat.zero_le (k + 1))).toFun a
-  let sb0 := (S.s (k + 1) 0 (Nat.zero_le (k + 1))).toFun b
-  let sb1 := (S.s (k + 1) 1 (by omega)).toFun b
-  let h := (sa0 * (sb1⁻¹ * sb0) * sa0⁻¹ * (sb1⁻¹ * sb0)⁻¹)⁻¹
-  have hd0_w : (S.d (k + 2) 0 (Nat.zero_le (k + 3))).toFun w =
-      (x * y * x⁻¹ * y⁻¹) * h := by
-    have hd0_sx0 : (S.d (k + 2) 0 (Nat.zero_le (k + 3))).toFun sx0 = x :=
-      S.d_s_eq (k + 2) 0 (Nat.zero_le (k + 2)) x
-    have hd0_sy0 : (S.d (k + 2) 0 (Nat.zero_le (k + 3))).toFun sy0 = y :=
-      S.d_s_eq (k + 2) 0 (Nat.zero_le (k + 2)) y
-    have hd0_sx1 : (S.d (k + 2) 0 (Nat.zero_le (k + 3))).toFun sx1 = sa0 :=
-      S.d_s_lt (k + 1) 0 1 (Nat.zero_le (k + 2)) (by omega) (by omega) x
-    have hd0_sy1 : (S.d (k + 2) 0 (Nat.zero_le (k + 3))).toFun sy1 = sb0 :=
-      S.d_s_lt (k + 1) 0 1 (Nat.zero_le (k + 2)) (by omega) (by omega) y
-    have hd0_sy2 : (S.d (k + 2) 0 (Nat.zero_le (k + 3))).toFun sy2 = sb1 :=
-      S.d_s_lt (k + 1) 0 2 (Nat.zero_le (k + 2)) (by omega) (by omega) y
-    dsimp [w, w1, w2, h]
-    rw [(S.d (k + 2) 0 (Nat.zero_le (k + 3))).map_mul,
-      (S.d (k + 2) 0 (Nat.zero_le (k + 3))).map_mul,
-      (S.d (k + 2) 0 (Nat.zero_le (k + 3))).map_mul,
-      (S.d (k + 2) 0 (Nat.zero_le (k + 3))).map_mul,
-      groupHom_map_inv, groupHom_map_inv, groupHom_map_inv,
-      (S.d (k + 2) 0 (Nat.zero_le (k + 3))).map_mul,
-      (S.d (k + 2) 0 (Nat.zero_le (k + 3))).map_mul,
-      (S.d (k + 2) 0 (Nat.zero_le (k + 3))).map_mul,
-      groupHom_map_inv,
-      (S.d (k + 2) 0 (Nat.zero_le (k + 3))).map_mul,
-      groupHom_map_inv, groupHom_map_inv,
-      (S.d (k + 2) 0 (Nat.zero_le (k + 3))).map_mul,
-      groupHom_map_inv,
-      hd0_sx0, hd0_sy0, hd0_sx1, hd0_sy1, hd0_sy2]
-  have hh_moore : mooreMem S (k + 2) h := by
-    intro i hi
-    rcases i with _ | m
-    · have hd1_b : (S.d (k + 1) 1 (by omega)).toFun (sb1⁻¹ * sb0) = 1 := by
-        dsimp [sb1, sb0]
-        rw [(S.d (k + 1) 1 (by omega)).map_mul, groupHom_map_inv,
-          S.d_s_eq (k + 1) 1 (by omega) b,
-          S.d_s_succ (k + 1) 0 (Nat.zero_le (k + 1)) b, inv_mul_cancel]
-      dsimp [h]
-      rw [groupHom_map_inv, (S.d (k + 1) 1 (by omega)).map_mul,
-        (S.d (k + 1) 1 (by omega)).map_mul, (S.d (k + 1) 1 (by omega)).map_mul,
-        groupHom_map_inv, groupHom_map_inv, hd1_b]
-      group
-    · have hd_a : (S.d k (m + 1) (by omega)).toFun a = 1 := by
-        dsimp [a]
-        have hdd := S.d_d k 0 (m + 2) (Nat.zero_le (k + 1)) (by omega) (by omega) x
-        have hdx : (S.d (k + 1) (m + 2) (by omega)).toFun x = 1 := hx.1 (m + 1) (by omega)
-        rw [hdx, groupHom_map_one] at hdd
-        simpa using hdd.symm
-      have hd_sa0 : (S.d (k + 1) (m + 2) (by omega)).toFun sa0 = 1 := by
-        dsimp [sa0]
-        have hgt := S.d_s_gt k (m + 2) 0 (by omega) (Nat.zero_le (k + 1)) (by omega) a
-        simpa [hd_a, groupHom_map_one] using hgt
-      dsimp [h]
-      rw [groupHom_map_inv, (S.d (k + 1) (m + 2) (by omega)).map_mul,
-        (S.d (k + 1) (m + 2) (by omega)).map_mul, (S.d (k + 1) (m + 2) (by omega)).map_mul,
-        groupHom_map_inv, groupHom_map_inv, hd_sa0]
-      group
-  have hh_H : (H.sub (k + 2)).mem h := by
-    have hsa0H : (H.sub (k + 2)).mem sa0 := H.s_closed (k + 1) 0 (Nat.zero_le (k + 1)) a hx.2
-    have hsb0H : (H.sub (k + 2)).mem sb0 := H.s_closed (k + 1) 0 (Nat.zero_le (k + 1)) b hy.2
-    have hsb1H : (H.sub (k + 2)).mem sb1 := H.s_closed (k + 1) 1 (by omega) b hy.2
-    have hsbH : (H.sub (k + 2)).mem (sb1⁻¹ * sb0) :=
-      (H.sub (k + 2)).mul_mem ((H.sub (k + 2)).inv_mem hsb1H) hsb0H
-    exact (H.sub (k + 2)).inv_mem ((H.sub (k + 2)).mul_mem
-      ((H.sub (k + 2)).mul_mem ((H.sub (k + 2)).mul_mem hsa0H hsbH)
-        ((H.sub (k + 2)).inv_mem hsa0H))
-      ((H.sub (k + 2)).inv_mem hsbH))
-  refine ⟨(S.d (k + 2) 0 (Nat.zero_le (k + 3))).toFun w, h⁻¹,
-    ⟨w, hw_moore, rfl⟩, mooreMem_inv S (k + 2) hh_moore, (H.sub (k + 2)).inv_mem hh_H, ?_⟩
-  rw [hd0_w]
-  group
+section les
+variable (S : SimplicialGroup) (H : SimplicialSubgroup S)
 
-lemma piRelGroup_comm (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat) (hn : n ≥ 1)
-    (u v : PiRelType S H n) :
-    (piRelGroup S H n).mul u v = (piRelGroup S H n).mul v u := by
-  rcases n with _ | k
-  · omega
-  · refine Quot.inductionOn u fun x => Quot.inductionOn v fun y => ?_
-    change (piRelGroup S H (k + 1)).mul (piRelMk S H (k + 1) x) (piRelMk S H (k + 1) y) =
-      (piRelGroup S H (k + 1)).mul (piRelMk S H (k + 1) y) (piRelMk S H (k + 1) x)
-    rw [piRelGroup_mul, piRelGroup_mul, piRelMk_eq_iff]
-    change relBoundaryMem S H (k + 1) ((x.1 * y.1)⁻¹ * (y.1 * x.1))
-    have hinv : (x.1 * y.1)⁻¹ * (y.1 * x.1) = y.1⁻¹ * x.1⁻¹ * (y.1⁻¹)⁻¹ * (x.1⁻¹)⁻¹ := by group
-    rw [hinv]
-    exact relCycle_comm_mem_relBoundary S H k y.1⁻¹ x.1⁻¹
-      (relCycleMem_inv S H (k + 1) y.2) (relCycleMem_inv S H (k + 1) x.2)
-
-lemma subMooreMem_of_mooreMem (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat)
-    (x : {a : S.G n // (H.sub n).mem a}) :
+theorem sub_moore {n : Nat} {x : (subSimplicialGroup S H).G n} :
     mooreMem (subSimplicialGroup S H) n x ↔ mooreMem S n x.1 := by
   cases n with
-  | zero => simp [mooreMem]
-  | succ k =>
-    constructor
-    · intro hx i hi
-      exact congrArg Subtype.val (hx i hi)
-    · intro hx i hi
-      exact Subtype.ext (hx i hi)
+  | zero => exact Iff.rfl
+  | succ k => exact ⟨fun h i hi => congrArg Subtype.val (h i hi), fun h i hi => Subtype.ext (h i hi)⟩
 
-lemma subMooreCycleMem_of_mooreCycleMem (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat)
-    (x : {a : S.G n // (H.sub n).mem a}) :
+theorem sub_cyc {n : Nat} {x : (subSimplicialGroup S H).G n} :
     mooreCycleMem (subSimplicialGroup S H) n x ↔ mooreCycleMem S n x.1 := by
   cases n with
-  | zero => simp [mooreCycleMem]
-  | succ k =>
-    dsimp only [mooreCycleMem]
-    rw [subMooreMem_of_mooreMem]
-    constructor
-    · rintro ⟨h1, h2⟩
-      exact ⟨h1, congrArg Subtype.val h2⟩
-    · rintro ⟨h1, h2⟩
-      exact ⟨h1, Subtype.ext h2⟩
+  | zero => exact Iff.rfl
+  | succ k => exact ⟨fun h => ⟨(sub_moore S H).1 h.1, congrArg Subtype.val h.2⟩,
+      fun h => ⟨(sub_moore S H).2 h.1, Subtype.ext h.2⟩⟩
 
-def relLesIMap (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat) :
-    @GroupHom (OMA.S_mo_235470.PiType (subSimplicialGroup S H) n) (OMA.S_mo_235470.PiType S n)
-      (piGroup (subSimplicialGroup S H) n) (piGroup S n) :=
-  @GroupHom.mk (OMA.S_mo_235470.PiType (subSimplicialGroup S H) n) (OMA.S_mo_235470.PiType S n)
-    (piGroup (subSimplicialGroup S H) n) (piGroup S n)
-    (Quot.lift
-      (fun x => piMk S n ⟨x.1.1, (subMooreCycleMem_of_mooreCycleMem S H n x.1).mp x.2⟩)
-      (fun x y hxy => Quot.sound (by
-        rcases hxy with ⟨w, hw, hdw⟩
-        change mooreBoundaryMem S n (x.1.1⁻¹ * y.1.1)
-        refine ⟨w.1, (subMooreMem_of_mooreMem S H (n + 1) w).mp hw, ?_⟩
-        exact congrArg Subtype.val hdw)))
-    (fun u v => Quot.inductionOn u fun x => Quot.inductionOn v fun y => by
-      refine Eq.trans (congrArg _ (piGroup_mul (subSimplicialGroup S H) n x y)) ?_
-      refine Eq.trans ?_ (piGroup_mul S n
-        ⟨x.1.1, (subMooreCycleMem_of_mooreCycleMem S H n x.1).mp x.2⟩
-        ⟨y.1.1, (subMooreCycleMem_of_mooreCycleMem S H n y.1).mp y.2⟩).symm
-      rfl)
-
-def relLesJMap (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat) :
-    @GroupHom (OMA.S_mo_235470.PiType S (n + 1)) (PiRelType S H n)
-      (piGroup S (n + 1)) (piRelGroup S H n) :=
-  @GroupHom.mk (OMA.S_mo_235470.PiType S (n + 1)) (PiRelType S H n)
-    (piGroup S (n + 1)) (piRelGroup S H n)
-    (Quot.lift
-      (fun x => piRelMk S H n ⟨x.1, ⟨x.2.1, by rw [x.2.2]; exact (H.sub n).one_mem⟩⟩)
-      (fun x y hxy => Quot.sound (by
-        change relBoundaryMem S H n (x.1⁻¹ * y.1)
-        exact ⟨x.1⁻¹ * y.1, 1, hxy, mooreMem_one S (n + 1), (H.sub (n + 1)).one_mem, (mul_one _).symm⟩)))
-    (fun u v => Quot.inductionOn u fun x => Quot.inductionOn v fun y => by
-      refine Eq.trans (congrArg _ (piGroup_mul S (n + 1) x y)) ?_
-      refine Eq.trans ?_ (piRelGroup_mul S H n
-        ⟨x.1, ⟨x.2.1, by rw [x.2.2]; exact (H.sub n).one_mem⟩⟩
-        ⟨y.1, ⟨y.2.1, by rw [y.2.2]; exact (H.sub n).one_mem⟩⟩).symm
-      rfl)
-
-lemma relCycle_d0_cycle (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat)
-    (x : S.G (n + 1)) (hx : relCycleMem S H n x) :
-    mooreCycleMem (subSimplicialGroup S H) n
-      ⟨(S.d n 0 (Nat.zero_le (n + 1))).toFun x, hx.2⟩ := by
-  rw [subMooreCycleMem_of_mooreCycleMem]
+theorem d_cyc {n : Nat} {x : S.G (n + 1)} (h : relCycleMem S H n x) :
+    mooreCycleMem (subSimplicialGroup S H) n ⟨(S.d n 0 (by omega)).toFun x, h.2⟩ := by
+  refine (sub_cyc S H).2 ?_
   cases n with
   | zero => trivial
-  | succ k =>
-    refine ⟨?_, ?_⟩
-    · intro i hi
-      have hdd := S.d_d k 0 (i + 2) (Nat.zero_le (k + 1)) (by omega) (by omega) x
-      have hdx : (S.d (k + 1) (i + 2) (by omega)).toFun x = 1 := hx.1 (i + 1) (by omega)
-      rw [hdx, groupHom_map_one] at hdd
-      simpa using hdd.symm
-    · have hdd := S.d_d k 0 1 (Nat.zero_le (k + 1)) (by omega) (by omega) x
-      have hdx : (S.d (k + 1) 1 (by omega)).toFun x = 1 := hx.1 0 (Nat.zero_le (k + 1))
-      rw [hdx, groupHom_map_one] at hdd
-      simpa using hdd.symm
+  | succ k => exact ⟨fun i hi => dd0 h.1 (i + 1) _ _, dd0 h.1 0 _ _⟩
 
-def relLesDMap (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat) :
-    @GroupHom (PiRelType S H n) (OMA.S_mo_235470.PiType (subSimplicialGroup S H) n)
-      (piRelGroup S H n) (piGroup (subSimplicialGroup S H) n) :=
-  @GroupHom.mk (PiRelType S H n) (OMA.S_mo_235470.PiType (subSimplicialGroup S H) n)
-    (piRelGroup S H n) (piGroup (subSimplicialGroup S H) n)
-    (Quot.lift
-      (fun x => piMk (subSimplicialGroup S H) n
-        ⟨⟨(S.d n 0 (Nat.zero_le (n + 1))).toFun x.1, x.2.2⟩, relCycle_d0_cycle S H n x.1 x.2⟩)
-      (fun x y hxy => Quot.sound (by
-        rcases hxy with ⟨b, h, hb, hh, hH, hmul⟩
-        change mooreBoundaryMem (subSimplicialGroup S H) n
-          (⟨(S.d n 0 (Nat.zero_le (n + 1))).toFun x.1, x.2.2⟩⁻¹ *
-           ⟨(S.d n 0 (Nat.zero_le (n + 1))).toFun y.1, y.2.2⟩)
-        refine ⟨⟨h, hH⟩, (subMooreMem_of_mooreMem S H (n + 1) ⟨h, hH⟩).mpr hh, Subtype.ext ?_⟩
-        change (S.d n 0 (Nat.zero_le (n + 1))).toFun h =
-          ((S.d n 0 (Nat.zero_le (n + 1))).toFun x.1)⁻¹ * (S.d n 0 (Nat.zero_le (n + 1))).toFun y.1
-        have hbc := mooreBoundary_subset_cycle S (n + 1) hb
-        have hd0_xy : (S.d n 0 (Nat.zero_le (n + 1))).toFun (x.1⁻¹ * y.1) =
-            (S.d n 0 (Nat.zero_le (n + 1))).toFun h := by
-          rw [hmul, (S.d n 0 (Nat.zero_le (n + 1))).map_mul, hbc.2, one_mul]
-        rw [← hd0_xy, (S.d n 0 (Nat.zero_le (n + 1))).map_mul, groupHom_map_inv])))
-    (fun u v => Quot.inductionOn u fun x => Quot.inductionOn v fun y => by
-      refine Eq.trans (congrArg _ (piRelGroup_mul S H n x y)) ?_
-      refine Eq.trans ?_ (piGroup_mul (subSimplicialGroup S H) n
-        ⟨⟨(S.d n 0 (Nat.zero_le (n + 1))).toFun x.1, x.2.2⟩, relCycle_d0_cycle S H n x.1 x.2⟩
-        ⟨⟨(S.d n 0 (Nat.zero_le (n + 1))).toFun y.1, y.2.2⟩, relCycle_d0_cycle S H n y.1 y.2⟩).symm
-      change piMk (subSimplicialGroup S H) n _ = piMk (subSimplicialGroup S H) n _
-      apply congrArg (piMk (subSimplicialGroup S H) n)
-      apply Subtype.ext
-      apply Subtype.ext
-      exact (S.d n 0 (Nat.zero_le (n + 1))).map_mul x.1 y.1)
+abbrev iM (n : Nat) : @GroupHom (PiType (subSimplicialGroup S H) n) (PiType S n)
+    (piG (subSimplicialGroup S H) n) (piG S n) :=
+  @Cong.map _ _ (cycG (subSimplicialGroup S H) n) (cycG S n) _ _ (piC _ n) (piC S n)
+    (@GroupHom.mk _ _ (cycG (subSimplicialGroup S H) n) (cycG S n)
+      (fun x => ⟨x.1.1, (sub_cyc S H).1 x.2⟩) (fun _ _ => rfl)) (by
+        rintro x y ⟨w, hw, e⟩
+        exact ⟨w.1, (sub_moore S H).1 hw, congrArg Subtype.val e⟩)
 
-lemma relLes_exact_S (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat) (x : OMA.S_mo_235470.PiType S (n + 1)) :
-    (∃ y, @GroupHom.toFun _ _ (piGroup (subSimplicialGroup S H) (n + 1)) (piGroup S (n + 1))
-        (relLesIMap S H (n + 1)) y = x) ↔
-      @GroupHom.toFun _ _ (piGroup S (n + 1)) (piRelGroup S H n) (relLesJMap S H n) x =
-        (piRelGroup S H n).one := by
-  refine Quot.inductionOn x fun a => ?_
-  have h1rel : (piRelGroup S H n).one = piRelMk S H n ⟨1, relCycleMem_one S H n⟩ :=
-    @quotGroup_one_eq _ (subgroupGroup (relCycleSubgroup S H n)) (relBoundarySubgroupZ S H n) _
-  constructor
-  · rintro ⟨y, hy⟩
-    refine Quot.inductionOn y (fun b hb => ?_) hy
-    rw [← hb]
-    dsimp [relLesJMap, relLesIMap, piMk]
-    rw [h1rel, piRelMk_eq_iff]
-    dsimp
-    rw [mul_one]
-    have hbc := (subMooreCycleMem_of_mooreCycleMem S H (n + 1) b.1).mp b.2
-    have hmem : relBoundaryMem S H n b.1.1 :=
-      ⟨1, b.1.1, mooreBoundary_one S (n + 1), hbc.1, b.1.2, (one_mul _).symm⟩
-    exact relBoundary_inv S H n hmem
-  · intro hj
-    dsimp [relLesJMap, piMk] at hj
-    rw [h1rel, piRelMk_eq_iff] at hj
-    dsimp at hj
-    rw [mul_one] at hj
-    have hja := relBoundary_inv S H n hj
-    rw [inv_inv] at hja
-    rcases hja with ⟨b, h, hb, hh, hH, habh⟩
-    have hbc := mooreBoundary_subset_cycle S (n + 1) hb
-    have hdh0 : (S.d n 0 (Nat.zero_le (n + 1))).toFun h = 1 := by
-      have ha0 := a.2.2
-      rw [habh, (S.d n 0 (Nat.zero_le (n + 1))).map_mul, hbc.2, one_mul] at ha0
-      exact ha0
-    have hch : mooreCycleMem (subSimplicialGroup S H) (n + 1) ⟨h, hH⟩ :=
-      (subMooreCycleMem_of_mooreCycleMem S H (n + 1) ⟨h, hH⟩).mpr ⟨hh, hdh0⟩
-    refine ⟨piMk (subSimplicialGroup S H) (n + 1) ⟨⟨h, hH⟩, hch⟩, ?_⟩
-    dsimp [relLesIMap, piMk]
-    change piMk S (n + 1) ⟨h, ⟨hh, hdh0⟩⟩ = piMk S (n + 1) a
-    rw [piMk_eq_iff]
-    change mooreBoundaryMem S (n + 1) (h⁻¹ * a.1)
-    rw [habh]
-    have hinv : h⁻¹ * (b * h) = h⁻¹ * b * (h⁻¹)⁻¹ := by group
-    rw [hinv]
-    exact mooreBoundary_conj S (n + 1) h⁻¹ b (mooreMem_inv S (n + 1) hh) hb
+abbrev jM (n : Nat) : @GroupHom (PiType S (n + 1)) (PiRelType S H n)
+    (piG S (n + 1)) (relG S H n) :=
+  @Cong.map _ _ (cycG S (n + 1)) (relZ S H n) _ _ (piC S (n + 1)) (relC S H n)
+    (@GroupHom.mk _ _ (cycG S (n + 1)) (relZ S H n)
+      (fun x => ⟨x.1, x.2.1, by rw [x.2.2]; exact (H.sub n).one_mem⟩) (fun _ _ => rfl))
+    (fun x y h => ⟨x.1⁻¹ * y.1, 1, h, (mooreP S (n + 1)).one_mem, (H.sub _).one_mem,
+      (mul_one _).symm⟩)
 
-lemma relLes_exact_rel (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat) (x : PiRelType S H n) :
-    (∃ y, @GroupHom.toFun _ _ (piGroup S (n + 1)) (piRelGroup S H n) (relLesJMap S H n) y = x) ↔
-      @GroupHom.toFun _ _ (piRelGroup S H n) (piGroup (subSimplicialGroup S H) n)
-        (relLesDMap S H n) x = (piGroup (subSimplicialGroup S H) n).one := by
-  refine Quot.inductionOn x fun a => ?_
-  have h1H : (piGroup (subSimplicialGroup S H) n).one =
-      piMk (subSimplicialGroup S H) n ⟨1, mooreCycleMem_one (subSimplicialGroup S H) n⟩ :=
-    @quotGroup_one_eq _ (subgroupGroup (mooreCycleSubgroup (subSimplicialGroup S H) n))
-      (mooreBoundarySubgroupZ (subSimplicialGroup S H) n) _
-  constructor
-  · rintro ⟨y, hy⟩
-    refine Quot.inductionOn y (fun b hb => ?_) hy
-    rw [← hb]
-    dsimp [relLesDMap, relLesJMap, piRelMk]
-    rw [h1H, piMk_eq_iff]
-    dsimp
-    rw [mul_one]
-    refine ⟨⟨1, (H.sub (n + 1)).one_mem⟩, mooreMem_one (subSimplicialGroup S H) (n + 1), ?_⟩
-    apply Subtype.ext
-    change (S.d n 0 (Nat.zero_le (n + 1))).toFun 1 = ((S.d n 0 (Nat.zero_le (n + 1))).toFun b.1)⁻¹
-    rw [groupHom_map_one, b.2.2, inv_one]
-  · intro hd
-    dsimp [relLesDMap, piRelMk] at hd
-    rw [h1H, piMk_eq_iff] at hd
-    dsimp at hd
-    rw [mul_one] at hd
-    rcases hd with ⟨h, hh, hdh⟩
-    have hhS : mooreMem S (n + 1) h.1 := (subMooreMem_of_mooreMem S H (n + 1) h).mp hh
-    have hdhS : (S.d n 0 (Nat.zero_le (n + 1))).toFun h.1 =
-        ((S.d n 0 (Nat.zero_le (n + 1))).toFun a.1)⁻¹ := congrArg Subtype.val hdh
-    have hz : mooreCycleMem S (n + 1) (a.1 * h.1) := by
-      refine ⟨mooreMem_mul S (n + 1) a.2.1 hhS, ?_⟩
-      rw [(S.d n 0 (Nat.zero_le (n + 1))).map_mul, hdhS, mul_inv_cancel]
-    refine ⟨piMk S (n + 1) ⟨a.1 * h.1, hz⟩, ?_⟩
-    dsimp [relLesJMap, piMk]
-    change piRelMk S H n ⟨a.1 * h.1, _⟩ = piRelMk S H n a
-    rw [piRelMk_eq_iff]
-    change relBoundaryMem S H n ((a.1 * h.1)⁻¹ * a.1)
-    have heq : (a.1 * h.1)⁻¹ * a.1 = 1 * h.1⁻¹ := by group
-    rw [heq]
-    exact ⟨1, h.1⁻¹, mooreBoundary_one S (n + 1), mooreMem_inv S (n + 1) hhS, (H.sub (n + 1)).inv_mem h.2, rfl⟩
+abbrev dM (n : Nat) : @GroupHom (PiRelType S H n) (PiType (subSimplicialGroup S H) n)
+    (relG S H n) (piG (subSimplicialGroup S H) n) :=
+  @Cong.map _ _ (relZ S H n) (cycG (subSimplicialGroup S H) n) _ _ (relC S H n) (piC _ n)
+    (@GroupHom.mk _ _ (relZ S H n) (cycG (subSimplicialGroup S H) n)
+      (fun x => ⟨_, d_cyc S H x.2⟩)
+      (fun x y => Subtype.ext (Subtype.ext ((S.d n 0 _).map_mul x.1 y.1)))) (by
+        rintro x y ⟨_, h, ⟨w, hw, rfl⟩, hh, hH, e⟩
+        refine ⟨⟨h, hH⟩, (sub_moore S H).2 hh, Subtype.ext ?_⟩
+        show (S.d n 0 _).toFun h = ((S.d n 0 _).toFun x.1)⁻¹ * (S.d n 0 _).toFun y.1
+        rw [← hinv, ← hmul, e, hmul, dd0 hw 0, one_mul])
 
-lemma relLes_exact_H (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat)
-    (x : OMA.S_mo_235470.PiType (subSimplicialGroup S H) n) :
-    (∃ y, @GroupHom.toFun _ _ (piRelGroup S H n) (piGroup (subSimplicialGroup S H) n)
-        (relLesDMap S H n) y = x) ↔
-      @GroupHom.toFun _ _ (piGroup (subSimplicialGroup S H) n) (piGroup S n)
-        (relLesIMap S H n) x = (piGroup S n).one := by
-  refine Quot.inductionOn x fun a => ?_
-  have h1S : (piGroup S n).one = piMk S n ⟨1, mooreCycleMem_one S n⟩ :=
-    @quotGroup_one_eq _ (subgroupGroup (mooreCycleSubgroup S n))
-      (mooreBoundarySubgroupZ S n) _
-  constructor
-  · rintro ⟨y, hy⟩
-    refine Quot.inductionOn y (fun b hb => ?_) hy
-    rw [← hb]
-    dsimp [relLesIMap, relLesDMap]
-    change piMk S n ⟨(S.d n 0 (Nat.zero_le (n + 1))).toFun b.1, _⟩ = (piGroup S n).one
-    rw [h1S, piMk_eq_iff]
-    dsimp
-    rw [mul_one]
-    exact mooreBoundary_inv S n ⟨b.1, b.2.1, rfl⟩
-  · intro hi
-    dsimp [relLesIMap] at hi
-    rw [h1S] at hi
-    change piMk S n ⟨a.1.1, _⟩ = piMk S n ⟨1, mooreCycleMem_one S n⟩ at hi
-    rw [piMk_eq_iff] at hi
-    dsimp at hi
-    rw [mul_one] at hi
-    have hia : mooreBoundaryMem S n a.1.1 := by simpa using mooreBoundary_inv S n hi
-    rcases hia with ⟨y, hy, hdy⟩
-    have hyc : relCycleMem S H n y := ⟨hy, by rw [hdy]; exact a.1.2⟩
-    refine ⟨piRelMk S H n ⟨y, hyc⟩, ?_⟩
-    dsimp [relLesDMap, piRelMk]
-    change piMk (subSimplicialGroup S H) n ⟨⟨(S.d n 0 (Nat.zero_le (n + 1))).toFun y, hyc.2⟩, _⟩ =
-      piMk (subSimplicialGroup S H) n a
-    rw [piMk_eq_iff]
-    have hsub : (⟨(S.d n 0 (Nat.zero_le (n + 1))).toFun y, hyc.2⟩ : (subSimplicialGroup S H).G n) = a.1 :=
-      Subtype.ext hdy
-    change mooreBoundaryMem (subSimplicialGroup S H) n
-      (⟨(S.d n 0 (Nat.zero_le (n + 1))).toFun y, hyc.2⟩⁻¹ * a.1)
-    rw [hsub, inv_mul_cancel]
-    exact mooreBoundary_one (subSimplicialGroup S H) n
+end les
 
-/-! ### Part 3: Abelianization, Relative Moore Homology, and Hurewicz Ladder -/
+def abRel (G : Type) [Group G] (x y : G) : Prop :=
+  ∀ (C : Type) [Group C], (∀ a b : C, a * b = b * a) → ∀ f : GroupHom G C, f.toFun x = f.toFun y
 
-def simpAbelianization (S : SimplicialGroup) : SimplicialGroup where
-  G := fun n => Abelianization (S.G n)
-  grp := fun _ => inferInstance
-  d := fun n i hi => groupHomOfMonoidHom (Abelianization.map (monoidHomOfGroupHom (S.d n i hi)))
-  s := fun n i hi => groupHomOfMonoidHom (Abelianization.map (monoidHomOfGroupHom (S.s n i hi)))
-  d_d := fun n i j hi hj hij x => QuotientGroup.induction_on x fun a =>
-    congrArg Abelianization.of (S.d_d n i j hi hj hij a)
-  s_s := fun n i j hi hj hij x => QuotientGroup.induction_on x fun a =>
-    congrArg Abelianization.of (S.s_s n i j hi hj hij a)
-  d_s_lt := fun m i j hi hj hij x => QuotientGroup.induction_on x fun a =>
-    congrArg Abelianization.of (S.d_s_lt m i j hi hj hij a)
-  d_s_eq := fun n j hj x => QuotientGroup.induction_on x fun a =>
-    congrArg Abelianization.of (S.d_s_eq n j hj a)
-  d_s_succ := fun n j hj x => QuotientGroup.induction_on x fun a =>
-    congrArg Abelianization.of (S.d_s_succ n j hj a)
-  d_s_gt := fun m i j hi hj hij x => QuotientGroup.induction_on x fun a =>
-    congrArg Abelianization.of (S.d_s_gt m i j hi hj hij a)
+theorem abC (G : Type) [Group G] : Cong (abRel G) where
+  refl _ _ _ _ _ := rfl
+  symm h C _ hC f := (h C hC f).symm
+  trans h k C _ hC f := (h C hC f).trans (k C hC f)
+  mul h k C _ hC f := by rw [f.map_mul, f.map_mul, h C hC f, k C hC f]
+  inv h C _ hC f := by rw [hinv, hinv, h C hC f]
 
-def simpAbelianizationHom (S : SimplicialGroup) : SimplicialHom S (simpAbelianization S) where
-  level := fun n => groupHomOfMonoidHom (Abelianization.of (G := S.G n))
-  comm_d := fun _ _ _ _ => rfl
-  comm_s := fun _ _ _ _ => rfl
+def abM {G K : Type} [Group G] [Group K] (f : GroupHom G K) :
+    @GroupHom (Quot (abRel G)) (Quot (abRel K)) (abC G).grp (abC K).grp :=
+  (abC G).map (abC K) f (fun _ _ h C _ hC g => h C hC (hcomp g f))
 
-def commGroupOfAbelian (C : SimplicialGroup) (hC : IsSimplicialAbelian C) (n : Nat) :
-    CommGroup (C.G n) where
-  __ := C.grp n
-  mul_comm := hC n
+def Ab (S : SimplicialGroup) : SimplicialGroup where
+  G n := Quot (abRel (S.G n))
+  grp n := (abC (S.G n)).grp
+  d n i hi := abM (S.d n i hi)
+  s n i hi := abM (S.s n i hi)
+  d_d := by
+    rintro n i j hi hj hij ⟨x⟩
+    exact congrArg (Quot.mk _) (S.d_d n i j hi hj hij x)
+  s_s := by
+    rintro n i j hi hj hij ⟨x⟩
+    exact congrArg (Quot.mk _) (S.s_s n i j hi hj hij x)
+  d_s_lt := by
+    rintro n i j hi hj hij ⟨x⟩
+    exact congrArg (Quot.mk _) (S.d_s_lt n i j hi hj hij x)
+  d_s_eq := by
+    rintro n j hj ⟨x⟩
+    exact congrArg (Quot.mk _) (S.d_s_eq n j hj x)
+  d_s_succ := by
+    rintro n j hj ⟨x⟩
+    exact congrArg (Quot.mk _) (S.d_s_succ n j hj x)
+  d_s_gt := by
+    rintro n i j hi hj hij ⟨x⟩
+    exact congrArg (Quot.mk _) (S.d_s_gt n i j hi hj hij x)
 
-lemma simpAbelianization_univ (S : SimplicialGroup) :
-    IsAbelianization S (simpAbelianization S) (simpAbelianizationHom S) := by
-  refine ⟨fun n x y => (@Abelianization.commGroup (S.G n) (S.grp n)).mul_comm x y, fun C hC f => ?_⟩
-  constructor
-  · let gLevel : ∀ n, GroupHom ((simpAbelianization S).G n) (C.G n) := fun n =>
-      letI := commGroupOfAbelian C hC n
-      groupHomOfMonoidHom (Abelianization.lift (monoidHomOfGroupHom (f.level n)))
-    refine ⟨{
-      level := gLevel
-      comm_d := fun n i hi x => QuotientGroup.induction_on x fun a =>
-        f.comm_d n i hi a
-      comm_s := fun n i hi x => QuotientGroup.induction_on x fun a =>
-        f.comm_s n i hi a
-    }, fun n x => rfl⟩
-  · intro g1 g2 h n y
-    exact QuotientGroup.induction_on y fun a => h n a
+theorem partC1 (S : SimplicialGroup) :
+    ∃ (A : SimplicialGroup) (q : SimplicialHom S A), IsAbelianization S A q := by
+  refine ⟨Ab S, ⟨fun n => @GroupHom.mk _ _ _ ((abC (S.G n)).grp) (Quot.mk _) (fun _ _ => rfl),
+    fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩, ?_, ?_⟩
+  · rintro n ⟨x⟩ ⟨y⟩
+    refine Quot.sound fun C _ hC f => ?_
+    rw [f.map_mul, f.map_mul, hC]
+  · intro C hC f
+    refine ⟨⟨⟨fun n => @GroupHom.mk _ _ ((abC (S.G n)).grp) _
+      (Quot.lift (f.level n).toFun (fun x y h => h _ (hC n) (f.level n))) ?_, ?_, ?_⟩,
+      fun _ _ => rfl⟩, ?_⟩
+    · rintro ⟨x⟩ ⟨y⟩
+      exact (f.level n).map_mul x y
+    · rintro n i hi ⟨x⟩
+      exact f.comm_d n i hi x
+    · rintro n i hi ⟨x⟩
+      exact f.comm_s n i hi x
+    · rintro g₁ g₂ h n ⟨y⟩
+      exact h n y
 
-def mooreSubgroupSub (A : SimplicialGroup) (B : SimplicialSubgroup A) (n : Nat) :
-    @SubgroupP {a : A.G n // mooreMem A n a} (subgroupGroup (mooreSubgroup A n)) :=
-  @SubgroupP.mk {a : A.G n // mooreMem A n a} (subgroupGroup (mooreSubgroup A n))
-    (fun x => (B.sub n).mem x.1)
-    ((B.sub n).one_mem)
-    (fun hx hy => (B.sub n).mul_mem hx hy)
-    (fun hx => (B.sub n).inv_mem hx)
+section homology
+variable {A : SimplicialGroup} (B : SimplicialSubgroup A) (hA : IsSimplicialAbelian A)
+include hA
 
-def relMooreChainGroup (A : SimplicialGroup) (B : SimplicialSubgroup A) (hA : IsSimplicialAbelian A)
-    (n : Nat) : Group (RelMooreChain A B n) :=
-  @quotGroup _ (subgroupGroup (mooreSubgroup A n)) (mooreSubgroupSub A B n)
-    (fun z x hx => by
-      have hz : z.1 * x.1 * z.1⁻¹ = x.1 := by
-        rw [hA n z.1 x.1, mul_assoc, mul_inv_cancel, mul_one]
-      change (B.sub n).mem (z.1 * x.1 * z.1⁻¹)
-      rw [hz]
-      exact hx)
+abbrev mooreG (S : SimplicialGroup) (n : Nat) : Group {a : S.G n // mooreMem S n a} :=
+  subgroupGroup (mooreP S n)
 
-lemma relMooreChainGroup_mul (A : SimplicialGroup) (B : SimplicialSubgroup A)
-    (hA : IsSimplicialAbelian A) (n : Nat) (x y : {a : A.G n // mooreMem A n a}) :
-    (relMooreChainGroup A B hA n).mul (relChainMk A B n x) (relChainMk A B n y) =
-      relChainMk A B n ⟨x.1 * y.1, mooreMem_mul A n x.2 y.2⟩ :=
-  rfl
+theorem chC (n : Nat) : @Cong _ (mooreG A n) (relChainRel A B n) :=
+  @Cong.of _ (mooreG A n) _ (fun z => (B.sub n).mem z.1) (B.sub n).one_mem
+    (fun _ _ => (B.sub n).mul_mem) (fun _ => (B.sub n).inv_mem)
+    (fun z x h => by
+      show (B.sub n).mem (z.1 * x.1 * z.1⁻¹)
+      rw [hA n z.1 x.1, mul_assoc, mul_inv_cancel, mul_one]
+      exact h) (fun _ _ => Iff.rfl)
 
-lemma moore_d0_mem (A : SimplicialGroup) (n : Nat) (x : A.G (n + 1)) (hx : mooreMem A (n + 1) x) :
-    mooreMem A n ((A.d n 0 (Nat.zero_le (n + 1))).toFun x) := by
+abbrev chG (n : Nat) : Group (RelMooreChain A B n) :=
+  @Cong.grp _ (mooreG A n) _ (chC B hA n)
+
+omit hA in
+theorem moore_d {n : Nat} {x : A.G (n + 1)} (h : mooreMem A (n + 1) x) :
+    mooreMem A n ((A.d n 0 (by omega)).toFun x) := by
   cases n with
   | zero => trivial
-  | succ k =>
-    intro i hi
-    have hdd := A.d_d k 0 (i + 2) (Nat.zero_le (k + 1)) (by omega) (by omega) x
-    have hdx : (A.d (k + 1) (i + 2) (by omega)).toFun x = 1 := hx (i + 1) (by omega)
-    rw [hdx, groupHom_map_one] at hdd
-    simpa using hdd.symm
+  | succ k => exact fun i hi => dd0 h (i + 1) _ _
 
-def relMooreChainBd (A : SimplicialGroup) (B : SimplicialSubgroup A) (hA : IsSimplicialAbelian A)
-    (n : Nat) :
-    @GroupHom (RelMooreChain A B (n + 1)) (RelMooreChain A B n)
-      (relMooreChainGroup A B hA (n + 1)) (relMooreChainGroup A B hA n) :=
-  @GroupHom.mk (RelMooreChain A B (n + 1)) (RelMooreChain A B n)
-    (relMooreChainGroup A B hA (n + 1)) (relMooreChainGroup A B hA n)
-    (Quot.lift
-      (fun x => relChainMk A B n ⟨(A.d n 0 (Nat.zero_le (n + 1))).toFun x.1, moore_d0_mem A n x.1 x.2⟩)
-      (fun x y hxy => Quot.sound (by
-        change (B.sub n).mem
-          (((A.d n 0 (Nat.zero_le (n + 1))).toFun x.1)⁻¹ * (A.d n 0 (Nat.zero_le (n + 1))).toFun y.1)
-        rw [← groupHom_map_inv, ← (A.d n 0 (Nat.zero_le (n + 1))).map_mul]
-        exact B.d_closed n 0 (Nat.zero_le (n + 1)) (x.1⁻¹ * y.1) hxy)))
-    (fun u v => Quot.inductionOn u fun x => Quot.inductionOn v fun y => by
-      refine Eq.trans (congrArg _ (relMooreChainGroup_mul A B hA (n + 1) x y)) ?_
-      refine Eq.trans ?_ (relMooreChainGroup_mul A B hA n
-        ⟨(A.d n 0 (Nat.zero_le (n + 1))).toFun x.1, moore_d0_mem A n x.1 x.2⟩
-        ⟨(A.d n 0 (Nat.zero_le (n + 1))).toFun y.1, moore_d0_mem A n y.1 y.2⟩).symm
-      change relChainMk A B n _ = relChainMk A B n _
-      apply congrArg (relChainMk A B n)
-      ext
-      exact (A.d n 0 (Nat.zero_le (n + 1))).map_mul x.1 y.1)
+abbrev chM (n : Nat) : @GroupHom (RelMooreChain A B (n + 1)) (RelMooreChain A B n)
+    (chG B hA (n + 1)) (chG B hA n) :=
+  @Cong.map _ _ (mooreG A (n + 1)) (mooreG A n) _ _ (chC B hA (n + 1)) (chC B hA n)
+    (@GroupHom.mk _ _ (mooreG A (n + 1)) (mooreG A n) (fun x => ⟨_, moore_d x.2⟩)
+      (fun x y => Subtype.ext ((A.d n 0 _).map_mul x.1 y.1))) (by
+        intro x y h
+        show (B.sub n).mem (((A.d n 0 _).toFun x.1)⁻¹ * (A.d n 0 _).toFun y.1)
+        rw [← hinv, ← hmul]
+        exact B.d_closed _ _ _ _ h)
 
-lemma relMooreChainBd_sq (A : SimplicialGroup) (B : SimplicialSubgroup A) (hA : IsSimplicialAbelian A)
-    (n : Nat) (x : RelMooreChain A B (n + 2)) :
-    @GroupHom.toFun _ _ (relMooreChainGroup A B hA (n + 1)) (relMooreChainGroup A B hA n)
-      (relMooreChainBd A B hA n)
-      (@GroupHom.toFun _ _ (relMooreChainGroup A B hA (n + 2)) (relMooreChainGroup A B hA (n + 1))
-        (relMooreChainBd A B hA (n + 1)) x) =
-      (relMooreChainGroup A B hA n).one := by
-  refine Quot.inductionOn x fun a => ?_
-  dsimp [relMooreChainBd, relChainMk]
-  have h1 : (relMooreChainGroup A B hA n).one = Quot.mk (relChainRel A B n) ⟨1, mooreMem_one A n⟩ := rfl
-  rw [h1]
-  apply congrArg (Quot.mk (relChainRel A B n))
-  ext
-  have hdd := A.d_d n 0 1 (Nat.zero_le (n + 1)) (by omega) (by omega) a.1
-  have ha1 : (A.d (n + 1) 1 (by omega)).toFun a.1 = 1 := a.2 0 (Nat.zero_le (n + 1))
-  rw [ha1, groupHom_map_one] at hdd
-  exact hdd.symm
+abbrev chF (n : Nat) (c : RelMooreChain A B (n + 1)) : RelMooreChain A B n :=
+  @GroupHom.toFun _ _ (chG B hA (n + 1)) (chG B hA n) (chM B hA n) c
 
-lemma relChainMk_eq_iff (A : SimplicialGroup) (B : SimplicialSubgroup A) (n : Nat)
-    (x y : {a : A.G n // mooreMem A n a}) :
-    relChainMk A B n x = relChainMk A B n y ↔ (B.sub n).mem (x.1⁻¹ * y.1) :=
-  @quotMk_eq_iff _ (subgroupGroup (mooreSubgroup A n)) (mooreSubgroupSub A B n) x y
+theorem ch_cyc {n : Nat} {x : {a : A.G (n + 1) // mooreMem A (n + 1) a}} :
+    chF B hA n (Quot.mk _ x) = (chG B hA n).one ↔ relCycleMem A B n x.1 := by
+  constructor
+  · intro e
+    refine ⟨x.2, ?_⟩
+    have h0 := @Cong.exact _ (mooreG A n) _ (chC B hA n) _ _ e.symm
+    have h : (B.sub n).mem (1⁻¹ * (A.d n 0 (by omega)).toFun x.1) := h0
+    rwa [inv1, one_mul] at h
+  · intro h
+    refine (Quot.sound ?_).symm
+    show (B.sub n).mem (1⁻¹ * (A.d n 0 _).toFun x.1)
+    rw [inv1, one_mul]
+    exact h.2
 
-lemma relChainRel_eq (A : SimplicialGroup) (B : SimplicialSubgroup A) (n : Nat) :
-    relChainRel A B n =
-      @quotRel {a : A.G n // mooreMem A n a} (subgroupGroup (mooreSubgroup A n)) (mooreSubgroupSub A B n) :=
-  rfl
+end homology
 
-lemma piRelPairRel_eq (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat) :
-    piRelPairRel S H n =
-      @quotRel {a : S.G (n + 1) // relCycleMem S H n a}
-        (subgroupGroup (relCycleSubgroup S H n)) (relBoundarySubgroupZ S H n) :=
-  rfl
+section hurewicz
+variable {S A : SimplicialGroup} (q : SimplicialHom S A) (H : SimplicialSubgroup S)
 
-lemma relMooreChain_isHomology (A : SimplicialGroup) (B : SimplicialSubgroup A)
-    (hA : IsSimplicialAbelian A) (n : Nat) :
-    IsRelMooreHomology A B n
-      (relMooreChainGroup A B hA (n + 1))
-      (relMooreChainGroup A B hA n)
-      (relMooreChainGroup A B hA (n + 2))
-      (relMooreChainBd A B hA n)
-      (relMooreChainBd A B hA (n + 1))
-      (PiRelType A B n)
-      (piRelGroup A B n) := by
-  let grpC1 := relMooreChainGroup A B hA (n + 1)
-  let grpC0 := relMooreChainGroup A B hA n
-  let grpC2 := relMooreChainGroup A B hA (n + 2)
-  let bd1 := relMooreChainBd A B hA n
-  let bd2 := relMooreChainBd A B hA (n + 1)
-  let bd1Fun := @GroupHom.toFun _ _ grpC1 grpC0 bd1
-  let bd2Fun := @GroupHom.toFun _ _ grpC2 grpC1 bd2
-  classical
-  have hker : ∀ (x : {a : A.G (n + 1) // mooreMem A (n + 1) a}),
-      bd1Fun (relChainMk A B (n + 1) x) = (grpC0).one →
-      (B.sub n).mem ((A.d n 0 (Nat.zero_le (n + 1))).toFun x.1) := by
-    intro x hx
-    have hbd : bd1Fun (relChainMk A B (n + 1) x) =
-        relChainMk A B n ⟨(A.d n 0 (Nat.zero_le (n + 1))).toFun x.1, moore_d0_mem A n x.1 x.2⟩ := by
-      dsimp [bd1Fun, bd1, relMooreChainBd]
-      rfl
-    have h0 : (grpC0).one = relChainMk A B n ⟨1, mooreMem_one A n⟩ := rfl
-    have hx' : relChainMk A B n ⟨(A.d n 0 (Nat.zero_le (n + 1))).toFun x.1, moore_d0_mem A n x.1 x.2⟩ =
-        relChainMk A B n ⟨1, mooreMem_one A n⟩ := hbd.symm.trans (hx.trans h0)
-    rw [relChainMk_eq_iff] at hx'
-    dsimp at hx'
-    rw [mul_one] at hx'
-    simpa using (B.sub n).inv_mem hx'
-  let toPi : RelMooreChain A B (n + 1) → PiRelType A B n :=
-    Quot.lift
-      (fun x => if h : (B.sub n).mem ((A.d n 0 (Nat.zero_le (n + 1))).toFun x.1)
-        then piRelMk A B n ⟨x.1, ⟨x.2, h⟩⟩ else (piRelGroup A B n).one)
-      (fun x y hxy => by
-        have hdxy : (B.sub n).mem (((A.d n 0 (Nat.zero_le (n + 1))).toFun x.1)⁻¹ *
-            (A.d n 0 (Nat.zero_le (n + 1))).toFun y.1) := by
-          rw [← groupHom_map_inv, ← (A.d n 0 (Nat.zero_le (n + 1))).map_mul]
-          exact B.d_closed n 0 (Nat.zero_le (n + 1)) (x.1⁻¹ * y.1) hxy
-        by_cases hx : (B.sub n).mem ((A.d n 0 (Nat.zero_le (n + 1))).toFun x.1)
-        · have hy : (B.sub n).mem ((A.d n 0 (Nat.zero_le (n + 1))).toFun y.1) := by
-            have hmul := (B.sub n).mul_mem hx hdxy
-            simpa [mul_assoc] using hmul
-          rw [dif_pos hx, dif_pos hy]
-          exact Quot.sound ⟨1, x.1⁻¹ * y.1, mooreBoundary_one A (n + 1),
-            mooreMem_mul A (n + 1) (mooreMem_inv A (n + 1) x.2) y.2, hxy, (one_mul _).symm⟩
-        · have hy : ¬ (B.sub n).mem ((A.d n 0 (Nat.zero_le (n + 1))).toFun y.1) := by
-            intro hy'
-            have hmul := (B.sub n).mul_mem hy' ((B.sub n).inv_mem hdxy)
-            apply hx
-            simpa [mul_inv_rev, mul_assoc] using hmul
-          rw [dif_neg hx, dif_neg hy])
-  let proj : {c : RelMooreChain A B (n + 1) // bd1Fun c = (grpC0).one} → PiRelType A B n :=
-    fun c => toPi c.1
-  have htoPi_mk : ∀ (x : {a : A.G (n + 1) // mooreMem A (n + 1) a})
-      (hx : (B.sub n).mem ((A.d n 0 (Nat.zero_le (n + 1))).toFun x.1)),
-      toPi (relChainMk A B (n + 1) x) = piRelMk A B n ⟨x.1, ⟨x.2, hx⟩⟩ := by
-    intro x hx
-    exact dif_pos hx
-  refine ⟨proj, ?_, ?_, ?_, ?_⟩
-  · dsimp [proj]
-    have h1 : (grpC1).one =
-        relChainMk A B (n + 1) ⟨1, mooreMem_one A (n + 1)⟩ := rfl
-    refine Eq.trans (congrArg toPi h1) ?_
-    rw [htoPi_mk ⟨1, mooreMem_one A (n + 1)⟩
-      (by rw [groupHom_map_one]; exact (B.sub n).one_mem)]
-    rfl
-  · rintro ⟨c1, hc1⟩ ⟨c2, hc2⟩
-    refine Quot.inductionOn c1 (fun x hx => Quot.inductionOn c2 (fun y hy => ?_) hc2) hc1
-    dsimp [proj]
-    have hmul : (grpC1).mul (relChainMk A B (n + 1) x) (relChainMk A B (n + 1) y) =
-        relChainMk A B (n + 1) ⟨x.1 * y.1, mooreMem_mul A (n + 1) x.2 y.2⟩ :=
-      relMooreChainGroup_mul A B hA (n + 1) x y
-    have hxB := hker x hx
-    have hyB := hker y hy
-    have hxyB : (B.sub n).mem ((A.d n 0 (Nat.zero_le (n + 1))).toFun (x.1 * y.1)) := by
-      rw [(A.d n 0 (Nat.zero_le (n + 1))).map_mul]
-      exact (B.sub n).mul_mem hxB hyB
-    refine Eq.trans (congrArg toPi hmul) ?_
-    change toPi (relChainMk A B (n + 1) ⟨x.1 * y.1, mooreMem_mul A (n + 1) x.2 y.2⟩) =
-      (piRelGroup A B n).mul (toPi (relChainMk A B (n + 1) x)) (toPi (relChainMk A B (n + 1) y))
-    rw [htoPi_mk ⟨x.1 * y.1, mooreMem_mul A (n + 1) x.2 y.2⟩ hxyB,
-      htoPi_mk x hxB, htoPi_mk y hyB]
-    exact (piRelGroup_mul A B n ⟨x.1, ⟨x.2, hxB⟩⟩ ⟨y.1, ⟨y.2, hyB⟩⟩).symm
-  · intro m
-    refine Quot.inductionOn m fun x => ?_
-    have hbd : bd1Fun (relChainMk A B (n + 1) ⟨x.1, x.2.1⟩) = (grpC0).one := by
-      have h0 : (grpC0).one = relChainMk A B n ⟨1, mooreMem_one A n⟩ := rfl
-      rw [h0]
-      change relChainMk A B n ⟨(A.d n 0 (Nat.zero_le (n + 1))).toFun x.1,
-        moore_d0_mem A n x.1 x.2.1⟩ = relChainMk A B n ⟨1, mooreMem_one A n⟩
-      rw [relChainMk_eq_iff]
-      dsimp
-      rw [mul_one]
-      exact (B.sub n).inv_mem x.2.2
-    refine ⟨⟨relChainMk A B (n + 1) ⟨x.1, x.2.1⟩, hbd⟩, ?_⟩
-    exact htoPi_mk ⟨x.1, x.2.1⟩ x.2.2
-  · rintro ⟨c, hc⟩
-    refine Quot.inductionOn c (fun x hx => ?_) hc
-    dsimp [proj]
-    have hxB := hker x hx
-    change toPi (relChainMk A B (n + 1) x) = _ ↔ _
-    rw [htoPi_mk x hxB]
-    have h1pi : (piRelGroup A B n).one = piRelMk A B n ⟨1, relCycleMem_one A B n⟩ := rfl
-    change piRelMk A B n ⟨x.1, ⟨x.2, hxB⟩⟩ = (piRelGroup A B n).one ↔ _
-    rw [h1pi, piRelMk_eq_iff]
-    dsimp
-    rw [mul_one]
-    constructor
-    · intro hinv
-      have hxb := relBoundary_inv A B n hinv
-      rw [inv_inv] at hxb
-      rcases hxb with ⟨b, h, ⟨y, hy, rfl⟩, hh, hH, hbh⟩
-      refine ⟨relChainMk A B (n + 2) ⟨y, hy⟩, ?_⟩
-      change relChainMk A B (n + 1) ⟨(A.d (n + 1) 0 (Nat.zero_le (n + 2))).toFun y,
-        moore_d0_mem A (n + 1) y hy⟩ = relChainMk A B (n + 1) x
-      rw [relChainMk_eq_iff]
-      dsimp
-      have heq : ((A.d (n + 1) 0 (Nat.zero_le (n + 2))).toFun y)⁻¹ * x.1 = h := by
-        rw [hbh]; group
-      rw [heq]
-      exact hH
-    · rintro ⟨yc, hyc⟩
-      refine Quot.inductionOn yc (fun y hy => ?_) hyc
-      change relChainMk A B (n + 1) ⟨(A.d (n + 1) 0 (Nat.zero_le (n + 2))).toFun y.1,
-        moore_d0_mem A (n + 1) y.1 y.2⟩ = relChainMk A B (n + 1) x at hy
-      rw [relChainMk_eq_iff] at hy
-      dsimp at hy
-      have hxbd : relBoundaryMem A B n x.1 := by
-        refine ⟨(A.d (n + 1) 0 (Nat.zero_le (n + 2))).toFun y.1,
-          ((A.d (n + 1) 0 (Nat.zero_le (n + 2))).toFun y.1)⁻¹ * x.1,
-          ⟨y.1, y.2, rfl⟩, ?_, hy, ?_⟩
-        · exact mooreMem_mul A (n + 1)
-            (mooreMem_inv A (n + 1) (moore_d0_mem A (n + 1) y.1 y.2)) x.2
-        · group
-      exact relBoundary_inv A B n hxbd
-
-lemma simplicialHom_mooreMem {S A : SimplicialGroup} (q : SimplicialHom S A) (n : Nat)
-    (x : S.G n) (hx : mooreMem S n x) : mooreMem A n ((q.level n).toFun x) := by
+theorem q_moore {n : Nat} {x : S.G n} (h : mooreMem S n x) : mooreMem A n ((q.level n).toFun x) := by
   cases n with
   | zero => trivial
-  | succ k =>
-    intro i hi
-    rw [← q.comm_d k (i + 1) (by omega) x, hx i hi, groupHom_map_one]
+  | succ k => exact fun i hi => by rw [← q.comm_d, h i hi, hone]
 
-lemma simplicialHom_mooreCycleMem {S A : SimplicialGroup} (q : SimplicialHom S A) (n : Nat)
-    (x : S.G n) (hx : mooreCycleMem S n x) : mooreCycleMem A n ((q.level n).toFun x) := by
+theorem q_cyc {n : Nat} {x : S.G n} (h : mooreCycleMem S n x) :
+    mooreCycleMem A n ((q.level n).toFun x) := by
   cases n with
   | zero => trivial
-  | succ k =>
-    refine ⟨simplicialHom_mooreMem q (k + 1) x hx.1, ?_⟩
-    rw [← q.comm_d k 0 (Nat.zero_le (k + 1)) x, hx.2, groupHom_map_one]
+  | succ k => exact ⟨q_moore q h.1, by rw [← q.comm_d, h.2, hone]⟩
 
-lemma simplicialHom_mooreBoundaryMem {S A : SimplicialGroup} (q : SimplicialHom S A) (n : Nat)
-    (x : S.G n) (hx : mooreBoundaryMem S n x) : mooreBoundaryMem A n ((q.level n).toFun x) := by
-  rcases hx with ⟨y, hy, rfl⟩
-  exact ⟨(q.level (n + 1)).toFun y, simplicialHom_mooreMem q (n + 1) y hy, (q.comm_d n 0 (Nat.zero_le (n + 1)) y).symm⟩
+theorem q_rel {n : Nat} {x : S.G (n + 1)} (h : relCycleMem S H n x) :
+    relCycleMem A (imageSubgroup q H) n ((q.level (n + 1)).toFun x) :=
+  ⟨q_moore q h.1, _, h.2, q.comm_d _ _ _ _⟩
 
-def hAbsMap {S A : SimplicialGroup} (q : SimplicialHom S A) (n : Nat) :
-    @GroupHom (OMA.S_mo_235470.PiType S n) (OMA.S_mo_235470.PiType A n) (piGroup S n) (piGroup A n) :=
-  @GroupHom.mk (OMA.S_mo_235470.PiType S n) (OMA.S_mo_235470.PiType A n) (piGroup S n) (piGroup A n)
-    (Quot.lift
-      (fun x => piMk A n ⟨(q.level n).toFun x.1, simplicialHom_mooreCycleMem q n x.1 x.2⟩)
-      (fun x y hxy => Quot.sound (by
-        change mooreBoundaryMem A n (((q.level n).toFun x.1)⁻¹ * (q.level n).toFun y.1)
-        rw [← groupHom_map_inv, ← (q.level n).map_mul]
-        exact simplicialHom_mooreBoundaryMem q n (x.1⁻¹ * y.1) hxy)))
-    (fun u v => Quot.inductionOn u fun x => Quot.inductionOn v fun y => by
-      refine Eq.trans (congrArg _ (piGroup_mul S n x y)) ?_
-      refine Eq.trans ?_ (piGroup_mul A n
-        ⟨(q.level n).toFun x.1, simplicialHom_mooreCycleMem q n x.1 x.2⟩
-        ⟨(q.level n).toFun y.1, simplicialHom_mooreCycleMem q n y.1 y.2⟩).symm
-      change piMk A n _ = piMk A n _
-      apply congrArg (piMk A n)
-      ext
-      exact (q.level n).map_mul x.1 y.1)
+theorem q_bd {n : Nat} {x : S.G n} : mooreBoundaryMem S n x →
+    mooreBoundaryMem A n ((q.level n).toFun x) := by
+  rintro ⟨w, hw, rfl⟩
+  exact ⟨_, q_moore q hw, (q.comm_d _ _ _ _).symm⟩
 
-def hSubMap {S A : SimplicialGroup} (q : SimplicialHom S A) (H : SimplicialSubgroup S) (n : Nat) :
-    @GroupHom (OMA.S_mo_235470.PiType (subSimplicialGroup S H) n)
-      (OMA.S_mo_235470.PiType (subSimplicialGroup A (imageSubgroup q H)) n)
-      (piGroup (subSimplicialGroup S H) n) (piGroup (subSimplicialGroup A (imageSubgroup q H)) n) :=
-  hAbsMap {
-    level := fun k =>
-      @GroupHom.mk ((subSimplicialGroup S H).G k) ((subSimplicialGroup A (imageSubgroup q H)).G k)
-        _ _
-        (fun a => ⟨(q.level k).toFun a.1, ⟨a.1, a.2, rfl⟩⟩)
-        (fun a b => Subtype.ext ((q.level k).map_mul a.1 b.1))
-    comm_d := fun k i hi a => Subtype.ext (q.comm_d k i hi a.1)
-    comm_s := fun k i hi a => Subtype.ext (q.comm_s k i hi a.1)
-  } n
+theorem q_iv {n : Nat} (x y : S.G n) : (q.level n).toFun (x⁻¹ * y) =
+    ((q.level n).toFun x)⁻¹ * (q.level n).toFun y := by rw [hmul, hinv]
 
-def hRelMap {S A : SimplicialGroup} (q : SimplicialHom S A) (H : SimplicialSubgroup S) (n : Nat) :
-    @GroupHom (PiRelType S H n) (PiRelType A (imageSubgroup q H) n)
-      (piRelGroup S H n) (piRelGroup A (imageSubgroup q H) n) :=
-  @GroupHom.mk (PiRelType S H n) (PiRelType A (imageSubgroup q H) n)
-    (piRelGroup S H n) (piRelGroup A (imageSubgroup q H) n)
-    (Quot.lift
-      (fun x => piRelMk A (imageSubgroup q H) n
-        ⟨(q.level (n + 1)).toFun x.1,
-          ⟨simplicialHom_mooreMem q (n + 1) x.1 x.2.1,
-            ⟨(S.d n 0 (Nat.zero_le (n + 1))).toFun x.1, x.2.2, q.comm_d n 0 (Nat.zero_le (n + 1)) x.1⟩⟩⟩)
-      (fun x y hxy => Quot.sound (by
-        rcases hxy with ⟨b, h, hb, hh, hH, hxy⟩
-        change relBoundaryMem A (imageSubgroup q H) n
-          (((q.level (n + 1)).toFun x.1)⁻¹ * (q.level (n + 1)).toFun y.1)
-        rw [← groupHom_map_inv, ← (q.level (n + 1)).map_mul, hxy, (q.level (n + 1)).map_mul]
-        exact ⟨(q.level (n + 1)).toFun b, (q.level (n + 1)).toFun h,
-          simplicialHom_mooreBoundaryMem q (n + 1) b hb,
-          simplicialHom_mooreMem q (n + 1) h hh,
-          ⟨h, hH, rfl⟩, rfl⟩)))
-    (fun u v => Quot.inductionOn u fun x => Quot.inductionOn v fun y => by
-      refine Eq.trans (congrArg _ (piRelGroup_mul S H n x y)) ?_
-      refine Eq.trans ?_ (piRelGroup_mul A (imageSubgroup q H) n
-        ⟨(q.level (n + 1)).toFun x.1,
-          ⟨simplicialHom_mooreMem q (n + 1) x.1 x.2.1,
-            ⟨(S.d n 0 (Nat.zero_le (n + 1))).toFun x.1, x.2.2, q.comm_d n 0 (Nat.zero_le (n + 1)) x.1⟩⟩⟩
-        ⟨(q.level (n + 1)).toFun y.1,
-          ⟨simplicialHom_mooreMem q (n + 1) y.1 y.2.1,
-            ⟨(S.d n 0 (Nat.zero_le (n + 1))).toFun y.1, y.2.2, q.comm_d n 0 (Nat.zero_le (n + 1)) y.1⟩⟩⟩).symm
-      change piRelMk A (imageSubgroup q H) n _ = piRelMk A (imageSubgroup q H) n _
-      apply congrArg (piRelMk A (imageSubgroup q H) n)
-      ext
-      exact (q.level (n + 1)).map_mul x.1 y.1)
+abbrev qA (n : Nat) : @GroupHom (PiType S n) (PiType A n) (piG S n) (piG A n) :=
+  @Cong.map _ _ (cycG S n) (cycG A n) _ _ (piC S n) (piC A n)
+    (@GroupHom.mk _ _ (cycG S n) (cycG A n) (fun x => ⟨_, q_cyc q x.2⟩)
+      (fun x y => Subtype.ext ((q.level n).map_mul x.1 y.1))) (fun x y h => by
+        have := q_bd q h
+        rwa [q_iv] at this)
 
-lemma iterS0_mem_H (S : SimplicialGroup) (H : SimplicialSubgroup S) (g : S.G 0) (hg : (H.sub 0).mem g) :
-    ∀ k : Nat, (H.sub k).mem (iterS0 S k g)
-  | 0 => hg
-  | k + 1 => H.s_closed k 0 (Nat.zero_le k) (iterS0 S k g) (iterS0_mem_H S H g hg k)
+abbrev qR (n : Nat) : @GroupHom (PiRelType S H n) (PiRelType A (imageSubgroup q H) n)
+    (relG S H n) (relG A (imageSubgroup q H) n) :=
+  @Cong.map _ _ (relZ S H n) (relZ A (imageSubgroup q H) n) _ _ (relC S H n) (relC A _ n)
+    (@GroupHom.mk _ _ (relZ S H n) (relZ A (imageSubgroup q H) n) (fun x => ⟨_, q_rel q H x.2⟩)
+      (fun x y => Subtype.ext ((q.level (n + 1)).map_mul x.1 y.1))) (by
+        rintro x y ⟨b, h, hb, hh, hH, e⟩
+        have e' := congrArg (q.level (n + 1)).toFun e
+        rw [q_iv, hmul] at e'
+        exact ⟨_, _, q_bd q hb, q_moore q hh, ⟨h, hH, rfl⟩, e'⟩)
 
-lemma iterS0_d0 (S : SimplicialGroup) (g : S.G 0) (n : Nat) :
-    (S.d n 0 (Nat.zero_le (n + 1))).toFun (iterS0 S (n + 1) g) = iterS0 S n g :=
-  S.d_s_eq n 0 (Nat.zero_le n) (iterS0 S n g)
+def qS : SimplicialHom (subSimplicialGroup S H) (subSimplicialGroup A (imageSubgroup q H)) where
+  level n := @GroupHom.mk _ _ (subgroupGroup _) (subgroupGroup _)
+    (fun x => ⟨(q.level n).toFun x.1, x.1, x.2, rfl⟩)
+    (fun x y => Subtype.ext ((q.level n).map_mul x.1 y.1))
+  comm_d n i hi x := Subtype.ext (q.comm_d n i hi x.1)
+  comm_s n i hi x := Subtype.ext (q.comm_s n i hi x.1)
 
-lemma h0_conj_relCycle (S : SimplicialGroup) (H : SimplicialSubgroup S) (n : Nat) (g : S.G 0)
-    (hg : (H.sub 0).mem g) (x : {a : S.G (n + 1) // relCycleMem S H n a}) :
-    relCycleMem S H n (iterS0 S (n + 1) g * x.1 * (iterS0 S (n + 1) g)⁻¹) := by
-  refine ⟨mooreMem_conj S (n + 1) (iterS0 S (n + 1) g) x.2.1, ?_⟩
-  rw [(S.d n 0 (Nat.zero_le (n + 1))).map_mul, (S.d n 0 (Nat.zero_le (n + 1))).map_mul,
-    groupHom_map_inv, iterS0_d0 S g n]
-  have hgH := iterS0_mem_H S H g hg n
-  exact (H.sub n).mul_mem ((H.sub n).mul_mem hgH x.2.2) ((H.sub n).inv_mem hgH)
+omit q in
+theorem d_iter (n : Nat) (i : Nat) (hi : i ≤ n + 1) (g : S.G 0) :
+    (S.d n i hi).toFun (iterS0 S (n + 1) g) = iterS0 S n g := by
+  induction n generalizing i with
+  | zero =>
+    obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
+    · exact S.d_s_eq 0 0 _ g
+    · exact ds10 S 0 _ _ g
+  | succ k ih =>
+    match i, hi with
+    | 0, hi => exact S.d_s_eq (k + 1) 0 _ _
+    | 1, hi => exact ds10 S (k + 1) _ _ _
+    | i + 2, hi =>
+      exact (S.d_s_gt k (i + 2) 0 hi (by omega) (by omega) _).trans
+        (congrArg _ (ih (i + 1) (by omega)))
 
-/-! ### Part 4: Kan's Simplicial Loop Group -/
+omit q in
+theorem iter_mem {g : S.G 0} (hg : (H.sub 0).mem g) (n : Nat) : (H.sub n).mem (iterS0 S n g) := by
+  induction n with
+  | zero => exact hg
+  | succ k ih => exact H.s_closed _ _ _ _ ih
 
-def NonDegZero (X : SimplicialSet) (n : Nat) : Type :=
-  { x : X.S (n + 1) // ¬ ∃ y : X.S n, X.s n 0 (Nat.zero_le n) y = x }
+omit q in
+theorem conj_rel {n : Nat} {g : S.G 0} (hg : (H.sub 0).mem g) {x : S.G (n + 1)}
+    (h : relCycleMem S H n x) :
+    relCycleMem S H n (iterS0 S (n + 1) g * x * (iterS0 S (n + 1) g)⁻¹) := by
+  refine ⟨fun i hi => ?_, ?_⟩
+  · rw [hmul, hmul, hinv, h.1 i hi]
+    simp
+  · rw [hmul, hmul, hinv, d_iter]
+    exact (H.sub n).mul_mem ((H.sub n).mul_mem (iter_mem H hg n) h.2)
+      ((H.sub n).inv_mem (iter_mem H hg n))
 
-noncomputable def kanTau (X : SimplicialSet) (n : Nat) (x : X.S (n + 1)) :
-    FreeGroup (NonDegZero X n) :=
-  letI := Classical.propDecidable
-  if h : ∃ y : X.S n, X.s n 0 (Nat.zero_le n) y = x then 1 else FreeGroup.of ⟨x, h⟩
+end hurewicz
 
-lemma kanTau_s0 (X : SimplicialSet) (n : Nat) (y : X.S n) :
-    kanTau X n (X.s n 0 (Nat.zero_le n) y) = 1 := by
-  classical
-  dsimp [kanTau]
-  exact dif_pos ⟨y, rfl⟩
+inductive Tm (X : Type) : Type
+  | one : Tm X
+  | gen : X → Tm X
+  | mul : Tm X → Tm X → Tm X
+  | inv : Tm X → Tm X
 
-noncomputable def kanLift (X : SimplicialSet) (n : Nat) (H : Type) [Group H]
-    (f : X.S (n + 1) → H) : GroupHom (FreeGroup (NonDegZero X n)) H :=
-  groupHomOfMonoidHom (FreeGroup.lift fun a => f a.1)
+def Tm.ev {X K : Type} [Group K] (f : X → K) : Tm X → K
+  | .one => 1
+  | .gen x => f x
+  | .mul a b => a.ev f * b.ev f
+  | .inv a => (a.ev f)⁻¹
 
-lemma kanLift_tau (X : SimplicialSet) (n : Nat) (H : Type) [Group H]
-    (f : X.S (n + 1) → H) (hf : ∀ y : X.S n, f (X.s n 0 (Nat.zero_le n) y) = 1)
-    (x : X.S (n + 1)) :
-    (kanLift X n H f).toFun (kanTau X n x) = f x := by
-  classical
-  dsimp [kanLift, kanTau, groupHomOfMonoidHom]
-  by_cases h : ∃ y : X.S n, X.s n 0 (Nat.zero_le n) y = x
-  · rw [dif_pos h, map_one]
-    rcases h with ⟨y, rfl⟩
-    exact (hf y).symm
-  · rw [dif_neg h]
-    exact FreeGroup.lift_apply_of
+def TmRel {X : Type} (P : X → Prop) (a b : Tm X) : Prop :=
+  ∀ (K : Type) [Group K] (f : X → K), (∀ x, P x → f x = 1) → a.ev f = b.ev f
 
-lemma kanHom_ext (X : SimplicialSet) (n : Nat) (H : Type) [Group H]
-    (φ₁ φ₂ : GroupHom (FreeGroup (NonDegZero X n)) H)
-    (h : ∀ x : X.S (n + 1), φ₁.toFun (kanTau X n x) = φ₂.toFun (kanTau X n x))
-    (g : FreeGroup (NonDegZero X n)) :
-    φ₁.toFun g = φ₂.toFun g := by
-  classical
-  have hgen : ∀ a : NonDegZero X n,
-      (monoidHomOfGroupHom φ₁) (FreeGroup.of a) = (monoidHomOfGroupHom φ₂) (FreeGroup.of a) := by
-    intro a
-    have htau : kanTau X n a.1 = FreeGroup.of a := by
-      dsimp [kanTau]
-      exact dif_neg a.2
-    simpa [monoidHomOfGroupHom, htau] using h a.1
-  exact DFunLike.congr_fun (FreeGroup.ext_hom _ _ hgen) g
+def FG {X : Type} (P : X → Prop) : Type := Quot (TmRel P)
 
-noncomputable def kanD (X : SimplicialSet) (n i : Nat) (_ : i ≤ n + 1) :
-    GroupHom (FreeGroup (NonDegZero X (n + 1))) (FreeGroup (NonDegZero X n)) :=
-  match i with
-  | 0 => kanLift X (n + 1) _ fun x =>
-      kanTau X n (X.d (n + 1) 1 (by omega) x) * (kanTau X n (X.d (n + 1) 0 (Nat.zero_le (n + 2)) x))⁻¹
-  | i + 1 => kanLift X (n + 1) _ fun x => kanTau X n (X.d (n + 1) (i + 2) (by omega) x)
+def FG.op {X : Type} {P : X → Prop} (p q : FG P) : FG P :=
+  Quot.lift (fun a => Quot.lift (fun b => Quot.mk (TmRel P) (a.mul b))
+      (fun _ _ h => Quot.sound fun K _ f hf => congrArg (a.ev f * ·) (h K f hf)))
+    (fun a b h => funext fun q => by
+      obtain ⟨y⟩ := q
+      exact Quot.sound fun K _ f hf => congrArg (· * y.ev f) (h K f hf)) p q
 
-lemma kanD_congr (X : SimplicialSet) {m i j : Nat} (hi : i ≤ m + 1) (hj : j ≤ m + 1) (h : i = j) :
-    kanD X m i hi = kanD X m j hj := by subst h; rfl
+instance {X : Type} (P : X → Prop) : Group (FG P) where
+  mul := FG.op
+  mul_assoc := by
+    rintro ⟨a⟩ ⟨b⟩ ⟨c⟩
+    exact Quot.sound fun K _ f _ => mul_assoc (a.ev f) (b.ev f) (c.ev f)
+  one := Quot.mk _ .one
+  one_mul := by
+    rintro ⟨a⟩
+    exact Quot.sound fun K _ f _ => one_mul (a.ev f)
+  mul_one := by
+    rintro ⟨a⟩
+    exact Quot.sound fun K _ f _ => mul_one (a.ev f)
+  inv := Quot.lift (fun a => Quot.mk _ a.inv)
+    (fun _ _ h => Quot.sound fun K _ f hf => congrArg (fun z => z⁻¹) (h K f hf))
+  inv_mul_cancel := by
+    rintro ⟨a⟩
+    exact Quot.sound fun K _ f _ => inv_mul_cancel (a.ev f)
 
-noncomputable def kanS (X : SimplicialSet) (n i : Nat) (_ : i ≤ n) :
-    GroupHom (FreeGroup (NonDegZero X n)) (FreeGroup (NonDegZero X (n + 1))) :=
-  kanLift X n _ fun x => kanTau X (n + 1) (X.s (n + 1) (i + 1) (by omega) x)
+section fg
+variable {X : Type} {P : X → Prop} {K : Type} [Group K]
 
-lemma kanS_congr (X : SimplicialSet) {m i j : Nat} (hi : i ≤ m) (hj : j ≤ m) (h : i = j) :
-    kanS X m i hi = kanS X m j hj := by subst h; rfl
+def FG.of (P : X → Prop) (x : X) : FG P := Quot.mk _ (.gen x)
 
-lemma kanD_zero_tau (X : SimplicialSet) (n : Nat) (x : X.S (n + 2)) :
-    (kanD X n 0 (Nat.zero_le (n + 1))).toFun (kanTau X (n + 1) x) =
-      kanTau X n (X.d (n + 1) 1 (by omega) x) * (kanTau X n (X.d (n + 1) 0 (Nat.zero_le (n + 2)) x))⁻¹ := by
-  dsimp [kanD]
-  apply kanLift_tau
-  intro y
-  rw [X.d_s_succ (n + 1) 0 (Nat.zero_le (n + 1)) y,
-    X.d_s_eq (n + 1) 0 (Nat.zero_le (n + 1)) y, mul_inv_cancel]
+theorem FG.of_one {x : X} (h : P x) : FG.of P x = 1 := Quot.sound fun _ _ _ hf => hf x h
 
-lemma kanD_succ_tau (X : SimplicialSet) (n i : Nat) (hi : i ≤ n) (x : X.S (n + 2)) :
-    (kanD X n (i + 1) (by omega)).toFun (kanTau X (n + 1) x) =
-      kanTau X n (X.d (n + 1) (i + 2) (by omega) x) := by
-  dsimp [kanD]
-  apply kanLift_tau
-  intro y
-  rw [X.d_s_gt n (i + 2) 0 (by omega) (Nat.zero_le (n + 1)) (by omega) y]
-  exact kanTau_s0 X n _
-
-lemma kanS_tau (X : SimplicialSet) (n i : Nat) (hi : i ≤ n) (x : X.S (n + 1)) :
-    (kanS X n i hi).toFun (kanTau X n x) =
-      kanTau X (n + 1) (X.s (n + 1) (i + 1) (by omega) x) := by
-  dsimp [kanS]
-  apply kanLift_tau
-  intro y
-  rw [← X.s_s n 0 i (Nat.zero_le n) hi (Nat.zero_le i) y]
-  exact kanTau_s0 X (n + 1) _
-
-noncomputable def kanLoopGroup (X : SimplicialSet) : SimplicialGroup where
-  G := fun n => FreeGroup (NonDegZero X n)
-  grp := fun _ => inferInstance
-  d := kanD X
-  s := kanS X
-  d_d := fun n i j hi hj hij g => by
-    change (groupHomComp (kanD X n i (by omega)) (kanD X (n + 1) j hj)).toFun g =
-      (groupHomComp (kanD X n (j - 1) (by omega)) (kanD X (n + 1) i (by omega))).toFun g
-    apply kanHom_ext X (n + 2) _ _ _ _ g
-    intro x
-    dsimp [groupHomComp]
-    rcases i with _ | i
-    · rcases j with _ | _ | k
-      · omega
-      · rw [kanD_succ_tau X (n + 1) 0 (Nat.zero_le (n + 1)) x,
-          kanD_zero_tau X n _,
-          kanD_zero_tau X (n + 1) x,
-          (kanD X n 0 (Nat.zero_le (n + 1))).map_mul,
-          groupHom_map_inv,
-          kanD_zero_tau X n _, kanD_zero_tau X n _]
-        have h00 := X.d_d (n + 1) 0 1 (Nat.zero_le (n + 2)) (by omega) (by omega) x
-        have h12 := X.d_d (n + 1) 1 2 (by omega) (by omega) (by omega) x
-        have h02 := X.d_d (n + 1) 0 2 (Nat.zero_le (n + 2)) (by omega) (by omega) x
-        simp only [Nat.reduceSub] at h00 h12 h02
-        rw [h00, h12, h02]
-        group
-      · rw [kanD_succ_tau X (n + 1) (k + 1) (by omega) x,
-          kanD_zero_tau X n _,
-          kanD_zero_tau X (n + 1) x,
-          kanD_congr X (by omega) (by omega) (show k + 1 + 1 - 1 = k + 1 by omega),
-          (kanD X n (k + 1) (by omega)).map_mul,
-          groupHom_map_inv,
-          kanD_succ_tau X n k (by omega) _, kanD_succ_tau X n k (by omega) _]
-        have h1k := X.d_d (n + 1) 1 (k + 3) (by omega) (by omega) (by omega) x
-        have h0k := X.d_d (n + 1) 0 (k + 3) (Nat.zero_le (n + 2)) (by omega) (by omega) x
-        exact congrArg₂ (fun u v => kanTau X n u * (kanTau X n v)⁻¹)
-          (by simpa using h1k) (by simpa using h0k)
-    · rcases j with _ | _ | j
-      · omega
-      · omega
-      · rw [kanD_succ_tau X (n + 1) (j + 1) (by omega) x,
-          kanD_succ_tau X n i (by omega) _,
-          kanD_succ_tau X (n + 1) i (by omega) x,
-          kanD_congr X (by omega) (by omega) (show j + 1 + 1 - 1 = j + 1 by omega),
-          kanD_succ_tau X n j (by omega) _]
-        have hdd := X.d_d (n + 1) (i + 2) (j + 3) (by omega) (by omega) (by omega) x
-        exact congrArg (kanTau X n) (by simpa using hdd)
-  s_s := fun n i j hi hj hij g => by
-    change (groupHomComp (kanS X (n + 1) i (by omega)) (kanS X n j hj)).toFun g =
-      (groupHomComp (kanS X (n + 1) (j + 1) (by omega)) (kanS X n i hi)).toFun g
-    apply kanHom_ext X n _ _ _ _ g
-    intro x
-    dsimp [groupHomComp]
-    rw [kanS_tau X n j hj x, kanS_tau X (n + 1) i (by omega) _,
-      kanS_tau X n i hi x, kanS_tau X (n + 1) (j + 1) (by omega) _]
-    rw [X.s_s (n + 1) (i + 1) (j + 1) (by omega) (by omega) (by omega) x]
-  d_s_lt := fun m i j hi hj hij g => by
-    change (groupHomComp (kanD X (m + 1) i (by omega)) (kanS X (m + 1) j hj)).toFun g =
-      (groupHomComp (kanS X m (j - 1) (by omega)) (kanD X m i hi)).toFun g
-    apply kanHom_ext X (m + 1) _ _ _ _ g
-    intro x
-    dsimp [groupHomComp]
-    rcases i with _ | i
-    · rcases j with _ | j
-      · omega
-      · rw [kanS_tau X (m + 1) (j + 1) (by omega) x,
-          kanD_zero_tau X (m + 1) _,
-          kanD_zero_tau X m x,
-          kanS_congr X (by omega) (by omega) (show j + 1 - 1 = j by omega),
-          (kanS X m j (by omega)).map_mul, groupHom_map_inv,
-          kanS_tau X m j (by omega) _, kanS_tau X m j (by omega) _]
-        have h1 := X.d_s_lt (m + 1) 1 (j + 2) (by omega) (by omega) (by omega) x
-        have h0 := X.d_s_lt (m + 1) 0 (j + 2) (Nat.zero_le (m + 2)) (by omega) (by omega) x
-        exact congrArg₂ (fun u v => kanTau X (m + 1) u * (kanTau X (m + 1) v)⁻¹)
-          (by simpa using h1) (by simpa using h0)
-    · rcases j with _ | _ | j
-      · omega
-      · omega
-      · rw [kanS_tau X (m + 1) (j + 2) hj x,
-          kanD_succ_tau X (m + 1) i (by omega) _,
-          kanD_succ_tau X m i (by omega) x,
-          kanS_congr X (by omega) (by omega) (show j + 1 + 1 - 1 = j + 1 by omega),
-          kanS_tau X m (j + 1) (by omega) _]
-        have hlt := X.d_s_lt (m + 1) (i + 2) (j + 3) (by omega) (by omega) (by omega) x
-        exact congrArg (kanTau X (m + 1)) (by simpa using hlt)
-  d_s_eq := fun n j hj g => by
-    change (groupHomComp (kanD X n j (by omega)) (kanS X n j hj)).toFun g = (groupHomId _).toFun g
-    apply kanHom_ext X n _ _ _ _ g
-    intro x
-    dsimp [groupHomComp, groupHomId]
-    rcases j with _ | j
-    · rw [kanS_tau X n 0 (Nat.zero_le n) x, kanD_zero_tau X n _,
-        X.d_s_eq (n + 1) 1 (by omega) x,
-        X.d_s_lt n 0 1 (Nat.zero_le (n + 1)) (by omega) (by omega) x,
-        kanTau_s0 X n _, inv_one, mul_one]
-    · rw [kanS_tau X n (j + 1) hj x, kanD_succ_tau X n j (by omega) _,
-        X.d_s_eq (n + 1) (j + 2) (by omega) x]
-  d_s_succ := fun n j hj g => by
-    change (groupHomComp (kanD X n (j + 1) (by omega)) (kanS X n j hj)).toFun g = (groupHomId _).toFun g
-    apply kanHom_ext X n _ _ _ _ g
-    intro x
-    dsimp [groupHomComp, groupHomId]
-    rw [kanS_tau X n j hj x, kanD_succ_tau X n j (by omega) _,
-      X.d_s_succ (n + 1) (j + 1) (by omega) x]
-  d_s_gt := fun m i j hi hj hij g => by
-    change (groupHomComp (kanD X (m + 1) i hi) (kanS X (m + 1) j hj)).toFun g =
-      (groupHomComp (kanS X m j (by omega)) (kanD X m (i - 1) (by omega))).toFun g
-    apply kanHom_ext X (m + 1) _ _ _ _ g
-    intro x
-    dsimp [groupHomComp]
-    rcases i with _ | _ | i
-    · omega
-    · omega
-    · rw [kanD_congr X (by omega) (by omega) (show i + 1 + 1 - 1 = i + 1 by omega),
-        kanS_tau X (m + 1) j hj x,
-        kanD_succ_tau X (m + 1) (i + 1) (by omega) _,
-        kanD_succ_tau X m i (by omega) x,
-        kanS_tau X m j (by omega) _]
-      have hgt := X.d_s_gt (m + 1) (i + 3) (j + 1) (by omega) (by omega) (by omega) x
-      exact congrArg (kanTau X (m + 1)) (by simpa using hgt)
-
-lemma kanLoopGroup_spec (X : SimplicialSet) :
-    IsKanLoopGroup X (kanLoopGroup X) (kanTau X) :=
-  ⟨fun n y => kanTau_s0 X n y,
-   fun n x => kanD_zero_tau X n x,
-   fun n i hi x => kanD_succ_tau X n i hi x,
-   fun n i hi x => kanS_tau X n i hi x,
-   fun n H _ f hf =>
-     ⟨⟨kanLift X n H f, kanLift_tau X n H f hf⟩,
-      fun φ₁ φ₂ h g => kanHom_ext X n H φ₁ φ₂ h g⟩⟩
-
-noncomputable def kanSubIncl (X : SimplicialSet) (K : SimplicialSubset X) :
-    SimplicialHom (kanLoopGroup (subSimplicialSet X K)) (kanLoopGroup X) where
-  level := fun n => kanLift (subSimplicialSet X K) n ((kanLoopGroup X).G n)
-    (fun k => kanTau X n k.1)
-  comm_d := fun n i hi g => by
-    change (groupHomComp
-      (kanLift (subSimplicialSet X K) n ((kanLoopGroup X).G n) (fun k => kanTau X n k.1))
-      ((kanLoopGroup (subSimplicialSet X K)).d n i hi)).toFun g =
-      (groupHomComp ((kanLoopGroup X).d n i hi)
-      (kanLift (subSimplicialSet X K) (n + 1) ((kanLoopGroup X).G (n + 1)) (fun k => kanTau X (n + 1) k.1))).toFun g
-    apply kanHom_ext (subSimplicialSet X K) (n + 1) _ _ _ _ g
-    intro k
-    dsimp [groupHomComp]
-    have hlev : ∀ (m : Nat) (y : (subSimplicialSet X K).S (m + 1)),
-        (kanLift (subSimplicialSet X K) m ((kanLoopGroup X).G m) (fun a => kanTau X m a.1)).toFun
-          (kanTau (subSimplicialSet X K) m y) = kanTau X m y.1 := by
-      intro m y
-      apply kanLift_tau
-      intro z
-      exact kanTau_s0 X m z.1
-    rcases i with _ | i
-    · change ((kanLift (subSimplicialSet X K) n ((kanLoopGroup X).G n) (fun a => kanTau X n a.1))).toFun
-          ((kanD (subSimplicialSet X K) n 0 (Nat.zero_le (n + 1))).toFun (kanTau (subSimplicialSet X K) (n + 1) k)) =
-        (kanD X n 0 (Nat.zero_le (n + 1))).toFun
-          ((kanLift (subSimplicialSet X K) (n + 1) ((kanLoopGroup X).G (n + 1)) (fun a => kanTau X (n + 1) a.1)).toFun
-            (kanTau (subSimplicialSet X K) (n + 1) k))
-      rw [kanD_zero_tau (subSimplicialSet X K) n k,
-        (kanLift (subSimplicialSet X K) n ((kanLoopGroup X).G n) (fun a => kanTau X n a.1)).map_mul,
-        groupHom_map_inv, hlev n _, hlev n _, hlev (n + 1) k,
-        kanD_zero_tau X n k.1]
-      rfl
-    · change ((kanLift (subSimplicialSet X K) n ((kanLoopGroup X).G n) (fun a => kanTau X n a.1))).toFun
-          ((kanD (subSimplicialSet X K) n (i + 1) (by omega)).toFun (kanTau (subSimplicialSet X K) (n + 1) k)) =
-        (kanD X n (i + 1) (by omega)).toFun
-          ((kanLift (subSimplicialSet X K) (n + 1) ((kanLoopGroup X).G (n + 1)) (fun a => kanTau X (n + 1) a.1)).toFun
-            (kanTau (subSimplicialSet X K) (n + 1) k))
-      rw [kanD_succ_tau (subSimplicialSet X K) n i (by omega) k,
-        hlev n _, hlev (n + 1) k, kanD_succ_tau X n i (by omega) k.1]
-      rfl
-  comm_s := fun n i hi g => by
-    change (groupHomComp
-      (kanLift (subSimplicialSet X K) (n + 1) ((kanLoopGroup X).G (n + 1)) (fun k => kanTau X (n + 1) k.1))
-      ((kanLoopGroup (subSimplicialSet X K)).s n i hi)).toFun g =
-      (groupHomComp ((kanLoopGroup X).s n i hi)
-      (kanLift (subSimplicialSet X K) n ((kanLoopGroup X).G n) (fun k => kanTau X n k.1))).toFun g
-    apply kanHom_ext (subSimplicialSet X K) n _ _ _ _ g
-    intro k
-    dsimp [groupHomComp]
-    have hlev : ∀ (m : Nat) (y : (subSimplicialSet X K).S (m + 1)),
-        (kanLift (subSimplicialSet X K) m ((kanLoopGroup X).G m) (fun a => kanTau X m a.1)).toFun
-          (kanTau (subSimplicialSet X K) m y) = kanTau X m y.1 := by
-      intro m y
-      apply kanLift_tau
-      intro z
-      exact kanTau_s0 X m z.1
-    change ((kanLift (subSimplicialSet X K) (n + 1) ((kanLoopGroup X).G (n + 1)) (fun a => kanTau X (n + 1) a.1))).toFun
-        ((kanS (subSimplicialSet X K) n i hi).toFun (kanTau (subSimplicialSet X K) n k)) =
-      (kanS X n i hi).toFun
-        ((kanLift (subSimplicialSet X K) n ((kanLoopGroup X).G n) (fun a => kanTau X n a.1)).toFun
-          (kanTau (subSimplicialSet X K) n k))
-    rw [kanS_tau (subSimplicialSet X K) n i hi k, hlev (n + 1) _, hlev n k, kanS_tau X n i hi k.1]
+def FG.lift (f : X → K) (hf : ∀ x, P x → f x = 1) : GroupHom (FG P) K where
+  toFun := Quot.lift (fun a => a.ev f) (fun _ _ h => h K f hf)
+  map_mul := by
+    rintro ⟨a⟩ ⟨b⟩
     rfl
 
-end OMA.P_mo_235470
+theorem FG.ext (u v : GroupHom (FG P) K) (h : ∀ x, u.toFun (FG.of P x) = v.toFun (FG.of P x))
+    (g : FG P) : u.toFun g = v.toFun g := by
+  obtain ⟨a⟩ := g
+  induction a with
+  | one => exact (hone u).trans (hone v).symm
+  | gen x => exact h x
+  | mul a b ha hb =>
+    exact (u.map_mul (Quot.mk _ a) (Quot.mk _ b)).trans
+      ((congr (congrArg (· * ·) ha) hb).trans (v.map_mul (Quot.mk _ a) (Quot.mk _ b)).symm)
+  | inv a ha =>
+    exact (hinv u (Quot.mk _ a)).trans ((congrArg (·⁻¹) ha).trans (hinv v (Quot.mk _ a)).symm)
+end fg
 
+section kan
+variable (X : SimplicialSet)
+
+def Dg (n : Nat) (x : X.S (n + 1)) : Prop := ∃ y, x = X.s n 0 (by omega) y
+
+abbrev KG (n : Nat) : Type := FG (Dg X n)
+abbrev tau (n : Nat) (x : X.S (n + 1)) : KG X n := FG.of (Dg X n) x
+
+theorem tau1 (n) (y : X.S n) : tau X n (X.s n 0 (by omega) y) = 1 := FG.of_one ⟨y, rfl⟩
+
+def kd (n : Nat) : (i : Nat) → i ≤ n + 1 → GroupHom (KG X (n + 1)) (KG X n)
+  | 0, _ => FG.lift (fun x => tau X n (X.d (n + 1) 1 (by omega) x) *
+      (tau X n (X.d (n + 1) 0 (by omega) x))⁻¹) (by
+        rintro _ ⟨y, rfl⟩
+        rw [X.d_s_eq (n + 1) 0, X.d_s_succ (n + 1) 0, mul_inv_cancel])
+  | i + 1, hi => FG.lift (fun x => tau X n (X.d (n + 1) (i + 2) (by omega) x)) (by
+        rintro _ ⟨y, rfl⟩
+        exact (congrArg _ (X.d_s_gt n (i + 2) 0 (by omega) (by omega) (by omega) y)).trans
+          (tau1 X n _))
+
+def ks (n i : Nat) (hi : i ≤ n) : GroupHom (KG X n) (KG X (n + 1)) :=
+  FG.lift (fun x => tau X (n + 1) (X.s (n + 1) (i + 1) (by omega) x)) (by
+    rintro _ ⟨y, rfl⟩
+    exact (congrArg _ (X.s_s n 0 i (by omega) hi (by omega) y)).symm.trans
+      (tau1 X (n + 1) _))
+
+theorem xdd (n i k) (h : i ≤ k) (a : i ≤ n + 1) (b : k + 1 ≤ n + 2) (x : X.S (n + 2)) :
+    X.d n i a (X.d (n + 1) (k + 1) b x) = X.d n k (by omega) (X.d (n + 1) i (by omega) x) :=
+  X.d_d n i (k + 1) a b (by omega) x
+
+theorem xds (n i k) (h : i ≤ k) (a : i ≤ n + 2) (b : k + 1 ≤ n + 1) (x : X.S (n + 1)) :
+    X.d (n + 1) i a (X.s (n + 1) (k + 1) b x) = X.s n k (by omega) (X.d n i (by omega) x) :=
+  X.d_s_lt n i (k + 1) (by omega) b (by omega) x
+
+theorem kd0 (n h) (x : X.S (n + 2)) : (kd X n 0 h).toFun (tau X (n + 1) x) =
+    tau X n (X.d (n + 1) 1 (by omega) x) * (tau X n (X.d (n + 1) 0 (by omega) x))⁻¹ := rfl
+theorem kdS (n i h) (x : X.S (n + 2)) : (kd X n (i + 1) h).toFun (tau X (n + 1) x) =
+    tau X n (X.d (n + 1) (i + 2) (by omega) x) := rfl
+theorem ksS (n i h) (x : X.S (n + 1)) : (ks X n i h).toFun (tau X n x) =
+    tau X (n + 1) (X.s (n + 1) (i + 1) (by omega) x) := rfl
+
+theorem kdd (n i k : Nat) (hi : i ≤ n + 1) (hk : k ≤ n + 1) (h : i ≤ k) (x : KG X (n + 2)) :
+    (kd X n i hi).toFun ((kd X (n + 1) (k + 1) (by omega)).toFun x) =
+      (kd X n k hk).toFun ((kd X (n + 1) i (by omega)).toFun x) := by
+  refine FG.ext (hcomp (kd X n i hi) (kd X (n + 1) (k + 1) (by omega)))
+    (hcomp (kd X n k hk) (kd X (n + 1) i (by omega))) (fun x => ?_) x
+  show (kd X n i hi).toFun ((kd X (n + 1) (k + 1) _).toFun (tau X (n + 2) x)) =
+    (kd X n k hk).toFun ((kd X (n + 1) i _).toFun (tau X (n + 2) x))
+  match i, k, hi, hk, h with
+  | 0, 0, hi, hk, h =>
+    simp only [kdS, kd0, hmul, hinv]
+    rw [xdd X (n + 1) 1 1 (by omega), xdd X (n + 1) 0 1 (by omega), xdd X (n + 1) 0 0 (by omega)]
+    simp [mul_assoc]
+  | 0, k + 1, hi, hk, h =>
+    simp only [kdS, kd0, hmul, hinv]
+    rw [xdd X (n + 1) 1 (k + 2) (by omega), xdd X (n + 1) 0 (k + 2) (by omega)]
+  | i + 1, k + 1, hi, hk, h =>
+    simp only [kdS]
+    exact congrArg _ (X.d_d (n + 1) (i + 2) (k + 3) (by omega) (by omega) (by omega) x)
+
+def KS : SimplicialGroup where
+  G := KG X
+  grp n := inferInstance
+  d := kd X
+  s := ks X
+  d_d n i j hi hj hij x := by
+    obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
+    exact kdd X n i k hi (by omega) (by omega) x
+  s_s n i j hi hj hij x := by
+    refine FG.ext (hcomp (ks X (n + 1) i (by omega)) (ks X n j hj))
+      (hcomp (ks X (n + 1) (j + 1) (by omega)) (ks X n i hi)) (fun x => ?_) x
+    exact congrArg (tau X (n + 2)) (X.s_s (n + 1) (i + 1) (j + 1) (by omega) (by omega) (by omega) x)
+  d_s_lt n i j hi hj hij x := by
+    obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
+    refine FG.ext (hcomp (kd X (n + 1) i (by omega)) (ks X (n + 1) (k + 1) hj))
+      (hcomp (ks X n k (by omega)) (kd X n i hi)) (fun x => ?_) x
+    show (kd X (n + 1) i (by omega)).toFun ((ks X (n + 1) (k + 1) hj).toFun (tau X (n + 1) x)) =
+      (ks X n k (by omega)).toFun ((kd X n i hi).toFun (tau X (n + 1) x))
+    match i, hi with
+    | 0, hi =>
+      simp only [ksS, kd0, hmul, hinv]
+      rw [xds X (n + 1) 1 (k + 1) (by omega), xds X (n + 1) 0 (k + 1) (by omega)]
+    | i + 1, hi =>
+      exact congrArg (tau X (n + 1)) (X.d_s_lt (n + 1) (i + 2) (k + 2) (by omega) (by omega) (by omega) x)
+  d_s_eq n j hj x := by
+    refine FG.ext (hcomp (kd X n j (by omega)) (ks X n j hj)) ⟨id, fun _ _ => rfl⟩ (fun x => ?_) x
+    show (kd X n j _).toFun ((ks X n j hj).toFun (tau X n x)) = tau X n x
+    match j, hj with
+    | 0, hj =>
+      simp only [ksS, kd0]
+      rw [show X.d (n + 1) 1 _ (X.s (n + 1) (0 + 1) _ x) = x from X.d_s_eq (n + 1) 1 (by omega) x,
+        xds X n 0 0 (by omega), tau1, inv1, mul_one]
+    | j + 1, hj => exact congrArg (tau X n) (X.d_s_eq (n + 1) (j + 2) (by omega) x)
+  d_s_succ n j hj x := by
+    refine FG.ext (hcomp (kd X n (j + 1) (by omega)) (ks X n j hj)) ⟨id, fun _ _ => rfl⟩
+      (fun x => ?_) x
+    exact congrArg (tau X n) (X.d_s_succ (n + 1) (j + 1) (by omega) x)
+  d_s_gt n i j hi hj hij x := by
+    obtain ⟨k, rfl⟩ : ∃ k, i = k + 2 := ⟨i - 2, by omega⟩
+    refine FG.ext (hcomp (kd X (n + 1) (k + 2) hi) (ks X (n + 1) j hj))
+      (hcomp (ks X n j (by omega)) (kd X n (k + 1) (by omega))) (fun x => ?_) x
+    exact congrArg (tau X (n + 1))
+      (X.d_s_gt (n + 1) (k + 3) (j + 1) (by omega) (by omega) (by omega) x)
+
+theorem KS_loop : IsKanLoopGroup X (KS X) (tau X) :=
+  ⟨tau1 X, fun _ _ => rfl, fun _ _ _ _ => rfl, fun _ _ _ _ => rfl, fun n K _ f hf =>
+    ⟨⟨FG.lift f (by rintro _ ⟨y, rfl⟩; exact hf y), fun _ => rfl⟩, fun u v h => FG.ext u v h⟩⟩
+
+def kl (K : SimplicialSubset X) (n : Nat) : GroupHom (KG (subSimplicialSet X K) n) (KG X n) :=
+  FG.lift (fun k => tau X n k.1) (by
+    rintro _ ⟨y, rfl⟩
+    exact tau1 X n y.1)
+
+def KI (K : SimplicialSubset X) : SimplicialHom (KS (subSimplicialSet X K)) (KS X) where
+  level := kl X K
+  comm_d n i hi x := by
+    refine FG.ext (hcomp (kl X K n) (kd (subSimplicialSet X K) n i hi))
+      (hcomp (kd X n i hi) (kl X K (n + 1))) (fun x => ?_) x
+    match i, hi with
+    | 0, hi =>
+      show (kl X K n).toFun (tau _ n _ * (tau _ n _)⁻¹) = _
+      rw [hmul, hinv]
+      rfl
+    | i + 1, hi => rfl
+  comm_s n i hi x :=
+    FG.ext (hcomp (kl X K (n + 1)) (ks (subSimplicialSet X K) n i hi))
+      (hcomp (ks X n i hi) (kl X K n)) (fun _ => rfl) x
+end kan
+
+end OMA.MooreK
+
+open OMA.S_mo_235470 OMA.MooreK in
 theorem OMA.solution : type_of% @OMA.S_mo_235470.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · -- Part 1
-    intro S
-    refine ⟨fun n z x hz hx => OMA.P_mo_235470.mooreBoundary_conj S n z x hz hx, fun n => ?_⟩
-    refine ⟨subgroupGroup (OMA.P_mo_235470.mooreCycleSubgroup S n),
-      OMA.P_mo_235470.piGroup S n,
-      fun x y => rfl,
-      @OMA.P_mo_235470.quotGroup_isInduced _ (subgroupGroup (OMA.P_mo_235470.mooreCycleSubgroup S n))
-        (OMA.P_mo_235470.mooreBoundarySubgroupZ S n)
-        (fun z x hx => OMA.P_mo_235470.mooreBoundarySubgroupZ_norm S n z x hx),
-      fun hn u v => OMA.P_mo_235470.piGroup_comm S n hn u v⟩
-  · -- Part 2
-    intro S H
-    refine ⟨fun n => OMA.P_mo_235470.piGroup S n,
-      fun n => OMA.P_mo_235470.piGroup (subSimplicialGroup S H) n,
-      fun n => OMA.P_mo_235470.piRelGroup S H n,
-      fun n => OMA.P_mo_235470.relLesIMap S H n,
-      fun n => OMA.P_mo_235470.relLesJMap S H n,
-      fun n => OMA.P_mo_235470.relLesDMap S H n,
-      fun n z x hz hx => OMA.P_mo_235470.relBoundary_conj S H n z x hz hx,
-      fun n x y => ⟨OMA.P_mo_235470.relCycleMem_mul S H n x.2 y.2,
-        OMA.P_mo_235470.piRelGroup_mul S H n x y⟩,
-      fun n x => ⟨(OMA.P_mo_235470.subMooreCycleMem_of_mooreCycleMem S H n x.1).mp x.2, by
-        dsimp [OMA.P_mo_235470.relLesIMap, piMk]⟩,
-      fun n x => ⟨⟨x.2.1, by rw [x.2.2]; exact (H.sub n).one_mem⟩, by
-        dsimp [OMA.P_mo_235470.relLesJMap, piMk, piRelMk]⟩,
-      fun n x => ⟨OMA.P_mo_235470.relCycle_d0_cycle S H n x.1 x.2, by
-        dsimp [OMA.P_mo_235470.relLesDMap, piRelMk]⟩,
-      fun n hn u v => OMA.P_mo_235470.piRelGroup_comm S H n hn u v,
-      fun n x => OMA.P_mo_235470.relLes_exact_S S H n x,
-      fun n x => OMA.P_mo_235470.relLes_exact_rel S H n x,
-      fun n x => OMA.P_mo_235470.relLes_exact_H S H n x⟩
-  · -- Part 3
-    refine ⟨?_, ?_, ?_⟩
-    · intro S
-      exact ⟨OMA.P_mo_235470.simpAbelianization S,
-        OMA.P_mo_235470.simpAbelianizationHom S,
-        OMA.P_mo_235470.simpAbelianization_univ S⟩
-    · intro A B hA
-      refine ⟨fun n => OMA.P_mo_235470.relMooreChainGroup A B hA n,
-        fun n => OMA.P_mo_235470.relMooreChainBd A B hA n,
-        fun n => OMA.P_mo_235470.piRelGroup A B n,
-        fun n x => ⟨OMA.P_mo_235470.moore_d0_mem A n x.1 x.2, by
-          dsimp [OMA.P_mo_235470.relMooreChainBd, relChainMk]⟩,
-        fun n x => OMA.P_mo_235470.relMooreChainBd_sq A B hA n x,
-        fun n => OMA.P_mo_235470.relMooreChain_isHomology A B hA n⟩
-    · intro S A q H hA
-      let Hb := imageSubgroup q H
-      refine ⟨fun n => OMA.P_mo_235470.piGroup S n,
-        fun n => OMA.P_mo_235470.piGroup (subSimplicialGroup S H) n,
-        fun n => OMA.P_mo_235470.piRelGroup S H n,
-        fun n => OMA.P_mo_235470.piGroup A n,
-        fun n => OMA.P_mo_235470.piGroup (subSimplicialGroup A Hb) n,
-        fun n => OMA.P_mo_235470.piRelGroup A Hb n,
-        fun n => OMA.P_mo_235470.relLesIMap S H n,
-        fun n => OMA.P_mo_235470.relLesJMap S H n,
-        fun n => OMA.P_mo_235470.relLesDMap S H n,
-        fun n => OMA.P_mo_235470.relLesIMap A Hb n,
-        fun n => OMA.P_mo_235470.relLesJMap A Hb n,
-        fun n => OMA.P_mo_235470.relLesDMap A Hb n,
-        fun n => OMA.P_mo_235470.hAbsMap q n,
-        fun n => OMA.P_mo_235470.hSubMap q H n,
-        fun n => OMA.P_mo_235470.hRelMap q H n,
-        ?_, ?_, ?_, ?_, ?_⟩
-      · intro n x
-        exact ⟨⟨OMA.P_mo_235470.simplicialHom_mooreMem q (n + 1) x.1 x.2.1,
-          ⟨(S.d n 0 (Nat.zero_le (n + 1))).toFun x.1, x.2.2,
-            q.comm_d n 0 (Nat.zero_le (n + 1)) x.1⟩⟩, by rfl⟩
-      · intro n x
-        refine Quot.inductionOn x fun a => ?_
-        dsimp [OMA.P_mo_235470.hAbsMap, OMA.P_mo_235470.relLesIMap, piMk]
-        rfl
-      · intro n x
-        refine Quot.inductionOn x fun a => ?_
-        dsimp [OMA.P_mo_235470.hRelMap, OMA.P_mo_235470.relLesJMap, piMk, piRelMk]
-        rfl
-      · intro n x
-        refine Quot.inductionOn x fun a => ?_
-        dsimp [OMA.P_mo_235470.hSubMap, OMA.P_mo_235470.hAbsMap, OMA.P_mo_235470.relLesDMap, piRelMk]
-        apply congrArg (piMk (subSimplicialGroup A Hb) n)
-        apply Subtype.ext
-        apply Subtype.ext
-        exact q.comm_d n 0 (Nat.zero_le (n + 1)) a.1
-      · intro n g hg x
-        refine ⟨OMA.P_mo_235470.h0_conj_relCycle S H n g hg x, ?_⟩
-        dsimp only [OMA.P_mo_235470.hRelMap, piRelMk]
-        apply congrArg (Quot.mk (piRelPairRel A Hb n))
-        apply Subtype.ext
-        have hval : (q.level (n + 1)).toFun (iterS0 S (n + 1) g * x.1 * (iterS0 S (n + 1) g)⁻¹) =
-            (q.level (n + 1)).toFun x.1 := by
-          rw [(q.level (n + 1)).map_mul, (q.level (n + 1)).map_mul,
-            OMA.P_mo_235470.groupHom_map_inv,
-            hA (n + 1) ((q.level (n + 1)).toFun (iterS0 S (n + 1) g)) ((q.level (n + 1)).toFun x.1),
-            mul_assoc, mul_inv_cancel, mul_one]
-        exact hval
-  · -- Part 4
-    intro X K
-    refine ⟨OMA.P_mo_235470.kanLoopGroup X,
-      OMA.P_mo_235470.kanTau X,
-      OMA.P_mo_235470.kanLoopGroup (subSimplicialSet X K),
-      OMA.P_mo_235470.kanTau (subSimplicialSet X K),
-      OMA.P_mo_235470.kanSubIncl X K,
-      OMA.P_mo_235470.kanLoopGroup_spec X,
-      OMA.P_mo_235470.kanLoopGroup_spec (subSimplicialSet X K),
-      fun n k => by
-        dsimp [OMA.P_mo_235470.kanSubIncl]
-        apply OMA.P_mo_235470.kanLift_tau
-        intro y
-        exact OMA.P_mo_235470.kanTau_s0 X n y.1⟩
+  refine ⟨fun S => ?_, fun S H => ?_, ⟨partC1, fun A B hA => ?_, fun S A q H hA => ?_⟩,
+    fun X K => ⟨KS X, tau X, KS _, tau _, KI X K, KS_loop X, KS_loop _, fun _ _ => rfl⟩⟩
+  · refine ⟨fun n z x _ => bd_conj z, fun n => ⟨cycG S n, piG S n, fun _ _ => rfl,
+      ⟨rfl, fun _ _ => rfl⟩, ?_⟩⟩
+    rintro hn ⟨x⟩ ⟨y⟩
+    refine Quot.sound ?_
+    show mooreBoundaryMem S n ((x.1 * y.1)⁻¹ * (y.1 * x.1))
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+    have := comm0 ((cycP S (m + 1)).inv_mem y.2) ((cycP S (m + 1)).inv_mem x.2)
+    rwa [inv_inv, inv_inv, ← mul_inv_rev, mul_assoc] at this
+  · refine ⟨piG S, piG _, relG S H, iM S H, jM S H, dM S H, fun n z x hz => rb_conj hz,
+      fun n x y => ⟨(relP S H n).mul_mem x.2 y.2, rfl⟩, fun n x => ⟨_, rfl⟩, fun n x => ⟨_, rfl⟩,
+      fun n x => ⟨d_cyc S H x.2, rfl⟩, ?_, ?_, ?_, ?_⟩
+    · rintro n hn ⟨x⟩ ⟨y⟩
+      refine Quot.sound ?_
+      show relBoundaryMem S H n ((x.1 * y.1)⁻¹ * (y.1 * x.1))
+      obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+      have := comm1 ((relP S H (m + 1)).inv_mem y.2) ((relP S H (m + 1)).inv_mem x.2)
+      rwa [inv_inv, inv_inv, ← mul_inv_rev, mul_assoc] at this
+    · rintro n ⟨x⟩
+      constructor
+      · rintro ⟨⟨y⟩, e⟩
+        rw [← show _ = Quot.mk _ x from e]
+        refine Quot.sound ⟨1, y.1.1⁻¹, bd_one _, (mooreP S (n + 1)).inv_mem ((sub_cyc S H).1 y.2).1,
+          (H.sub _).inv_mem y.1.2, ?_⟩
+        show y.1.1⁻¹ * 1 = _
+        simp
+      · intro e
+        obtain ⟨b, h, hb, hh, hH, e'⟩ := @Cong.exact _ (relZ S H n) _ (relC S H n) _ _ e.symm
+        have e2 : x.1 = b * h := by
+          rw [← e']
+          show x.1 = 1⁻¹ * x.1
+          simp
+        have h0 : (S.d n 0 (by omega)).toFun h = 1 := by
+          have := x.2.2
+          rwa [e2, hmul, (bd_cyc hb).2, one_mul] at this
+        refine ⟨Quot.mk _ ⟨⟨h, hH⟩, (sub_cyc S H).2 ⟨hh, h0⟩⟩, Quot.sound ?_⟩
+        show mooreBoundaryMem S (n + 1) (h⁻¹ * x.1)
+        have := bd_conj h⁻¹ hb
+        rw [e2]
+        rwa [inv_inv, mul_assoc] at this
+    · rintro n ⟨x⟩
+      constructor
+      · rintro ⟨⟨y⟩, e⟩
+        rw [← show _ = Quot.mk _ x from e]
+        refine congrArg (Quot.mk _) (Subtype.ext (Subtype.ext ?_))
+        exact y.2.2
+      · intro e
+        obtain ⟨w, hw, e'⟩ := @Cong.exact _ (cycG _ n) _ (piC _ n) _ _ e.symm
+        have e2 : (S.d n 0 (by omega)).toFun w.1 = (S.d n 0 (by omega)).toFun x.1 := by
+          refine (congrArg Subtype.val e').trans ?_
+          show 1⁻¹ * _ = _
+          simp
+        have hw' := (sub_moore S H).1 hw
+        refine ⟨Quot.mk _ ⟨x.1 * w.1⁻¹, (mooreP S (n + 1)).mul_mem x.2.1
+          ((mooreP S (n + 1)).inv_mem hw'), ?_⟩, Quot.sound ⟨1, w.1, bd_one _, hw', w.2, ?_⟩⟩
+        · rw [hmul, hinv, e2, mul_inv_cancel]
+        · show (x.1 * w.1⁻¹)⁻¹ * x.1 = _
+          simp [mul_assoc]
+    · rintro n ⟨x⟩
+      constructor
+      · rintro ⟨⟨y⟩, e⟩
+        rw [← show _ = Quot.mk _ x from e]
+        have h : mooreBoundaryMem S n ((S.d n 0 (by omega)).toFun y.1) := ⟨y.1, y.2.1, rfl⟩
+        refine Quot.sound ?_
+        show mooreBoundaryMem S n (((S.d n 0 _).toFun y.1)⁻¹ * 1)
+        rw [mul_one]
+        exact bd_inv h
+      · intro e
+        obtain ⟨w, hw, e'⟩ := @Cong.exact _ (cycG S n) _ (piC S n) _ _ e.symm
+        have e2 : (S.d n 0 (by omega)).toFun w = x.1.1 := by
+          refine e'.trans ?_
+          show 1⁻¹ * _ = _
+          simp
+        refine ⟨Quot.mk _ ⟨w, hw, by rw [e2]; exact x.1.2⟩, congrArg (Quot.mk _) ?_⟩
+        exact Subtype.ext (Subtype.ext e2)
+  · refine ⟨chG B hA, chM B hA, relG A B, fun n x => ⟨moore_d x.2, rfl⟩, ?_, fun n => ?_⟩
+    · rintro n ⟨x⟩
+      refine (ch_cyc B hA (x := ⟨_, moore_d x.2⟩)).2 ⟨moore_d x.2, ?_⟩
+      show (B.sub n).mem ((A.d n 0 _).toFun ((A.d (n + 1) 0 _).toFun x.1))
+      rw [dd0 x.2 0]
+      exact (B.sub n).one_mem
+    · have key : ∀ c : {c : RelMooreChain A B (n + 1) // chF B hA n c = (chG B hA n).one},
+          ∃ x : {a : A.G (n + 1) // relCycleMem A B n a}, Quot.mk _ ⟨x.1, x.2.1⟩ = c.1 := by
+        rintro ⟨⟨x⟩, h⟩
+        exact ⟨⟨x.1, (ch_cyc B hA).1 h⟩, rfl⟩
+      have wd : ∀ (c : {c : RelMooreChain A B (n + 1) // chF B hA n c = (chG B hA n).one})
+          (x : {a : A.G (n + 1) // relCycleMem A B n a}), Quot.mk _ ⟨x.1, x.2.1⟩ = c.1 →
+          piRelMk A B n (Classical.choose (key c)) = piRelMk A B n x := by
+        intro c x h
+        have h1 : (B.sub (n + 1)).mem ((Classical.choose (key c)).1⁻¹ * x.1) :=
+          @Cong.exact _ (mooreG A (n + 1)) _ (chC B hA (n + 1)) _ _
+            ((Classical.choose_spec (key c)).trans h.symm)
+        exact Quot.sound ⟨1, _, bd_one _, (mooreP A (n + 1)).mul_mem
+          ((mooreP A (n + 1)).inv_mem (Classical.choose (key c)).2.1) x.2.1, h1, (one_mul _).symm⟩
+      refine ⟨fun c => piRelMk A B n (Classical.choose (key c)), ?_, ?_, ?_, ?_⟩
+      · exact wd _ ⟨1, (relP A B n).one_mem⟩ rfl
+      · intro x y
+        refine wd _ ⟨_, (relP A B n).mul_mem (Classical.choose (key x)).2
+          (Classical.choose (key y)).2⟩ ?_
+        exact congr (congrArg (chG B hA (n + 1)).mul (Classical.choose_spec (key x)))
+          (Classical.choose_spec (key y))
+      · rintro ⟨x⟩
+        exact ⟨⟨Quot.mk _ ⟨x.1, x.2.1⟩, (ch_cyc B hA).2 x.2⟩, wd _ x rfl⟩
+      · intro x
+        obtain ⟨z, hz⟩ : ∃ z, z = Classical.choose (key x) := ⟨_, rfl⟩
+        have hs := Classical.choose_spec (key x)
+        show piRelMk A B n (Classical.choose (key x)) = _ ↔ _
+        rw [← hz] at hs ⊢
+        constructor
+        · intro e
+          obtain ⟨b, h, ⟨w, hw, hb⟩, hh, hH, e'⟩ :=
+            @Cong.exact _ (relZ A B n) _ (relC A B n) _ _ e.symm
+          refine ⟨Quot.mk _ ⟨w, hw⟩, ?_⟩
+          rw [← hs]
+          refine Quot.sound ?_
+          show (B.sub (n + 1)).mem (((A.d (n + 1) 0 _).toFun w)⁻¹ * z.1)
+          have e2 : z.1 = b * h := by
+            rw [← e']
+            show z.1 = 1⁻¹ * z.1
+            simp
+          rw [hb, e2, inv_mul_cancel_left]
+          exact hH
+        · rintro ⟨⟨w⟩, e⟩
+          have h1 : (B.sub (n + 1)).mem (((A.d (n + 1) 0 _).toFun w.1)⁻¹ * z.1) :=
+            @Cong.exact _ (mooreG A (n + 1)) _ (chC B hA (n + 1)) _ _ (e.trans hs.symm)
+          refine (Quot.sound ⟨(A.d (n + 1) 0 (by omega)).toFun w.1, _, ⟨w.1, w.2, rfl⟩,
+            (mooreP A (n + 1)).mul_mem ((mooreP A (n + 1)).inv_mem (moore_d w.2)) z.2.1, h1, ?_⟩).symm
+          show 1⁻¹ * z.1 = _
+          simp
+  · refine ⟨piG S, piG _, relG S H, piG A, piG _, relG A _, iM S H, jM S H, dM S H, iM A _, jM A _,
+      dM A _, qA q, qA (qS q H), qR q H, fun n x => ⟨q_rel q H x.2, rfl⟩, ?_, ?_, ?_, ?_⟩
+    · rintro n ⟨x⟩
+      rfl
+    · rintro n ⟨x⟩
+      rfl
+    · rintro n ⟨x⟩
+      exact congrArg (Quot.mk _) (Subtype.ext (Subtype.ext (q.comm_d _ _ _ _)))
+    · intro n g hg x
+      refine ⟨conj_rel H hg x.2, congrArg (Quot.mk _) (Subtype.ext ?_)⟩
+      show (q.level (n + 1)).toFun _ = _
+      rw [hmul, hmul, hinv, hA, ← mul_assoc, inv_mul_cancel, one_mul]
