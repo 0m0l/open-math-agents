@@ -1,111 +1,107 @@
 import OMAStatements.S_mo_428329
+import Mathlib
 
-open OMA.S_mo_428329
+-- Credit: @pankajarm
 
-namespace OMA.P_mo_428329
 open Polynomial
 
-lemma pair (u v : ℂ) (huv : u ≠ v) (n : ℕ) :
-    u ^ n + v ^ n ≠ 0 ∨ u ^ (n + 1) + v ^ (n + 1) ≠ 0 := by
+namespace OMA.Mo428329Aux
+
+/-- The explicit counterexample. -/
+noncomputable def F : ℂ[X] := X ^ 10 + X ^ 8 + X ^ 6 + X ^ 4 + X ^ 2
+
+theorem F_natDegree : F.natDegree = 10 := by
+  unfold F; compute_degree!
+
+/-- Taylor coefficients of `F` at `β`. -/
+noncomputable def tc (β : ℂ) (k : ℕ) : ℂ :=
+  β ^ (10 - k) * (Nat.choose 10 k : ℂ) + β ^ (8 - k) * (Nat.choose 8 k : ℂ) +
+    β ^ (6 - k) * (Nat.choose 6 k : ℂ) + β ^ (4 - k) * (Nat.choose 4 k : ℂ) +
+    β ^ (2 - k) * (Nat.choose 2 k : ℂ)
+
+theorem coeff_shift (c β : ℂ) (k : ℕ) :
+    (F.comp (C c * X + C β)).coeff k = tc β k * c ^ k := by
+  have : F.comp (C c * X + C β) = (F.comp (X + C β)).comp (C c * X) := by
+    rw [comp_assoc]; simp
+  rw [this, comp_C_mul_X_coeff]
+  congr 1
+  simp [F, tc, coeff_X_add_C_pow]
+
+theorem pair (β : ℂ) (k : ℕ) (hk : k = 1 ∨ k = 3 ∨ k = 5 ∨ k = 7) :
+    tc β k ≠ 0 ∨ tc β (k + 1) ≠ 0 := by
   by_contra h
-  push_neg at h
+  simp only [not_or, not_not] at h
   obtain ⟨h1, h2⟩ := h
-  have h3 : (u - v) * v ^ n = 0 := by linear_combination u * h1 - h2
-  rcases mul_eq_zero.mp h3 with h4 | h4
-  · exact huv (sub_eq_zero.mp h4)
-  · have h5 : u ^ n = 0 := by linear_combination h1 - h4
-    rcases Nat.eq_zero_or_pos n with hn | hn
-    · subst hn; simp at h4
-    · have hu : u = 0 := (pow_eq_zero_iff hn.ne').mp h5
-      have hv : v = 0 := (pow_eq_zero_iff hn.ne').mp h4
-      exact huv (hu.trans hv.symm)
+  rcases hk with rfl | rfl | rfl | rfl <;>
+    simp [tc, Nat.choose] at h1 h2
+  · have : (1 : ℂ) = 0 := by
+      linear_combination (-99*β^7/4 - 77*β^5/5 - 63*β^3/8 - 503*β/120) * h1 +
+        (11*β^8/2 + 22*β^6/5 + 193*β^4/60 + 143*β^2/60 + 1) * h2
+    exact one_ne_zero this
+  · have : (1 : ℂ) = 0 := by
+      linear_combination (-117075*β^5/1894 - 68075*β^3/3788 - 40135*β/7576) * h1 +
+        (33450*β^6/947 + 14185*β^4/947 + 11725*β^2/1894 + 1) * h2
+    exact one_ne_zero this
+  · have : (1 : ℂ) = 0 := by
+      linear_combination (-1785*β^3/52 - 343*β/52) * h1 + (1071*β^4/26 + 301*β^2/26 + 1) * h2
+    exact one_ne_zero this
+  · have : (1 : ℂ) = 0 := by
+      linear_combination (-135*β/16) * h1 + (45*β^2/2 + 1) * h2
+    exact one_ne_zero this
 
-lemma four (P : ℕ → Prop) [DecidablePred P] (a b c d : ℕ) (ha : P a) (hb : P b) (hc : P c)
-    (hd : P d) (h1 : 1 ≤ a) (hab : a < b) (hbc : b < c) (hcd : c < d) (h9 : d ≤ 9) :
-    4 ≤ ((Finset.Icc 1 9).filter P).card := by
-  have hcard : ({a, b, c, d} : Finset ℕ).card = 4 := by
-    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_pair (by omega)]
-    · simp only [Finset.mem_insert, Finset.mem_singleton]; omega
-    · simp only [Finset.mem_insert, Finset.mem_singleton]; omega
-  rw [← hcard]
-  apply Finset.card_le_card
-  intro x hx
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-  rw [Finset.mem_filter, Finset.mem_Icc]
-  rcases hx with rfl | rfl | rfl | rfl
-  · exact ⟨⟨by omega, by omega⟩, ha⟩
-  · exact ⟨⟨by omega, by omega⟩, hb⟩
-  · exact ⟨⟨by omega, by omega⟩, hc⟩
-  · exact ⟨⟨by omega, by omega⟩, hd⟩
+theorem card_ge (S : Finset ℕ) (h1 : 1 ∈ S ∨ 2 ∈ S) (h3 : 3 ∈ S ∨ 4 ∈ S)
+    (h5 : 5 ∈ S ∨ 6 ∈ S) (h7 : 7 ∈ S ∨ 8 ∈ S) : 4 ≤ S.card := by
+  rcases h1 with h1 | h1 <;> rcases h3 with h3 | h3 <;> rcases h5 with h5 | h5 <;>
+    rcases h7 with h7 | h7 <;>
+    · refine le_trans (le_of_eq ?_) (Finset.card_le_card (s := {_, _, _, _})
+        (Finset.insert_subset h1 (Finset.insert_subset h3 (Finset.insert_subset h5
+          (Finset.singleton_subset_iff.mpr h7)))))
+      rfl
 
-lemma card4 (P : ℕ → Prop) [DecidablePred P] (h1 : P 1 ∨ P 2) (h2 : P 3 ∨ P 4)
-    (h3 : P 5 ∨ P 6) (h4 : P 7 ∨ P 8) : 4 ≤ ((Finset.Icc 1 9).filter P).card := by
-  rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rcases h3 with h3 | h3 <;>
-    rcases h4 with h4 | h4 <;>
-    exact four P _ _ _ _ h1 h2 h3 h4 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num)
+end OMA.Mo428329Aux
 
-end OMA.P_mo_428329
-
-open Polynomial in
+open OMA.Mo428329Aux in
 theorem OMA.solution : type_of% @OMA.S_mo_428329.main := by
-  intro hall
-  have hf : ((X + C (1:ℂ)) ^ 10 + X ^ 10 : ℂ[X]).natDegree = 10 := by compute_degree!
-  obtain ⟨g, y, hmon, hdeg, hcard, heq⟩ := hall _ hf
+  intro h
+  obtain ⟨g, y, hmon, hdeg, hcard, heq⟩ := h F F_natDegree
   have hint : IsIntegral ℂ[X] y := by
-    refine ⟨g.map (algebraMap ℂ ℂ[X]) - C ((X + C (1:ℂ)) ^ 10 + X ^ 10), ?_, ?_⟩
-    · apply Monic.sub_of_left (hmon.map _)
-      calc (C ((X + C (1:ℂ)) ^ 10 + X ^ 10)).degree ≤ 0 := degree_C_le
-        _ < _ := by
-          rw [degree_map, degree_eq_natDegree hmon.ne_zero, hdeg]; norm_num
-    · rw [← aeval_def, map_sub, aeval_map_algebraMap, heq, aeval_C, sub_self]
-  obtain ⟨p, hp⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
-  rw [← hp, aeval_algebraMap_apply] at heq
-  have hcomp : g.comp p = (X + C (1:ℂ)) ^ 10 + X ^ 10 := by
-    rw [comp_eq_aeval]; exact (IsFractionRing.injective ℂ[X] (RatFunc ℂ)) heq
+    refine ⟨g.map (algebraMap ℂ ℂ[X]) - C F, ?_, ?_⟩
+    · refine (hmon.map _).sub_of_left ?_
+      refine lt_of_le_of_lt degree_C_le ?_
+      rw [degree_map, degree_eq_natDegree hmon.ne_zero, hdeg]
+      exact WithBot.coe_lt_coe.mpr (by norm_num)
+    · rw [← aeval_def, map_sub, aeval_map_algebraMap, aeval_C, heq, sub_self]
+  obtain ⟨p, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
+  rw [aeval_algebraMap_apply] at heq
+  have hcomp : g.comp p = F := IsFractionRing.injective ℂ[X] (RatFunc ℂ) heq
   have hpdeg : p.natDegree = 1 := by
     have := congrArg natDegree hcomp
-    rw [natDegree_comp, hdeg, hf] at this
+    rw [natDegree_comp, hdeg, F_natDegree] at this
     omega
-  have hp1 : p = C (p.coeff 1) * X + C (p.coeff 0) := eq_X_add_C_of_natDegree_le_one hpdeg.le
-  set a := p.coeff 1 with ha_def
-  set b := p.coeff 0 with hb_def
+  obtain ⟨a, b, hp⟩ := exists_eq_X_add_C_of_natDegree_le_one hpdeg.le
   have ha : a ≠ 0 := by
-    have hp0 : p ≠ 0 := by rintro rfl; simp at hpdeg
-    have := leadingCoeff_ne_zero.mpr hp0
-    rwa [leadingCoeff, hpdeg] at this
-  have hpq : p.comp (C a⁻¹ * (X - C b)) = X := by
-    rw [hp1]
+    rintro rfl; rw [hp] at hpdeg; simp at hpdeg
+  have hinv : p.comp (C a⁻¹ * X + C (-b * a⁻¹)) = X := by
+    rw [hp]
     simp only [add_comp, mul_comp, C_comp, X_comp]
-    rw [← mul_assoc, ← C_mul, mul_inv_cancel₀ ha, C_1, one_mul, sub_add_cancel]
-  have hg : g = ((X + C (1:ℂ)) ^ 10 + X ^ 10).comp (C a⁻¹ * (X - C b)) := by
-    rw [← hcomp, comp_assoc, hpq, comp_X]
-  have h1 : C a⁻¹ * C a = (1 : ℂ[X]) := by rw [← C_mul, inv_mul_cancel₀ ha, C_1]
-  have e1 : C a⁻¹ * (X - C b) + C 1 = C a⁻¹ * (X + C (a - b)) := by
-    rw [C_1, map_sub]; linear_combination (-1 : ℂ[X]) * h1
-  have e2 : C a⁻¹ * (X - C b) = C a⁻¹ * (X + C (-b)) := by
-    rw [map_neg]; ring
-  have hg2 : g = C (a⁻¹ ^ 10) * ((X + C (a - b)) ^ 10 + (X + C (-b)) ^ 10) := by
-    rw [hg]
-    simp only [add_comp, pow_comp, X_comp, C_comp]
-    rw [e1, e2, mul_pow, mul_pow, ← mul_add, ← C_pow]
-  have hnz : ∀ k n : ℕ, k + n = 10 → (a - b) ^ n + (-b) ^ n ≠ 0 → g.coeff k ≠ 0 := by
-    intro k n hkn h
-    have hk : 10 - k = n := by omega
-    rw [hg2, coeff_C_mul, coeff_add, coeff_X_add_C_pow, coeff_X_add_C_pow, hk]
-    have hch : ((Nat.choose 10 k : ℕ) : ℂ) ≠ 0 := by
-      exact_mod_cast (Nat.choose_pos (by omega : k ≤ 10)).ne'
-    have : a⁻¹ ^ 10 * ((a - b) ^ n * (Nat.choose 10 k : ℂ) + (-b) ^ n * (Nat.choose 10 k : ℂ))
-        = a⁻¹ ^ 10 * (Nat.choose 10 k : ℂ) * ((a - b) ^ n + (-b) ^ n) := by ring
-    rw [this]
-    exact mul_ne_zero (mul_ne_zero (pow_ne_zero _ (inv_ne_zero ha)) hch) h
-  have huv : a - b ≠ -b := by
-    intro h; apply ha; linear_combination h
-  have hpair : ∀ k n : ℕ, k + n = 9 → g.coeff k ≠ 0 ∨ g.coeff (k + 1) ≠ 0 := by
-    intro k n hkn
-    rcases OMA.P_mo_428329.pair (a - b) (-b) huv n with h | h
-    · exact Or.inr (hnz (k + 1) n (by omega) h)
-    · exact Or.inl (hnz k (n + 1) (by omega) h)
-  have h4 := OMA.P_mo_428329.card4 (fun k => g.coeff k ≠ 0) (hpair 1 8 rfl) (hpair 3 6 rfl)
-    (hpair 5 4 rfl) (hpair 7 2 rfl)
+    rw [mul_add, ← mul_assoc, ← C_mul, ← C_mul, mul_inv_cancel₀ ha, C_1, one_mul, add_assoc,
+      ← C_add]
+    have : a * (-b * a⁻¹) + b = 0 := by field_simp; ring
+    rw [this, C_0, add_zero]
+  have hg : g = F.comp (C a⁻¹ * X + C (-b * a⁻¹)) := by
+    rw [← hcomp, comp_assoc, hinv, comp_X]
+  have hco : ∀ k, g.coeff k ≠ 0 ↔ tc (-b * a⁻¹) k ≠ 0 := by
+    intro k
+    rw [hg, coeff_shift]
+    simp [ha]
+  have key : ∀ k, (k = 1 ∨ k = 3 ∨ k = 5 ∨ k = 7) →
+      k ∈ (Finset.Icc 1 9).filter (fun k => g.coeff k ≠ 0) ∨
+        k + 1 ∈ (Finset.Icc 1 9).filter (fun k => g.coeff k ≠ 0) := by
+    intro k hk
+    have hk9 : 1 ≤ k ∧ k + 1 ≤ 9 := by omega
+    simp only [Finset.mem_filter, Finset.mem_Icc, hco]
+    rcases pair (-b * a⁻¹) k hk with h | h
+    · exact Or.inl ⟨⟨hk9.1, by omega⟩, h⟩
+    · exact Or.inr ⟨⟨by omega, hk9.2⟩, h⟩
+  have := card_ge _ (key 1 (by omega)) (key 3 (by omega)) (key 5 (by omega)) (key 7 (by omega))
   omega
