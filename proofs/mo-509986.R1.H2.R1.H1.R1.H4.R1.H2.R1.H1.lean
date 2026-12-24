@@ -1,508 +1,142 @@
 import OMAReductions.R_mo_509986_R1_H2_R1_H1_R1_H4_R1_H2_R1
 import Mathlib
 
--- Step mo-509986.R1.H2.R1.H1.R1.H4.R1.H2.R1.H1: hypothesis H1 of reduction mo-509986.R1.H2.R1.H1.R1.H4.R1.H2.R1
--- Every q with 262144 < q <= 1048576 and q % 8 in {1, 3, 5} (prime or not) is checked by the kernel:
--- 2 ^ (q - 1) % q ^ 2 is not 1. The range is cut into chunks of 2048 terms of step 8,
--- and the chunks are collected in groups of 16.
+-- Credit: @bigdegenenergy
 
-namespace WiefH1
+/-!
+Kernel exclusion: no prime `262144 < q <= 1048576` with `q % 8` in `{1, 3, 5}` has
+`q ^ 2 ∣ 2 ^ (q - 1) - 1`.
 
-/-- Test for one `q`: `2 ^ (q - 1)` is not `1` modulo `q ^ 2`. -/
-def good (q : ℕ) : Bool :=
-  2 ^ (q - 1) % (q ^ 2) != 1
+Each candidate `q = 8 * (32768 + j) + r` (`r` in `{1, 3, 5}`, `j < 98304`) is either
+filtered by `Nat.gcd q F ≠ 1` with `F = 4096 !` (impossible for a prime `q > 4096`), or
+the kernel evaluates `2 ^ (q - 1) % q ^ 2` with GMP-accelerated `Nat.pow` calls
+(`q - 1 = 2048 * h + l`) and finds a value different from `1`.
+-/
 
-theorem cA0 : (List.range' 262145 2048 8).all good = true := by decide +kernel
-theorem cA1 : (List.range' 278529 2048 8).all good = true := by decide +kernel
-theorem cA2 : (List.range' 294913 2048 8).all good = true := by decide +kernel
-theorem cA3 : (List.range' 311297 2048 8).all good = true := by decide +kernel
-theorem cA4 : (List.range' 327681 2048 8).all good = true := by decide +kernel
-theorem cA5 : (List.range' 344065 2048 8).all good = true := by decide +kernel
-theorem cA6 : (List.range' 360449 2048 8).all good = true := by decide +kernel
-theorem cA7 : (List.range' 376833 2048 8).all good = true := by decide +kernel
-theorem cA8 : (List.range' 393217 2048 8).all good = true := by decide +kernel
-theorem cA9 : (List.range' 409601 2048 8).all good = true := by decide +kernel
-theorem cA10 : (List.range' 425985 2048 8).all good = true := by decide +kernel
-theorem cA11 : (List.range' 442369 2048 8).all good = true := by decide +kernel
-theorem cA12 : (List.range' 458753 2048 8).all good = true := by decide +kernel
-theorem cA13 : (List.range' 475137 2048 8).all good = true := by decide +kernel
-theorem cA14 : (List.range' 491521 2048 8).all good = true := by decide +kernel
-theorem cA15 : (List.range' 507905 2048 8).all good = true := by decide +kernel
-theorem cA16 : (List.range' 524289 2048 8).all good = true := by decide +kernel
-theorem cA17 : (List.range' 540673 2048 8).all good = true := by decide +kernel
-theorem cA18 : (List.range' 557057 2048 8).all good = true := by decide +kernel
-theorem cA19 : (List.range' 573441 2048 8).all good = true := by decide +kernel
-theorem cA20 : (List.range' 589825 2048 8).all good = true := by decide +kernel
-theorem cA21 : (List.range' 606209 2048 8).all good = true := by decide +kernel
-theorem cA22 : (List.range' 622593 2048 8).all good = true := by decide +kernel
-theorem cA23 : (List.range' 638977 2048 8).all good = true := by decide +kernel
-theorem cA24 : (List.range' 655361 2048 8).all good = true := by decide +kernel
-theorem cA25 : (List.range' 671745 2048 8).all good = true := by decide +kernel
-theorem cA26 : (List.range' 688129 2048 8).all good = true := by decide +kernel
-theorem cA27 : (List.range' 704513 2048 8).all good = true := by decide +kernel
-theorem cA28 : (List.range' 720897 2048 8).all good = true := by decide +kernel
-theorem cA29 : (List.range' 737281 2048 8).all good = true := by decide +kernel
-theorem cA30 : (List.range' 753665 2048 8).all good = true := by decide +kernel
-theorem cA31 : (List.range' 770049 2048 8).all good = true := by decide +kernel
-theorem cA32 : (List.range' 786433 2048 8).all good = true := by decide +kernel
-theorem cA33 : (List.range' 802817 2048 8).all good = true := by decide +kernel
-theorem cA34 : (List.range' 819201 2048 8).all good = true := by decide +kernel
-theorem cA35 : (List.range' 835585 2048 8).all good = true := by decide +kernel
-theorem cA36 : (List.range' 851969 2048 8).all good = true := by decide +kernel
-theorem cA37 : (List.range' 868353 2048 8).all good = true := by decide +kernel
-theorem cA38 : (List.range' 884737 2048 8).all good = true := by decide +kernel
-theorem cA39 : (List.range' 901121 2048 8).all good = true := by decide +kernel
-theorem cA40 : (List.range' 917505 2048 8).all good = true := by decide +kernel
-theorem cA41 : (List.range' 933889 2048 8).all good = true := by decide +kernel
-theorem cA42 : (List.range' 950273 2048 8).all good = true := by decide +kernel
-theorem cA43 : (List.range' 966657 2048 8).all good = true := by decide +kernel
-theorem cA44 : (List.range' 983041 2048 8).all good = true := by decide +kernel
-theorem cA45 : (List.range' 999425 2048 8).all good = true := by decide +kernel
-theorem cA46 : (List.range' 1015809 2048 8).all good = true := by decide +kernel
-theorem cA47 : (List.range' 1032193 2048 8).all good = true := by decide +kernel
-theorem cB0 : (List.range' 262147 2048 8).all good = true := by decide +kernel
-theorem cB1 : (List.range' 278531 2048 8).all good = true := by decide +kernel
-theorem cB2 : (List.range' 294915 2048 8).all good = true := by decide +kernel
-theorem cB3 : (List.range' 311299 2048 8).all good = true := by decide +kernel
-theorem cB4 : (List.range' 327683 2048 8).all good = true := by decide +kernel
-theorem cB5 : (List.range' 344067 2048 8).all good = true := by decide +kernel
-theorem cB6 : (List.range' 360451 2048 8).all good = true := by decide +kernel
-theorem cB7 : (List.range' 376835 2048 8).all good = true := by decide +kernel
-theorem cB8 : (List.range' 393219 2048 8).all good = true := by decide +kernel
-theorem cB9 : (List.range' 409603 2048 8).all good = true := by decide +kernel
-theorem cB10 : (List.range' 425987 2048 8).all good = true := by decide +kernel
-theorem cB11 : (List.range' 442371 2048 8).all good = true := by decide +kernel
-theorem cB12 : (List.range' 458755 2048 8).all good = true := by decide +kernel
-theorem cB13 : (List.range' 475139 2048 8).all good = true := by decide +kernel
-theorem cB14 : (List.range' 491523 2048 8).all good = true := by decide +kernel
-theorem cB15 : (List.range' 507907 2048 8).all good = true := by decide +kernel
-theorem cB16 : (List.range' 524291 2048 8).all good = true := by decide +kernel
-theorem cB17 : (List.range' 540675 2048 8).all good = true := by decide +kernel
-theorem cB18 : (List.range' 557059 2048 8).all good = true := by decide +kernel
-theorem cB19 : (List.range' 573443 2048 8).all good = true := by decide +kernel
-theorem cB20 : (List.range' 589827 2048 8).all good = true := by decide +kernel
-theorem cB21 : (List.range' 606211 2048 8).all good = true := by decide +kernel
-theorem cB22 : (List.range' 622595 2048 8).all good = true := by decide +kernel
-theorem cB23 : (List.range' 638979 2048 8).all good = true := by decide +kernel
-theorem cB24 : (List.range' 655363 2048 8).all good = true := by decide +kernel
-theorem cB25 : (List.range' 671747 2048 8).all good = true := by decide +kernel
-theorem cB26 : (List.range' 688131 2048 8).all good = true := by decide +kernel
-theorem cB27 : (List.range' 704515 2048 8).all good = true := by decide +kernel
-theorem cB28 : (List.range' 720899 2048 8).all good = true := by decide +kernel
-theorem cB29 : (List.range' 737283 2048 8).all good = true := by decide +kernel
-theorem cB30 : (List.range' 753667 2048 8).all good = true := by decide +kernel
-theorem cB31 : (List.range' 770051 2048 8).all good = true := by decide +kernel
-theorem cB32 : (List.range' 786435 2048 8).all good = true := by decide +kernel
-theorem cB33 : (List.range' 802819 2048 8).all good = true := by decide +kernel
-theorem cB34 : (List.range' 819203 2048 8).all good = true := by decide +kernel
-theorem cB35 : (List.range' 835587 2048 8).all good = true := by decide +kernel
-theorem cB36 : (List.range' 851971 2048 8).all good = true := by decide +kernel
-theorem cB37 : (List.range' 868355 2048 8).all good = true := by decide +kernel
-theorem cB38 : (List.range' 884739 2048 8).all good = true := by decide +kernel
-theorem cB39 : (List.range' 901123 2048 8).all good = true := by decide +kernel
-theorem cB40 : (List.range' 917507 2048 8).all good = true := by decide +kernel
-theorem cB41 : (List.range' 933891 2048 8).all good = true := by decide +kernel
-theorem cB42 : (List.range' 950275 2048 8).all good = true := by decide +kernel
-theorem cB43 : (List.range' 966659 2048 8).all good = true := by decide +kernel
-theorem cB44 : (List.range' 983043 2048 8).all good = true := by decide +kernel
-theorem cB45 : (List.range' 999427 2048 8).all good = true := by decide +kernel
-theorem cB46 : (List.range' 1015811 2048 8).all good = true := by decide +kernel
-theorem cB47 : (List.range' 1032195 2048 8).all good = true := by decide +kernel
-theorem cC0 : (List.range' 262149 2048 8).all good = true := by decide +kernel
-theorem cC1 : (List.range' 278533 2048 8).all good = true := by decide +kernel
-theorem cC2 : (List.range' 294917 2048 8).all good = true := by decide +kernel
-theorem cC3 : (List.range' 311301 2048 8).all good = true := by decide +kernel
-theorem cC4 : (List.range' 327685 2048 8).all good = true := by decide +kernel
-theorem cC5 : (List.range' 344069 2048 8).all good = true := by decide +kernel
-theorem cC6 : (List.range' 360453 2048 8).all good = true := by decide +kernel
-theorem cC7 : (List.range' 376837 2048 8).all good = true := by decide +kernel
-theorem cC8 : (List.range' 393221 2048 8).all good = true := by decide +kernel
-theorem cC9 : (List.range' 409605 2048 8).all good = true := by decide +kernel
-theorem cC10 : (List.range' 425989 2048 8).all good = true := by decide +kernel
-theorem cC11 : (List.range' 442373 2048 8).all good = true := by decide +kernel
-theorem cC12 : (List.range' 458757 2048 8).all good = true := by decide +kernel
-theorem cC13 : (List.range' 475141 2048 8).all good = true := by decide +kernel
-theorem cC14 : (List.range' 491525 2048 8).all good = true := by decide +kernel
-theorem cC15 : (List.range' 507909 2048 8).all good = true := by decide +kernel
-theorem cC16 : (List.range' 524293 2048 8).all good = true := by decide +kernel
-theorem cC17 : (List.range' 540677 2048 8).all good = true := by decide +kernel
-theorem cC18 : (List.range' 557061 2048 8).all good = true := by decide +kernel
-theorem cC19 : (List.range' 573445 2048 8).all good = true := by decide +kernel
-theorem cC20 : (List.range' 589829 2048 8).all good = true := by decide +kernel
-theorem cC21 : (List.range' 606213 2048 8).all good = true := by decide +kernel
-theorem cC22 : (List.range' 622597 2048 8).all good = true := by decide +kernel
-theorem cC23 : (List.range' 638981 2048 8).all good = true := by decide +kernel
-theorem cC24 : (List.range' 655365 2048 8).all good = true := by decide +kernel
-theorem cC25 : (List.range' 671749 2048 8).all good = true := by decide +kernel
-theorem cC26 : (List.range' 688133 2048 8).all good = true := by decide +kernel
-theorem cC27 : (List.range' 704517 2048 8).all good = true := by decide +kernel
-theorem cC28 : (List.range' 720901 2048 8).all good = true := by decide +kernel
-theorem cC29 : (List.range' 737285 2048 8).all good = true := by decide +kernel
-theorem cC30 : (List.range' 753669 2048 8).all good = true := by decide +kernel
-theorem cC31 : (List.range' 770053 2048 8).all good = true := by decide +kernel
-theorem cC32 : (List.range' 786437 2048 8).all good = true := by decide +kernel
-theorem cC33 : (List.range' 802821 2048 8).all good = true := by decide +kernel
-theorem cC34 : (List.range' 819205 2048 8).all good = true := by decide +kernel
-theorem cC35 : (List.range' 835589 2048 8).all good = true := by decide +kernel
-theorem cC36 : (List.range' 851973 2048 8).all good = true := by decide +kernel
-theorem cC37 : (List.range' 868357 2048 8).all good = true := by decide +kernel
-theorem cC38 : (List.range' 884741 2048 8).all good = true := by decide +kernel
-theorem cC39 : (List.range' 901125 2048 8).all good = true := by decide +kernel
-theorem cC40 : (List.range' 917509 2048 8).all good = true := by decide +kernel
-theorem cC41 : (List.range' 933893 2048 8).all good = true := by decide +kernel
-theorem cC42 : (List.range' 950277 2048 8).all good = true := by decide +kernel
-theorem cC43 : (List.range' 966661 2048 8).all good = true := by decide +kernel
-theorem cC44 : (List.range' 983045 2048 8).all good = true := by decide +kernel
-theorem cC45 : (List.range' 999429 2048 8).all good = true := by decide +kernel
-theorem cC46 : (List.range' 1015813 2048 8).all good = true := by decide +kernel
-theorem cC47 : (List.range' 1032197 2048 8).all good = true := by decide +kernel
+namespace OMA.P_mo_509986_R1_H2_R1_H1_R1_H4_R1_H2_R1_H1
 
-theorem dA0 (q : ℕ) (hlo : 262145 ≤ q) (hhi : q < 524289) (h8 : q % 8 = 1) :
-    good q = true := by
-  rcases Nat.lt_or_ge q 278529 with h0 | h0
-  · exact List.all_eq_true.mp cA0 q (List.mem_range'.mpr ⟨(q - 262145) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 294913 with h1 | h1
-  · exact List.all_eq_true.mp cA1 q (List.mem_range'.mpr ⟨(q - 278529) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 311297 with h2 | h2
-  · exact List.all_eq_true.mp cA2 q (List.mem_range'.mpr ⟨(q - 294913) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 327681 with h3 | h3
-  · exact List.all_eq_true.mp cA3 q (List.mem_range'.mpr ⟨(q - 311297) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 344065 with h4 | h4
-  · exact List.all_eq_true.mp cA4 q (List.mem_range'.mpr ⟨(q - 327681) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 360449 with h5 | h5
-  · exact List.all_eq_true.mp cA5 q (List.mem_range'.mpr ⟨(q - 344065) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 376833 with h6 | h6
-  · exact List.all_eq_true.mp cA6 q (List.mem_range'.mpr ⟨(q - 360449) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 393217 with h7 | h7
-  · exact List.all_eq_true.mp cA7 q (List.mem_range'.mpr ⟨(q - 376833) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 409601 with h8 | h8
-  · exact List.all_eq_true.mp cA8 q (List.mem_range'.mpr ⟨(q - 393217) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 425985 with h9 | h9
-  · exact List.all_eq_true.mp cA9 q (List.mem_range'.mpr ⟨(q - 409601) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 442369 with h10 | h10
-  · exact List.all_eq_true.mp cA10 q (List.mem_range'.mpr ⟨(q - 425985) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 458753 with h11 | h11
-  · exact List.all_eq_true.mp cA11 q (List.mem_range'.mpr ⟨(q - 442369) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 475137 with h12 | h12
-  · exact List.all_eq_true.mp cA12 q (List.mem_range'.mpr ⟨(q - 458753) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 491521 with h13 | h13
-  · exact List.all_eq_true.mp cA13 q (List.mem_range'.mpr ⟨(q - 475137) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 507905 with h14 | h14
-  · exact List.all_eq_true.mp cA14 q (List.mem_range'.mpr ⟨(q - 491521) / 8, by omega, by omega⟩)
-  exact List.all_eq_true.mp cA15 q (List.mem_range'.mpr ⟨(q - 507905) / 8, by omega, by omega⟩)
+def F : ℕ := 364273638945704193156582747031164692057124492350985542995093848478037874935832413874911388522601924140891623559751804416272059989050947403083905593144607140864780865563877083016858744291222620028736518359143885077476828236052811215226577977366900003486516084407006124804757734802670252003255573271909405070405489095939111644332882127299206876767540287827143344139131740972056353826154697115312092071048875123602717508202331490356780500479545365440905612916948636705878725157544232003427924882523487688053953194328835298217036438745983226072486172401073086432340778391528724436743763446801685568833263738639580497693486499913498951789104908975441457409757087583463448077112563058862371618900940163633053646993798805858616415177816195672825567716704614583969786253408039236584854356908643177953076931301027201621640265991660426111519501968931122679609394928458398078100113442228613143904163956274722899432279182381175801431729436236647788828054830138775105564028503534206213046181660639686595689630286641598194855461165121960746503127778591908645352536976469142211904390782083457230155149002324902114496694453040301645114156085038405713871745252163181012414117847330924157706064661223486314733327431651554796556720258741050554812638740054596320919678135257157165896931704333085482371580601686017982399210625094851407596769999413049147266421215221178538844539709568640555023490874879277619942955696541293033197148703450477211713369242157726411517927388590616237286137120137042922988454003047849833760673016223170248398447842606260592722174490055358838392125829991214836449889162856310294197119997515028819431794525437180923381816442983789306703885638574343065044395728670113716355992964776736574971199568205480928431052193293749489177156862427223816287254733997372828715556763095744254521708286724240555013733899038779826830442052344208753357952887977021815033676959461231434905044519497978446883785603791720709320311662885681041694000355495940965566640021459509370815198059571878663002675007914091395105579429388210632420577931871329120168819948075375491689564836729652295536675468060137806332182604573631470946056208612968224344233898994836471445548023771674088047295116853014562072695023735534150590123829829023175320390898489714616191079152500160148312362385386548148999469239630259588685715940144458215501540896469816033400931820262017453457576313658258905629556656958662497665454332919551038868983267629896865396428969672521341013481496598618823960785897291905907636941294725118003292772188372632949960664158503313136448068629511935929651312969971133661409649040128525759029166129098087692872504628099670816498692264864662073433571689768351150810237100749684914817871679652216950612271232355403134085154215987627834659294948851788367105098669548657248660045515752134569765362846212796284409822804210093887097271062618886280887810191956739547356974739477224875961580186861549824824196958589394220249002098851590676178657798938038215126965439162933164022458962606534189827026386527559579652045420753086480666955060459395949766802238512929396739882827244777215807217286605754761993027464606060793409248319488688259841640493639590264707610618381285762382032703110478990939023730832983638989041958973882775936476920301428047744707561614824394442871976396883082630843110487402814537646791228130895046515045914391964275592231149601779853217504346285499321346930041336747875962981022858924946156006022480445428436062909030983354170826460690411699726669245497259756396116418648257025392950441991738155664280464228672219626440161050938738949600773145044547860243262059035557928212018966452513951454067335909371516648750342969475904385334395114798845438648652070589306591735448823750935347565722954365113052262359425183149146515606586288552808594755228662940137802326522460887967427444104878239898934041584963997626302189888067973676230201690561635628959074046073991860219431450987628441036526644442153282467677719384124811751646525547172746795372377699765838269715139709926420324071644994002695873706011010084140358417913631534698206709614694213091003748850519174754219911935152274830950609486240122477274949948175361325803965893668756476999198477393569483983568588015568938889925410408979078954780434059273785668929010253607072432304293854066198011048083431288219540451429167083096797393656114876886620827072968211125333515167730503439910157885761326190575889178577457489053033717525920991367031651512823331004944993233471280319484976902881766394475461525991737720009115652978418284853009372535302633741167226822951281670323446947301371749751420115023980455620924032300629560206166445878040058150999740691018322106737571639250383698914898855184176622054522420001452078604195865777221288628762369966539502049672383011548039199455120250348602003212025393162336940063591684394080912559276424035181045592412927626064799049758414488405977573013263504105599252090446182272325256729137346978179219678246752223880884692517978816838410176242510866271824695293539565621187107502766152511505657498922927846212127960200180369732511088739805534344947312318447795091991564251268676423355849668266159481493700856673636672625212289391277075680601451021972410264960757655567603555819188991771808172057954892007215261170873726241172393763218260229718814603574218473998207157080167047927847516229320205078788004467357272275576623074184484920981754172406980963360979187075078641110772014094850639445341168955848573268729666007205934602411993024705007512800991460542290401458775056425199199293879762658289393632779108744631811825828634918818364668835053658683687739654870089250799053156012926397326249513425680157460056792069261847141849344594437514603375088484154934859399450403643927321803663661275933332699744411959049037476388595090458823551609562724199182791494518499219590644637893576786219670656962453751416566885966000797106011597388451804556408721378565160521434260807651276769695192512605683624612339419683266617007807585238172448106626580825372163351752798357923691911782400981004194131471737120941029047130452335046010835366394163230324532235151131836349998104907178262819354606145923371057127413957229079506399247930047442055291984569372722568090903922877600905502006275568971114588835937431490479735519535592017873975992754635045877182883946369955211136725311999929461773000875067305557158363491884187912686093334000334812536706414392954068309712419614939329778124590484559274421546432997872869679550425201820588831987857423792478480956079306395824738844157868212780122724324471096045186036747357174095125531851631062416897458269485706881498083546029121123795761928233886480672822931253264819154143116743426326308896236066022090819463632583033276384395876788672907512283546259944684635596887511928674690753598900095915109530293413066965474109133708090087344454002729407507277439901610645219332279546205085652659428993425095900583129656114076586926168599520907237515791938856503924152004989486488652979138099816470903092880815289483296844347575278701783545632344711640083988043013423170493495843625211966405184791690130270861260063044843918647003373254528983002263410178035451197566047451677781001530494060689889172831358155330093304553073031519209150437455115786892798951941379955590514322738783346771892369848180693765920110881889188953398072833139463668991809952346163400688357827545954559967898642295645786741172973794455635547430019574153677416999940204998994683922444397291442627217521150548621573299748626647720871722457646746446585504950815942621654065732528495710144767280780681975005931343861868852999227165145783822248312447440025236100453880042895705751389247786408261926539493092831106767328385056104734119090262256541935513272374278222533360356526001518198853278268235351907046913791354576635220772299065755245339664536104617507130000299418224976537843988181775758175766915473299209570893913289990182605820751842909315450390053892128278375448068342740887982153661592177649487051063875435823974487047091135025131037525679147126867537230731708113072742830726797331042729558880781569365658606412909679009266060339461476868527944199151589902941967738761944286956393265025304324417117941080877061012470638512215856594799982587116853772001901644033030819925204925351466014615770749861793750685507032845268370507752392073141363431036683456418500669306205736898207748589212504288123962047620912784875198286222456780717439579938621246414756581890748398892938904053872570926194129092009009558498907683845225486837717259122688824397944510200353824114622253249620463392457557302224921732629181941791892054650145621955009292833905044736855789559032224182361526561480714697726703442875949128573561172684555831376265701163152286637155608646529110874557687162693983969652686218087361243846848101049434907943255294959632516097510610420682293639135594874533386159196293499579648733291992792851778889369765189231928086308943255036596619624810139509051435798737097971023646955660216911494610739730437871421699334289872805488751634810127654918579785467746109172416838021824423822402204401556738361156382739063402418514383755371682246015824002438099530639277855786166893012748129579184756313625455797647322137651541260924320449330182786554734299529835621123643118919008676367706175427387124468195295148414388024957301295479209289005664171497396770096067930625703140808350348149581122926465261575170598109793261137181522559061159650296254117842888365186176459817262875470581752438519477484578567778168313603258348377717633591791465094930330116808251249245540110372237590783368451668660638377118815241903936517979124883961377652571987683959622904718089890707844846177189198647892865742829513920457060053618591097952156052158910369682365018148164631407150543372332392611228383225697881990279647532295566423275888982784519564599208208390035117256254892771716252605350075048315169893033651546003389723866649229912587323643611742592582556155755951518749197988850729875916543688991445163950759486808159838138834063924583076393341736569942961807248081327861638158165144222651381212623229629513931799055727185173553990703982396436648001637015114745652547145224867806480184609154204029863948894797528149178996087904525173509905742380023107676728164986130437527136314204606330209454360381496598857295036982221439411539623525601187949690398497979176553798990323672605493962743256906584137441988285323199416592533725190606455350257032476757548008055194404834714164313669871426392367837325661791396498502470484687737816463081830865145459143722150559339053122892609537294089238806337761371418148917591519586101693856942201752897391828058569692342326838630777017257884843221046778601795120613514323070254165759045092472806728375363558685669234112805888796861845782105016945267506330317174479943199423165823438165568592117566787026426395016563193985322329322090540892520145213308630572882338325331699213800200751365176851915234952325743570141012210053660782325451156645514216617305138064765818147243083294802113471932282687286002243917812391971067138390232515026329536757474008913182496488941350746860321588759077957957523770966920151358424413016483038064583849116476056414730273792527807785533586813629589541976899185560373045365800141385442270907586655316340036604167228976000277130672412811873264639505207835166227875984511181175251474527057729162186311247044087962026784363816027773700455019430772369910299876882813803795235741523672160476690898455450453556099143013063913291525822657514008124436646449755913874174049422217427857061203190929390099015187993316990734821764472063651160530351996144569828629496706962497160465582258924387170361070889007101722338326119213769299766240721918398546577910638693146892477495548410231826072920225809806629202490509139539829520312977101778880298351947911469925091637531055199840047030511110891105788079670261914250803451795008703599664901702662077476238607201894008199372197378412754960851836322106500605575411996862895235585063984260192096369375716781254292857272352981928108827207040151749249157190137461910549106058492054773376295749315740021252897862578264065069508535998026980473800344207360000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 
-theorem dA1 (q : ℕ) (hlo : 524289 ≤ q) (hhi : q < 786433) (h8 : q % 8 = 1) :
-    good q = true := by
-  rcases Nat.lt_or_ge q 540673 with h0 | h0
-  · exact List.all_eq_true.mp cA16 q (List.mem_range'.mpr ⟨(q - 524289) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 557057 with h1 | h1
-  · exact List.all_eq_true.mp cA17 q (List.mem_range'.mpr ⟨(q - 540673) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 573441 with h2 | h2
-  · exact List.all_eq_true.mp cA18 q (List.mem_range'.mpr ⟨(q - 557057) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 589825 with h3 | h3
-  · exact List.all_eq_true.mp cA19 q (List.mem_range'.mpr ⟨(q - 573441) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 606209 with h4 | h4
-  · exact List.all_eq_true.mp cA20 q (List.mem_range'.mpr ⟨(q - 589825) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 622593 with h5 | h5
-  · exact List.all_eq_true.mp cA21 q (List.mem_range'.mpr ⟨(q - 606209) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 638977 with h6 | h6
-  · exact List.all_eq_true.mp cA22 q (List.mem_range'.mpr ⟨(q - 622593) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 655361 with h7 | h7
-  · exact List.all_eq_true.mp cA23 q (List.mem_range'.mpr ⟨(q - 638977) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 671745 with h8 | h8
-  · exact List.all_eq_true.mp cA24 q (List.mem_range'.mpr ⟨(q - 655361) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 688129 with h9 | h9
-  · exact List.all_eq_true.mp cA25 q (List.mem_range'.mpr ⟨(q - 671745) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 704513 with h10 | h10
-  · exact List.all_eq_true.mp cA26 q (List.mem_range'.mpr ⟨(q - 688129) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 720897 with h11 | h11
-  · exact List.all_eq_true.mp cA27 q (List.mem_range'.mpr ⟨(q - 704513) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 737281 with h12 | h12
-  · exact List.all_eq_true.mp cA28 q (List.mem_range'.mpr ⟨(q - 720897) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 753665 with h13 | h13
-  · exact List.all_eq_true.mp cA29 q (List.mem_range'.mpr ⟨(q - 737281) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 770049 with h14 | h14
-  · exact List.all_eq_true.mp cA30 q (List.mem_range'.mpr ⟨(q - 753665) / 8, by omega, by omega⟩)
-  exact List.all_eq_true.mp cA31 q (List.mem_range'.mpr ⟨(q - 770049) / 8, by omega, by omega⟩)
+lemma F_eq : F = Nat.factorial 4096 := by decide +kernel
 
-theorem dA2 (q : ℕ) (hlo : 786433 ≤ q) (hhi : q < 1048577) (h8 : q % 8 = 1) :
-    good q = true := by
-  rcases Nat.lt_or_ge q 802817 with h0 | h0
-  · exact List.all_eq_true.mp cA32 q (List.mem_range'.mpr ⟨(q - 786433) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 819201 with h1 | h1
-  · exact List.all_eq_true.mp cA33 q (List.mem_range'.mpr ⟨(q - 802817) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 835585 with h2 | h2
-  · exact List.all_eq_true.mp cA34 q (List.mem_range'.mpr ⟨(q - 819201) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 851969 with h3 | h3
-  · exact List.all_eq_true.mp cA35 q (List.mem_range'.mpr ⟨(q - 835585) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 868353 with h4 | h4
-  · exact List.all_eq_true.mp cA36 q (List.mem_range'.mpr ⟨(q - 851969) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 884737 with h5 | h5
-  · exact List.all_eq_true.mp cA37 q (List.mem_range'.mpr ⟨(q - 868353) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 901121 with h6 | h6
-  · exact List.all_eq_true.mp cA38 q (List.mem_range'.mpr ⟨(q - 884737) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 917505 with h7 | h7
-  · exact List.all_eq_true.mp cA39 q (List.mem_range'.mpr ⟨(q - 901121) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 933889 with h8 | h8
-  · exact List.all_eq_true.mp cA40 q (List.mem_range'.mpr ⟨(q - 917505) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 950273 with h9 | h9
-  · exact List.all_eq_true.mp cA41 q (List.mem_range'.mpr ⟨(q - 933889) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 966657 with h10 | h10
-  · exact List.all_eq_true.mp cA42 q (List.mem_range'.mpr ⟨(q - 950273) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 983041 with h11 | h11
-  · exact List.all_eq_true.mp cA43 q (List.mem_range'.mpr ⟨(q - 966657) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 999425 with h12 | h12
-  · exact List.all_eq_true.mp cA44 q (List.mem_range'.mpr ⟨(q - 983041) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 1015809 with h13 | h13
-  · exact List.all_eq_true.mp cA45 q (List.mem_range'.mpr ⟨(q - 999425) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 1032193 with h14 | h14
-  · exact List.all_eq_true.mp cA46 q (List.mem_range'.mpr ⟨(q - 1015809) / 8, by omega, by omega⟩)
-  exact List.all_eq_true.mp cA47 q (List.mem_range'.mpr ⟨(q - 1032193) / 8, by omega, by omega⟩)
+def powQ (q : ℕ) : ℕ :=
+  Nat.pow (Nat.pow 2 ((q - 1) / 2048) % (q * q)) 2048 % (q * q) * Nat.pow 2 ((q - 1) % 2048) % (q * q)
 
-theorem dB0 (q : ℕ) (hlo : 262147 ≤ q) (hhi : q < 524291) (h8 : q % 8 = 3) :
-    good q = true := by
-  rcases Nat.lt_or_ge q 278531 with h0 | h0
-  · exact List.all_eq_true.mp cB0 q (List.mem_range'.mpr ⟨(q - 262147) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 294915 with h1 | h1
-  · exact List.all_eq_true.mp cB1 q (List.mem_range'.mpr ⟨(q - 278531) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 311299 with h2 | h2
-  · exact List.all_eq_true.mp cB2 q (List.mem_range'.mpr ⟨(q - 294915) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 327683 with h3 | h3
-  · exact List.all_eq_true.mp cB3 q (List.mem_range'.mpr ⟨(q - 311299) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 344067 with h4 | h4
-  · exact List.all_eq_true.mp cB4 q (List.mem_range'.mpr ⟨(q - 327683) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 360451 with h5 | h5
-  · exact List.all_eq_true.mp cB5 q (List.mem_range'.mpr ⟨(q - 344067) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 376835 with h6 | h6
-  · exact List.all_eq_true.mp cB6 q (List.mem_range'.mpr ⟨(q - 360451) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 393219 with h7 | h7
-  · exact List.all_eq_true.mp cB7 q (List.mem_range'.mpr ⟨(q - 376835) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 409603 with h8 | h8
-  · exact List.all_eq_true.mp cB8 q (List.mem_range'.mpr ⟨(q - 393219) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 425987 with h9 | h9
-  · exact List.all_eq_true.mp cB9 q (List.mem_range'.mpr ⟨(q - 409603) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 442371 with h10 | h10
-  · exact List.all_eq_true.mp cB10 q (List.mem_range'.mpr ⟨(q - 425987) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 458755 with h11 | h11
-  · exact List.all_eq_true.mp cB11 q (List.mem_range'.mpr ⟨(q - 442371) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 475139 with h12 | h12
-  · exact List.all_eq_true.mp cB12 q (List.mem_range'.mpr ⟨(q - 458755) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 491523 with h13 | h13
-  · exact List.all_eq_true.mp cB13 q (List.mem_range'.mpr ⟨(q - 475139) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 507907 with h14 | h14
-  · exact List.all_eq_true.mp cB14 q (List.mem_range'.mpr ⟨(q - 491523) / 8, by omega, by omega⟩)
-  exact List.all_eq_true.mp cB15 q (List.mem_range'.mpr ⟨(q - 507907) / 8, by omega, by omega⟩)
+def checkQ (q : ℕ) : Bool :=
+  cond (Nat.beq (Nat.gcd q F) 1) (Bool.not (Nat.beq (powQ q) 1)) true
 
-theorem dB1 (q : ℕ) (hlo : 524291 ≤ q) (hhi : q < 786435) (h8 : q % 8 = 3) :
-    good q = true := by
-  rcases Nat.lt_or_ge q 540675 with h0 | h0
-  · exact List.all_eq_true.mp cB16 q (List.mem_range'.mpr ⟨(q - 524291) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 557059 with h1 | h1
-  · exact List.all_eq_true.mp cB17 q (List.mem_range'.mpr ⟨(q - 540675) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 573443 with h2 | h2
-  · exact List.all_eq_true.mp cB18 q (List.mem_range'.mpr ⟨(q - 557059) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 589827 with h3 | h3
-  · exact List.all_eq_true.mp cB19 q (List.mem_range'.mpr ⟨(q - 573443) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 606211 with h4 | h4
-  · exact List.all_eq_true.mp cB20 q (List.mem_range'.mpr ⟨(q - 589827) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 622595 with h5 | h5
-  · exact List.all_eq_true.mp cB21 q (List.mem_range'.mpr ⟨(q - 606211) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 638979 with h6 | h6
-  · exact List.all_eq_true.mp cB22 q (List.mem_range'.mpr ⟨(q - 622595) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 655363 with h7 | h7
-  · exact List.all_eq_true.mp cB23 q (List.mem_range'.mpr ⟨(q - 638979) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 671747 with h8 | h8
-  · exact List.all_eq_true.mp cB24 q (List.mem_range'.mpr ⟨(q - 655363) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 688131 with h9 | h9
-  · exact List.all_eq_true.mp cB25 q (List.mem_range'.mpr ⟨(q - 671747) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 704515 with h10 | h10
-  · exact List.all_eq_true.mp cB26 q (List.mem_range'.mpr ⟨(q - 688131) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 720899 with h11 | h11
-  · exact List.all_eq_true.mp cB27 q (List.mem_range'.mpr ⟨(q - 704515) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 737283 with h12 | h12
-  · exact List.all_eq_true.mp cB28 q (List.mem_range'.mpr ⟨(q - 720899) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 753667 with h13 | h13
-  · exact List.all_eq_true.mp cB29 q (List.mem_range'.mpr ⟨(q - 737283) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 770051 with h14 | h14
-  · exact List.all_eq_true.mp cB30 q (List.mem_range'.mpr ⟨(q - 753667) / 8, by omega, by omega⟩)
-  exact List.all_eq_true.mp cB31 q (List.mem_range'.mpr ⟨(q - 770051) / 8, by omega, by omega⟩)
+def checkTrip (j : ℕ) : Bool :=
+  and (checkQ (8 * (32768 + j) + 1)) (and (checkQ (8 * (32768 + j) + 3)) (checkQ (8 * (32768 + j) + 5)))
 
-theorem dB2 (q : ℕ) (hlo : 786435 ≤ q) (hhi : q < 1048577) (h8 : q % 8 = 3) :
-    good q = true := by
-  rcases Nat.lt_or_ge q 802819 with h0 | h0
-  · exact List.all_eq_true.mp cB32 q (List.mem_range'.mpr ⟨(q - 786435) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 819203 with h1 | h1
-  · exact List.all_eq_true.mp cB33 q (List.mem_range'.mpr ⟨(q - 802819) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 835587 with h2 | h2
-  · exact List.all_eq_true.mp cB34 q (List.mem_range'.mpr ⟨(q - 819203) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 851971 with h3 | h3
-  · exact List.all_eq_true.mp cB35 q (List.mem_range'.mpr ⟨(q - 835587) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 868355 with h4 | h4
-  · exact List.all_eq_true.mp cB36 q (List.mem_range'.mpr ⟨(q - 851971) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 884739 with h5 | h5
-  · exact List.all_eq_true.mp cB37 q (List.mem_range'.mpr ⟨(q - 868355) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 901123 with h6 | h6
-  · exact List.all_eq_true.mp cB38 q (List.mem_range'.mpr ⟨(q - 884739) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 917507 with h7 | h7
-  · exact List.all_eq_true.mp cB39 q (List.mem_range'.mpr ⟨(q - 901123) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 933891 with h8 | h8
-  · exact List.all_eq_true.mp cB40 q (List.mem_range'.mpr ⟨(q - 917507) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 950275 with h9 | h9
-  · exact List.all_eq_true.mp cB41 q (List.mem_range'.mpr ⟨(q - 933891) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 966659 with h10 | h10
-  · exact List.all_eq_true.mp cB42 q (List.mem_range'.mpr ⟨(q - 950275) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 983043 with h11 | h11
-  · exact List.all_eq_true.mp cB43 q (List.mem_range'.mpr ⟨(q - 966659) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 999427 with h12 | h12
-  · exact List.all_eq_true.mp cB44 q (List.mem_range'.mpr ⟨(q - 983043) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 1015811 with h13 | h13
-  · exact List.all_eq_true.mp cB45 q (List.mem_range'.mpr ⟨(q - 999427) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 1032195 with h14 | h14
-  · exact List.all_eq_true.mp cB46 q (List.mem_range'.mpr ⟨(q - 1015811) / 8, by omega, by omega⟩)
-  exact List.all_eq_true.mp cB47 q (List.mem_range'.mpr ⟨(q - 1032195) / 8, by omega, by omega⟩)
+def tree (d : ℕ) : ℕ → Bool :=
+  Nat.rec (motive := fun _ => ℕ → Bool) (fun s => checkTrip s)
+    (fun d ih s => and (ih s) (ih (s + Nat.pow 2 d))) d
 
-theorem dC0 (q : ℕ) (hlo : 262149 ≤ q) (hhi : q < 524293) (h8 : q % 8 = 5) :
-    good q = true := by
-  rcases Nat.lt_or_ge q 278533 with h0 | h0
-  · exact List.all_eq_true.mp cC0 q (List.mem_range'.mpr ⟨(q - 262149) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 294917 with h1 | h1
-  · exact List.all_eq_true.mp cC1 q (List.mem_range'.mpr ⟨(q - 278533) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 311301 with h2 | h2
-  · exact List.all_eq_true.mp cC2 q (List.mem_range'.mpr ⟨(q - 294917) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 327685 with h3 | h3
-  · exact List.all_eq_true.mp cC3 q (List.mem_range'.mpr ⟨(q - 311301) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 344069 with h4 | h4
-  · exact List.all_eq_true.mp cC4 q (List.mem_range'.mpr ⟨(q - 327685) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 360453 with h5 | h5
-  · exact List.all_eq_true.mp cC5 q (List.mem_range'.mpr ⟨(q - 344069) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 376837 with h6 | h6
-  · exact List.all_eq_true.mp cC6 q (List.mem_range'.mpr ⟨(q - 360453) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 393221 with h7 | h7
-  · exact List.all_eq_true.mp cC7 q (List.mem_range'.mpr ⟨(q - 376837) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 409605 with h8 | h8
-  · exact List.all_eq_true.mp cC8 q (List.mem_range'.mpr ⟨(q - 393221) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 425989 with h9 | h9
-  · exact List.all_eq_true.mp cC9 q (List.mem_range'.mpr ⟨(q - 409605) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 442373 with h10 | h10
-  · exact List.all_eq_true.mp cC10 q (List.mem_range'.mpr ⟨(q - 425989) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 458757 with h11 | h11
-  · exact List.all_eq_true.mp cC11 q (List.mem_range'.mpr ⟨(q - 442373) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 475141 with h12 | h12
-  · exact List.all_eq_true.mp cC12 q (List.mem_range'.mpr ⟨(q - 458757) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 491525 with h13 | h13
-  · exact List.all_eq_true.mp cC13 q (List.mem_range'.mpr ⟨(q - 475141) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 507909 with h14 | h14
-  · exact List.all_eq_true.mp cC14 q (List.mem_range'.mpr ⟨(q - 491525) / 8, by omega, by omega⟩)
-  exact List.all_eq_true.mp cC15 q (List.mem_range'.mpr ⟨(q - 507909) / 8, by omega, by omega⟩)
+lemma tree_zero (s : ℕ) : tree 0 s = checkTrip s := rfl
 
-theorem dC1 (q : ℕ) (hlo : 524293 ≤ q) (hhi : q < 786437) (h8 : q % 8 = 5) :
-    good q = true := by
-  rcases Nat.lt_or_ge q 540677 with h0 | h0
-  · exact List.all_eq_true.mp cC16 q (List.mem_range'.mpr ⟨(q - 524293) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 557061 with h1 | h1
-  · exact List.all_eq_true.mp cC17 q (List.mem_range'.mpr ⟨(q - 540677) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 573445 with h2 | h2
-  · exact List.all_eq_true.mp cC18 q (List.mem_range'.mpr ⟨(q - 557061) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 589829 with h3 | h3
-  · exact List.all_eq_true.mp cC19 q (List.mem_range'.mpr ⟨(q - 573445) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 606213 with h4 | h4
-  · exact List.all_eq_true.mp cC20 q (List.mem_range'.mpr ⟨(q - 589829) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 622597 with h5 | h5
-  · exact List.all_eq_true.mp cC21 q (List.mem_range'.mpr ⟨(q - 606213) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 638981 with h6 | h6
-  · exact List.all_eq_true.mp cC22 q (List.mem_range'.mpr ⟨(q - 622597) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 655365 with h7 | h7
-  · exact List.all_eq_true.mp cC23 q (List.mem_range'.mpr ⟨(q - 638981) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 671749 with h8 | h8
-  · exact List.all_eq_true.mp cC24 q (List.mem_range'.mpr ⟨(q - 655365) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 688133 with h9 | h9
-  · exact List.all_eq_true.mp cC25 q (List.mem_range'.mpr ⟨(q - 671749) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 704517 with h10 | h10
-  · exact List.all_eq_true.mp cC26 q (List.mem_range'.mpr ⟨(q - 688133) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 720901 with h11 | h11
-  · exact List.all_eq_true.mp cC27 q (List.mem_range'.mpr ⟨(q - 704517) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 737285 with h12 | h12
-  · exact List.all_eq_true.mp cC28 q (List.mem_range'.mpr ⟨(q - 720901) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 753669 with h13 | h13
-  · exact List.all_eq_true.mp cC29 q (List.mem_range'.mpr ⟨(q - 737285) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 770053 with h14 | h14
-  · exact List.all_eq_true.mp cC30 q (List.mem_range'.mpr ⟨(q - 753669) / 8, by omega, by omega⟩)
-  exact List.all_eq_true.mp cC31 q (List.mem_range'.mpr ⟨(q - 770053) / 8, by omega, by omega⟩)
+lemma tree_succ (d s : ℕ) : tree (d + 1) s = and (tree d s) (tree d (s + 2 ^ d)) := rfl
 
-theorem dC2 (q : ℕ) (hlo : 786437 ≤ q) (hhi : q < 1048577) (h8 : q % 8 = 5) :
-    good q = true := by
-  rcases Nat.lt_or_ge q 802821 with h0 | h0
-  · exact List.all_eq_true.mp cC32 q (List.mem_range'.mpr ⟨(q - 786437) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 819205 with h1 | h1
-  · exact List.all_eq_true.mp cC33 q (List.mem_range'.mpr ⟨(q - 802821) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 835589 with h2 | h2
-  · exact List.all_eq_true.mp cC34 q (List.mem_range'.mpr ⟨(q - 819205) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 851973 with h3 | h3
-  · exact List.all_eq_true.mp cC35 q (List.mem_range'.mpr ⟨(q - 835589) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 868357 with h4 | h4
-  · exact List.all_eq_true.mp cC36 q (List.mem_range'.mpr ⟨(q - 851973) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 884741 with h5 | h5
-  · exact List.all_eq_true.mp cC37 q (List.mem_range'.mpr ⟨(q - 868357) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 901125 with h6 | h6
-  · exact List.all_eq_true.mp cC38 q (List.mem_range'.mpr ⟨(q - 884741) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 917509 with h7 | h7
-  · exact List.all_eq_true.mp cC39 q (List.mem_range'.mpr ⟨(q - 901125) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 933893 with h8 | h8
-  · exact List.all_eq_true.mp cC40 q (List.mem_range'.mpr ⟨(q - 917509) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 950277 with h9 | h9
-  · exact List.all_eq_true.mp cC41 q (List.mem_range'.mpr ⟨(q - 933893) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 966661 with h10 | h10
-  · exact List.all_eq_true.mp cC42 q (List.mem_range'.mpr ⟨(q - 950277) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 983045 with h11 | h11
-  · exact List.all_eq_true.mp cC43 q (List.mem_range'.mpr ⟨(q - 966661) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 999429 with h12 | h12
-  · exact List.all_eq_true.mp cC44 q (List.mem_range'.mpr ⟨(q - 983045) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 1015813 with h13 | h13
-  · exact List.all_eq_true.mp cC45 q (List.mem_range'.mpr ⟨(q - 999429) / 8, by omega, by omega⟩)
-  rcases Nat.lt_or_ge q 1032197 with h14 | h14
-  · exact List.all_eq_true.mp cC46 q (List.mem_range'.mpr ⟨(q - 1015813) / 8, by omega, by omega⟩)
-  exact List.all_eq_true.mp cC47 q (List.mem_range'.mpr ⟨(q - 1032197) / 8, by omega, by omega⟩)
+lemma tree_sound :
+    ∀ (d start : ℕ), tree d start = true → ∀ i < 2 ^ d, checkTrip (start + i) = true
+  | 0, start, h, i, hi => by
+    have hi0 : i = 0 := by
+      have : 2 ^ 0 = 1 := rfl
+      omega
+    subst hi0
+    rw [tree_zero] at h
+    simpa using h
+  | d + 1, start, h, i, hi => by
+    rw [tree_succ] at h
+    have hL : tree d start = true := (Bool.and_eq_true_iff.mp h).1
+    have hR : tree d (start + 2 ^ d) = true := (Bool.and_eq_true_iff.mp h).2
+    by_cases hlt : i < 2 ^ d
+    · exact tree_sound d start hL i hlt
+    · have hi' : i - 2 ^ d < 2 ^ d := by
+        rw [pow_succ] at hi
+        omega
+      have hR' := tree_sound d (start + 2 ^ d) hR (i - 2 ^ d) hi'
+      have heq : start + 2 ^ d + (i - 2 ^ d) = start + i := by omega
+      rwa [heq] at hR'
 
-theorem all_good (q : ℕ) (hlo : 262144 < q) (hhi : q ≤ 1048576) (h8 : q % 8 = 1 ∨ q % 8 = 3 ∨ q % 8 = 5) :
-    good q = true := by
-  rcases h8 with h8 | h8 | h8
-  · rcases Nat.lt_or_ge q 524289 with g0 | g0
-    · exact dA0 q (by omega) g0 h8
-    rcases Nat.lt_or_ge q 786433 with g1 | g1
-    · exact dA1 q (by omega) g1 h8
-    exact dA2 q (by omega) (by omega) h8
-  · rcases Nat.lt_or_ge q 524291 with g0 | g0
-    · exact dB0 q (by omega) g0 h8
-    rcases Nat.lt_or_ge q 786435 with g1 | g1
-    · exact dB1 q (by omega) g1 h8
-    exact dB2 q (by omega) (by omega) h8
-  · rcases Nat.lt_or_ge q 524293 with g0 | g0
-    · exact dC0 q (by omega) g0 h8
-    rcases Nat.lt_or_ge q 786437 with g1 | g1
-    · exact dC1 q (by omega) g1 h8
-    exact dC2 q (by omega) (by omega) h8
+theorem chunk0 : tree 13 (8192 * 0) = true := by decide +kernel
+theorem chunk1 : tree 13 (8192 * 1) = true := by decide +kernel
+theorem chunk2 : tree 13 (8192 * 2) = true := by decide +kernel
+theorem chunk3 : tree 13 (8192 * 3) = true := by decide +kernel
+theorem chunk4 : tree 13 (8192 * 4) = true := by decide +kernel
+theorem chunk5 : tree 13 (8192 * 5) = true := by decide +kernel
+theorem chunk6 : tree 13 (8192 * 6) = true := by decide +kernel
+theorem chunk7 : tree 13 (8192 * 7) = true := by decide +kernel
+theorem chunk8 : tree 13 (8192 * 8) = true := by decide +kernel
+theorem chunk9 : tree 13 (8192 * 9) = true := by decide +kernel
+theorem chunk10 : tree 13 (8192 * 10) = true := by decide +kernel
+theorem chunk11 : tree 13 (8192 * 11) = true := by decide +kernel
 
-end WiefH1
+lemma chunks_ok (k : ℕ) (hk : k < 12) : tree 13 (8192 * k) = true := by
+  interval_cases k
+  exacts [chunk0, chunk1, chunk2, chunk3, chunk4, chunk5, chunk6, chunk7, chunk8, chunk9, chunk10, chunk11]
 
+lemma all_trips_ok {j : ℕ} (hj : j < 98304) : checkTrip j = true := by
+  have hk : j / 8192 < 12 := by omega
+  have hi : j % 8192 < 2 ^ 13 := by
+    have : (2 : ℕ) ^ 13 = 8192 := by norm_num
+    rw [this]
+    exact Nat.mod_lt _ (by norm_num)
+  have h := tree_sound 13 (8192 * (j / 8192)) (chunks_ok (j / 8192) hk) (j % 8192) hi
+  rwa [Nat.div_add_mod j 8192] at h
+
+lemma powQ_eq (q : ℕ) : powQ q = 2 ^ (q - 1) % (q * q) := by
+  have e : q - 1 = (q - 1) / 2048 * 2048 + (q - 1) % 2048 := (Nat.div_add_mod' (q - 1) 2048).symm
+  have hp : powQ q =
+      ((2 ^ ((q - 1) / 2048) % (q * q)) ^ 2048 % (q * q) * 2 ^ ((q - 1) % 2048)) % (q * q) := rfl
+  rw [hp]
+  conv_rhs => rw [e, pow_add, pow_mul, Nat.mul_mod, Nat.pow_mod (2 ^ ((q - 1) / 2048)) 2048 (q * q)]
+  rw [Nat.mul_mod_mod]
+
+lemma gcd_F_of_prime {q : ℕ} (hq : 4096 < q) (hqp : q.Prime) : Nat.gcd q F = 1 := by
+  rw [F_eq]
+  have hc : Nat.Coprime q (Nat.factorial 4096) :=
+    (Nat.Prime.coprime_iff_not_dvd hqp).2 (fun h => by
+      have := (Nat.Prime.dvd_factorial hqp).1 h
+      omega)
+  exact hc
+
+lemma checkQ_spec {q : ℕ} (hqlo : 262144 < q) (hqp : q.Prime)
+    (hok : checkQ q = true) : ¬ (q ^ 2 ∣ 2 ^ (q - 1) - 1) := by
+  intro hdvd
+  have hg : Nat.gcd q F = 1 := gcd_F_of_prime (by omega) hqp
+  have hb : Nat.beq (Nat.gcd q F) 1 = true := by rw [hg]; rfl
+  unfold checkQ at hok
+  rw [hb] at hok
+  have hm_gt1 : 1 < q * q := by nlinarith
+  have h1le : 1 ≤ 2 ^ (q - 1) := Nat.one_le_pow (q - 1) 2 (by decide)
+  have hdvd' : q * q ∣ 2 ^ (q - 1) - 1 := by rwa [← sq]
+  have hmod1 : 1 ≡ 2 ^ (q - 1) [MOD q * q] := (Nat.modEq_iff_dvd' h1le).mpr hdvd'
+  have hmod_val : 2 ^ (q - 1) % (q * q) = 1 := by
+    rw [← hmod1, Nat.mod_eq_of_lt hm_gt1]
+  have hpow1 : powQ q = 1 := (powQ_eq q).trans hmod_val
+  rw [hpow1] at hok
+  exact absurd hok Bool.false_ne_true
+
+lemma checkTrip_split (j : ℕ) (h : checkTrip j = true) :
+    checkQ (8 * (32768 + j) + 1) = true ∧ checkQ (8 * (32768 + j) + 3) = true ∧
+      checkQ (8 * (32768 + j) + 5) = true := by
+  have h' := Bool.and_eq_true_iff.mp h
+  exact ⟨h'.1, (Bool.and_eq_true_iff.mp h'.2).1, (Bool.and_eq_true_iff.mp h'.2).2⟩
+
+end OMA.P_mo_509986_R1_H2_R1_H1_R1_H4_R1_H2_R1_H1
+
+open OMA.P_mo_509986_R1_H2_R1_H1_R1_H4_R1_H2_R1_H1 in
 theorem OMA.solution : OMA.R_mo_509986_R1_H2_R1_H1_R1_H4_R1_H2_R1.H1 := by
-  unfold OMA.R_mo_509986_R1_H2_R1_H1_R1_H4_R1_H2_R1.H1
-  intro q hlo hhi _ h8 hdvd
-  have h1 : 1 ≤ 2 ^ (q - 1) := Nat.one_le_two_pow
-  have hq2 : 1 < q ^ 2 := by
-    first
-      | exact Nat.one_lt_pow two_ne_zero (by omega)
-      | (rw [pow_two]; nlinarith)
-  have hm : 2 ^ (q - 1) % q ^ 2 = 1 := by
-    first
-      | (obtain ⟨c, hc⟩ := hdvd
-         have e : 2 ^ (q - 1) = 1 + q ^ 2 * c := by omega
-         rw [e, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hq2])
-      | (have h := (Nat.modEq_iff_dvd' h1).mpr hdvd
-         unfold Nat.ModEq at h
-         rw [Nat.mod_eq_of_lt hq2] at h
-         exact h.symm)
-  have hg : WiefH1.good q = true := WiefH1.all_good q hlo hhi h8
-  first
-    | simp [WiefH1.good, hm] at hg
-    | (rw [WiefH1.good, hm] at hg
-       exact absurd hg (by decide))
+  intro q hqlo hq_le hqp hmod8
+  have hj : q / 8 - 32768 < 98304 := by omega
+  obtain ⟨h1, h3, h5⟩ := checkTrip_split (q / 8 - 32768) (all_trips_ok hj)
+  rcases hmod8 with hq1 | hq3 | hq5
+  · have hq_eq : q = 8 * (32768 + (q / 8 - 32768)) + 1 := by omega
+    have hok : checkQ q = true := hq_eq.symm ▸ h1
+    exact checkQ_spec hqlo hqp hok
+  · have hq_eq : q = 8 * (32768 + (q / 8 - 32768)) + 3 := by omega
+    have hok : checkQ q = true := hq_eq.symm ▸ h3
+    exact checkQ_spec hqlo hqp hok
+  · have hq_eq : q = 8 * (32768 + (q / 8 - 32768)) + 5 := by omega
+    have hok : checkQ q = true := hq_eq.symm ▸ h5
+    exact checkQ_spec hqlo hqp hok
