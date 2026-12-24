@@ -32,10 +32,12 @@ export type Followed = Follow & { news: News[]; more: number; fresh: Partial<Rec
 
 type SolvedRow = { problem_id: string; handle: string; polarity: string; pr_url: string; created_at: string };
 type PrRow = { pr: number; id: string; by: string; since: string; st?: string; f?: string; kind?: QueueKind };
+/** An accepted result of a problem settled without Lean (lib/followdomain.ts); only its day is known. */
+export type ResultRow = { id: string; by: string | null; pr: number; day: string; outcome?: string };
 type StepRow = { reduction: string; parent: string; created_at: string; reduction_by: string };
 export type ReceiptRow = { path: string; seq: number; handle: string; at: string; state: string | null; decided: string | null };
 /** null: that source could not be read this time. */
-export type Sources = { solved: readonly SolvedRow[] | null; prs: readonly PrRow[] | null; steps: readonly StepRow[] | null; receipts: readonly ReceiptRow[] | null };
+export type Sources = { solved: readonly SolvedRow[] | null; prs: readonly PrRow[] | null; steps: readonly StepRow[] | null; receipts: readonly ReceiptRow[] | null; results?: readonly ResultRow[] };
 
 /** How the page names the list of accepted results, the only one read for a person (lib/follownews.ts "missing"). */
 export const ACCEPTED_LIST = "accepted results";
@@ -68,6 +70,12 @@ export function followed(list: readonly Follow[], since: string | null, src: Sou
     }
     people.get(s.handle.toLowerCase())?.push({ kind: "accepted", at: s.created_at, text: `${upper(what)} accepted: ${title(s.problem_id)}`, by: null, href: problemHref(s.problem_id) });
   }
+  const days = new Set<Omit<News, "fresh">>(); // (new until that day has ended before the last visit: never missed, at worst marked twice)
+  for (const r of src.results ?? []) {
+    const x = { kind: "accepted" as const, at: `${r.day}T00:00:00.000Z`, text: `Result accepted${r.outcome ? ` (${r.outcome})` : ""}`, by: r.by, href: problemHref(r.id) };
+    problems.get(r.id)?.push(x);
+    days.add(x);
+  }
   if (problems.size) {
     const latest = new Map<number, PrRow>(); // (the last row of a pull request wins, as in lib/submissions.ts)
     for (const p of src.prs ?? []) if (problems.has(p.id)) latest.set(p.pr, p);
@@ -94,7 +102,7 @@ export function followed(list: readonly Follow[], since: string | null, src: Sou
 
   return list.map((f) => {
     const from = newFrom(since, f.at);
-    const all = (f.kind === "problem" ? problems : people).get(f.target)!.map((x): News => ({ ...x, fresh: Date.parse(x.at) > from }))
+    const all = (f.kind === "problem" ? problems : people).get(f.target)!.map((x): News => ({ ...x, fresh: Date.parse(x.at) + (days.has(x) ? 86_400_000 : 0) > from }))
       .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
     const fresh: Followed["fresh"] = {};
     for (const x of all) if (x.fresh) fresh[x.kind] = (fresh[x.kind] ?? 0) + 1;

@@ -8,12 +8,13 @@ import type { BadgeCopy } from "@/lib/badges";
 import { holdsId, nearKey, nearObjects, nearRows, pickRows } from "@/lib/nearrows";
 import { trimHypothesisTail } from "@/lib/auditstatic";
 import { snapshotTouchesStep, expandStepRow, type StepRow } from "@/lib/steps";
-import { firstSolution, compactSolvedList, expandSolvedSnapshot, type SolvedRow } from "@/lib/solvedrows";
+import { firstSolution, compactSolvedList, expandSolvedList, expandSolvedSnapshot, type SolvedRow } from "@/lib/solvedrows";
 import { bioLeaseId, d1Api, d1CreditBatch, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
 import { stageCredit, type CreditWrite, type CreditResult } from "@/lib/creditbatch";
 import { biologyProblem } from "@/lib/biology";
 import { LIST_KEY as ELSEWHERE_KEY, addReport, saveReport, type Cleared, type ElsewhereReport, type Report, type ReportKV } from "@/lib/elsewherestore";
 import { globalCopyAt, renewGlobal } from "@/lib/edgecache";
+import { RANKINGS_ENABLED } from "@/lib/flags";
 import { idSet, NOREPEAT_DAYS, NOREPEAT_OFF_KEY, noRepeatOn, RELEASED_MAX, STALE, type NoRepeat } from "@/lib/norepeat";
 
 /** Coordination desk client. Every call goes through one Postgres function, oma_api, which checks
@@ -923,13 +924,17 @@ async function ledgerBase(): Promise<LedgerBase | null> {
  * (the last good slices stay). */
 function publishSlices(b: LedgerBase) {
   if (!b.solved.length || !b.world.entries) return;
-  inBackground((async () => {
+  const run = (async () => {
     const led = await b.L.readLedger();
     if (led.version === "none" || !led.list.length) return;
     const K = await import("@/lib/profileslicekv");
     await K.publishProfileSlices(b.world, b.solved, b.extra, led.list);
-  })(), "profile slices");
+  })();
+  SLICES = run.then(() => true, () => true);
+  inBackground(run, "profile slices");
 }
+/** Settles once the slices last begun in this isolate are written (or have failed). */
+let SLICES: Promise<boolean> = Promise.resolve(true);
 
 /** A database read merged with the ledger; ok: false when it is the database's answer as it is (the ledger could not be
  * read, or the merge failed). Not cached here: every caller goes through ledgerCached. */
@@ -1182,6 +1187,23 @@ export async function getActiveIds(): Promise<Set<string>> {
  * keys renewed.
  */
 export const RENEW_AFTER_MS = 90_000;
+/** What p gives, or null when it takes longer than ms. */
+const inTime = <T>(p: Promise<T>, ms: number): Promise<T | null> => {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([p, new Promise<null>((yes) => { t = setTimeout(() => yes(null), ms); })]).finally(() => clearTimeout(t));
+};
+/** Every accepted proof of the problems that have several (supabase/migrations/050_later_proofs.sql), for the rankings of
+ * /contributors: the solved list names one solver per problem. Asked by the cron only, about every 10 minutes. Null when
+ * the database cannot answer, or does not have the function yet. */
+const laterProofsDb = async (): Promise<Solved[] | null> => {
+  try {
+    const rows = await deskAside<unknown>("later_proofs", {}, 5000);
+    return Array.isArray(rows) && rows.length < 60_000 ? expandSolvedList(rows) : null; // (60,000: cut off by its limit)
+  } catch (e) {
+    console.error({ event: "later_proofs", error: String(e).slice(0, 200) });
+    return null;
+  }
+};
 export async function renewLedgerMerges(): Promise<string[]> {
   if (!deskOnline) return [];
   const at = await Promise.all([STATS_KEY, SOLVED_KEY, ACTIVE_KEY].map(globalCopyAt));
@@ -1208,6 +1230,7 @@ export async function renewLedgerMerges(): Promise<string[]> {
     return [];
   }
   const done: string[] = [];
+  const writes: Promise<boolean>[] = [];
   let used: LedgerBase | undefined;
   // The same merges as getStats, getSolved and getActiveIds (tests/ledger-renew.test.mjs compares them), one after the
   // other: the copies' texts (5 to 10 MB each) are not all held at once.
@@ -1220,7 +1243,7 @@ export async function renewLedgerMerges(): Promise<string[]> {
         return merge(v, b);
       });
       return { value: out(r.value), ok: r.ok && read > 0 };
-    });
+    }, writes);
     if (ok) done.push(key);
   };
   await renew(ACTIVE_KEY, 0, activeIdsDb, (s) => s.size, (s, b) => new Set([...s, ...b.world.ids]), (s) => [...s]);
@@ -1236,8 +1259,18 @@ export async function renewLedgerMerges(): Promise<string[]> {
       if (!used || !done.includes(SOLVED_KEY)) return;
       const { badgeCopyOf } = await import("@/lib/badgeinfo");
       const value = badgeCopyOf(used.L.mergeSolved(used.solved, used.extra, used.world));
-      if (await renewGlobal(BADGES_KEY, 300, LB_STALE_ALL, async () => ({ value, ok: true }))) done.push(BADGES_KEY);
+      if (await renewGlobal(BADGES_KEY, 300, LB_STALE_ALL, async () => ({ value, ok: true }), writes)) done.push(BADGES_KEY);
     });
+  }
+  // The rankings of /contributors by week, field and model, from the same base and one more read, every 10 minutes. Only
+  // once the copies above and everybody's profile slices are stored in KV: this step may cost them nothing, even if the run is
+  // cut off in it (a slice left too old makes the first view of that profile build the whole ledger: Error 1102).
+  if (RANKINGS_ENABLED && used && (await inTime(Promise.all(writes), 10_000))?.every(Boolean) && await inTime(SLICES, 20_000)) {
+    try {
+      done.push(...await (await import("@/lib/weekranksmake")).renewWeekRanks(used, laterProofsDb));
+    } catch (e) {
+      console.error("week ranks", e); // the last copy stays; the merges above are done
+    }
   }
   // The isolate goes on answering requests, which need none of this now that the copies are there.
   if (used && BASE?.value === used) {

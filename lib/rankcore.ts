@@ -9,6 +9,7 @@
  */
 import type { Outcome } from "@/lib/outcome";
 import { labOf, LAB_ORDER, type Lab } from "@/lib/labs";
+import { modelName } from "@/lib/modelnames";
 
 export type SolvedLite = { problem_id: string; handle: string; model?: string | null; created_at: string };
 type Counts = { open: number; pending: number; misstated: number; known: number; warmup: number; steps: number; problems: number; total: number; day: number; week: number; contributors: number };
@@ -71,6 +72,30 @@ export function labRanking(solved: SolvedLite[], outcome: (id: string) => Outcom
     .sort((a, b) => byResults(a, b) || LAB_ORDER.indexOf(a.lab) - LAB_ORDER.indexOf(b.lab));
   const nd = by.get("Not declared");
   return { at: now, rows, undeclared: nd ? row("Not declared", nd) : null };
+}
+
+export type ModelRow = Counts & { model: string; lab: Lab };
+/**
+ * Results by the model each pull request declared, one row per model (lib/modelnames.ts), in the order of the labs
+ * ranking. none: results that declare no model; other: results whose text names no model of the table.
+ */
+export function modelRanking(solved: SolvedLite[], outcome: (id: string) => Outcome, now = Date.now()): { rows: ModelRow[]; none: number; other: number } {
+  const by = new Map<string, { a: Acc; lab: Lab }>();
+  const names = new Map<string, string | null>(); // each distinct text is matched once
+  let none = 0, other = 0;
+  for (const s of solved) {
+    const key = s.model ?? "";
+    let name = names.get(key);
+    if (name === undefined) names.set(key, (name = modelName(key)));
+    if (name === "") { none++; continue; }
+    if (name === null) { other++; continue; }
+    let m = by.get(name);
+    if (!m) by.set(name, (m = { a: acc(), lab: labOf(name) }));
+    add(m.a, outcome(s.problem_id), Date.parse(s.created_at), now, s.handle.toLowerCase());
+  }
+  const rows = [...by.entries()].map(([model, m]) => ({ model, lab: m.lab, ...counts(m.a) }))
+    .sort((a, b) => byResults(a, b) || a.model.localeCompare(b.model));
+  return { rows, none, other };
 }
 
 /**

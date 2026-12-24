@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The migrations of accounts, 030 then 038 then 041 then 042 then 046 then 048, on an empty copy of the database: every migration of the
+# The migrations of accounts, 030 then 038 then 041 then 042 then 046 then 048 then 049, on an empty copy of the database: every migration of the
 # repository before 030 first, one row in each of their tables, then the four in that order, twice more. Each of the two rounds
 # must succeed, and nothing that was there before may differ afterwards: tables, columns, constraints, indexes, triggers,
 # rights, rows and functions, except oma_api, which must keep its whole text and only gain branches.
@@ -60,7 +60,7 @@ api() { q -At -c "select pg_get_functiondef('public.oma_api(text,text,json)'::re
 snapshot > "$work/0"; api > "$work/api0"
 tables=$(grep -c '^rows ' "$work/0"); rows=$(grep '^rows ' "$work/0" | grep -vc ' 0|-$' || true)
 # a file that fails near its end leaves nothing of itself: each is one transaction
-for m in 030_social_login 038_password_login 041_account_mail 042_account_work 046_mail_pull_requests 048_account_follow; do
+for m in 030_social_login 038_password_login 041_account_mail 042_account_work 046_mail_pull_requests 048_account_follow 049_account_lang; do
   was=$(q -At -c "select count(*) from pg_class"; q -At -c "select count(*) from pg_proc")
   sed '$d' "supabase/migrations/$m.sql" > "$work/half.sql"; printf 'select 1/0;\ncommit;\n' >> "$work/half.sql"
   [ "$(tail -1 "supabase/migrations/$m.sql")" = "commit;" ] || { echo "FAIL: $m is not one transaction"; exit 1; }
@@ -69,7 +69,7 @@ for m in 030_social_login 038_password_login 041_account_mail 042_account_work 0
   quiet -f "supabase/migrations/$m.sql" || { echo "FAIL: $m"; exit 1; }
 done
 for round in 1 2; do
-  for m in 030_social_login 038_password_login 041_account_mail 042_account_work 046_mail_pull_requests 048_account_follow; do quiet -f "supabase/migrations/$m.sql" || { echo "FAIL: $m, round $round"; exit 1; }; done
+  for m in 030_social_login 038_password_login 041_account_mail 042_account_work 046_mail_pull_requests 048_account_follow 049_account_lang; do quiet -f "supabase/migrations/$m.sql" || { echo "FAIL: $m, round $round"; exit 1; }; done
   snapshot > "$work/$round"; api > "$work/api$round"
   diff "$work/0" "$work/$round" > "$work/diff" || { head -20 "$work/diff"; echo "FAIL: something that existed before is different after round $round"; exit 1; }
   # only lines added to the dispatcher, none removed or changed
@@ -78,13 +78,13 @@ for round in 1 2; do
 done
 diff -q "$work/api1" "$work/api2" >/dev/null || { echo "FAIL: the second round changed oma_api again"; exit 1; }
 new=$(q -At -c "select string_agg(c.relname, ' ' order by c.relname) from pg_class c join pg_namespace s on s.oid = c.relnamespace where c.relkind = 'r' and s.nspname in ('public', 'oma_private') and c.oid not in (select oid from t_seen.rel)")
-[ "$new" = "oma_accounts oma_auth_sessions oma_follow_visits oma_follows oma_github_names oma_identities oma_link_proofs oma_mail_addresses oma_mail_items oma_mails oma_password_resets oma_password_tries oma_passwords" ] || { echo "FAIL: new tables: $new"; exit 1; }
+[ "$new" = "oma_account_langs oma_accounts oma_auth_sessions oma_follow_visits oma_follows oma_github_names oma_identities oma_link_proofs oma_mail_addresses oma_mail_items oma_mails oma_password_resets oma_password_tries oma_passwords" ] || { echo "FAIL: new tables: $new"; exit 1; }
 n=$(q -At -c "select count(*), count(distinct m[1]) from regexp_matches(pg_get_functiondef('public.oma_api(text,text,json)'::regprocedure), 'when ''((?:auth|mail)_[a-z_]+)'' then', 'g') m")
 [ "$n" = "31|31" ] || { echo "FAIL: account branches in oma_api, all and distinct: $n, not 31|31"; exit 1; }
 n=$(q -At -c "select count(*) from regexp_matches(pg_get_functiondef('public.oma_api(text,text,json)'::regprocedure), 'when ''work_desk'' then', 'g')")
 [ "$n" = "1" ] || { echo "FAIL: $n work_desk branches in oma_api, not 1"; exit 1; }
 open=$(q -At -c "select string_agg(x, ', ') from (
-  select r || ' ' || p.oid::regprocedure::text as x from pg_proc p, unnest(array['anon','authenticated']) r where p.proname ~ '^oma_(auth|mail|work|follow)_' and has_function_privilege(r, p.oid, 'execute')
+  select r || ' ' || p.oid::regprocedure::text as x from pg_proc p, unnest(array['anon','authenticated']) r where p.proname ~ '^oma_(auth|mail|work|follow|lang)_' and has_function_privilege(r, p.oid, 'execute')
   union all select r || ' ' || c.relname from pg_class c, unnest(array['anon','authenticated']) r where c.relname = any (string_to_array('$new', ' ')) and (has_table_privilege(r, c.oid, 'select,insert,update,delete') or not c.relrowsecurity)) s")
 [ -z "$open" ] || { echo "FAIL: reachable without the secret: $open"; exit 1; }
-echo "$before earlier migrations, $tables tables ($rows with a row): 030, 038, 041, 042, 046, 048 applied in that order twice; nothing that existed before is different; oma_api only gained its branches; 13 new tables"
+echo "$before earlier migrations, $tables tables ($rows with a row): 030, 038, 041, 042, 046, 048, 049 applied in that order twice; nothing that existed before is different; oma_api only gained its branches; 14 new tables"

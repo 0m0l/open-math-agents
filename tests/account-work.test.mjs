@@ -100,7 +100,8 @@ test("places over time: everyone's points at the end of each day", () => {
   assert.deepEqual(h.days, ["2026-12-20", "2026-12-21", "2026-12-22"]);
   assert.deepEqual(h.ranks, { ann: [1, 2, 1], bob: [0, 1, 2] });
   assert.deepEqual(h.people, [1, 2, 2]);
-  assert.deepEqual(C.rankHistory([], 0), { days: [], people: [], ranks: {}, names: {} });
+  assert.deepEqual(h.points, { ann: 10, bob: 9 });
+  assert.deepEqual(C.rankHistory([], 0), { days: [], people: [], ranks: {}, names: {}, points: {} });
   assert.deepEqual(h.names, { ann: ["ann", "Ann"] });
 });
 test("a place past the end of the board, which stops at 500 people, is not called none", () => {
@@ -229,6 +230,16 @@ test("a profile answered without the desk's database is not taken for all there 
   const none = C.NO_DESK, some = C.deskSide(DESK(), "mathematics");
   for (const [p, desk, want] of [[null, some, false], [null, none, false], [{ claims: 3, firstSeen: "x" }, some, true], [{ claims: 3, firstSeen: "x" }, null, true],
     [{ claims: 0, firstSeen: null }, some, false], [{ claims: 0, firstSeen: null }, null, false], [{ claims: 0, firstSeen: "x" }, none, false], [{ claims: 0, firstSeen: null }, none, true]]) assert.equal(C.wholeProfile(p, desk), want);
+});
+
+test("no desk session, not on the board: the points are whole when the ledger was read whole and gives what the list of all proofs gives", () => {
+  const ranks = C.rankHistory([{ handle: "Ann", points: 30, created_at: "2026-12-20T12:00:00Z" }, { handle: "ann", points: 12, created_at: "2026-12-21T12:00:00Z" }], Date.parse("2026-12-22T01:00:00Z"));
+  for (const [ledger, p, r, want] of [
+    [true, { points: 42 }, ranks, true], [true, { points: 50 }, ranks, true], // (credited since the list was made)
+    [true, { points: 49, compensation: [{ points: 7 }] }, ranks, true], [true, { points: 42, compensation: [{ points: 7 }] }, ranks, false],
+    [true, { points: 30 }, ranks, false], // one is missing: "—", never the lower sum
+    [false, { points: 42 }, ranks, false], [true, null, ranks, false], [true, { points: 42 }, null, false], [true, { points: 42 }, { ...ranks, points: undefined }, false],
+    [true, { points: 42 }, C.rankHistory([], 0), false]]) assert.equal(C.wholeByLedger(ledger, p, "ANN", r), want, JSON.stringify([ledger, p]));
 });
 
 // --- every proof and its state -----------------------------------------------------------------------------------------
@@ -500,7 +511,7 @@ test("the export: the linked handle only, never stored, no parameter names a per
   assert.equal(x.siteFiles.counts.waiting, 2);
   assert.doesNotMatch(JSON.stringify([x, T.calls]), /bob/);
   // Nothing about one person goes into the shared cache from here.
-  assert.deepEqual(T.calls.filter((c) => c[0] === "cache").map((c) => c[1]).sort(), ["work-ranks:v1", "work-recheck:v1", "work-round-files:v1", "work-site-hours:v1", "work-site-line:v1"]);
+  assert.deepEqual(T.calls.filter((c) => c[0] === "cache").map((c) => c[1]).sort(), ["work-ranks:v2", "work-recheck:v1", "work-round-files:v1", "work-site-hours:v1", "work-site-line:v1"]);
   const csv = await (await get("?format=csv")).text();
   assert.match(csv, /pull request,X,/);
   assert.match(csv, /proof,P,/);
@@ -806,11 +817,13 @@ test("both addresses are outside the page cache, and the page checks the setting
   for (const p of ["/account/work", "/account/export"]) assert.match(p, new RegExp(skip[1]));
   const page = read("app/account/work/page.tsx");
   assert.match(page, /force-dynamic/);
-  assert.match(page, /!workEnabled\(\) \|\| !authEnabled\(\)\) notFound\(\)/);
+  assert.match(page, /if \(!authEnabled\(\)\) notFound\(\)/);
+  assert.match(page, /work = workEnabled\(\)/);
+  assert.match(page, /\{!work \? null : handle\s+\? <Otherwise/); // (off: the settings only)
   assert.ok(page.indexOf('named !== "yes"') > 0 && page.indexOf('named !== "yes"') < page.indexOf("await readWork("));
   assert.match(page, /if \(!me\) redirect\("\/login"\)/);
-  assert.match(page, /readWork\(handle, me\.account\.account\)/);
+  assert.match(page, /<Soon handle=\{handle\} account=\{me\.account\} /);
   // The address only turns the pages of the list: it is read once, and not by what decides whose data is read.
   assert.equal(page.match(/await searchParams/g).length, 1);
-  assert.match(page, /<WorkView w=\{await readWork\(handle, me\.account\.account\)\} q=\{await searchParams\} \/>/);
+  assert.match(page, /<WorkView w=\{await readWork\(handle, account\.account\)\} q=\{await query\} \/>/);
 });

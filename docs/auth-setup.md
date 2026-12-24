@@ -6,9 +6,11 @@ itself once its two secrets are set, and only while `SESSION_SECRET` is set too.
 
 What it does (code: `lib/authcore.ts`, `lib/auth.ts`, `app/api/auth/`, `app/login`, `app/account`):
 
-- `/account` has no content of its own (`lib/accounthome.ts`): it leads to the person's work, `/account/work`, or, when there is
-  something to say after a change (`?error=`, `?linked=`, `?done=`, `?mail=`) or while `ACCOUNT_WORK` is off, to `/account/settings`:
-  logins, password, email, sign out everywhere. The setting `ACCOUNT_DIRECT` `"0"` shows the settings at `/account` again.
+- A signed-in person has one page, `/account/work`: who is there, their figures and work, and at its end the folded "Account settings"
+  (logins, password, email, sign out everywhere). `/account` leads there, and `/account/settings` too, with the settings open
+  (`lib/accounthome.ts`): emails already sent and the routes point to both. What a change ended with (`?error=`, `?linked=`,
+  `?done=`, `?mail=`) is said at the top of the page. While `ACCOUNT_WORK` is off the page has the settings only.
+  Each view makes up to three small calls of the database for the settings, folded or not; nothing there waits for the work.
 - Credits, points and profiles stay keyed by GitHub handle. Anyone can log in with any enabled provider. A profile
   (`/a/<handle>`) is claimed only by linking a GitHub account through GitHub's own OAuth login. Nobody types a handle.
 - Once GitHub is linked, the person can add X and LinkedIn from `/account/settings`. Each is verified by its own OAuth login and
@@ -158,8 +160,8 @@ absent and `/api/auth/password/*` answers 404. Code: `lib/passwordcore.ts`, `lib
 
 ## Signing out
 
-`ACCOUNT_SIGNOUT` `"1"` puts "Sign out" in the header next to "My page" (in "Menu" on phones) and at the top of `/account/settings` and
-`/account/work`. Unset or `"0"`: only the "Log out" buttons at the end of `/account/settings`, and the home page afterwards.
+`ACCOUNT_SIGNOUT` `"1"` puts "Sign out" in the header next to "My page" (in "Menu" on phones) and at the top of
+`/account/work`. Unset or `"0"`: only the "Log out" buttons at the end of the account settings, and the home page afterwards.
 
 - The button is a plain form, `POST /api/auth/logout`, refused when it does not come from this site. It is in the header of every
   page for everyone, like "My page", and the browser shows it by the cookie `lts_in` (`lib/loginhint.ts`): pages stay shared and

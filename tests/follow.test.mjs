@@ -29,6 +29,7 @@ const STUBS = {
     export const useEffect = (f, on) => { const [o, set] = useState({ on: null }); if (JSON.stringify(o.on) !== JSON.stringify(on)) { o.end?.(); o.on = on; o.end = f(); } };`,
   "@/components/Link": "export default (p) => p.children;",
   "@/lib/catalog": "const P = { 'mo-1': { title: 'A $x^2$ problem' }, X: { title: 'X' } }; export const getProblem = (id) => P[id]; export const settledEntry = () => null; export const resolveId = (id) => (id === 'old-1' ? 'mo-1' : null);",
+  "@/lib/followdomain": "const P = { 'bb84-x': { title: 'A physics problem', results: [{ by: ['Ann'], pr: 5, date: '2026-12-21', outcome: 'certified' }] } }; export const domainProblem = (id) => P[id] ?? null;",
   "@/lib/submissions": "export const getPrList = async () => globalThis.__follow.prs && { prs: globalThis.__follow.prs };",
 };
 registerHooks({
@@ -95,8 +96,9 @@ test("what may be followed: a problem or step of the site, a GitHub name", () =>
   assert.deepEqual(lib.followTarget("problem", "mo-1"), { kind: "problem", shown: "mo-1", target: "mo-1" });
   assert.equal(lib.followTarget("problem", "old-1").target, "mo-1");
   assert.equal(lib.followTarget("problem", "X.R1.H2").target, "X.R1.H2");
+  assert.deepEqual(lib.followTarget("problem", "bb84-x"), { kind: "problem", shown: "bb84-x", target: "bb84-x" }); // (a problem of the physics pages)
   assert.deepEqual(lib.followTarget("person", "BigName"), { kind: "person", shown: "BigName", target: "bigname" });
-  for (const [k, id] of [["problem", "nope"], ["problem", "a b"], ["problem", ""], ["person", "a/b"], ["person", "<i>"], ["x", "mo-1"], [null, null], ["problem", ["mo-1"]]]) assert.equal(lib.followTarget(k, id), null);
+  for (const [k, id] of [["problem", "nope"], ["problem", "a b"], ["problem", ""], ["person", "a/b"], ["problem", "bb84-x.R1.H1"], ["person", "<i>"], ["x", "mo-1"], [null, null], ["problem", ["mo-1"]]]) assert.equal(lib.followTarget(k, id), null);
 });
 
 test("the numbers and the kinds are those of the database", () => {
@@ -271,6 +273,29 @@ test("the button: a save that failed says so and changes nothing", async (t) => 
   b.sent[1].answer(401, { error: "not_signed_in" });
   await b.settle();
   assert.deepEqual(b.went, ["/login"]);
+});
+
+test("a problem settled without Lean: its accepted results are its news, new until their day has passed", () => {
+  const results = [{ id: "bb84-x", by: "Ann", pr: 5, day: "2026-12-21", outcome: "certified" }];
+  const fresh = (since) => run([P("bb84-x")], since, { results })[0].news.map((x) => [x.text, x.by, x.href, x.fresh]);
+  assert.deepEqual(fresh("2026-12-21T18:00:00Z"), [["Result accepted (certified)", "Ann", "/p/bb84-x", true]]);
+  assert.equal(fresh("2026-12-22T03:00:00Z")[0][3], false);
+  assert.equal(lib.followTitle("bb84-x"), "A physics problem");
+});
+
+test("after a login asked for by Follow: back to that page, once, in this tab, and only on this site", async (t) => {
+  const { goBack, rememberPage, samePage } = await import("../lib/backto.ts"), tick = () => new Promise((r) => setTimeout(r, 5));
+  const kept = new Map(), went = [], at = (pathname, search = "") => { globalThis.location = { pathname, search, replace: (x) => went.push(x) }; };
+  globalThis.sessionStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
+  t.after(() => { delete globalThis.location; delete globalThis.sessionStorage; });
+  at("/account/work"); goBack(); assert.deepEqual(went, []);
+  at("/physics/p/bb84-x"); rememberPage();
+  goBack(); at("/login"); goBack(); at("/account/settings", "?error=github"); goBack(); assert.deepEqual(went, [], "only where a login ends, with nothing to say");
+  at("/account/work"); let ready; goBack(() => new Promise((r) => { ready = r; })); goBack(); await tick();
+  assert.deepEqual(went, [], "not before the browser has what it must have (the account's language)"); ready(); await tick(); assert.deepEqual(went, ["/physics/p/bb84-x"]);
+  kept.set("lts-back", JSON.stringify({ to: "/p/Y", at: Date.now() })); goBack(async () => { throw new Error("no answer"); }); await tick(); assert.equal(went.pop(), "/p/Y", "it goes back all the same");
+  kept.set("lts-back", JSON.stringify({ to: "/p/X", at: Date.now() - 16 * 60_000 })); goBack(); await tick(); assert.equal(went.length, 1, "too old");
+  for (const to of ["//evil.example", "/\\evil.example", "https://evil.example", "javascript:alert(1)", "/login", "/account/work", "/api/x", "", null, 3]) assert.equal(samePage(to), false, String(to));
 });
 
 test("public pages hold nothing personal", () => {

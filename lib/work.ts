@@ -13,7 +13,7 @@ import { PENDING_KEY, pendingKv } from "@/lib/pendingprs";
 import { REPO } from "@/lib/site";
 import { publicTokens } from "@/lib/tokenenv";
 import { pathOf, recheckOf, roundFiles, type Facts, type Recheck, type RoundFiles } from "@/lib/waitcore";
-import { boardNames, deskSide, factPaths, fillHours, githubFresh, NO_DESK, rankHistory, SITE_BUCKET, spellings, wholeProfile, type DeskSide, type RankHistory, type SiteHour, type SiteLine, type SiteMine } from "@/lib/workcore";
+import { boardNames, deskSide, factPaths, fillHours, githubFresh, NO_DESK, rankHistory, SITE_BUCKET, spellings, wholeByLedger, wholeProfile, type DeskSide, type RankHistory, type SiteHour, type SiteLine, type SiteMine } from "@/lib/workcore";
 
 /**
  * What a signed-in person's own page reads (app/account/work, app/account/export; rules in lib/workcore.ts). Off unless
@@ -309,8 +309,8 @@ async function readFacts(handle: string, account: string): Promise<Facts> {
 }
 
 // The shared list behind every profile page; its ranks per day are computed once for everyone. Never from a list read in part: kept 6 hours,
-// it would show people below their place. The copy of before is shown instead (staleFor).
-const readRanks = () => cachedJSON<RankHistory>("work-ranks:v1", 6 * 3600, async () => {
+// it would show people below their place. The copy of before is shown instead (staleFor). v2: with everyone's points (a copy kept as v1 has none, and would leave them unknown for up to 6 hours).
+const readRanks = () => cachedJSON<RankHistory>("work-ranks:v2", 6 * 3600, async () => {
   const all = await getSolvedWhole();
   if (!all) throw new Error("solved list read in part");
   return rankHistory(all, Date.now());
@@ -446,9 +446,10 @@ export async function readWork(handle: string, account: string, read = part, wai
     part("bio", async () => { const names = await namesP; return ownFor("bio", account, names.join(" "), () => readBio(names)); }),
     part("others", async () => { const f = await othersOf(handle); if (!f) throw new Error("no list"); return f.rows; }),
   ]);
-  if (profile.ok && !wholeProfile(profile.value.value, desk.ok ? desk.value : null)) profile.value.complete = false;
   const subs = await subsP;
   const ranks = await ranksP;
+  if (profile.ok && !wholeProfile(profile.value.value, desk.ok ? desk.value : null))
+    profile.value.complete = wholeByLedger(profile.value.complete, profile.value.value, handle, ranks.ok ? ranks.value : null);
   return { handle, at: Date.now(), profile, board, subs, list, mine, line, hours, recheck, facts, ranks, tokens, desk, bio, others };
 }
 

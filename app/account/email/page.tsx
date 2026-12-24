@@ -27,7 +27,7 @@ export default async function Email({ searchParams }: { searchParams: Promise<Re
     <main className="wrap prose" style={{ maxWidth: 720 }}>
       <h1>Confirm your email address</h1>
       <LinkToken name="confirm" field="t" action="/api/mail/confirm"
-        none={<p>This link is incomplete. Open it again from the message, or ask for another in <Link href="/account/settings#email">your account settings</Link>.</p>}>
+        none={<p>This link is incomplete. Open it again from the message, or ask for another in <Link href="/account/work?settings=open#email">your account settings</Link>.</p>}>
         <p>This makes the address part of your account.</p>
         <button type="submit" className="btn primary">Confirm this address</button>
       </LinkToken>
@@ -44,7 +44,7 @@ export default async function Email({ searchParams }: { searchParams: Promise<Re
           <input type="hidden" name="t" value={stop} />
           <button type="submit" className="btn primary">Stop these emails</button>
         </form>
-      ) : <p><Link href="/account/settings#email">Account settings</Link></p>}
+      ) : <p><Link href="/account/work?settings=open#email">Account settings</Link></p>}
     </main>
   );
 }

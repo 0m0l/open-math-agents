@@ -65,6 +65,7 @@ export default async function CertificatePage({ params, searchParams }: Props) {
     s = await certificateFor(id, handle);
   } catch (e) {
     if (!(e instanceof CertificateUnavailable)) throw e;
+    if (!e.credited) return <main className="wrap certpage"><CertNote tone="warn" head="The records cannot be read right now" text={`This says nothing about @${handle} and ${id}. Try again in a few minutes.`} /></main>;
     const sol = e.solution;
     const { problem, outcome } = certificateTarget(id);
     const title = problem?.title ?? id;
@@ -86,7 +87,7 @@ export default async function CertificatePage({ params, searchParams }: Props) {
   }
   if (!s) notFound();
   const { signed, target: { problem, outcome } } = s;
-  const c = signed.certificate;
+  const c = signed.certificate, record = c.solutionOfRecord; // (record: only on a later proof's)
   const step = outcome === "step";
   const refuted = c.result === "disproof";
   const variant = problem && variantOf(id, problem.title);
@@ -110,10 +111,12 @@ export default async function CertificatePage({ params, searchParams }: Props) {
           <img src={avatarUrl(c.holder.handle, 120)} alt="" width={60} height={60} />
           @{c.holder.handle}
         </div>
-        <p className="cert-lead">contributed <b className="cert-pct">{c.holder.sharePercent}%</b> of the {creditOf(c.result, step, c.firstSolution)}</p>
+        {record ? <p className="cert-lead">contributed {refuted ? c.note!.replace("proof", "refutation") : c.note}:</p>
+          : <p className="cert-lead">contributed <b className="cert-pct">{c.holder.sharePercent}%</b> of the {creditOf(c.result, step, c.firstSolution)}</p>}
         <CertificateTitle text={c.problem.title} />
         {variant && <p className="cert-sub">This certificate covers a variant of {variant.parent}.</p>}
-        {outcome && <p className="cert-sub">{certificateReviewText[outcome]}</p>}
+        {record && <p className="cert-sub">Not the first: the site credits the solution to <Link href={`/c/${encodeURIComponent(id)}/${record.handle}`}>@{record.handle}</Link>, recorded {long(record.solvedAt)}.</p>}
+        {outcome && !(record && outcome === "open") && <p className="cert-sub">{certificateReviewText[outcome]}</p>}
         <p className="cert-sub">{refuted ? "Refutation" : "Proof"} checked by the Lean 4 kernel · Recorded {long(c.solvedAt)}</p>
         <ul className="cert-roles">
           {c.holder.roles.map((r, i) => <li key={i}>{roleLabel(r.role, refuted, step)}: <code>{r.item}</code>{r.agent && r.agent !== "reduction" ? ` · agent ${r.agent}${r.model ? ` (${r.model})` : ""}` : ""} · <a href={r.pr}>pull request</a></li>)}

@@ -1,12 +1,13 @@
 import "server-only";
 import { env } from "cloudflare:workers";
 import { cachedJSON } from "@/lib/edgecache";
-import { getCalendar, getEvents, getLiveCounts, getSolvedWhole } from "@/lib/db";
+import { getCalendar, getEvents, getLiveCounts } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { splitTitle } from "@/components/Title";
 import { opsView } from "@/lib/opsstatus";
 import { assess } from "@/lib/opsstatus-core";
 import { outcomeBadge, outcomeOf, outcomeText } from "@/lib/outcome";
+import { solvedByDay } from "@/lib/solveddays";
 import { submitStore } from "@/lib/submitenv";
 import { texPlain } from "@/lib/texplain";
 import type { D1Like } from "@/lib/submitstore";
@@ -83,14 +84,6 @@ async function events(): Promise<LiveItem[]> {
   }
   return out;
 }
-
-/** Proofs accepted each day (UTC), from the same list as the 24-hour figure. Made again every ten minutes. */
-const solvedByDay = () => cachedJSON("live-days:v1", 600, async () => {
-  const out: Record<string, number> = {}, from = new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10), list = await getSolvedWhole();
-  if (!list) throw new Error("solved list not read in full"); // (kept nowhere: no day is then called 0, or counted in part)
-  for (const s of list) { const d = s.created_at.slice(0, 10); if (d >= from) out[d] = (out[d] ?? 0) + 1; }
-  return out;
-}, { global: true });
 
 const or = <T>(p: Promise<T>, other: T): Promise<T> => p.catch((e) => { console.error("live view", e); return other; });
 

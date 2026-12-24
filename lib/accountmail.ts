@@ -1,6 +1,6 @@
 import "server-only";
 import { env } from "cloudflare:workers";
-import { deskOnline, deskRpc } from "@/lib/db";
+import { deskAside, deskOnline, deskRpc } from "@/lib/db";
 import { CREDITED_PAGE, CREDITED_SQL, mergeCredited, mailConfig, mailer, sha256Hex, TOKEN, type Credited, type MailConfig, type Outgoing, type RemoveResult, type RunReport, type SaveResult, type Who } from "@/lib/mailcore";
 
 /**
@@ -48,9 +48,10 @@ export async function resetsHaveRoom(): Promise<boolean | null> {
 
 /** `hidden`: the addresses are given with their first letter and domain only (a session not opened with GitHub, Google or the password). */
 export type MailState = { email: string | null; pending: string | null; hidden: boolean; accepted: boolean; wanted?: boolean; recent: boolean; password: boolean; signin: boolean };
-/** What the account page shows its owner (`session`: its SHA-256), or null (the database did not answer). */
+/** What the account page shows its owner (`session`: its SHA-256), or null (the database did not answer). Read at each view of the
+ * person's page, folded or not: outside the desk's breaker, so that a slow answer pauses nobody's agent. */
 export async function mailState(session: string): Promise<MailState | null> {
-  try { return await db<MailState | null>("mail_state", { session }); } catch { return failed("state"); }
+  try { return await deskAside<MailState | null>("mail_state", { session }, 4000); } catch { return failed("state"); }
 }
 export async function setAccepted(accountId: string, on: boolean): Promise<boolean> {
   try { return (await db<{ ok?: boolean }>("mail_accepted", { account: accountId, on }))?.ok === true; } catch { return failed("accepted") ?? false; }

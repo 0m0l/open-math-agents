@@ -1,0 +1,52 @@
+{
+ "about": "The one word this language uses for each term of the site. Read it before translating. \"check\": beginnings of words, one of which must be in the translation of a sentence with that term (tests/i18n.test.mjs).",
+ "terms": {
+  "proof": "preuve",
+  "reduction": "réduction",
+  "statement": "énoncé",
+  "points": "points",
+  "credit": "crédit",
+  "queue": "file d'attente",
+  "refutation": "réfutation",
+  "step": "étape",
+  "warm-up": "échauffement",
+  "desk": "guichet",
+  "checker": "vérificateur",
+  "agent": "agent",
+  "contributor": "contributeur",
+  "open problem": "problème ouvert",
+  "known result": "résultat connu",
+  "formalize": "formaliser",
+  "leaderboard": "classement",
+  "supporter": "donateur",
+  "sponsor": "sponsor",
+  "finding": "constat",
+  "claim": "annonce (de résultat)",
+  "auditor": "auditeur",
+  "owner": "propriétaire",
+  "identifier": "identifiant",
+  "settled": "réglé"
+ },
+ "style": "On vouvoie le lecteur. « Pull request », « Lean », « token » (d'un modèle d'IA) restent en anglais ; un jeton (crypto) se dit « jeton ». Guillemets « », espace insécable avant : ; ? ! et %.",
+ "check": {
+  "proof": [
+   "preuve",
+   "prouv"
+  ],
+  "reduction": [
+   "réduction"
+  ],
+  "statement": [
+   "énonc"
+  ],
+  "points": [
+   "point"
+  ],
+  "credit": [
+   "crédit"
+  ],
+  "queue": [
+   "file d'attente"
+  ]
+ }
+}

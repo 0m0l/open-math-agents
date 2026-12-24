@@ -8,6 +8,7 @@ import { mailReady } from "@/lib/accountmail";
 import { accountFromCookieValue, authOn, authSettings } from "@/lib/auth";
 import { errorMessage, PROVIDERS, SESSION_COOKIE } from "@/lib/authcore";
 import { PICKERS, signedOutNote, signOutOn } from "@/lib/signout";
+import { tx } from "@/lib/i18n";
 
 // Per visitor (reads the session cookie): never stored by the page cache (worker/entry.ts skips /login and /account).
 export const dynamic = "force-dynamic";
@@ -42,13 +43,13 @@ export default async function Login({ searchParams }: Props) {
       <div className="login-card">
         <div className="login-head">
           <img src="/logo-mark.png" alt="" width={48} height={48} />
-          <h1>{me ? "You are logged in" : left ? "You are signed out" : "Log in to Left to Solve"}</h1>
-          {!me && <p>{left ?? "Your proofs, points and profile in one place."}</p>}
+          <h1 {...tx(me ? "You are logged in" : left ? "You are signed out" : "Log in to Left to Solve")} />
+          {!me && <p {...tx(left ?? "Your proofs, points and profile in one place.")} />}
         </div>
-        {left && pickers && <p className="login-hint" style={{ marginTop: 14 }}>This does not log you out of {pickers.replace(" and ", " or ")} itself. On a shared computer, log out there too.</p>}
-        {message && <p className="callout" role="alert">{message}</p>}
+        {left && pickers && <p className="login-hint" style={{ marginTop: 14 }} {...tx("This does not log you out of {provider} itself. On a shared computer, log out there too.", { provider: pickers.replace(" and ", " / ") })} />}
+        {message && <p className="callout" role="alert" {...tx(message)} />}
         {me ? (
-          <div className="login-providers"><a className="login-btn" href="/account">Go to your account</a></div>
+          <div className="login-providers"><a className="login-btn" href="/account" {...tx("Go to your account")} /></div>
         ) : (<>
         {cfg.providers.length > 0 && <div className="login-providers">
           {cfg.providers.map((p) => (

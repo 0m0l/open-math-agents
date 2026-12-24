@@ -1,6 +1,7 @@
 import sponsorsRaw from "@/content/sponsors.json";
 import tiersRaw from "@/content/sponsor_tiers.json";
 import SponsorBand from "@/components/SponsorBand";
+import { tx } from "@/lib/i18n";
 
 export type Sponsor = { name: string; url?: string; logo?: string; tier: "backer" | "supporter" | "sponsor" | "lead"; since?: string; message?: string; showName?: boolean; first?: boolean; last?: boolean; small?: boolean;
   /** the sponsor asked to see where its visitors come from: rel="sponsored" without noreferrer */
@@ -32,7 +33,7 @@ export default function SponsorStrip({ minTier }: { minTier?: Sponsor["tier"] } 
   return (
     <SponsorBand
       sponsors={sponsors.map((s) => ({ name: s.name, url: s.url, logo: s.logo!, tier: s.tier, showName: s.showName, small: s.small, referrer: s.referrer, last: s.last }))}
-      slot={`+ Your logo${logoTier ? ` · from ${fmt(logoTier.price, currency)}` : ""} →`}
+      slot={logoTier ? tx("+ Your logo · from {price} →", { price: fmt(logoTier.price, currency) }) : tx("+ Your logo →")}
     />
   );
 }

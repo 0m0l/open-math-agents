@@ -1,3 +1,5 @@
+import { N, tx } from "@/lib/i18n";
+
 /** A visible "Post on X" button with a prefilled post. Server component: a plain link to X's post intent. */
 export function xIntent(text: string, url: string) {
   return `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
@@ -9,10 +11,10 @@ const Logo = () => (
   </svg>
 );
 
-export default function ShareX({ text, url, label = "Post on X", small }: { text: string; url: string; label?: string; small?: boolean }) {
+export default function ShareX({ text, url, label = N("Post on X"), small }: { text: string; url: string; label?: string; small?: boolean }) {
   return (
     <a className={small ? "xbtn small" : "xbtn"} href={xIntent(text, url)} target="_blank" rel="noreferrer">
-      <Logo /> {label}
+      <Logo /> <span {...tx(label)} />
     </a>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { isFollowError, notSaved, type FollowError, type FollowKind } from "@/lib/followcore";
+import { rememberPage } from "@/lib/backto";
+import { ta, tx } from "@/lib/i18n";
 
 const UNREAD = "Whether you follow this could not be read just now.";
 
@@ -44,14 +46,14 @@ export default function FollowButton({ kind, id, name }: { kind: FollowKind; id:
     if (turn.current !== mine) return; // (another page since)
     setBusy(false);
     if (now !== undefined) { turn.current++; setOn(now); setSay(""); }
-    else if (error === "not_signed_in") location.assign("/login");
+    else if (error === "not_signed_in") { rememberPage(); location.assign("/login"); }
     else setSay(notSaved(error));
   }
   return (
     <span className="follow">
-      <a className={out ? "btn" : "btn follow-out"} href="/login" title={`Log in to follow ${name}`}>Follow</a>
+      <a className={out ? "btn" : "btn follow-out"} href="/login" onClick={rememberPage} {...ta("title", "Log in to follow")} {...tx("Follow")} />
       {!out && <button type="button" className={on ? "btn follow-in on" : "btn follow-in"} aria-pressed={on} disabled={busy} onClick={press}
-        title={on ? `Stop following ${name}` : `Follow ${name}: see what is new on your account. Only you can see it.`}>{on ? "Following" : "Follow"}</button>}
+        title={on ? `Stop following ${name}` : `Follow ${name}: see what is new on your account. Only you can see it.`} {...tx(on ? "Following" : "Follow")} />}
       <span role="status" className={say ? "follow-say" : undefined}>{say}</span>
     </span>
   );

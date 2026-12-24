@@ -37,6 +37,8 @@ export type SheetFacts = {
   sharePercent: number; recorded: string; source: string;
   /** Of a reduction or a step: what the review says of the statement of the problem behind it. */
   statement?: Outcome;
+  /** Another proof of what was already settled here. Absent from the others, whose codes stay as they were. */
+  later?: true;
 };
 type Role = { role: string; item: string; pr: string };
 export type SheetInput = {
@@ -49,6 +51,8 @@ export type SheetInput = {
   /** Whether anyone's part of the work is a reduction or a step (else helpers share a direct proof). */
   split?: boolean;
   steps?: { total: number; proved: number };
+  /** Set on a later proof: the solution the site credits. Nothing here may then read as the first one. */
+  later?: { by: string; at: string; source: string };
   /** The file of the result and the commit of main that holds it. */
   file?: { path: string; commit: string; landed: boolean };
   /** Version of Lean the site's checker is pinned to, when known, and that pin. */
@@ -70,10 +74,10 @@ export const longDay = (iso: string) => new Date(iso).toLocaleDateString("en-GB"
 /** A link without what points inside it ("#closed", "#proofs/..."). */
 export const bareLink = (url: string) => url.replace(/#.*$/, "");
 
-export function sheetFacts(x: Pick<SheetInput, "id" | "handle" | "result" | "status" | "sharePercent" | "recorded" | "source" | "statement">, issued: string, status = x.status, statement = x.statement): SheetFacts {
+export function sheetFacts(x: Pick<SheetInput, "id" | "handle" | "result" | "status" | "sharePercent" | "recorded" | "source" | "statement" | "later">, issued: string, status = x.status, statement = x.statement): SheetFacts {
   return {
     type: "left-to-solve/pdf-certificate", version: 1, issued, id: x.id, handle: x.handle.toLowerCase(), result: x.result, status,
-    sharePercent: x.sharePercent, recorded: new Date(x.recorded).toISOString().slice(0, 10), source: bareLink(x.source), ...(statement ? { statement } : {}),
+    sharePercent: x.sharePercent, recorded: new Date(x.recorded).toISOString().slice(0, 10), source: bareLink(x.source), ...(statement ? { statement } : {}), ...(x.later ? { later: true as const } : {}),
   };
 }
 
@@ -88,7 +92,12 @@ export const codeParam = (seal: string, issued: string) => `${seal}-${issued.rep
 export const shownCode = (seal: string) => seal.match(/.{4}/g)!.join("-");
 export const checkPath = (id: string, handle: string, code?: string) => `/c/${encodeURIComponent(id)}/${encodeURIComponent(handle)}${code ? `?v=${code}` : ""}`;
 
-export function statusBadge(status: SheetStatus, result: SheetFacts["result"]): string {
+const LATER_BADGE: Record<Outcome, string> = {
+  open: "problem already solved here", pending: "statement being verified", misstated: "mis-stated version",
+  known: "known result, already in Lean here", warmup: "warm-up", step: "step already settled here",
+};
+export function statusBadge(status: SheetStatus, result: SheetFacts["result"], later = false): string {
+  if (later && status in LATER_BADGE) return `Another accepted ${result === "disproof" ? "refutation" : "proof"} · ${LATER_BADGE[status as Outcome]}`;
   if (status === "reduction-open") return "Reduction accepted · its steps are not all proved";
   if (status === "reduction-proved") return "Reduction accepted · all its steps are proved";
   if (status === "reduction-refuted") return "Reduction accepted · one of its steps was refuted";
@@ -97,9 +106,9 @@ export function statusBadge(status: SheetStatus, result: SheetFacts["result"]): 
 }
 
 /** The status in one line, with the review of the problem behind a step or a reduction: what "then" and "today" compare. */
-export function statusLine(status: SheetStatus, result: SheetFacts["result"], statement?: Outcome): string {
+export function statusLine(status: SheetStatus, result: SheetFacts["result"], statement?: Outcome, later = false): string {
   const s = statement && ({ pending: "statement of the problem being verified", misstated: "statement of the problem flagged as mis-stated", known: "result already known", warmup: "warm-up exercise", open: "statement of the problem confirmed", step: "" })[statement];
-  return statusBadge(status, result) + (s ? ` · ${s}` : "");
+  return statusBadge(status, result, later) + (s ? ` · ${s}` : "");
 }
 /** The same in full, on the certificate of a step or of a reduction: neither may hide that the problem behind it is not (yet) what it seems. */
 const BEHIND: Partial<Record<Outcome, string>> = {
@@ -111,16 +120,16 @@ const BEHIND: Partial<Record<Outcome, string>> = {
 
 const list = (ids: string[]) => (ids.length <= 3 ? ids.join(", ") : `${ids.slice(0, 3).join(", ")} and ${ids.length - 3} more`);
 
-const statusText = (x: SheetInput) => ownStatus(x) + ((x.statement && BEHIND[x.statement]) ?? "");
+const statusText = (x: SheetInput) => (x.later ? `Not the first: the site credits the solution to @${x.later.by}, recorded on ${longDay(x.later.at)}. This is another accepted ${x.result === "disproof" ? "refutation" : "proof"} of the same formal statement. ` : "") + ownStatus(x) + ((x.statement && BEHIND[x.statement]) ?? "");
 function ownStatus(x: SheetInput): string {
   const s = x.status, refuted = x.result === "disproof", word = refuted ? "refutation" : "proof";
   const variant = variantNote(x.id, plainTitle(x.title));
   const add = (t: string) => (variant ? `${t} ${variant}` : t);
   switch (s) {
-    case "open": return add("Left to Solve's own review found that the formal statement says what the problem says, and found no earlier proof.");
+    case "open": return add(`Left to Solve's own review found that the formal statement says what the problem says${x.later ? "" : ", and found no earlier proof"}.`);
     case "pending": return add(`Lean accepted the ${word}. The statement is still being verified: until reviewers confirm that the formal statement says what the problem says and that the result is new, the problem does not count as solved.`);
     case "misstated": return add(`The review flagged the formal statement: it does not say what the problem says. The ${word} is correct for what was written. The problem itself is not solved by it.`);
-    case "known": return add(`This result was already settled in the literature. What is new is the machine-checked Lean ${word}. It is not the solution of an open problem.`);
+    case "known": return add(`This result was already settled in the literature.${x.later ? "" : ` What is new is the machine-checked Lean ${word}.`} It is not the solution of an open problem.`);
     case "warmup": return "A warm-up exercise, there to learn how to submit. Not a research problem.";
     case "step": return `${refuted ? "The step was shown to be false. " : ""}One step of a reduction. The problem it belongs to is solved only once every step is proved.`;
     case "reduction-proved": return "A reduction splits a statement into steps that together prove it. Every step of this one is proved; the steps have certificates of their own.";
@@ -164,6 +173,17 @@ function acceptedText(x: SheetInput): string {
 function leadText(x: SheetInput): string {
   const credited = "is credited on Left to Solve with", refuted = x.result === "disproof", what = refuted ? "refutation" : "proof";
   if (x.result === "reduction") return `${credited} a reduction, not a proof, of`;
+  if (x.later) {
+    const another = `${credited} another accepted ${what} of`, settled = refuted ? "refuted" : "proved";
+    switch (x.status) {
+      case "step": return `${another} one step of a reduction, a step already ${settled} here, not the whole problem:`;
+      case "pending": return `${another} a formal statement already ${settled} here, still being verified, of`;
+      case "misstated": return `${another} a mis-stated formal version, already ${settled} here, of`;
+      case "known": return `${another} a known result already ${settled} in Lean here:`;
+      case "warmup": return `${another} the warm-up exercise`;
+      default: return `${another} a problem already solved here:`;
+    }
+  }
   const shared = x.people > 1 || !x.roles.some((r) => r.role === "proof"), part = shared ? `${x.sharePercent}% of the` : "a";
   switch (x.status) {
     case "step": return `${credited} ${part} Lean-checked ${what} of one step of a reduction, not of the whole problem:`;
@@ -185,14 +205,15 @@ export function buildSheet(x: SheetInput, seal: string, site: string, repoUrl: s
   const { version, pin } = x.lean;
   return {
     id: x.id, handle: x.handle, lead: leadText(x), title, ...(!st && /\$[^$]+\$/.test(x.title) ? { tex: x.title } : {}),
-    badge: statusBadge(x.status, x.result), status: statusText(x), accepted,
-    tone: x.status === "open" ? "ok" : x.status === "pending" || x.status === "misstated" || x.status === "reduction-refuted" || x.statement === "pending" || x.statement === "misstated" ? "warn" : "plain",
+    badge: statusBadge(x.status, x.result, !!x.later), status: statusText(x), accepted,
+    tone: x.status === "open" && !x.later ? "ok" : x.status === "pending" || x.status === "misstated" || x.status === "reduction-refuted" || x.statement === "pending" || x.statement === "misstated" ? "warn" : "plain",
     rows: [
       { label: "Accepted", text: accepted },
       { label: x.result === "reduction" ? "Reduction" : st ? "Step" : "Problem", text: x.id, href: `${site}/p/${encodeURIComponent(x.result === "reduction" ? x.id.replace(/\.R\d+$/, "") : x.id)}` },
       ...(x.root ? [{ label: "Belongs to", text: x.root.title === x.root.id ? x.root.id : `${plainTitle(x.root.title)} (${x.root.id})`, href: `${site}/p/${encodeURIComponent(x.root.id)}` }] : []),
       ...(x.people > 1 ? [{ label: "Share", text: `${x.sharePercent}%, by Left to Solve's own count, of a work by ${x.people} contributors` }] : []),
       { label: "Recorded", text: longDay(x.recorded) },
+      ...(x.later ? [{ label: "Credited to", text: `@${x.later.by}, recorded on ${longDay(x.later.at)}: the solution of record here`, href: bareLink(x.later.source) }] : []),
       sourceRow(x.source),
       ...(x.file ? [{ label: "File", text: `${x.file.path}, ${x.file.landed ? "added to the repository by commit" : "in the repository at commit"} ${x.file.commit.slice(0, 12)}`, href: `${repoUrl}/blob/${x.file.commit}/${x.file.path.split("/").map(encodeURIComponent).join("/")}` }] : []),
       { label: "Checked by", text: `The Lean 4 kernel; only the axioms propext, Classical.choice and Quot.sound are allowed. The site's checker is pinned ${version ? `today to Lean ${version}` : "today"} (formal-conjectures ${pin.slice(0, 12)}).` },

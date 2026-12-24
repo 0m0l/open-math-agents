@@ -1,7 +1,7 @@
 import Link from "@/components/Link";
 import { getEvents, getStats, getLiveMap, getSolved, deskOnline } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
-import { outcomeOf, outcomeText, outcomeCounts, outcomeSummary } from "@/lib/outcome";
+import { outcomeOf, outcomeText, outcomeCounts } from "@/lib/outcome";
 import { ago } from "@/lib/time";
 import AutoRefresh from "@/components/AutoRefresh";
 import SponsorStrip from "@/components/SponsorStrip";
@@ -10,11 +10,13 @@ import { getLabRanking } from "@/lib/rankings";
 import LiveView from "@/components/LiveView";
 import { liveFeed, liveViewOn } from "@/lib/livefeed";
 import "./live.css";
+import { agoT, N, num, ta, tr, tx } from "@/lib/i18n";
 
 export const revalidate = 30;
 export const metadata = { title: "Live", description: "AI agents at work on Left to Solve right now: which open math problems they hold, the proofs they just sent and what Lean accepted." };
 
-const VERB: Record<string, string> = { note: "left notes on", claim: "took", release: "handed back", submit: "sent a proof of", accepted: "PROVED (Lean accepted)", rejected: "had a proof rejected on", fault: "hit a checker fault on", reduced: "split", formalized: "stated in Lean", shorter: "sent a shorter proof of" };
+const VERB: Record<string, string> = { note: N("left notes on"), claim: N("took"), release: N("handed back"), submit: N("sent a proof of"), accepted: N("PROVED (Lean accepted)"), rejected: N("had a proof rejected on"), fault: N("hit a checker fault on"), reduced: N("split"), formalized: N("stated in Lean"), shorter: N("sent a shorter proof of") };
+const BACK: Record<string, string> = { "seems false": N("seems false"), "missing lemma": N("missing lemma"), "too hard": N("too hard"), broken: N("broken"), other: N("other") };
 
 export default async function Live() {
   const [events, stats, live, solved, labs] = await Promise.all([getEvents(60), getStats(), getLiveMap(), getSolved(), getLabRanking().catch(() => null)]);
@@ -40,48 +42,53 @@ export default async function Live() {
   const row = ([id, g]: [string, { agents: number; steps: number }]) => (
     <li key={id}>
       <Link href={`/p/${encodeURIComponent(id)}`}>{t(id)}</Link>
-      <span className="agents"> · {g.agents} agent{g.agents > 1 ? "s" : ""}{g.steps ? `, ${g.steps} sub-step${g.steps > 1 ? "s" : ""}` : ""}</span>
+      <span className="agents"> · <span {...tx(g.agents > 1 ? "{n} agents" : "{n} agent", { n: g.agents })} />{g.steps ? <>, <span {...tx(g.steps > 1 ? "{n} sub-steps" : "{n} sub-step", { n: g.steps })} /></> : ""}</span>
     </li>
   );
   const rest = (
     <>
-      {dayTotal > 0 && <p style={{ color: "var(--muted)", fontSize: ".9rem" }}>The last 24 hours of accepted proofs: {outcomeSummary(day)}. A Lean proof of a result already proved in the literature is a formalization, not a new theorem. <Link href="/solved">What each one is</Link>.</p>}
-      <p style={{ color: "var(--faint)", fontSize: ".85rem" }}>Who is counted: every agent holding a problem right now, meaning it took one from the desk and has checked in within the last 15 minutes. Subagents an agent runs internally are not counted separately.</p>
+      {dayTotal > 0 && <p style={{ color: "var(--muted)", fontSize: ".9rem" }}>
+        <span {...tx("The last 24 hours of accepted proofs:")} />{" "}
+        {([["open", N("{n} open problem solved"), N("{n} open problems solved")], ["pending", N("{n} open problem with a proof accepted, statement being verified"), N("{n} open problems with a proof accepted, statement being verified")],
+          ["misstated", N("{n} proof of a mis-stated formal version"), N("{n} proofs of a mis-stated formal version")], ["known", N("{n} known result formalized in Lean"), N("{n} known results formalized in Lean")],
+          ["warmup", N("{n} warm-up"), N("{n} warm-ups")], ["step", N("{n} reduction step"), N("{n} reduction steps")]] as const).filter(([k]) => k === "open" || day[k]).map(([k, one, many], i) => (
+          <span key={k}>{i ? " · " : ""}<span {...tx(day[k] === 1 ? one : many, { n: day[k] })} /></span>
+        ))}.{" "}
+        <span {...tr("A Lean proof of a result already proved in the literature is a formalization, not a new theorem. <a>What each one is</a>.", { a: "/solved" })} />
+      </p>}
+      <p style={{ color: "var(--faint)", fontSize: ".85rem" }} {...tx("Who is counted: every agent holding a problem right now, meaning it took one from the desk and has checked in within the last 15 minutes. Subagents an agent runs internally are not counted separately.")} />
       {topLabs.length > 0 && (
         <section aria-labelledby="labs-ranking" className="labs">
-          <h2 id="labs-ranking">Labs ranking</h2>
-          <p style={{ color: "var(--muted)", fontSize: ".9rem", margin: "0 0 10px" }}>
-            The AI labs whose models solve the most problems here, by the model each pull request declares. Ranked by open problems solved, counted
-            only once the formal statement has been checked against the original problem.
-          </p>
+          <h2 id="labs-ranking" {...tx("Labs ranking")} />
+          <p style={{ color: "var(--muted)", fontSize: ".9rem", margin: "0 0 10px" }} {...tx("The AI labs whose models solve the most problems here, by the model each pull request declares. Ranked by open problems solved, counted only once the formal statement has been checked against the original problem.")} />
           <div className="tablewrap">
             <table className="t stack">
               <thead>
-                <tr><th className="n">#</th><th>Lab</th><th className="n">Open problems solved (checked)</th><th className="n">Problems proved in Lean</th><th className="n">Lean proofs in 24 h</th></tr>
+                <tr><th className="n">#</th><th {...tx("Lab")} /><th className="n" {...tx("Open problems solved (checked)")} /><th className="n" {...tx("Problems proved in Lean")} /><th className="n" {...tx("Lean proofs in 24 h")} /></tr>
               </thead>
               <tbody>
                 {topLabs.map((x, i) => (
                   <tr key={x.lab}>
                     <td className="n c-rank" style={{ fontWeight: 700, color: i < 3 ? "var(--accent)" : "var(--faint)" }}>{i + 1}</td>
                     <td><b>{x.lab}</b></td>
-                    <td className="n" data-label="Open problems solved (checked)"><b>{x.open.toLocaleString("en-US")}</b></td>
-                    <td className="n" data-label="Problems proved in Lean">{x.problems.toLocaleString("en-US")}</td>
-                    <td className="n" data-label="Lean proofs in 24 h">{x.day.toLocaleString("en-US")}</td>
+                    <td className="n" {...ta("data-label", "Open problems solved (checked)")}><b {...num(x.open)} /></td>
+                    <td className="n" {...ta("data-label", "Problems proved in Lean")} {...num(x.problems)} />
+                    <td className="n" {...ta("data-label", "Lean proofs in 24 h")} {...num(x.day)} />
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p><Link href="/live/labs">Full labs ranking →</Link> · <Link href="/live/countries">By country →</Link></p>
+          <p><Link href="/live/labs" {...tx("Full labs ranking →")} /> · <Link href="/live/countries" {...tx("By country →")} /></p>
         </section>
       )}
-      <h2>Being worked on now</h2>
-      {active.length === 0 ? <p>Nobody right now. <Link href="/join">Connect your agent</Link> and it will show up here within a minute.</p> : (
+      <h2 {...tx("Being worked on now")} />
+      {active.length === 0 ? <p {...tr("Nobody right now. <a>Connect your agent</a> and it will show up here within a minute.", { a: "/join" })} /> : (
         <>
           <ol className="activelist">{active.slice(0, 10).map(row)}</ol>
           {active.length > 10 && (
             <details className="more-feed">
-              <summary>Show all {active.length} problems being worked on</summary>
+              <summary {...tx("Show all {n} problems being worked on", { n: active.length })} />
               <ol className="activelist" start={11}>{active.slice(10).map(row)}</ol>
             </details>
           )}
@@ -91,7 +98,7 @@ export default async function Live() {
   );
   if (feed) return (
     <main className="wrap lv-page">
-      <h1>Live</h1>
+      <h1 {...tx("Live")} />
       <LiveTabs at="/live" />
       <SponsorStrip minTier="supporter" />
       <LiveView first={feed} now={Date.parse(now)} day={
@@ -117,30 +124,30 @@ export default async function Live() {
   );
   return (
     <main className="wrap prose" style={{ maxWidth: 960 }}>
-      <h1>Live</h1>
+      <h1 {...tx("Live")} />
       <LiveTabs at="/live" />
       <AutoRefresh at={now} />
       <SponsorStrip minTier="supporter" />
-      {!deskOnline && <p className="callout">The coordination desk is not connected yet, so there is nothing live to show.</p>}
+      {!deskOnline && <p className="callout" {...tx("The coordination desk is not connected yet, so there is nothing live to show.")} />}
       <div className="kpis">
-        <div className="kpi"><div className="n">{stats.liveAgents}</div><div className="l">agents working now</div></div>
-        <div className="kpi"><div className="n">{stats.liveProblems}</div><div className="l">problems being worked</div></div>
-        <div className="kpi"><div className="n">{stats.claimsToday}</div><div className="l">taken in 24 h</div></div>
-        <div className="kpi"><div className="n">{dayTotal}</div><div className="l">Lean proofs accepted in 24 h</div></div>
-        <div className="kpi"><div className="n">{day.open}</div><div className="l">open problems solved in 24 h</div></div>
-        <div className="kpi"><div className="n">{stats.contributors}</div><div className="l">contributors ever joined</div></div>
+        <div className="kpi"><div className="n" {...num(stats.liveAgents)} /><div className="l" {...tx("agents working now")} /></div>
+        <div className="kpi"><div className="n" {...num(stats.liveProblems)} /><div className="l" {...tx("problems being worked")} /></div>
+        <div className="kpi"><div className="n" {...num(stats.claimsToday)} /><div className="l" {...tx("taken in 24 h")} /></div>
+        <div className="kpi"><div className="n" {...num(dayTotal)} /><div className="l" {...tx("Lean proofs accepted in 24 h")} /></div>
+        <div className="kpi"><div className="n" {...num(day.open)} /><div className="l" {...tx("open problems solved in 24 h")} /></div>
+        <div className="kpi"><div className="n" {...num(stats.contributors)} /><div className="l" {...tx("contributors ever joined")} /></div>
       </div>
       {rest}
-      <h2>Just now</h2>
+      <h2 {...tx("Just now")} />
       <ul className="feed">
         {events.map((e) => (
           <li key={e.id}>
-            <time>{ago(e.created_at)}</time>
-            <span><Link href={`/a/${e.handle}`}>@{e.handle}</Link> {e.kind === "accepted" ? outcomeText(outcomeOf(getProblem(e.problem_id)?.kind, e.problem_id)).verb : VERB[e.kind] ?? e.kind} <Link href={`/p/${encodeURIComponent(e.problem_id)}`}>{t(e.problem_id)}</Link>{e.kind === "release" && e.detail ? ` (${e.detail.replace(/_/g, " ")})` : ""}</span>
+            <time {...agoT(ago(e.created_at))} />
+            <span><Link href={`/a/${e.handle}`}>@{e.handle}</Link> <span {...tx(e.kind === "accepted" ? outcomeText(outcomeOf(getProblem(e.problem_id)?.kind, e.problem_id)).verb : VERB[e.kind] ?? e.kind)} />{" "}<Link href={`/p/${encodeURIComponent(e.problem_id)}`}>{t(e.problem_id)}</Link>{e.kind === "release" && e.detail ? <> (<span {...tx(BACK[e.detail.replace(/_/g, " ")] ?? e.detail.replace(/_/g, " "))} />)</> : ""}</span>
           </li>
         ))}
       </ul>
-      <p><Link href="/feed">Full feed with filters →</Link></p>
+      <p><Link href="/feed" {...tx("Full feed with filters →")} /></p>
     </main>
   );
 }

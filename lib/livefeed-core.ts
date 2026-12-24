@@ -133,7 +133,7 @@ export function curve(days: DayRow[], today: DayRow | null, now: number, span = 
 }
 /** The calendar's days with the proofs of the solved list (/solved, the 24-hour figure): the calendar counts only what the
  *  desk's database recorded, and lacks every proof credited in the ledger alone. */
-export const withSolved = (days: DayRow[], solved: Record<string, number>): DayRow[] => days.map((d) => ({ ...d, solved: solved[d.day] ?? 0 }));
+export const withSolved = <T extends DayRow>(days: T[], solved: Record<string, number>): T[] => days.map((d) => ({ ...d, solved: solved[d.day] ?? 0 }));
 export type WeekRow = { name: string; n: number; change: number | null };
 /** The last seven full days against the seven before. Without all fourteen there is no change to show. */
 export function weeks(days: DayRow[], now: number): WeekRow[] {

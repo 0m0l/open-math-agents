@@ -453,4 +453,4 @@ export const ERRORS: Record<string, string> = {
   mail_full: "The site cannot send more messages today. Please try again tomorrow, or log in with a linked account.",
   reset_invalid: "That link has expired or was already used. Please ask for a new one.",
 };
-export const errorMessage = (code: string | null | undefined) => (code && ERRORS[code]) || (code ? "Something went wrong. Please try again." : null);
+export const errorMessage = (code: string | null | undefined) => (code && Object.hasOwn(ERRORS, code) && ERRORS[code]) || (code ? "Something went wrong. Please try again." : null);
