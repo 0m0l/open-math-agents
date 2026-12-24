@@ -1,617 +1,338 @@
 import OMAStatements.S_mo_425698
 import Mathlib
 
+namespace OMA_Helpers
 open OMA.S_mo_425698
 
-private lemma bDeriv_const {n : ℕ} (i : Fin n) (c : ℝ) (x : Fin n → ℝ) :
-    bDeriv i (fun _ => c) x = 0 := by
-  simp [bDeriv, deriv_const]
+variable {n : ℕ} {g ginv : Fin n → Fin n → (Fin n → ℝ) → ℝ}
 
-private lemma cDeriv_inl_t_eq {n : ℕ} (i : Fin n) (p : (Fin n → ℝ) × ℝ)
-    (f : (Fin n → ℝ) → ℝ) (h : ℝ → ℝ) :
-    cDeriv (Sum.inl i) (fun q => h q.2 * f q.1) p = h p.2 * bDeriv i f p.1 := by
-  simp only [cDeriv, bDeriv, deriv_const_mul_field]
+lemma G_ir (i : Fin n) (u : Unit) : coneG n g (Sum.inl i) (Sum.inr u) = fun _ => 0 := rfl
+lemma G_ri (i : Fin n) (u : Unit) : coneG n g (Sum.inr u) (Sum.inl i) = fun _ => 0 := rfl
+lemma G_rr (u v : Unit) : coneG n g (Sum.inr u) (Sum.inr v) = fun _ => 1 := rfl
+lemma I_ii (i j : Fin n) (x t) : coneInv n ginv (Sum.inl i) (Sum.inl j) (x, t) = (t ^ 2)⁻¹ * ginv i j x := rfl
+lemma I_ir (i : Fin n) (u : Unit) (p) : coneInv n ginv (Sum.inl i) (Sum.inr u) p = 0 := rfl
+lemma I_ri (i : Fin n) (u : Unit) (p) : coneInv n ginv (Sum.inr u) (Sum.inl i) p = 0 := rfl
+lemma I_rr (u v : Unit) (p) : coneInv n ginv (Sum.inr u) (Sum.inr v) p = 1 := rfl
 
-private lemma cDeriv_inr_eq {n : ℕ} (p : (Fin n → ℝ) × ℝ)
-    (c : ℝ) (h : ℝ → ℝ) :
-    cDeriv (Sum.inr ()) (fun q => h q.2 * c) p = deriv h p.2 * c := by
-  simp only [cDeriv, deriv_mul_const_field]
+lemma D_const (a : Fin n ⊕ Unit) (c : ℝ) (p) : cDeriv a (fun _ => c) p = 0 := by
+  cases a <;> simp [cDeriv]
 
-private lemma bChris_symm {n : ℕ} (g ginv : Fin n → Fin n → (Fin n → ℝ) → ℝ)
-    (hsym : ∀ i j y, g i j y = g j i y)
-    (c a b : Fin n) (x : Fin n → ℝ) :
-    bChris n g ginv c a b x = bChris n g ginv c b a x := by
-  simp only [bChris]
-  congr 1; refine Finset.sum_congr rfl fun d _ => ?_
-  rw [show g a b = g b a from funext fun y => hsym a b y]; ring
+lemma D_i (a i j : Fin n) (x : Fin n → ℝ) (t : ℝ) :
+    cDeriv (Sum.inl a) (coneG n g (Sum.inl i) (Sum.inl j)) (x, t) = t ^ 2 * bDeriv a (g i j) x := by
+  simp only [cDeriv, bDeriv, coneG]
+  exact deriv_const_mul_field _
 
-private lemma metric_compat {n : ℕ} (g ginv : Fin n → Fin n → (Fin n → ℝ) → ℝ)
-    (hsym : ∀ i j y, g i j y = g j i y)
-    (hinv : ∀ i j y, (∑ k : Fin n, g i k y * ginv k j y) = if i = j then 1 else 0)
-    (i j k : Fin n) (x : Fin n → ℝ) :
-    (∑ m : Fin n, (g m k x * bChris n g ginv m i j x + g j m x * bChris n g ginv m i k x)) =
-      bDeriv i (g j k) x := by
-  have hterm : ∀ m d : Fin n,
-      g m k x * (ginv m d x * (bDeriv i (g j d) x + bDeriv j (g i d) x - bDeriv d (g i j) x)) =
-      (g k m x * ginv m d x) * (bDeriv i (g j d) x + bDeriv j (g i d) x - bDeriv d (g i j) x) :=
-    fun m d => by rw [hsym m k x]; ring
-  have hs1 : (∑ m : Fin n, g m k x * bChris n g ginv m i j x) =
-      (1 / 2 : ℝ) * (bDeriv i (g j k) x + bDeriv j (g i k) x - bDeriv k (g i j) x) := by
-    simp only [bChris, mul_left_comm (g _ k x) (1 / 2 : ℝ), ← Finset.mul_sum]
-    congr 1
-    calc (∑ m : Fin n, g m k x * ∑ d : Fin n,
-            ginv m d x * (bDeriv i (g j d) x + bDeriv j (g i d) x - bDeriv d (g i j) x))
-        = ∑ d : Fin n, (∑ m : Fin n, g k m x * ginv m d x) *
-            (bDeriv i (g j d) x + bDeriv j (g i d) x - bDeriv d (g i j) x) := by
-          simp_rw [Finset.mul_sum, hterm]; rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun d _ => by rw [Finset.sum_mul]
-      _ = ∑ d : Fin n, (if k = d then (1 : ℝ) else 0) *
-            (bDeriv i (g j d) x + bDeriv j (g i d) x - bDeriv d (g i j) x) :=
-          Finset.sum_congr rfl fun d _ => by rw [hinv k d x]
-      _ = bDeriv i (g j k) x + bDeriv j (g i k) x - bDeriv k (g i j) x := by simp [ite_mul]
-  have hs2 : (∑ m : Fin n, g j m x * bChris n g ginv m i k x) =
-      (1 / 2 : ℝ) * (bDeriv i (g k j) x + bDeriv k (g i j) x - bDeriv j (g i k) x) := by
-    simp only [bChris, mul_left_comm (g j _ x) (1 / 2 : ℝ), ← Finset.mul_sum]
-    congr 1
-    calc (∑ m : Fin n, g j m x * ∑ d : Fin n,
-            ginv m d x * (bDeriv i (g k d) x + bDeriv k (g i d) x - bDeriv d (g i k) x))
-        = ∑ d : Fin n, (∑ m : Fin n, g j m x * ginv m d x) *
-            (bDeriv i (g k d) x + bDeriv k (g i d) x - bDeriv d (g i k) x) := by
-          simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun d _ => ?_
-          rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun m _ => by ring
-      _ = ∑ d : Fin n, (if j = d then (1 : ℝ) else 0) *
-            (bDeriv i (g k d) x + bDeriv k (g i d) x - bDeriv d (g i k) x) :=
-          Finset.sum_congr rfl fun d _ => by rw [hinv j d x]
-      _ = bDeriv i (g k j) x + bDeriv k (g i j) x - bDeriv j (g i k) x := by simp [ite_mul]
-  rw [Finset.sum_add_distrib, hs1, hs2, show g k j = g j k from funext fun y => hsym k j y]
+lemma D_r (u : Unit) (i j : Fin n) (x : Fin n → ℝ) (t : ℝ) :
+    cDeriv (Sum.inr u) (coneG n g (Sum.inl i) (Sum.inl j)) (x, t) = 2 * t * g i j x := by
+  simp only [cDeriv, coneG]
+  rw [deriv_mul_const_field]; simp
+
+section
+variable (hs : ∀ i j y, g i j y = g j i y)
+  (hi : ∀ i j y, (∑ k : Fin n, g i k y * ginv k j y) = if i = j then 1 else 0)
+include hi
+
+lemma inv' (i j : Fin n) (y) : (∑ k : Fin n, ginv i k y * g k j y) = if i = j then 1 else 0 := by
+  have h : (Matrix.of fun i j => g i j y) * (Matrix.of fun i j => ginv i j y) = 1 := by
+    ext a b; simp [Matrix.mul_apply, Matrix.one_apply, hi]
+  have h2 := mul_eq_one_comm.mp h
+  have h3 := congrArg (fun M : Matrix (Fin n) (Fin n) ℝ => M i j) h2
+  simpa [Matrix.mul_apply, Matrix.one_apply] using h3
+
+omit hi in
+lemma C_rrr (u v w : Unit) (x : Fin n → ℝ) (t : ℝ) :
+    cChris n (coneG n g) (coneInv n ginv) (Sum.inr u) (Sum.inr v) (Sum.inr w) (x, t) = 0 := by
+  simp [cChris, G_ir, G_ri, G_rr, I_ii, I_ir, I_ri, I_rr, D_const]
+omit hi in
+lemma C_rri (u v : Unit) (i : Fin n) (x : Fin n → ℝ) (t : ℝ) :
+    cChris n (coneG n g) (coneInv n ginv) (Sum.inr u) (Sum.inr v) (Sum.inl i) (x, t) = 0 := by
+  simp [cChris, G_ir, G_ri, G_rr, I_ii, I_ir, I_ri, I_rr, D_const]
+omit hi in
+lemma C_rir (u v : Unit) (i : Fin n) (x : Fin n → ℝ) (t : ℝ) :
+    cChris n (coneG n g) (coneInv n ginv) (Sum.inr u) (Sum.inl i) (Sum.inr v) (x, t) = 0 := by
+  simp [cChris, G_ir, G_ri, G_rr, I_ii, I_ir, I_ri, I_rr, D_const]
+omit hi in
+lemma C_irr (u v : Unit) (i : Fin n) (x : Fin n → ℝ) (t : ℝ) :
+    cChris n (coneG n g) (coneInv n ginv) (Sum.inl i) (Sum.inr u) (Sum.inr v) (x, t) = 0 := by
+  simp [cChris, G_ir, G_ri, G_rr, I_ii, I_ir, I_ri, I_rr, D_const]
+omit hi in
+lemma C_rii (u : Unit) (i j : Fin n) (x : Fin n → ℝ) (t : ℝ) :
+    cChris n (coneG n g) (coneInv n ginv) (Sum.inr u) (Sum.inl i) (Sum.inl j) (x, t) = -t * g i j x := by
+  simp [cChris, G_ir, G_ri, G_rr, I_ii, I_ir, I_ri, I_rr, D_const, D_r]
+  ring
+omit hi in
+lemma C_iii (k i j : Fin n) (x : Fin n → ℝ) (t : ℝ) (ht : t ≠ 0) :
+    cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inl i) (Sum.inl j) (x, t) = bChris n g ginv k i j x := by
+  simp only [cChris, bChris, Fintype.sum_sum_type, I_ii, I_ir, D_i, zero_mul, Finset.sum_const_zero, add_zero]
+  congr 1
+  refine Finset.sum_congr rfl fun d _ => ?_
+  field_simp
+include hs
+lemma C_iri (u : Unit) (k j : Fin n) (x : Fin n → ℝ) (t : ℝ) (ht : t ≠ 0) :
+    cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inr u) (Sum.inl j) (x, t) = if k = j then t⁻¹ else 0 := by
+  have h : ∀ d, (t ^ 2)⁻¹ * ginv k d x * (2 * t * g j d x) = 2 * t⁻¹ * (ginv k d x * g d j x) := by
+    intro d; rw [hs j d]; field_simp
+  simp only [cChris, Fintype.sum_sum_type, I_ii, I_ir, G_ri, G_ir, D_const, D_r, zero_mul, Finset.sum_const_zero, add_zero, sub_zero, h, ← Finset.mul_sum, inv' hi]
+  split_ifs <;> ring
+lemma C_iir (u : Unit) (k j : Fin n) (x : Fin n → ℝ) (t : ℝ) (ht : t ≠ 0) :
+    cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inl j) (Sum.inr u) (x, t) = if k = j then t⁻¹ else 0 := by
+  have h : ∀ d, (t ^ 2)⁻¹ * ginv k d x * (2 * t * g j d x) = 2 * t⁻¹ * (ginv k d x * g d j x) := by
+    intro d; rw [hs j d]; field_simp
+  simp only [cChris, Fintype.sum_sum_type, I_ii, I_ir, G_ri, G_ir, D_const, D_r, zero_mul, Finset.sum_const_zero, add_zero, zero_add, sub_zero, h, ← Finset.mul_sum, inv' hi]
+  split_ifs <;> ring
+
+omit hi in
+lemma bC_symm (k i j : Fin n) (x : Fin n → ℝ) : bChris n g ginv k i j x = bChris n g ginv k j i x := by
+  have : g i j = g j i := funext (hs i j)
+  simp only [bChris, this]
+  congr 1
+  refine Finset.sum_congr rfl fun d _ => ?_
   ring
 
-private lemma cone_chris_all {n : ℕ} (g ginv : Fin n → Fin n → (Fin n → ℝ) → ℝ)
-    (x : Fin n → ℝ) (t : ℝ) (ht : t ≠ 0)
-    (hsym : ∀ i j y, g i j y = g j i y)
-    (hinv : ∀ i j y, (∑ k : Fin n, g i k y * ginv k j y) = if i = j then 1 else 0) :
-    (cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inr ()) (Sum.inr ()) (x, t) = 0) ∧
-    (∀ i, cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inr ()) (Sum.inl i) (x, t) = 0) ∧
-    (∀ i, cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl i) (Sum.inr ()) (x, t) = 0) ∧
-    (∀ k, cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inr ()) (Sum.inr ()) (x, t) = 0) ∧
-    (∀ i j, cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl i) (Sum.inl j) (x, t) = -t * g i j x) ∧
-    (∀ k j, cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inr ()) (Sum.inl j) (x, t) = if k = j then t⁻¹ else 0) ∧
-    (∀ k j, cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inl j) (Sum.inr ()) (x, t) = if k = j then t⁻¹ else 0) ∧
-    (∀ k i j, cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inl i) (Sum.inl j) (x, t) = bChris n g ginv k i j x) := by
-  have hdt_sq : deriv (fun s : ℝ => s ^ 2) t = 2 * t := by
-    have hfn : (fun s : ℝ => s ^ 2) = fun s => s * s := funext fun s => by ring
-    rw [hfn]; exact ((hasDerivAt_id' t).mul (hasDerivAt_id' t)).deriv.trans (by ring)
-  have hinvL : ∀ i j y, (∑ k : Fin n, ginv i k y * g k j y) = if i = j then 1 else 0 := by
-    intro i j y
-    let A : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun r c => g r c y
-    let B : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun r c => ginv r c y
-    have hAB : A * B = 1 := by
-      ext r c; simp only [A, B, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply]; exact hinv r c y
-    have hBA : B * A = 1 := mul_eq_one_comm.mp hAB
-    have h := congrFun (congrFun hBA i) j
-    simp only [A, B, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply] at h; exact h
-  have h0_1 : ∀ a b : Fin n ⊕ Unit, cDeriv a (fun _ : (Fin n → ℝ) × ℝ => (0 : ℝ)) (x, t) = 0 := by
-    intro a b; cases a <;> simp [cDeriv, deriv_const]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp [cChris, Fintype.sum_sum_type, coneInv, coneG, cDeriv, deriv_const]
-  · intro i; simp [cChris, Fintype.sum_sum_type, coneInv, coneG, cDeriv, deriv_const]
-  · intro i; simp [cChris, Fintype.sum_sum_type, coneInv, coneG, cDeriv, deriv_const]
-  · intro k; simp [cChris, Fintype.sum_sum_type, coneInv, coneG, cDeriv, deriv_const]
-  · intro i j
-    simp only [cChris, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton, coneInv,
-      zero_mul, Finset.sum_const_zero, zero_add, one_mul, coneG, cDeriv, deriv_const, add_zero, zero_sub]
-    rw [deriv_mul_const_field, hdt_sq]; ring
-  · intro k j
-    simp only [cChris, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton, coneInv,
-      zero_mul, add_zero, coneG, cDeriv, deriv_const, sub_zero]
-    have hsum : (∑ d : Fin n, (t ^ 2)⁻¹ * ginv k d x *
-        deriv (fun s : ℝ => s ^ 2 * g j d x) t) =
-        (t ^ 2)⁻¹ * (2 * t) * ∑ d : Fin n, ginv k d x * g j d x := by
-      simp_rw [deriv_mul_const_field, hdt_sq, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun d _ => by ring
-    rw [hsum]
-    have hgj : (∑ d : Fin n, ginv k d x * g j d x) = if k = j then 1 else 0 := by
-      calc _ = ∑ d : Fin n, ginv k d x * g d j x := Finset.sum_congr rfl fun d _ => by rw [hsym j d x]
-        _ = if k = j then 1 else 0 := hinvL k j x
-    rw [hgj]; split_ifs <;> field_simp [ht] <;> ring
-  · intro k j
-    simp only [cChris, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton, coneInv,
-      zero_mul, add_zero, coneG, cDeriv, deriv_const, sub_zero, zero_add]
-    have hsum : (∑ d : Fin n, (t ^ 2)⁻¹ * ginv k d x *
-        deriv (fun s : ℝ => s ^ 2 * g j d x) t) =
-        (t ^ 2)⁻¹ * (2 * t) * ∑ d : Fin n, ginv k d x * g j d x := by
-      simp_rw [deriv_mul_const_field, hdt_sq, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun d _ => by ring
-    rw [hsum]
-    have hgj : (∑ d : Fin n, ginv k d x * g j d x) = if k = j then 1 else 0 := by
-      calc _ = ∑ d : Fin n, ginv k d x * g d j x := Finset.sum_congr rfl fun d _ => by rw [hsym j d x]
-        _ = if k = j then 1 else 0 := hinvL k j x
-    rw [hgj]; split_ifs <;> field_simp [ht] <;> ring
-  · intro k i j
-    simp only [cChris, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton, coneInv,
-      zero_mul, add_zero, coneG, bChris, cDeriv, bDeriv, deriv_const_mul_field]
-    congr 1; refine Finset.sum_congr rfl fun d _ => ?_
-    field_simp [ht]
+lemma lower (i j k : Fin n) (x : Fin n → ℝ) :
+    ∑ e, g i e x * bChris n g ginv e j k x =
+      1 / 2 * (bDeriv j (g k i) x + bDeriv k (g j i) x - bDeriv i (g j k) x) := by
+  simp only [bChris, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  have : ∀ d e, g i e x * (1 / 2 * (ginv e d x * (bDeriv j (g k d) x + bDeriv k (g j d) x - bDeriv d (g j k) x)))
+     = (g i e x * ginv e d x) * (1 / 2 * (bDeriv j (g k d) x + bDeriv k (g j d) x - bDeriv d (g j k) x)) := by
+    intros; ring
+  simp only [this, ← Finset.sum_mul, hi, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+end
 
+lemma Dr_congr (u : Unit) (f h : (Fin n → ℝ) × ℝ → ℝ) (x : Fin n → ℝ) (t : ℝ) (ht : 0 < t)
+    (H : ∀ s, s ≠ 0 → f (x, s) = h (x, s)) : cDeriv (Sum.inr u) f (x, t) = cDeriv (Sum.inr u) h (x, t) := by
+  simp only [cDeriv]
+  apply Filter.EventuallyEq.deriv_eq
+  filter_upwards [lt_mem_nhds ht] with s hs using H s hs.ne'
+
+lemma Di_congr (i : Fin n) (f h : (Fin n → ℝ) × ℝ → ℝ) (x : Fin n → ℝ) (t : ℝ)
+    (H : ∀ y, f (y, t) = h (y, t)) : cDeriv (Sum.inl i) f (x, t) = cDeriv (Sum.inl i) h (x, t) := by
+  simp only [cDeriv, H]
+
+lemma Dr_inv (u : Unit) (k j : Fin n) (x : Fin n → ℝ) (t : ℝ) :
+    cDeriv (Sum.inr u) (fun p : (Fin n → ℝ) × ℝ => if k = j then p.2⁻¹ else 0) (x, t) = if k = j then -(t ^ 2)⁻¹ else 0 := by
+  simp only [cDeriv]; split_ifs <;> simp
+lemma Di_inv (i : Fin n) (k j : Fin n) (x : Fin n → ℝ) (t : ℝ) :
+    cDeriv (Sum.inl i) (fun p : (Fin n → ℝ) × ℝ => if k = j then p.2⁻¹ else 0) (x, t) = 0 := by
+  simp [cDeriv]
+lemma Dr_g (u : Unit) (f : (Fin n → ℝ) → ℝ) (x : Fin n → ℝ) (t : ℝ) :
+    cDeriv (Sum.inr u) (fun p : (Fin n → ℝ) × ℝ => -p.2 * f p.1) (x, t) = - f x := by
+  simp only [cDeriv]; rw [deriv_mul_const_field]; simp
+lemma Di_g (i : Fin n) (f : (Fin n → ℝ) → ℝ) (x : Fin n → ℝ) (t : ℝ) :
+    cDeriv (Sum.inl i) (fun p : (Fin n → ℝ) × ℝ => -p.2 * f p.1) (x, t) = -t * bDeriv i f x := by
+  simp only [cDeriv, bDeriv]; exact deriv_const_mul_field _
+lemma Dr_b (u : Unit) (f : (Fin n → ℝ) → ℝ) (x : Fin n → ℝ) (t : ℝ) :
+    cDeriv (Sum.inr u) (fun p : (Fin n → ℝ) × ℝ => f p.1) (x, t) = 0 := by
+  simp [cDeriv]
+lemma Di_b (i : Fin n) (f : (Fin n → ℝ) → ℝ) (x : Fin n → ℝ) (t : ℝ) :
+    cDeriv (Sum.inl i) (fun p : (Fin n → ℝ) × ℝ => f p.1) (x, t) = bDeriv i f x := by
+  simp [cDeriv, bDeriv]
+
+section
+variable (hs : ∀ i j y, g i j y = g j i y)
+  (hi : ∀ i j y, (∑ k : Fin n, g i k y * ginv k j y) = if i = j then 1 else 0)
+include hs hi
+
+/-- closed form of the cone Christoffel symbols -/
+noncomputable def CF (n : ℕ) (g ginv : Fin n → Fin n → (Fin n → ℝ) → ℝ) :
+    Fin n ⊕ Unit → Fin n ⊕ Unit → Fin n ⊕ Unit → (Fin n → ℝ) × ℝ → ℝ
+  | Sum.inr _, Sum.inr _, Sum.inr _ => fun _ => 0
+  | Sum.inr _, Sum.inr _, Sum.inl _ => fun _ => 0
+  | Sum.inr _, Sum.inl _, Sum.inr _ => fun _ => 0
+  | Sum.inl _, Sum.inr _, Sum.inr _ => fun _ => 0
+  | Sum.inr _, Sum.inl i, Sum.inl j => fun p => -p.2 * g i j p.1
+  | Sum.inl k, Sum.inl i, Sum.inl j => fun p => bChris n g ginv k i j p.1
+  | Sum.inl k, Sum.inr _, Sum.inl j => fun p => if k = j then p.2⁻¹ else 0
+  | Sum.inl k, Sum.inl j, Sum.inr _ => fun p => if k = j then p.2⁻¹ else 0
+
+lemma C_eq (c a b : Fin n ⊕ Unit) (x : Fin n → ℝ) (t : ℝ) (ht : t ≠ 0) :
+    cChris n (coneG n g) (coneInv n ginv) c a b (x, t) = CF n g ginv c a b (x, t) := by
+  rcases c with c | c <;> rcases a with a | a <;> rcases b with b | b <;> simp only [CF]
+  · exact C_iii _ _ _ _ _ ht
+  · exact C_iir hs hi _ _ _ _ _ ht
+  · exact C_iri hs hi _ _ _ _ _ ht
+  · exact C_irr _ _ _ _ _
+  · exact C_rii _ _ _ _ _
+  · exact C_rir _ _ _ _ _
+  · exact C_rri _ _ _ _ _
+  · exact C_rrr _ _ _ _ _
+
+lemma R_eq (d c a b : Fin n ⊕ Unit) (x : Fin n → ℝ) (t : ℝ) (ht : 0 < t) :
+    cRiem n (coneG n g) (coneInv n ginv) d c a b (x, t) =
+      cDeriv a (CF n g ginv d b c) (x, t) - cDeriv b (CF n g ginv d a c) (x, t) +
+      ((∑ e : Fin n, (CF n g ginv d a (Sum.inl e) (x, t) * CF n g ginv (Sum.inl e) b c (x, t) -
+                         CF n g ginv d b (Sum.inl e) (x, t) * CF n g ginv (Sum.inl e) a c (x, t))) +
+       (CF n g ginv d a (Sum.inr ()) (x, t) * CF n g ginv (Sum.inr ()) b c (x, t) -
+                         CF n g ginv d b (Sum.inr ()) (x, t) * CF n g ginv (Sum.inr ()) a c (x, t))) := by
+  have hD : ∀ a b, cDeriv a (cChris n (coneG n g) (coneInv n ginv) d b c) (x, t) = cDeriv a (CF n g ginv d b c) (x, t) := by
+    intro a b
+    rcases a with a | a
+    · exact Di_congr _ _ _ _ _ fun y => C_eq hs hi _ _ _ _ _ ht.ne'
+    · exact Dr_congr _ _ _ _ _ ht fun s h => C_eq hs hi _ _ _ _ _ h
+  simp only [cRiem, hD, C_eq hs hi _ _ _ _ _ ht.ne', Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton, PUnit.default_eq_unit]
+
+omit hs hi in
+lemma R_anti (d c a b : Fin n ⊕ Unit) (x : Fin n → ℝ) (t : ℝ) :
+    cRiem n (coneG n g) (coneInv n ginv) d c a b (x, t) = - cRiem n (coneG n g) (coneInv n ginv) d c b a (x, t) := by
+  simp only [cRiem, Finset.sum_sub_distrib]; ring
+
+lemma R_c (a b d : Fin n ⊕ Unit) (x : Fin n → ℝ) (t : ℝ) (ht : 0 < t) :
+    cRiem n (coneG n g) (coneInv n ginv) d (Sum.inr ()) a b (x, t) = 0 := by
+  have h0 := ht.ne'
+  rw [R_eq hs hi _ _ _ _ _ _ ht]
+  rcases d with d | d <;> rcases a with a | a <;> rcases b with b | b <;>
+    simp [CF, Dr_inv, Di_inv, Dr_g, Di_g, Dr_b, Di_b, D_const, ite_mul, mul_ite, Finset.sum_sub_distrib]
+  · rw [bC_symm hs d a b]; ring
+  · split_ifs <;> ring
+  · split_ifs <;> ring
+  · rw [hs a b]; ring
+
+lemma R_trj (j k : Fin n) (x : Fin n → ℝ) (t : ℝ) (ht : 0 < t) :
+    cRiem n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl k) (Sum.inr ()) (Sum.inl j) (x, t) = 0 := by
+  have h0 := ht.ne'
+  rw [R_eq hs hi _ _ _ _ _ _ ht]
+  simp only [CF, Dr_g, D_const]
+  simp
+  rw [mul_right_comm, mul_inv_cancel₀ h0]; ring
+
+lemma R_tij (i j k : Fin n) (x : Fin n → ℝ) (t : ℝ) (ht : 0 < t) :
+    cRiem n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl k) (Sum.inl i) (Sum.inl j) (x, t) = 0 := by
+  rw [R_eq hs hi _ _ _ _ _ _ ht]
+  simp only [CF, Di_g, Finset.sum_sub_distrib, mul_assoc, ← Finset.mul_sum, lower hs hi]
+  have e1 : g k i = g i k := funext (hs k i)
+  have e2 : g k j = g j k := funext (hs k j)
+  have e3 : g j i = g i j := funext (hs j i)
+  rw [e1, e2, e3]; ring
+
+lemma R_lrj (l j k : Fin n) (x : Fin n → ℝ) (t : ℝ) (ht : 0 < t) :
+    cRiem n (coneG n g) (coneInv n ginv) (Sum.inl l) (Sum.inl k) (Sum.inr ()) (Sum.inl j) (x, t) = 0 := by
+  rw [R_eq hs hi _ _ _ _ _ _ ht]
+  simp [CF, Dr_inv, Di_inv, Dr_g, Di_g, Dr_b, Di_b, D_const, ite_mul, mul_ite, Finset.sum_sub_distrib]
+  try ring
+
+lemma R_base (i j k l : Fin n) (x : Fin n → ℝ) (t : ℝ) (ht : 0 < t) :
+    cRiem n (coneG n g) (coneInv n ginv) (Sum.inl l) (Sum.inl k) (Sum.inl i) (Sum.inl j) (x, t) = bRiem n g ginv l k i j x - ((if l = i then g j k x else 0) - (if l = j then g i k x else 0)) := by
+  have h0 := ht.ne'
+  rw [R_eq hs hi _ _ _ _ _ _ ht]
+  simp only [CF, bRiem, Di_b]
+  split_ifs <;> field_simp <;> ring
+
+lemma Ric_c (b : Fin n ⊕ Unit) (x : Fin n → ℝ) (t : ℝ) (ht : 0 < t) :
+    cRic n (coneG n g) (coneInv n ginv) (Sum.inr ()) b (x, t) = 0 := by
+  simp only [cRic, R_c hs hi _ _ _ _ _ ht, Finset.sum_const_zero]
+
+lemma Ric_jt (j : Fin n) (x : Fin n → ℝ) (t : ℝ) (ht : 0 < t) :
+    cRic n (coneG n g) (coneInv n ginv) (Sum.inl j) (Sum.inr ()) (x, t) = 0 := by
+  have h : cRiem n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl j) (Sum.inr ()) (Sum.inr ()) (x, t) = 0 := by
+    have := R_anti (g := g) (ginv := ginv) (Sum.inr ()) (Sum.inl j) (Sum.inr ()) (Sum.inr ()) x t
+    linarith
+  have h2 : ∀ l : Fin n, cRiem n (coneG n g) (coneInv n ginv) (Sum.inl l) (Sum.inl j) (Sum.inl l) (Sum.inr ()) (x, t) = 0 := by
+    intro l
+    rw [R_anti, R_lrj hs hi _ _ _ _ _ ht, neg_zero]
+  simp [cRic, h, h2]
+
+lemma Ric_kj (k j : Fin n) (x : Fin n → ℝ) (t : ℝ) (ht : 0 < t) :
+    cRic n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inl j) (x, t) = bRic n g ginv k j x - ((n : ℝ) - 1) * g k j x := by
+  simp [cRic, bRic, R_trj hs hi _ _ _ _ ht, R_base hs hi _ _ _ _ _ _ ht, Finset.sum_sub_distrib]
+  rw [hs j k]; ring
+end
+
+section
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+
+lemma J_sq (φ : V →ₗ[ℝ] V) (ξ : V) (η : V →ₗ[ℝ] ℝ) (g : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) (t : ℝ) (ht : 0 < t)
+    (h : IsAlmostContactMetric φ ξ η g) (u : V × ℝ) : coneJ φ ξ η t (coneJ φ ξ η t u) = -u := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
+  have h0 := ht.ne'
+  ext
+  · simp [coneJ, h2, h4, h0]
+  · simp [coneJ, h1, h3]; field_simp
+
+lemma J_mul (φ φ' φ'' : V →ₗ[ℝ] V) (ξ ξ' ξ'' : V) (η η' η'' : V →ₗ[ℝ] ℝ) (t : ℝ) (ht : 0 < t)
+    (h1 : η ξ' = 0) (h2 : φ ξ' = ξ'') (h3 : ∀ v, φ (φ' v) = φ'' v + η' v • ξ) (h4 : ∀ v, η (φ' v) = η'' v)
+    (u : V × ℝ) : coneJ φ ξ η t (coneJ φ' ξ' η' t u) = coneJ φ'' ξ'' η'' t u := by
+  have h0 := ht.ne'
+  ext
+  · simp [coneJ, h2, h3, h0]; abel
+  · simp [coneJ, h1, h4]
+end
+end OMA_Helpers
+
+open OMA.S_mo_425698 OMA_Helpers in
 theorem OMA.solution : type_of% @OMA.S_mo_425698.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · -- (1) Inverse, determinant, homothety scaling
-    intro n g ginv x t ht hsym hinv
+  · intro n g ginv x t ht hs hi
+    have h0 := ht.ne'
     refine ⟨?_, ?_, ?_⟩
-    · intro a b
-      cases a with
-      | inl i =>
-        cases b with
-        | inl j =>
-          simp only [Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton, coneG, coneInv,
-            mul_zero, add_zero, Sum.inl.injEq]
-          calc (∑ k : Fin n, t ^ 2 * g i k x * ((t ^ 2)⁻¹ * ginv k j x))
-              = ∑ k : Fin n, g i k x * ginv k j x :=
-                Finset.sum_congr rfl fun k _ => by field_simp [ht.ne']
-            _ = if i = j then 1 else 0 := hinv i j x
-        | inr u =>
-          cases u; simp [Fintype.sum_sum_type, coneG, coneInv]
-      | inr u =>
-        cases u; cases b with
-        | inl j => simp [Fintype.sum_sum_type, coneG, coneInv]
-        | inr v => cases v; simp [Fintype.sum_sum_type, coneG, coneInv]
-    · let B : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun i j => t ^ 2 * g i j x
-      let M : Matrix (Fin n ⊕ Unit) (Fin n ⊕ Unit) ℝ := Matrix.of fun a b => coneG n g a b (x, t)
-      have hM : M = Matrix.fromBlocks B 0 0 (1 : Matrix Unit Unit ℝ) := by
-        ext a b; cases a <;> cases b <;> simp [M, B, coneG, Matrix.fromBlocks]
-      change M.det = t ^ (2 * n) * (Matrix.of fun i j => g i j x).det
-      rw [hM, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, mul_one]
-      have hB : B = t ^ 2 • Matrix.of fun i j => g i j x := by ext i j; simp [B]
-      rw [hB, Matrix.det_smul, Fintype.card_fin, ← pow_mul]
-    · intro lam hlam a b
-      cases a <;> cases b <;> simp only [coneG] <;> ring
-  · -- (2) Christoffel symbols & homothety equivariance
-    intro n g ginv x t ht _ _ hsym hinv
-    have hch := cone_chris_all g ginv x t ht.ne' hsym hinv
-    refine ⟨?_, ?_⟩
-    · intro i j k
-      exact ⟨hch.1, hch.2.1 i, hch.2.2.2.1 k, hch.2.2.2.2.1 i j,
-        hch.2.2.2.2.2.1 k j, hch.2.2.2.2.2.2.1 k j, hch.2.2.2.2.2.2.2 k i j⟩
-    · intro lam hlam c a b
-      have hchL := cone_chris_all g ginv x (lam * t) (mul_pos hlam ht).ne' hsym hinv
-      cases c with
-      | inl k =>
-        cases a with
-        | inl i =>
-          cases b with
-          | inl j => rw [hchL.2.2.2.2.2.2.2 k i j, hch.2.2.2.2.2.2.2 k i j]; ring
-          | inr u => cases u; rw [hchL.2.2.2.2.2.2.1 k i, hch.2.2.2.2.2.2.1 k i]; split_ifs <;> field_simp [hlam.ne', ht.ne'] <;> ring
-        | inr u =>
-          cases u; cases b with
-          | inl j => rw [hchL.2.2.2.2.2.1 k j, hch.2.2.2.2.2.1 k j]; split_ifs <;> field_simp [hlam.ne', ht.ne'] <;> ring
-          | inr v => cases v; rw [hchL.2.2.2.1 k, hch.2.2.2.1 k]; ring
-      | inr u =>
-        cases u; cases a with
-        | inl i =>
-          cases b with
-          | inl j => rw [hchL.2.2.2.2.1 i j, hch.2.2.2.2.1 i j]; ring
-          | inr v => cases v; rw [hchL.2.2.1 i, hch.2.2.1 i]; ring
-        | inr v =>
-          cases v; cases b with
-          | inl j => rw [hchL.2.1 j, hch.2.1 j]; ring
-          | inr w => cases w; rw [hchL.1, hch.1]; ring
-  · -- (3) Riemann curvature tensor
-    intro n g ginv x t ht _ _ hsym hinv
-    have hch_at : ∀ (y : Fin n → ℝ) (s : ℝ), s ≠ 0 →
-        (cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inr ()) (Sum.inr ()) (y, s) = 0) ∧
-        (∀ i, cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inr ()) (Sum.inl i) (y, s) = 0) ∧
-        (∀ i, cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl i) (Sum.inr ()) (y, s) = 0) ∧
-        (∀ k, cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inr ()) (Sum.inr ()) (y, s) = 0) ∧
-        (∀ i j, cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl i) (Sum.inl j) (y, s) = -s * g i j y) ∧
-        (∀ k j, cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inr ()) (Sum.inl j) (y, s) = if k = j then s⁻¹ else 0) ∧
-        (∀ k j, cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inl j) (Sum.inr ()) (y, s) = if k = j then s⁻¹ else 0) ∧
-        (∀ k i j, cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inl i) (Sum.inl j) (y, s) = bChris n g ginv k i j y) :=
-      fun y s hs => cone_chris_all g ginv y s hs hsym hinv
-    have ht_ev : ∀ᶠ s in nhds t, s ≠ 0 := isOpen_ne.mem_nhds ht.ne'
-    refine ⟨?_, ?_, ?_⟩
-    · intro a b d
-      constructor
-      · -- cRiem t t a b = 0
-        simp only [cRiem, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton]
-        have hder : ∀ u v : Fin n ⊕ Unit, cDeriv u (cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) v (Sum.inr ())) (x, t) = 0 := by
-          intro u v; cases v with
-          | inr w =>
-            cases w; cases u with
-            | inl i => simp [cDeriv, (fun s => (hch_at (Function.update x i s) t ht.ne').1)]
-            | inr w' =>
-              cases w'
-              exact ((hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq (ht_ev.mono fun s hs => (hch_at x s hs).1)).deriv
-          | inl i =>
-            cases u with
-            | inl j => simp [cDeriv, (fun s => (hch_at (Function.update x j s) t ht.ne').2.2.1 i)]
-            | inr w' =>
-              cases w'
-              exact ((hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq (ht_ev.mono fun s hs => (hch_at x s hs).2.2.1 i)).deriv
-        have hsum0 : ∀ u v : Fin n ⊕ Unit, (∑ e : Fin n,
-            cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) u (Sum.inl e) (x, t) *
-            cChris n (coneG n g) (coneInv n ginv) (Sum.inl e) v (Sum.inr ()) (x, t)) =
-            (match u, v with
-             | Sum.inl i, Sum.inl j => -g i j x
-             | _, _ => 0) := by
-          intro u v; cases u with
-          | inr w => cases w; simp [(hch_at x t ht.ne').2.1]
-          | inl i => cases v with
-            | inr w => cases w; simp [(hch_at x t ht.ne').2.2.2.1]
-            | inl j =>
-              simp_rw [(hch_at x t ht.ne').2.2.2.2.1 i, (hch_at x t ht.ne').2.2.2.2.2.2.1 _ j]
-              simp only [mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, if_true]
-              field_simp [ht.ne']
-        have ht0 : ∀ u v : Fin n ⊕ Unit,
-            cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) u (Sum.inr ()) (x, t) *
-            cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) v (Sum.inr ()) (x, t) = 0 := by
-          intro u v; cases u <;> simp [(hch_at x t ht.ne').1, (hch_at x t ht.ne').2.1, (hch_at x t ht.ne').2.2.1]
-        rw [hder a b, hder b a, sub_self, zero_add, Finset.sum_sub_distrib,
-          hsum0 a b, hsum0 b a, ht0 a b, ht0 b a, sub_self, add_zero]
-        cases a with
-        | inr w => cases w; cases b <;> simp
-        | inl i => cases b with
-          | inr w => cases w; simp
-          | inl j => simp [hsym i j x]
-      · -- cRiem d t a b = 0
-        cases d with
-        | inr w =>
-          cases w
-          -- same as first component!
-          simp only [cRiem, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton]
-          have hder : ∀ u v : Fin n ⊕ Unit, cDeriv u (cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) v (Sum.inr ())) (x, t) = 0 := by
-            intro u v; cases v with
-            | inr w' =>
-              cases w'; cases u with
-              | inl i => simp [cDeriv, fun s => (hch_at (Function.update x i s) t ht.ne').1]
-              | inr w'' => cases w''; exact ((hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq (ht_ev.mono fun s hs => (hch_at x s hs).1)).deriv
-            | inl i =>
-              cases u with
-              | inl j => simp [cDeriv, fun s => (hch_at (Function.update x j s) t ht.ne').2.2.1 i]
-              | inr w'' => cases w''; exact ((hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq (ht_ev.mono fun s hs => (hch_at x s hs).2.2.1 i)).deriv
-          have hsum0 : ∀ u v : Fin n ⊕ Unit, (∑ e : Fin n,
-              cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) u (Sum.inl e) (x, t) *
-              cChris n (coneG n g) (coneInv n ginv) (Sum.inl e) v (Sum.inr ()) (x, t)) =
-              (match u, v with | Sum.inl i, Sum.inl j => -g i j x | _, _ => 0) := by
-            intro u v; cases u with
-            | inr w' => cases w'; simp [(hch_at x t ht.ne').2.1]
-            | inl i => cases v with
-              | inr w' => cases w'; simp [(hch_at x t ht.ne').2.2.2.1]
-              | inl j =>
-                simp_rw [(hch_at x t ht.ne').2.2.2.2.1 i, (hch_at x t ht.ne').2.2.2.2.2.2.1 _ j]
-                simp only [mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, if_true]
-                field_simp [ht.ne']
-          have ht0 : ∀ u v : Fin n ⊕ Unit,
-              cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) u (Sum.inr ()) (x, t) *
-              cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) v (Sum.inr ()) (x, t) = 0 := by
-            intro u v; cases u <;> simp [(hch_at x t ht.ne').1, (hch_at x t ht.ne').2.1, (hch_at x t ht.ne').2.2.1]
-          rw [hder a b, hder b a, sub_self, zero_add, Finset.sum_sub_distrib,
-            hsum0 a b, hsum0 b a, ht0 a b, ht0 b a, sub_self, add_zero]
-          cases a with
-          | inr w' => cases w'; cases b <;> simp
-          | inl i => cases b with
-            | inr w' => cases w'; simp
-            | inl j => simp [hsym i j x]
-        | inl k =>
-          have hder : ∀ u v : Fin n ⊕ Unit,
-              cDeriv u (cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) v (Sum.inr ())) (x, t) =
-              match u, v with | Sum.inr (), Sum.inl j => if k = j then -(t ^ 2)⁻¹ else 0 | _, _ => 0 := by
-            intro u v; cases v with
-            | inr w =>
-              cases w; cases u with
-              | inl i => simp [cDeriv, fun s => (hch_at (Function.update x i s) t ht.ne').2.2.2.1 k]
-              | inr w' => cases w'; exact ((hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq (ht_ev.mono fun s hs => (hch_at x s hs).2.2.2.1 k)).deriv
-            | inl j =>
-              cases u with
-              | inl i => simp [cDeriv, fun s => (hch_at (Function.update x i s) t ht.ne').2.2.2.2.2.2.1 k j]
-              | inr w' =>
-                cases w'
-                have hev : (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inl j) (Sum.inr ()) (x, s)) =ᶠ[nhds t]
-                    fun s => if k = j then s⁻¹ else 0 := ht_ev.mono fun s hs => (hch_at x s hs).2.2.2.2.2.2.1 k j
-                by_cases hkj : k = j
-                · simp only [if_pos hkj] at hev ⊢
-                  exact (((hasDerivAt_inv ht.ne').congr_of_eventuallyEq hev).deriv)
-                · simp only [if_neg hkj] at hev ⊢
-                  exact ((hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq hev).deriv
-          simp only [cRiem, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton, hder]
-          cases a with
-          | inr w =>
-            cases w; cases b with
-            | inr w' => cases w'; simp
-            | inl j =>
-              simp only [sub_zero, Finset.sum_const_zero, add_zero, (hch_at x t ht.ne').2.2.2.1,
-                (hch_at x t ht.ne').2.2.2.2.2.1 k, (hch_at x t ht.ne').2.2.2.2.2.2.1 _ j,
-                (hch_at x t ht.ne').2.2.2.2.2.2.2 k j, (hch_at x t ht.ne').2.2.1, zero_mul, sub_zero]
-              rw [show (Sum.inr default : Fin n ⊕ Unit) = Sum.inr () from rfl, (hch_at x t ht.ne').1]
-              simp only [mul_zero, zero_sub, sub_zero, add_zero, neg_zero]
-              rw [show (∑ x_1 : Fin n, (if k = x_1 then t⁻¹ else 0) * (if x_1 = j then t⁻¹ else 0)) =
-                  if k = j then t⁻¹ * t⁻¹ else 0 by
-                rw [Finset.sum_eq_single j]
-                · simp
-                · intro x_1 _ hx; simp [hx]
-                · intro h; exact (h (Finset.mem_univ _)).elim]
-              split_ifs <;> field_simp [ht.ne'] <;> ring
-          | inl i =>
-            cases b with
-            | inr w =>
-              cases w
-              simp only [zero_sub, (hch_at x t ht.ne').2.2.2.1, (hch_at x t ht.ne').2.2.2.2.2.1 k,
-                (hch_at x t ht.ne').2.2.2.2.2.2.1 _ i, (hch_at x t ht.ne').2.2.2.2.2.2.2 k i,
-                (hch_at x t ht.ne').2.2.1, zero_mul]
-              rw [show (Sum.inr default : Fin n ⊕ Unit) = Sum.inr () from rfl, (hch_at x t ht.ne').1]
-              simp only [mul_zero, zero_sub, Finset.sum_neg_distrib]
-              rw [show (∑ x_1 : Fin n, (if k = x_1 then t⁻¹ else 0) * (if x_1 = i then t⁻¹ else 0)) =
-                  if k = i then t⁻¹ * t⁻¹ else 0 by
-                rw [Finset.sum_eq_single i]
-                · simp
-                · intro x_1 _ hx; simp [hx]
-                · intro h; exact (h (Finset.mem_univ _)).elim]
-              split_ifs <;> field_simp [ht.ne'] <;> ring
-            | inl j =>
-              simp only [sub_self, zero_add, (hch_at x t ht.ne').2.2.1, zero_mul, add_zero,
-                (hch_at x t ht.ne').2.2.2.2.2.2.2 k, (hch_at x t ht.ne').2.2.2.2.2.2.1]
-              simp only [Finset.sum_sub_distrib, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, if_true]
-              rw [bChris_symm g ginv hsym k i j x]; field_simp [ht.ne']; ring
-    · intro i j k
-      constructor
-      · -- cRiem t k t j = 0
-        simp only [cRiem, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton]
-        have hd1 : cDeriv (Sum.inr ()) (cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl j) (Sum.inl k)) (x, t) = -g j k x := by
-          have hev : (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl j) (Sum.inl k) (x, s)) =ᶠ[nhds t]
-              fun s => -s * g j k x := ht_ev.mono fun s hs => (hch_at x s hs).2.2.2.2.1 j k
-          exact ((((hasDerivAt_id' t).neg.mul_const (g j k x)).congr_of_eventuallyEq hev).deriv).trans (by ring)
-        have hd2 : cDeriv (Sum.inl j) (cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inr ()) (Sum.inl k)) (x, t) = 0 := by
-          simp only [cDeriv, show (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inr ()) (Sum.inl k) (Function.update x j s, t)) = fun _ => 0 from
-            funext fun s => (hch_at _ t ht.ne').2.1 k, deriv_const]
-        rw [hd1, hd2, sub_zero]
-        simp_rw [(hch_at x t ht.ne').2.1, (hch_at x t ht.ne').2.2.2.2.1 j,
-          (hch_at x t ht.ne').2.2.2.2.2.1 _ k, (hch_at x t ht.ne').1]
-        rw [Finset.sum_eq_single k]
-        · simp; field_simp [ht.ne']; ring
-        · intro x_1 _ hx; simp [hx]
-        · intro h; exact (h (Finset.mem_univ _)).elim
-      · -- cRiem t k i j = 0 via metric compatibility
-        simp only [cRiem, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton]
-        have hd1 : ∀ a b : Fin n,
-            cDeriv (Sum.inl a) (cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl b) (Sum.inl k)) (x, t) =
-            -t * bDeriv a (g b k) x := by
-          intro a b; simp only [cDeriv]
-          rw [show (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl b) (Sum.inl k) (Function.update x a s, t)) =
-              fun s => -t * g b k (Function.update x a s) from funext fun s => (hch_at _ t ht.ne').2.2.2.2.1 b k]
-          exact deriv_const_mul_field (-t)
-        rw [hd1 i j, hd1 j i]
-        simp_rw [(hch_at x t ht.ne').2.2.1, (hch_at x t ht.ne').2.2.2.2.1,
-          (hch_at x t ht.ne').2.2.2.2.2.2.2]
-        simp only [zero_mul, sub_self, add_zero]
-        have hmc1 := metric_compat g ginv hsym hinv i j k x
-        have hmc2 := metric_compat g ginv hsym hinv j i k x
-        have hsub : bDeriv i (g j k) x - bDeriv j (g i k) x =
-            ∑ m : Fin n, (g j m x * bChris n g ginv m i k x - g i m x * bChris n g ginv m j k x) := by
-          rw [← hmc1, ← hmc2, ← Finset.sum_sub_distrib]
-          refine Finset.sum_congr rfl fun m _ => ?_
-          rw [bChris_symm g ginv hsym m i j x]; ring
-        rw [show (-t * bDeriv i (g j k) x - -t * bDeriv j (g i k) x) =
-            -t * (bDeriv i (g j k) x - bDeriv j (g i k) x) by ring, hsub,
-            show (∑ e : Fin n, (-t * g i e x * bChris n g ginv e j k x - -t * g j e x * bChris n g ginv e i k x)) =
-              -t * ∑ e : Fin n, (g i e x * bChris n g ginv e j k x - g j e x * bChris n g ginv e i k x) by
-              rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun e _ => by ring,
-            ← mul_add, ← Finset.sum_add_distrib]
-        simp
-    · intro i j k l
-      simp only [cRiem, bRiem, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton]
-      have hd1 : ∀ a b : Fin n,
-          cDeriv (Sum.inl a) (cChris n (coneG n g) (coneInv n ginv) (Sum.inl l) (Sum.inl b) (Sum.inl k)) (x, t) =
-          bDeriv a (bChris n g ginv l b k) x := by
-        intro a b; simp only [cDeriv, bDeriv]
-        rw [show (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inl l) (Sum.inl b) (Sum.inl k) (Function.update x a s, t)) =
-            fun s => bChris n g ginv l b k (Function.update x a s) from funext fun s => (hch_at _ t ht.ne').2.2.2.2.2.2.2 l b k]
-      rw [hd1 i j, hd1 j i]
-      simp_rw [(hch_at x t ht.ne').2.2.2.2.2.2.2, (hch_at x t ht.ne').2.2.2.2.2.2.1, (hch_at x t ht.ne').2.2.2.2.1]
-      have ht_term : ((if l = i then t⁻¹ else 0) * (-t * g j k x) - (if l = j then t⁻¹ else 0) * (-t * g i k x)) =
-          -((if l = i then g j k x else 0) - (if l = j then g i k x else 0)) := by
-        split_ifs <;> field_simp [ht.ne'] <;> ring
-      rw [ht_term]; ring
-  · -- (4) Ricci tensor & Einstein equivalence
-    intro n g ginv x t ht _ _ hsym hinv
-    have hch_at : ∀ (y : Fin n → ℝ) (s : ℝ), s ≠ 0 →
-        (cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inr ()) (Sum.inr ()) (y, s) = 0) ∧
-        (∀ i, cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inr ()) (Sum.inl i) (y, s) = 0) ∧
-        (∀ i, cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl i) (Sum.inr ()) (y, s) = 0) ∧
-        (∀ k, cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inr ()) (Sum.inr ()) (y, s) = 0) ∧
-        (∀ i j, cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl i) (Sum.inl j) (y, s) = -s * g i j y) ∧
-        (∀ k j, cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inr ()) (Sum.inl j) (y, s) = if k = j then s⁻¹ else 0) ∧
-        (∀ k j, cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inl j) (Sum.inr ()) (y, s) = if k = j then s⁻¹ else 0) ∧
-        (∀ k i j, cChris n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inl i) (Sum.inl j) (y, s) = bChris n g ginv k i j y) :=
-      fun y s hs => cone_chris_all g ginv y s hs hsym hinv
-    have ht_ev : ∀ᶠ s in nhds t, s ≠ 0 := isOpen_ne.mem_nhds ht.ne'
-    have hRtt : ∀ a : Fin n ⊕ Unit, cRiem n (coneG n g) (coneInv n ginv) a (Sum.inr ()) a (Sum.inr ()) (x, t) = 0 := by
-      intro a; cases a with
-      | inr w =>
-        cases w; simp [cRiem, Fintype.sum_sum_type, cDeriv, (hch_at x t ht.ne').1, (hch_at x t ht.ne').2.1]
-      | inl i =>
-        simp only [cRiem, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton]
-        have hd1 : cDeriv (Sum.inl i) (cChris n (coneG n g) (coneInv n ginv) (Sum.inl i) (Sum.inr ()) (Sum.inr ())) (x, t) = 0 := by
-          simp only [cDeriv, show (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inl i) (Sum.inr ()) (Sum.inr ()) (Function.update x i s, t)) = fun _ => 0 from
-            funext fun s => (hch_at _ t ht.ne').2.2.2.1 i, deriv_const]
-        have hd2 : cDeriv (Sum.inr ()) (cChris n (coneG n g) (coneInv n ginv) (Sum.inl i) (Sum.inl i) (Sum.inr ())) (x, t) = -(t ^ 2)⁻¹ := by
-          have hev : (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inl i) (Sum.inl i) (Sum.inr ()) (x, s)) =ᶠ[nhds t] fun s => s⁻¹ :=
-            ht_ev.mono fun s hs => by simpa using (hch_at x s hs).2.2.2.2.2.2.1 i i
-          exact ((hasDerivAt_inv ht.ne').congr_of_eventuallyEq hev).deriv
-        rw [hd1, hd2]
-        rw [show (Sum.inr default : Fin n ⊕ Unit) = Sum.inr () from rfl,
-          (hch_at x t ht.ne').2.2.2.1, zero_mul, sub_zero]
-        simp_rw [(hch_at x t ht.ne').2.2.2.2.2.1 i,
-          (hch_at x t ht.ne').2.2.2.2.2.2.1 _ i, (hch_at x t ht.ne').2.2.2.1]
-        simp only [mul_zero, sub_zero, Finset.sum_neg_distrib]
-        rw [Finset.sum_eq_single i]
-        · simp [(hch_at x t ht.ne').1]; field_simp [ht.ne']; ring
-        · intro x_1 _ hx; simp [hx]
-        · intro h; exact (h (Finset.mem_univ _)).elim
-    have hRlt : ∀ l k i : Fin n, cRiem n (coneG n g) (coneInv n ginv) (Sum.inl l) (Sum.inl k) (Sum.inl i) (Sum.inr ()) (x, t) = 0 := by
-      intro l k i
-      simp only [cRiem, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton]
-      have hd1 : cDeriv (Sum.inl i) (cChris n (coneG n g) (coneInv n ginv) (Sum.inl l) (Sum.inr ()) (Sum.inl k)) (x, t) = 0 := by
-        simp only [cDeriv, show (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inl l) (Sum.inr ()) (Sum.inl k) (Function.update x i s, t)) = fun _ => if l = k then t⁻¹ else 0 from
-          funext fun s => (hch_at _ t ht.ne').2.2.2.2.2.1 l k, deriv_const]
-      have hd2 : cDeriv (Sum.inr ()) (cChris n (coneG n g) (coneInv n ginv) (Sum.inl l) (Sum.inl i) (Sum.inl k)) (x, t) = 0 := by
-        have hev : (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inl l) (Sum.inl i) (Sum.inl k) (x, s)) =ᶠ[nhds t]
-            fun _ => bChris n g ginv l i k x := ht_ev.mono fun s hs => (hch_at x s hs).2.2.2.2.2.2.2 l i k
-        exact ((hasDerivAt_const t _).congr_of_eventuallyEq hev).deriv
-      rw [hd1, hd2, sub_self, zero_add]
-      rw [show (Sum.inr default : Fin n ⊕ Unit) = Sum.inr () from rfl]
-      simp only [(hch_at x t ht.ne').2.2.2.2.2.2.2, (hch_at x t ht.ne').2.2.2.2.2.1,
-        (hch_at x t ht.ne').2.2.2.2.2.2.1, (hch_at x t ht.ne').2.2.2.1,
-        (hch_at x t ht.ne').2.1, (hch_at x t ht.ne').2.2.1,
-        zero_mul, mul_zero, sub_self, sub_zero, add_zero, Finset.sum_sub_distrib]
-      rw [show (∑ x_1 : Fin n, bChris n g ginv l i x_1 x * if x_1 = k then t⁻¹ else 0) = bChris n g ginv l i k x * t⁻¹ by
-            rw [Finset.sum_eq_single k]
-            · simp
-            · intro x_1 _ hx; simp [hx]
-            · intro h; exact (h (Finset.mem_univ _)).elim,
-          show (∑ x_1 : Fin n, (if l = x_1 then t⁻¹ else 0) * bChris n g ginv x_1 i k x) = t⁻¹ * bChris n g ginv l i k x by
-            rw [Finset.sum_eq_single l]
-            · simp
-            · intro x_1 _ hx; simp [Ne.symm hx]
-            · intro h; exact (h (Finset.mem_univ _)).elim]
-      ring
-    have hRtk : ∀ k j : Fin n, cRiem n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl k) (Sum.inr ()) (Sum.inl j) (x, t) = 0 := by
-      intro k j
-      simp only [cRiem, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton]
-      have hd1 : cDeriv (Sum.inr ()) (cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl j) (Sum.inl k)) (x, t) = -g j k x := by
-        have hev : (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl j) (Sum.inl k) (x, s)) =ᶠ[nhds t]
-            fun s => -s * g j k x := ht_ev.mono fun s hs => (hch_at x s hs).2.2.2.2.1 j k
-        exact ((((hasDerivAt_id' t).neg.mul_const (g j k x)).congr_of_eventuallyEq hev).deriv).trans (by ring)
-      have hd2 : cDeriv (Sum.inl j) (cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inr ()) (Sum.inl k)) (x, t) = 0 := by
-        simp only [cDeriv, show (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inr ()) (Sum.inl k) (Function.update x j s, t)) = fun _ => 0 from
-          funext fun s => (hch_at _ t ht.ne').2.1 k, deriv_const]
-      rw [hd1, hd2, sub_zero]
-      simp_rw [(hch_at x t ht.ne').2.1, (hch_at x t ht.ne').2.2.2.2.1 j,
-        (hch_at x t ht.ne').2.2.2.2.2.1 _ k, (hch_at x t ht.ne').1]
-      rw [Finset.sum_eq_single k]
-      · simp; field_simp [ht.ne']; ring
-      · intro x_1 _ hx; simp [hx]
-      · intro h; exact (h (Finset.mem_univ _)).elim
-    have hRtj : ∀ j : Fin n, cRic n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl j) (x, t) = 0 := by
-      intro j
-      simp only [cRic, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton]
-      have h00 : cRiem n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inr ()) (Sum.inr ()) (Sum.inl j) (x, t) = 0 := by
-        simp only [cRiem, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton]
-        have hd1 : cDeriv (Sum.inr ()) (cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl j) (Sum.inr ())) (x, t) = 0 :=
-          ((hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq (ht_ev.mono fun s hs => (hch_at x s hs).2.2.1 j)).deriv
-        have hd2 : cDeriv (Sum.inl j) (cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inr ()) (Sum.inr ())) (x, t) = 0 := by
-          simp only [cDeriv, show (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inr ()) (Sum.inr ()) (Function.update x j s, t)) = fun _ => 0 from
-            funext fun s => (hch_at _ t ht.ne').1, deriv_const]
-        rw [hd1, hd2]; simp [(hch_at x t ht.ne').1, (hch_at x t ht.ne').2.1, (hch_at x t ht.ne').2.2.2.1]
-      have hli : ∀ i : Fin n, cRiem n (coneG n g) (coneInv n ginv) (Sum.inl i) (Sum.inr ()) (Sum.inl i) (Sum.inl j) (x, t) = 0 := by
-        intro i
-        simp only [cRiem, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton]
-        have hd1 : cDeriv (Sum.inl i) (cChris n (coneG n g) (coneInv n ginv) (Sum.inl i) (Sum.inl j) (Sum.inr ())) (x, t) = 0 := by
-          simp only [cDeriv, show (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inl i) (Sum.inl j) (Sum.inr ()) (Function.update x i s, t)) = fun _ => if i = j then t⁻¹ else 0 from
-            funext fun s => (hch_at _ t ht.ne').2.2.2.2.2.2.1 i j, deriv_const]
-        have hd2 : cDeriv (Sum.inl j) (cChris n (coneG n g) (coneInv n ginv) (Sum.inl i) (Sum.inl i) (Sum.inr ())) (x, t) = 0 := by
-          simp only [cDeriv, show (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inl i) (Sum.inl i) (Sum.inr ()) (Function.update x j s, t)) = fun _ => t⁻¹ from
-            funext fun s => by simpa using (hch_at _ t ht.ne').2.2.2.2.2.2.1 i i, deriv_const]
-        rw [hd1, hd2, sub_self, zero_add]
-        simp_rw [(hch_at x t ht.ne').2.2.1, (hch_at x t ht.ne').2.2.2.2.2.2.2 i,
-          (hch_at x t ht.ne').2.2.2.2.2.2.1]
-        simp only [zero_mul, add_zero, Finset.sum_sub_distrib, mul_ite, mul_zero,
-          Finset.sum_ite_eq', Finset.mem_univ, if_true]
-        rw [bChris_symm g ginv hsym i i j x]; ring
-      rw [h00, add_zero]; exact Finset.sum_eq_zero fun i _ => hli i
-    have hRjt : ∀ j : Fin n, cRic n (coneG n g) (coneInv n ginv) (Sum.inl j) (Sum.inr ()) (x, t) = 0 := by
-      intro j
-      simp only [cRic, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton]
-      have h0 : cRiem n (coneG n g) (coneInv n ginv) (Sum.inr ()) (Sum.inl j) (Sum.inr ()) (Sum.inr ()) (x, t) = 0 := by
-        simp [cRiem]
-      rw [h0, add_zero]; exact Finset.sum_eq_zero fun l _ => hRlt l j l
-    have hRkj : ∀ k j : Fin n, cRic n (coneG n g) (coneInv n ginv) (Sum.inl k) (Sum.inl j) (x, t) =
-        bRic n g ginv k j x - ((n : ℝ) - 1) * g k j x := by
-      intro k j
-      simp only [cRic, bRic, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton, hRtk k j, add_zero]
-      have hbase : ∀ l : Fin n, cRiem n (coneG n g) (coneInv n ginv) (Sum.inl l) (Sum.inl k) (Sum.inl l) (Sum.inl j) (x, t) =
-          bRiem n g ginv l k l j x - (g j k x - (if l = j then g l k x else 0)) := by
-        intro l
-        simp only [cRiem, bRiem, Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton]
-        have hd1 : ∀ a b : Fin n,
-            cDeriv (Sum.inl a) (cChris n (coneG n g) (coneInv n ginv) (Sum.inl l) (Sum.inl b) (Sum.inl k)) (x, t) =
-            bDeriv a (bChris n g ginv l b k) x := by
-          intro a b; simp only [cDeriv, bDeriv]
-          rw [show (fun s => cChris n (coneG n g) (coneInv n ginv) (Sum.inl l) (Sum.inl b) (Sum.inl k) (Function.update x a s, t)) =
-              fun s => bChris n g ginv l b k (Function.update x a s) from funext fun s => (hch_at _ t ht.ne').2.2.2.2.2.2.2 l b k]
-        rw [hd1 l j, hd1 j l]
-        simp_rw [(hch_at x t ht.ne').2.2.2.2.2.2.2, (hch_at x t ht.ne').2.2.2.2.2.2.1, (hch_at x t ht.ne').2.2.2.2.1]
-        have ht_term : t⁻¹ * (-t * g j k x) - (if l = j then t⁻¹ else 0) * (-t * g l k x) =
-            -(g j k x - if l = j then g l k x else 0) := by
-          split_ifs <;> field_simp [ht.ne'] <;> ring
-        rw [if_pos trivial, ht_term]; ring
-      simp_rw [hbase, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_fin, nsmul_eq_mul,
-        Finset.sum_ite_eq', Finset.mem_univ, if_true, hsym j k x]
-      ring
-    refine ⟨by simp [cRic, Fintype.sum_sum_type, hRtt], fun j => ⟨hRtj j, hRjt j⟩, hRkj, ?_⟩
-    constructor
-    · intro h k j; linarith [h (Sum.inl k) (Sum.inl j), hRkj k j]
-    · intro h a b
-      cases a with
-      | inr w => cases w; cases b with
-        | inr v => cases v; simp [cRic, Fintype.sum_sum_type, hRtt]
-        | inl j => exact hRtj j
-      | inl k => cases b with
-        | inr v => cases v; exact hRjt k
-        | inl j => rw [hRkj k j, h k j, sub_self]
-  · -- (5) Homothety-invariant cone almost-complex structure
-    intro V _ _ φ ξ η g t lam ht hlam hac
-    rcases hac with ⟨hηξ, hφξ, hηφ, hφ2, hgφ, hgξ, hgsym⟩
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro u; ext
-      · simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk, Prod.fst_neg, hφ2, map_sub, map_smul,
-          hφξ, smul_zero, sub_zero, mul_div_cancel_left₀ _ ht.ne', add_sub_cancel_right]
-      · simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk, Prod.snd_neg, map_sub, map_smul,
-          hηφ, hηξ, smul_eq_mul, mul_one, zero_sub, mul_neg, mul_div_cancel₀ _ ht.ne']
+    · rintro (a | a) (b | b)
+      · have h : ∀ c, t ^ 2 * g a c x * ((t ^ 2)⁻¹ * ginv c b x) = g a c x * ginv c b x := by
+          intro c; field_simp
+        simp [coneG, coneInv, h, hi]
+      · simp [coneG, coneInv]
+      · simp [coneG, coneInv]
+      · simp [coneG, coneInv]
+    · have h : (Matrix.of fun a b => coneG n g a b (x, t)) =
+          Matrix.fromBlocks (t ^ 2 • Matrix.of fun i j => g i j x) 0 0 (1 : Matrix Unit Unit ℝ) := by
+        ext (a | a) (b | b) <;> simp [coneG]
+      rw [h, Matrix.det_fromBlocks_zero₂₁, Matrix.det_smul]
+      simp [pow_mul]
+    · rintro lam hl (a | a) (b | b) <;> simp [coneG] <;> ring
+  · intro n g ginv x t ht _ _ hs hi
+    have h0 := ht.ne'
+    refine ⟨fun i j k => ⟨C_rrr _ _ _ _ _, C_rri _ _ _ _ _, C_irr _ _ _ _ _, C_rii _ _ _ _ _,
+      C_iri hs hi _ _ _ _ _ h0, C_iir hs hi _ _ _ _ _ h0, C_iii _ _ _ _ _ h0⟩, ?_⟩
+    intro lam hl c a b
+    have hl0 := hl.ne'
+    rw [C_eq hs hi _ _ _ _ _ h0, C_eq hs hi _ _ _ _ _ (mul_ne_zero hl0 h0)]
+    rcases c with c | c <;> rcases a with a | a <;> rcases b with b | b <;> simp [CF]
+    · split_ifs <;> field_simp
+    · split_ifs <;> field_simp
+    · ring
+  · intro n g ginv x t ht _ _ hs hi
+    exact ⟨fun a b d => ⟨R_c hs hi _ _ _ _ _ ht, R_c hs hi _ _ _ _ _ ht⟩,
+      fun i j k => ⟨R_trj hs hi _ _ _ _ ht, R_tij hs hi _ _ _ _ _ ht⟩,
+      fun i j k l => R_base hs hi _ _ _ _ _ _ ht⟩
+  · intro n g ginv x t ht _ _ hs hi
+    refine ⟨Ric_c hs hi _ _ _ ht, fun j => ⟨Ric_c hs hi _ _ _ ht, Ric_jt hs hi _ _ _ ht⟩,
+      fun k j => Ric_kj hs hi _ _ _ _ ht, ?_, ?_⟩
+    · intro h k j
+      have := h (Sum.inl k) (Sum.inl j)
+      rw [Ric_kj hs hi _ _ _ _ ht] at this
+      linarith
+    · rintro h (a | a) (b | b)
+      · rw [Ric_kj hs hi _ _ _ _ ht, h]; ring
+      · exact Ric_jt hs hi _ _ _ ht
+      · exact Ric_c hs hi _ _ _ ht
+      · exact Ric_c hs hi _ _ _ ht
+  · intro V _ _ φ ξ η g t lam ht hl h
+    refine ⟨J_sq φ ξ η g t ht h, ?_, ?_, ?_⟩
+    all_goals obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
+    all_goals have h0 := ht.ne'
+    all_goals have hl0 := hl.ne'
     · intro u v
-      simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk, map_sub, map_smul, LinearMap.sub_apply,
-        LinearMap.smul_apply, smul_eq_mul, hgφ, hgξ, hgsym _ ξ, hηφ, hηξ]
-      field_simp [ht.ne']; ring
+      have e : g (φ u.1) ξ = 0 := by rw [h7, h6, h3]
+      simp [coneJ, h5, h6, h1, h3, e]
+      field_simp; ring
     · intro u
-      have hskew : ∀ w : V, g (φ w) w = 0 := by
-        intro w
-        have h1 := hgφ (φ w) w
-        rw [hφ2 w, hηφ w, zero_mul, sub_zero, map_add, map_neg, map_smul,
-          LinearMap.add_apply, LinearMap.neg_apply, LinearMap.smul_apply, smul_eq_mul,
-          hgξ, hηφ w, mul_zero, add_zero, hgsym w (φ w)] at h1
+      have e : g (φ u.1) u.1 = 0 := by
+        have a1 := h5 u.1 (φ u.1)
+        have e2 : g (φ u.1) ξ = 0 := by rw [h7, h6, h3]
+        rw [h4, h3] at a1
+        simp [e2] at a1
+        rw [h7 u.1] at a1
         linarith
-      simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk, map_sub, map_smul,
-        LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, hskew u.1, hgξ]
-      field_simp [ht.ne']; ring
-    · intro u; ext
-      · simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk, mul_div_mul_left _ _ hlam.ne']
+      simp [coneJ, h6, e]
+      field_simp; ring
+    · intro u
+      ext
+      · simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk]
+        rw [mul_div_mul_left _ _ hl0]
       · simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk]; ring
-  · -- (6) 3-Sasakian quaternion algebra on the cone
-    intro V _ _ φ ξ η g t ht hac h01 h12 h20 h10 h21 h02 hp01 hp12 hp20 hf01 hf12 hf20 he01 he12 he20 u
-    have hc01 : coneJ (φ 0) (ξ 0) (η 0) t (coneJ (φ 1) (ξ 1) (η 1) t u) = coneJ (φ 2) (ξ 2) (η 2) t u := by
-      ext
-      · simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk, map_sub, map_smul, hf01, hp01,
-          mul_div_cancel_left₀ _ ht.ne']; abel
-      · simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk, map_sub, map_smul, smul_eq_mul,
-          he01, h01, mul_zero, sub_zero]
-    have hc12 : coneJ (φ 1) (ξ 1) (η 1) t (coneJ (φ 2) (ξ 2) (η 2) t u) = coneJ (φ 0) (ξ 0) (η 0) t u := by
-      ext
-      · simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk, map_sub, map_smul, hf12, hp12,
-          mul_div_cancel_left₀ _ ht.ne']; abel
-      · simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk, map_sub, map_smul, smul_eq_mul,
-          he12, h12, mul_zero, sub_zero]
-    have hc20 : coneJ (φ 2) (ξ 2) (η 2) t (coneJ (φ 0) (ξ 0) (η 0) t u) = coneJ (φ 1) (ξ 1) (η 1) t u := by
-      ext
-      · simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk, map_sub, map_smul, hf20, hp20,
-          mul_div_cancel_left₀ _ ht.ne']; abel
-      · simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk, map_sub, map_smul, smul_eq_mul,
-          he20, h20, mul_zero, sub_zero]
-    have hc012 : coneJ (φ 0) (ξ 0) (η 0) t (coneJ (φ 1) (ξ 1) (η 1) t (coneJ (φ 2) (ξ 2) (η 2) t u)) = -u := by
-      have hc12_u : coneJ (φ 1) (ξ 1) (η 1) t (coneJ (φ 2) (ξ 2) (η 2) t u) = coneJ (φ 0) (ξ 0) (η 0) t u := hc12
-      rw [hc12_u]
-      rcases hac 0 with ⟨hηξ, hφξ, hηφ, hφ2, _, _, _⟩
-      ext
-      · simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk, Prod.fst_neg, hφ2, map_sub, map_smul,
-          hφξ, smul_zero, sub_zero, mul_div_cancel_left₀ _ ht.ne', add_sub_cancel_right]
-      · simp only [coneJ, LinearMap.coe_mk, AddHom.coe_mk, Prod.snd_neg, map_sub, map_smul,
-          hηφ, hηξ, smul_eq_mul, mul_one, zero_sub, mul_neg, mul_div_cancel₀ _ ht.ne']
-    exact ⟨hc01, hc12, hc20, hc012⟩
+  · intro V _ _ φ ξ η g t ht h a1 a2 a3 b1 b2 b3 c1 c2 c3 d1 d2 d3 e1 e2 e3 u
+    have k1 := J_mul (φ 0) (φ 1) (φ 2) (ξ 0) (ξ 1) (ξ 2) (η 0) (η 1) (η 2) t ht a1 c1 d1 e1
+    have k2 := J_mul (φ 1) (φ 2) (φ 0) (ξ 1) (ξ 2) (ξ 0) (η 1) (η 2) (η 0) t ht a2 c2 d2 e2
+    have k3 := J_mul (φ 2) (φ 0) (φ 1) (ξ 2) (ξ 0) (ξ 1) (η 2) (η 0) (η 1) t ht a3 c3 d3 e3
+    refine ⟨k1 u, k2 u, k3 u, ?_⟩
+    rw [k2]
+    exact J_sq _ _ _ g t ht (h 0) u
