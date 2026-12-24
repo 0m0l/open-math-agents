@@ -10,11 +10,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_460173.main := by
   · rw [riemannZeta_one_sub, hz, mul_zero]
     · intro n hn
       rw [hn] at hs
-      simp only [Complex.neg_re, Complex.natCast_re] at hs
-      have : (0:ℝ) ≤ n := Nat.cast_nonneg n
+      simp at hs
+      have : (0 : ℝ) ≤ n := Nat.cast_nonneg n
       linarith
     · intro h
       rw [h] at h1
       simp at h1
-  · simp only [Complex.sub_re, Complex.one_re]; linarith
-  · simp only [Complex.sub_re, Complex.one_re]; linarith
+  · simp only [Complex.sub_re, Complex.one_re]
+    linarith
+  · simp only [Complex.sub_re, Complex.one_re]
+    linarith
