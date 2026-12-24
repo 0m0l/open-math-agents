@@ -670,9 +670,9 @@ for label in stale_old stale_new; do git -C "$T/$label" update-ref refs/batch/ma
 GITHUB_TOKEN= MAIN_FAIL=1 map stale_old || fail 'original cached-main fallback'
 MAIN_FAIL=1 map stale_new || fail 'cached-main fallback lost'
 diff -ru "$T/stale_old.out" "$T/stale_new.out" || fail 'failed REST changed cached-main fallback'
-# OFF stale fallback is intentionally different from main's #341618: pin,
-# conservative path union, no exact reuse, no publication. Tested separately by
-# test_batch_map_rest_main_stale.sh with ON, OFF, and an absent switch.
+# OFF stale fallback retains its snapshot pin and publication guard, but kept
+# list acceptance and head reads/fetches match main (test_batch_map_kept_off.sh).
+# Guarded stale coverage is ON-only (test_batch_map_rest_main_stale.sh).
 fixed=$(date +%s)
 # Disabled successful Git reads also keep the original bytes (freeze only shell timings).
 g checkout -q main; printf 'off\n' > "$T/src/.github/batch-map-rest-main"; commit disabled
@@ -736,7 +736,7 @@ for mode in off failure; do
   g update-ref refs/pull/102/head "$h102"
 done
 mv "$T/q.full" "$T/q"; g reset -q --hard "$main"
-echo 'fresh switch-OFF files/stdout/stderr byte-identical to main; stale fallback uses unconditional safety fixes'
+echo 'fresh switch-OFF files/stdout/stderr byte-identical to main; stale OFF keeps legacy list acceptance'
 # Direct reader tests exercise the same isolated transport, without repeating head reads.
 reader() { python3 -I "$here/.github/batch_map_rest_main.py" "$T/$1/.git" 30 > "$T/reader.out" 2> "$T/reader.err"; }
 for setting in '{"bad_commit":true}' '{"bad_parent":true}' '{"bad_tree":true}' '{"truncated":true}' '{"status":302}' '{"headerless":true}'; do

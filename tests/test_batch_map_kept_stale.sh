@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The kept file lists of the open batches' map (tools/batch_lib.sh) when GitHub refuses Git: a new job, whose clone has
-# main only, uses those that are right for the head whatever main it is read on, with the switch
-# .github/batch-map-rest-main on, off or absent. Offline: local repositories, REST replaced by a function.
+# main only, uses lists with coverage when .github/batch-map-rest-main is ON.
+# OFF/absent equivalence to main is tested below by test_batch_map_kept_off.sh.
+# Offline: local repositories, REST replaced by a function.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -22,12 +23,12 @@ fi
 exec "$KEPT_REAL_GIT" "$@"
 W
 printf '#!/bin/sh\nexit 99\n' > "$T/bin/gh"; cp "$T/bin/gh" "$T/bin/curl"; chmod +x "$T/bin/"*; export PATH="$T/bin:$PATH"
-fail() { echo "FAIL kept lists (switch ${KEPT_SWITCH:-on}): $*" >&2; exit 1; }
+fail() { echo "FAIL kept lists (switch ON): $*" >&2; exit 1; }
 g() { "$KEPT_REAL_GIT" -C "$T/src" "$@"; }
 c() { g add -A; g commit -qm "$1"; }
 head_of() { g update-ref "refs/pull/$1/head" HEAD; echo "$1 u$1 2026-12-01T00:00:00Z" >> "$T/q"; }
 g init -qb main
-case ${KEPT_SWITCH:-on} in on|off) echo "${KEPT_SWITCH:-on}" > "$T/src/.github/batch-map-rest-main" ;; esac
+echo on > "$T/src/.github/batch-map-rest-main"
 echo X > "$T/src/p"; c A; A=$(g rev-parse HEAD); echo b > "$T/src/b"; c B
 for n in 101 102 103; do g checkout -qb "b$n" "$A"; echo "$n" > "$T/src/f$n"; c "$n"; head_of "$n"; done      # one commit
 g checkout -qb b104 "$A"; echo s > "$T/src/s104"; c s; echo r > "$T/src/r104"; c r; head_of 104                 # two, each its file
@@ -101,10 +102,10 @@ rm -f "$T/old/.throttled"; job w8; map w8 old "REFUSE=main heads"; [[ $(unread) 
 # the switch turned the other way: no head read again
 g checkout -q main
 mkdir -p "$T/src/.github"
-if [[ ${KEPT_SWITCH:-on} == on ]]; then g rm -q .github/batch-map-rest-main; else echo on > "$T/src/.github/batch-map-rest-main"; fi; c switch
+g rm -q .github/batch-map-rest-main; c switch
 map w1 keep; map w1 keep; cp -a "$T/keep" "$T/keep2"
 mkdir -p "$T/src/.github"
-if [[ ${KEPT_SWITCH:-on} == on ]]; then echo on > "$T/src/.github/batch-map-rest-main"; else g rm -q .github/batch-map-rest-main; fi; c back
+echo on > "$T/src/.github/batch-map-rest-main"; c back
 map w1 keep; said '5 heads from the kept file lists, 0 read now' 'switch turned: heads read again'
 echo 'switch turned on or off: the kept lists stay'
 
@@ -114,5 +115,5 @@ job w9; map w9 rest "REFUSE=main heads" REST_HEADS=1; [[ $(held) == z:107 && -z 
 job w10; rm -f "$T/rest/.throttled"; map w10 rest "REFUSE=main heads"; [[ $(held) == z:107 ]] || fail "over REST, kept: $(held) / $(unread)"
 # landed: main has its commit, so its kept list is not used
 g merge -q --no-ff -m land b107; job w11; map w11 rest "REFUSE=main heads"; [[ -z $(held) ]] || fail "landed: $(held)"
-echo "kept lists on a main not fetched: all checks passed (switch ${KEPT_SWITCH:-on})"
-if [[ ${KEPT_SWITCH:-on} == on ]]; then KEPT_SWITCH=off bash "$0"; KEPT_SWITCH=absent bash "$0"; fi
+echo 'kept lists on a main not fetched: all checks passed (switch ON)'
+bash "$here/tests/test_batch_map_kept_off.sh"

@@ -34,10 +34,7 @@ g() { "$STALE_REAL_GIT" -C "$T/src" "$@"; }
 commit() { g add -A; g commit -qm "$1"; }
 g init -qb main
 mkdir -p "$T/src/.github"
-case ${STALE_SWITCH:-on} in
-  on|off) printf '%s\n' "${STALE_SWITCH:-on}" > "$T/src/.github/batch-map-rest-main" ;;
-  absent) : ;;
-esac
+printf 'on\n' > "$T/src/.github/batch-map-rest-main"
 printf 'X\n' > "$T/src/p"; commit A; A=$(g rev-parse HEAD)
 printf 'o\n' > "$T/src/o"; commit O; O=$(g rev-parse HEAD)
 "$STALE_REAL_GIT" clone -q --no-local "$T/src" "$T/seed"
@@ -114,17 +111,10 @@ STALE_MAIN_FAIL=0 map setup || fail 'fresh N map'
 [[ $(paths setup) == p ]] || fail 'stale q was promoted to exact'
 [[ -s $T/published ]] || fail 'fresh map publication unexpectedly suppressed'
 [[ $(wc -l < "$T/setup.keep/.exact") == 2 ]] || fail 'exact heads not certified'
-if [[ ${STALE_SWITCH:-on} == on ]]; then
-  awk -v main="$N" 'NF != 3 || $3 != main { bad=1 } END { exit bad }' "$T/setup.keep/.exact" || fail '.exact not keyed by N'
-  for h in "$B1" "$B2"; do
-    [[ $(head -n1 "$T/setup.keep/$h") == "oma-open-map 5 $C 1 1 $N exact" ]] || fail 'fresh exact header'
-  done
-else
-  # Fresh OFF retains the baseline cache bytes, which can never certify stale reuse.
-  for h in "$B1" "$B2"; do
-    [[ $(head -n1 "$T/setup.keep/$h") == "oma-open-map 3 $C 1 1" ]] || fail 'fresh OFF cache changed'
-  done
-fi
+awk -v main="$N" 'NF != 3 || $3 != main { bad=1 } END { exit bad }' "$T/setup.keep/.exact" || fail '.exact not keyed by N'
+for h in "$B1" "$B2"; do
+  [[ $(head -n1 "$T/setup.keep/$h") == "oma-open-map 5 $C 1 1 $N exact" ]] || fail 'fresh exact header'
+done
 cp "$T/setup.keep/.exact" "$T/prelanding.exact"
 
 # Every stale selection suppresses publication, including a successful older Git
@@ -158,9 +148,7 @@ g checkout -q main; g merge -q --no-ff -m L "$B1"; L=$(g rev-parse HEAD)
 STALE_MAIN_FAIL=0 map setup || fail 'landed B1 map'
 ! awk -F'\t' '$2 == 101 { found=1 } END { exit !found }' "$T/setup.out/map" || fail 'prelanding exact entry survived landing'
 ! cmp -s "$T/prelanding.exact" "$T/setup.keep/.exact" || fail 'prelanding certificate not invalidated'
-if [[ ${STALE_SWITCH:-on} == on ]]; then
-  awk -v main="$L" 'NF != 3 || $3 != main { bad=1 } END { exit bad }' "$T/setup.keep/.exact" || fail 'postlanding .exact has old main'
-fi
+awk -v main="$L" 'NF != 3 || $3 != main { bad=1 } END { exit bad }' "$T/setup.keep/.exact" || fail 'postlanding .exact has old main'
 echo 'stale maps: merge-stacked p retained; B2 waits; unions never become exact; main-keyed certificates invalidate after landing; no stale publication'
 
 # A REST-read head based on the stale main is unread. Cache that verified outcome
@@ -232,8 +220,4 @@ for spec in "106:$OURS:p" "107:$RENAME:p" "107:$RENAME:renamed"; do
   answer=$(WS=$T/$label open_blocker_first "$T/$label.out/map" "$p" "$n") || fail "pinned recheck omitted $spec"
   [[ $answer == "$n" ]] || fail "pinned recheck missed $spec"
 done
-echo "batch map stale-main regressions: all checks passed (switch ${STALE_SWITCH:-on})"
-if [[ ${STALE_SWITCH:-on} == on ]]; then
-  STALE_SWITCH=off bash "$0"
-  STALE_SWITCH=absent bash "$0"
-fi
+echo 'batch map stale-main regressions: all checks passed (switch ON; OFF equivalence in test_batch_map_kept_off.sh)'

@@ -215,13 +215,15 @@ build_open_paths() {
   # refs/remotes/origin/main with main already read (22 Dec: the map given up so, twice, the claims' files handed back).
   # Never fetched: the map is read on main as this clone already has it (refs/batch/main: for a site claim, the main it
   # claimed on, START), when there is one, instead of failing (a claim already checked handed back, exit 4). main_old: that
-  # commit. Regardless of the REST-main switch, even a head that
+  # commit. With the REST-main switch ON, even a head that
   # does not contain that main needs the union of its commits' paths: a merged side branch can hide a restore in an
   # endpoint diff. These conservative lists carry separate provenance and cannot be certified exact. A head that
   # contains main_old (its merge-base is main_old itself) may be on a newer main,
   # whose changes would be taken for the batch's: a file too many (a later batch turned away for nothing), or, where main
   # changed a file that the batch puts back, one missing (a later batch goes first). It is left unread unless a kept list
-  # covers the complete commit-path union (_open_map_valid); none of the kept entries is deleted then.
+  # covers the complete commit-path union (_open_map_valid). OFF keeps the legacy
+  # merge-base/root and .exact acceptance, without coverage checks or head reads.
+  # None of the kept entries is deleted then.
   # No refs/batch/main yet (a [batch] shard whose job started while GitHub refused fetches: 23 Dec, four shards, every pass
   # of three hours unread, so no batch at all): the same, for this map alone, on the main that the job's setup left in this
   # clone (refs/remotes/origin/main, main_setup). refs/batch/main is not made from it, and the map is not shared.
@@ -282,21 +284,15 @@ build_open_paths() {
     # Pin historical maps too: their rechecks must never silently switch snapshots.
     map_pin=1
   fi
-  # Stale-main correctness is independent of the REST switch. Fresh OFF maps
-  # retain main's legacy bytes; stale OFF maps use the same pinned, conservative
-  # cache protocol as ON maps. Remember pre-fetch knowledge even while OFF.
+  # Pin stale snapshots and remember pre-fetch knowledge even while OFF, but
+  # only the switch enables the guarded cache protocol and path coverage checks.
   local main_snapshot
   main_snapshot=$(GIT_NO_LAZY_FETCH=1 git -C "$map_ws" rev-parse --verify "$map_main^{commit}") || return 1
   main_known=$(_bop_main_known "$main_snapshot" ${main_before:+"$main_before"}) || main_known=unread
-  if [[ $main_known != "$main_snapshot" ]]; then
-    # Keep the existing fresh, shallow OFF behavior. It supplies no complete
-    # ancestry to remember; a failed fetch still selects the guarded fallback.
-    if [[ $main_known != unread ]] || (( map_guard )) ||
-       [[ $(git -C "$WS" rev-parse --is-shallow-repository) == false ]]; then
-      main_old=$main_snapshot
-    fi
-  fi
-  if [[ -n $main_old ]]; then map_main=$main_snapshot; map_guard=1; map_pin=1; fi
+  # OFF uses a successful Git answer as main does, even when another local ref
+  # is newer. Only ON applies the additional known-main freshness requirement.
+  if (( map_guard )) && [[ $main_known != "$main_snapshot" ]]; then main_old=$main_snapshot; fi
+  if [[ -n $main_old ]]; then map_main=$main_snapshot; map_pin=1; fi
   if (( map_guard )); then
     [[ $main_known == unread ]] || _bop_main_remember "$main_known" || return 1
     [[ -n $main_old ]] || main_tip=$map_main
@@ -505,13 +501,13 @@ build_open_paths() {
     local entry_kind=exact one_commit=0
     diff_alt=$GIT_ALTERNATE_OBJECT_DIRECTORIES
     [[ -z $map_rest ]] || diff_alt=$map_ws/objects${diff_alt:+:$diff_alt}
-    if [[ -n $main_old ]]; then
+    if (( map_guard )) && [[ -n $main_old ]]; then
       if [[ $(git -C "$map_ws" rev-parse --is-shallow-repository) == false &&
             $(GIT_NO_REPLACE_OBJECTS=1 GIT_NO_LAZY_FETCH=1 timeout "$gt" git -C "$map_ws" rev-list --count "$mb..$sha" 2>/dev/null) == 1 ]]; then one_commit=1; fi
       # Counting history can use the claim's remaining time; no path read after it.
       if (( hdl > 0 )); then gt=$(_heads_left 60 "$hdl") || { _bop_unread "$n"; : > "$out.partial"; hhit=1; continue; }; fi
     fi
-    if [[ -n $main_old ]] && (( ! one_commit )); then
+    if (( map_guard )) && [[ -n $main_old ]] && (( ! one_commit )); then
       # (one commit on its merge-base: read below as on a fetched main, _bop_map_valid; over REST too)
       # An endpoint diff can hide a restore across a merged side branch. The
       # union includes each commit's paths, with per-parent merge diffs. It may
@@ -533,7 +529,7 @@ build_open_paths() {
         if (( map_guard )); then echo "$sha $mb $map_main" >> "$out.exact"
         else echo "$sha $mb" >> "$out.exact"; fi
       fi
-      if [[ -n $main_tip && $mb != "$sha" && $(sed -n 2p "$kept/$sha") != "roots $sha" ]]; then echo "$sha $mb" >> "$out.several"; fi
+      if (( map_guard )) && [[ -n $main_tip && $mb != "$sha" && $(sed -n 2p "$kept/$sha") != "roots $sha" ]]; then echo "$sha $mb" >> "$out.several"; fi
     }
     [[ -z $files ]] || awk -v n="$n" -v a="$a" -v c="${c:-}" 'NF { print $0 "\t" n "\t" a "\t" c }' <<< "$files" >> "$out" || return 1
   done < "$order"
@@ -550,7 +546,7 @@ build_open_paths() {
     { [[ -n $checked && -f $out.exact ]] && mv -f "$out.exact" "$kept/.exact.$BASHPID" && mv -f "$kept/.exact.$BASHPID" "$kept/.exact"; } 2>/dev/null ||
       rm -f "$out.exact" "$kept/.exact.$BASHPID" "$kept/.exact"
   fi
-  if [[ -n $main_tip && -n $checked && -s $out.several && -z ${3:-} ]]; then
+  if (( map_guard )) && [[ -n $main_tip && -n $checked && -s $out.several && -z ${3:-} ]]; then
     _bop_whole_keep "$kept" "$out" "$( [[ -z $map_rest ]] || printf '%s/objects%s' "$map_ws" "${alt0:+:}")$alt0" || true
   fi
   rm -f "$out.several"
@@ -2000,9 +1996,10 @@ _open_map_entry() {  # $1 kept dir, $2 head, $3 merge-base, $4 files (lines)
 # The heads of $2 ("<sha> <ref>" lines) whose entry in $1 can be used, one sha a line: the entry is whole (its header,
 # its counts of roots and paths, its last line) and main as fetched (refs/batch/main) has its merge-base but none of
 # the head's root commits (then main has none of the head's commits: the list is the one git diff would give now).
-# Any other entry is read again from the head. Stale maps use the guarded validator
-# below: an exact certificate alone cannot authorize a nonempty head on stale main. Fresh
-# OFF keeps the legacy format; fresh guarded maps key certificates by main. With
+# Any other entry is read again from the head. ON uses the guarded validator below:
+# an exact certificate alone cannot authorize a multi-commit head on stale main.
+# OFF retains main's merge-base/root and .exact rules, including on older main;
+# neither .whole nor local head history is required. Fresh guarded maps key certificates by main. With
 # main fetched (main_tip) that list begins here, in $out.exact. Batched: one awk over all
 # entries, one git cat-file, one update-ref, one for-each-ref --merged, each with a time limit; if any step fails, no entry is used (all are read from the heads) and
 # the last line "ok" is missing.
@@ -2019,7 +2016,7 @@ _open_map_valid() {
       function done_() { if (cur != "" && ok && nlines == np + 3 && last == "oma-open-map end") print cur, mb, roots }
       FNR == 1 { done_(); cur = FILENAME; sub(/.*\//, "", cur); nlines = 1; last = ""
         ok = (((NF == 5 && $2 == "3") || (NF == 7 && $2 == "5" && $6 ~ /^[0-9a-f]{40}$/ && $7 == "exact")) && $1 == "oma-open-map" && $3 ~ /^[0-9a-f]{40}$/ && $4 ~ /^(0|[1-9][0-9]*)$/ && $5 ~ /^(0|[1-9][0-9]*)$/ && length($4) <= 9 && length($5) <= 9)
-        mb = $3; nr = $4 + 0; np = $5 + 0; roots = ""; if (nr == 0 && (np != 0 || mb != cur)) ok = 0; next }
+        mb = $3; nr = $4 + 0; np = $5 + 0; roots = ""; next }
       { nlines++; last = $0 }
       FNR == 2 { if ($1 != "roots" || NF != nr + 1) ok = 0; for (i = 2; i <= NF; i++) { if ($i !~ /^[0-9a-f]{40}$/) ok = 0; roots = roots " " $i } next }
       FNR > 2 && FNR <= np + 2 { if ($0 == "" || index($0, "\t")) ok = 0 }
@@ -2040,13 +2037,9 @@ _open_map_valid() {
     : > "$f/exact"
     if [[ -n ${main_old:-} && -f $kept/.exact && ! -L $kept/.exact ]]; then cat "$kept/.exact" > "$f/exact" || exit 1; fi
     awk -v old="${main_old:-}" 'FILENAME == ARGV[1] { m[$1] = 1; next } FILENAME == ARGV[2] { x[$1 " " $2] = 1; next }
-      { if (old != "" && NF > 2) next
-        if (!(old != "" && ($1 " " $2) in x) && ($2 == old || !($2 in m))) next
+      { if (!(old != "" && ($1 " " $2) in x) && ($2 == old || !($2 in m))) next
         for (i = 3; i <= NF; i++) if ($i in m) next; print $1, $2 }' "$f/merged" "$f/exact" "$f/e" > "$f/used" || exit 1
-    if [[ -n ${main_tip:-} ]]; then
-      awk -v tip="$main_tip" '$2 != tip' "$f/used" > "$out.exact" || exit 1
-      awk 'FILENAME == ARGV[1] { u[$1] = 1; next } ($1 in u) && NF > 2 && !(NF == 3 && $3 == $1) { print $1, $2 }' "$f/used" "$f/e" > "$out.several" || exit 1
-    fi
+    if [[ -n ${main_tip:-} ]]; then awk -v tip="$main_tip" '$2 != tip' "$f/used" > "$out.exact" || exit 1; fi
     awk '{ print $1 }' "$f/used" > "$f/good" || exit 1
   ) 2>/dev/null || ok=0
   git -C "$WS" for-each-ref --format='delete %(refname)' refs/batch/omv/ 2>/dev/null | git -C "$WS" update-ref --stdin 2>/dev/null

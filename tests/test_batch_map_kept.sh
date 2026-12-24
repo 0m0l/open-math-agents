@@ -71,6 +71,12 @@ printf 'new\n' >> "$T/src/main-file"; commit N; N=$(g rev-parse HEAD)
 new warm5 seed-on
 map warm5 || fail "warm v5: $(cat "$T/warm5.stderr")"
 [[ ! -s $T/warm5.out/map.missing ]] || fail 'warm v5 unread'
+# OFF writes legacy lists without coverage work. An ON pass can add coverage to
+# those v3 lists; keep that proof for the guarded cold-clone checks below.
+new upgrade3 seed-on
+cp -a "$T/warm3.keep/." "$T/upgrade3.keep/"
+map upgrade3 || fail 'ON coverage upgrade of v3 lists'
+cp "$T/upgrade3.keep/.whole" "$T/warm3.keep/.whole"
 # Old and new main share the same merge-base with every head. Cache provenance
 # being newer than the REST answer must not force a head download either.
 for kind in 3 5; do
@@ -101,7 +107,7 @@ for kind in 3 5; do
   g update-ref refs/heads/main "$K"
   : > "$T/head-fetches"; : > "$T/path-reads"; : > "$T/rest-head-reads"
   KEEP_NO_PATH_READS=1 GITHUB_TOKEN= map "$label" || fail 'OFF overlap map'
-  [[ $(cat "$T/$label.out/map.main") == "$K" && ! -s $T/$label.out/map.missing && $(wc -l < "$T/$label.out/map") == 20 ]] || fail 'OFF overlap lost kept lists'
+  [[ ! -e $T/$label.out/map.main && ! -s $T/$label.out/map.missing && $(wc -l < "$T/$label.out/map") == 20 ]] || fail 'OFF overlap lost legacy map or kept lists'
   [[ $("$REST_REAL_GIT" -C "$T/$label" rev-parse refs/remotes/origin/main) == "$N" ]] || fail 'OFF overlap regressed origin/main'
   grep -q '20 heads from the kept file lists, 0 read now' "$T/$label.stderr" || fail 'OFF overlap rebuilt lists'
   [[ ! -s $T/head-fetches && ! -s $T/path-reads && ! -s $T/rest-head-reads ]] || fail 'OFF overlap reread heads'
@@ -134,7 +140,7 @@ for kind in 3 5; do
 done
 # A stale claim expires during the new commit-count check: no subsequent path
 # read, even though its earlier per-command timeout was still positive.
-new count_expired warm3
+new count_expired warm5
 printf 'file101\n' > "$T/needed"; : > "$T/path-reads"
 (
   eval "$(declare -f _heads_left | sed '1s/_heads_left/_kept_heads_left/')"
@@ -157,6 +163,10 @@ for kind in 3 5; do
   [[ $(cut -f1 "$T/$label.out/map") == q ]] || fail 'restore fixture endpoint'
   cp "$T/$label.keep/.exact" "$T/$label.exact-before"
   g checkout -q main; g merge -q --no-ff -m land-C "$C"
+  # Both formats exercise ON's guarded stale acceptance. OFF's endpoint reuse
+  # is compared directly with main in test_batch_map_kept_off.sh.
+  "$REST_REAL_GIT" -C "$T/$label" fetch -q origin "$O"
+  "$REST_REAL_GIT" -C "$T/$label" update-ref refs/batch/main "$O"
   KEEP_FAIL=1 GITHUB_TOKEN= map "$label" || fail 'stale restore map'
   [[ $(cut -f1 "$T/$label.out/map" | sort | paste -sd' ' -) == 'p q' ]] || fail 'kept endpoint hid restore'
   grep -q '0 heads from the kept file lists' "$T/$label.stderr" || fail 'unsafe exact kept list accepted'

@@ -50,6 +50,8 @@ echo 'whole proofs: full history certified; shallow/error/expired reads certify 
 # A positive proof is tied to these exact entry bytes. Editing a path while
 # preserving all counts must require the full coverage check again.
 git -C "$T/src" checkout -qb map-main "$base"
+# Coverage and conservative unions are enabled only by the committed ON switch.
+mkdir -p "$T/src/.github"; printf 'on\n' > "$T/src/.github/batch-map-rest-main"
 echo main > "$T/src/main"; git -C "$T/src" add .; git -C "$T/src" commit -qm main
 main=$(git -C "$T/src" rev-parse HEAD)
 valid() {
