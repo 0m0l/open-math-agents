@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 import stat
+import subprocess
 import sys
 
 WORKSPACE_BYTES = 24 * 1024**3
@@ -121,6 +122,63 @@ def hex_value(value, length):
     return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{%d}" % length, value)
 
 
+def checkpoint(directory, source, tip, fetched_at):
+    """Save a header-verified base without making it a publishable artifact."""
+    prepare_directory(directory)
+    require(hex_value(tip, 40), "invalid unchecked tip")
+    timestamp(fetched_at)
+    with source.open("rb") as bundle:
+        sha = hashlib.file_digest(bundle, "sha256").hexdigest()
+    state = dict(status="unchecked", tip=tip, sha256=sha,
+                 size=source.stat().st_size, fetched_at=fetched_at)
+    # Both paths are in OMA_MIRROR_STATE. Never silently copy a multi-GB bundle.
+    os.rename(source, directory / "base.bundle")
+    (directory / "unchecked.json").write_text(json.dumps(state) + "\n")
+
+
+def resume_checkpoint(directory):
+    require(not directory.is_symlink() and directory.is_dir(), "missing unchecked state")
+    require({p.name for p in directory.iterdir()} == {"base.bundle", "unchecked.json"},
+            "invalid unchecked state files")
+    for name in ("base.bundle", "unchecked.json"):
+        require(stat.S_ISREG((directory / name).lstat().st_mode), "unchecked file must be regular")
+    state = read_json(directory / "unchecked.json")
+    require(isinstance(state, dict) and set(state) == {"status", "tip", "sha256", "size", "fetched_at"}
+            and state["status"] == "unchecked", "invalid unchecked state")
+    require(hex_value(state["tip"], 40) and hex_value(state["sha256"], 64), "invalid unchecked tip/checksum")
+    require(type(state["size"]) is int and 0 < state["size"] <= 100 * 1024**3, "invalid unchecked size")
+    timestamp(state["fetched_at"])
+    with (directory / "base.bundle").open("rb") as bundle:
+        verify_stream(bundle, state["sha256"], state["size"])
+    return state
+
+
+def index_base(path, repository, tip):
+    """Import/check once, passing the pack's file offset directly to index-pack."""
+    # bundle unbundle in Git >=2.40 does not forward transfer.fsckObjects to
+    # index-pack. Fetch's bundle transport also uses unbundle. Use explicit
+    # --strict: hash every object, check syntax and reject missing links.
+    with path.open("rb", buffering=0) as bundle:
+        require(bundle.readline(4096) in (b"# v2 git bundle\n", b"# v3 git bundle\n"), "invalid bundle header")
+        refs = []
+        for _ in range(4096):
+            line = bundle.readline(4096)
+            if line == b"\n":
+                break
+            require(line.endswith(b"\n") and not line.startswith(b"-"), "invalid full base header")
+            if line.startswith(b"@"):
+                require(line == b"@object-format=sha1\n", "unsupported base capability")
+            else:
+                refs.append(line)
+        else:
+            raise ValueError("oversize bundle header")
+        require(refs == [f"{tip} refs/heads/main\n".encode()], "unchecked bundle/tip mismatch")
+        # Unbuffered input leaves the descriptor exactly at PACK; no pack copy.
+        result = subprocess.run(["git", "-C", str(repository), "-c", "pack.threads=0",
+                                 "index-pack", "--stdin", "--strict", "--threads=0"], stdin=bundle)
+        require(result.returncode == 0, "base object check failed")
+
+
 def manifest(path):
     m = read_json(path)
     require(isinstance(m, dict) and set(m) == {"base", "chain", "created_at", "fetched_at", "failures"}, "invalid manifest fields")
@@ -224,6 +282,15 @@ def main(args):
     elif command == "stage":
         source, destination, sha, size = args
         stage_file(Path(source), Path(destination), sha, int(size))
+    elif command == "checkpoint":
+        directory, source, tip, fetched_at = args
+        checkpoint(Path(directory), Path(source), tip, fetched_at)
+    elif command == "resume":
+        state = resume_checkpoint(Path(args[0]))
+        print(state["tip"], state["sha256"], state["size"], state["fetched_at"])
+    elif command == "index-base":
+        path, repository, tip = args
+        index_base(Path(path), Path(repository), tip)
     elif command == "verify-run":
         run, workflow, repository, run_id = args
         verify_run(read_json(Path(run)), read_json(Path(workflow)), repository, run_id)

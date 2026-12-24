@@ -512,7 +512,8 @@ REVIEW_TOOLS_EXEMPT="merger_priority.txt merger_batch_dispatch.sh requeue.tsv ba
   physics_merge.py physics_record.py physics_requirements.txt physics_run.sh proposal_check.py proposal_vote.py
   review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt
   batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh lane_rest.sh api_commits.py accept_mirror.sh
-  proof_checkout.py pr_ledger.py pr_ingest.py"
+  proof_checkout.py pr_ledger.py pr_ingest.py
+  mirror_snapshot.sh mirror_artifact.py mirror_workflow.py mirror_publish_dir.sh mirror_manifest.py ws_mirror_fetch.sh"
 review_tools_rev() {  # $1 a checkout of main: a digest of tools/ without the exempt files
   local repo=$1 list
   [[ ! -e "$repo/.github/merger-full-tools-refresh" ]] || return 1

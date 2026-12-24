@@ -8,6 +8,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -27,7 +28,7 @@ script = root / "tools/mirror_snapshot.sh"
 # Compare with the committed producer and its real validator, without adapters.
 baseline = fx / "baseline"
 baseline.mkdir()
-for name in ("mirror_snapshot.sh", "mirror_manifest.py"):
+for name in ("mirror_snapshot.sh", "mirror_manifest.py", "mirror_artifact.py"):
     source = subprocess.run([os.environ["REAL_GIT"], "-C", str(root), "show", "HEAD:tools/" + name],
                             env={**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": "file"},
                             check=True, capture_output=True).stdout
@@ -123,12 +124,108 @@ fresh_expected = (store / "manifest.json").read_bytes()
 fresh_key = json.loads(fresh_expected)["base"]["url"]
 fresh_bytes = (store / fresh_key).read_bytes()
 ephemeral = fx / "ephemeral-artifact"
-_, calls = run(["--base"], OMA_MIRROR_STORE="dir", OMA_MIRROR_OUT=str(ephemeral),
+proc, calls = run(["--base"], OMA_MIRROR_STORE="dir", OMA_MIRROR_OUT=str(ephemeral),
                OMA_MIRROR_EPHEMERAL_BASE="1", OMA_MIRROR_ENV_FILE=str(poison), CHECK_ARTIFACT_DISK="1")
 assert (ephemeral / "manifest.json").read_bytes() == fresh_expected
 assert (ephemeral / fresh_key).read_bytes() == fresh_bytes
 assert (fx / "writer/.git").is_dir()
 assert sum(c.startswith("fetch ") for c in calls) == 1
+assert any("pack.threads=0 -c pack.windowMemory=256m bundle create" in c for c in calls)
+assert any("pack.threads=0 index-pack --stdin --strict --threads=0" in c for c in calls)
+assert any("fsck --connectivity-only --no-dangling" in c for c in calls)
+assert not any("fsck --full" in c or c.startswith("bundle-unbundle ") for c in calls)
+def phases(proc):
+    lines = [line for line in proc.stderr.splitlines() if line.startswith("oma-mirror: phase=")]
+    pattern = r"oma-mirror: phase=([a-z-]+) t=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ elapsed=\d+s bytes=\d+"
+    assert all(re.fullmatch(pattern, line) for line in lines), lines
+    return [re.fullmatch(pattern, line)[1] for line in lines]
+assert phases(proc) == ["fetch", "bundle-create", "bundle-verify", "unbundle", "object-check", "connectivity"]
+timeouts = (fx / "producer-timeouts").read_text().splitlines()
+assert any(c.startswith("-k 5 20410 bash ") for c in timeouts)
+assert all(0 < int(c.split()[2]) <= 3600 for c in timeouts if " fetch " in c)
+
+# Build/check use a durable unchecked directory, outside temporary publish.*.
+split_state, split_output = fx / "split-state", fx / "split-artifact"
+split_env = dict(OMA_MIRROR_STATE=str(split_state), OMA_MIRROR_STORE="dir",
+                 OMA_MIRROR_OUT=str(split_output), OMA_MIRROR_ENV_FILE=str(poison))
+proc, calls = run(["--base"], OMA_MIRROR_BASE_PHASE="build", OMA_MIRROR_EPHEMERAL_BASE="1", **split_env)
+checkpoint = split_state / "unchecked"
+state = json.loads((checkpoint / "unchecked.json").read_text())
+assert state["status"] == "unchecked" and state["tip"] == json.loads(fresh_expected)["base"]["tip"]
+assert state["sha256"] == hashlib.sha256((checkpoint / "base.bundle").read_bytes()).hexdigest()
+assert state["size"] == (checkpoint / "base.bundle").stat().st_size
+assert not list(split_output.iterdir()) and not list(split_state.glob("publish.*"))
+assert phases(proc) == ["fetch", "bundle-create", "bundle-verify"]
+assert any(c.startswith("bundle-verify ") for c in calls)
+assert not any(c.startswith(("index-pack ", "fsck ", "bundle-unbundle ", "upload ")) for c in calls)
+for args, executable in ((["--publish-dir", checkpoint], script),
+                         (["--dry-run", checkpoint], root / "tools/mirror_publish_dir.sh")):
+    _, calls = run(args, executable=executable, ok=False)
+    assert not calls, "unchecked checkpoint reached publisher transport"
+
+for case in ("missing-state", "missing-bundle", "missing-metadata", "sha", "size", "tip", "status",
+             "truncated-pack", "object-syntax", "missing-link", "object-failure", "connectivity-failure"):
+    test_state, output = fx / ("split-" + case), fx / ("split-out-" + case)
+    dest = test_state / "unchecked"
+    shutil.copytree(checkpoint, dest)
+    candidate = dict(state)
+    if case == "missing-state":
+        shutil.rmtree(dest)
+    elif case.startswith("missing-") and case != "missing-link":
+        (dest / ("base.bundle" if case == "missing-bundle" else "unchecked.json")).unlink()
+    elif case == "sha": candidate["sha256"] = "0" * 64
+    elif case == "size": candidate["size"] += 1
+    elif case == "tip": candidate["tip"] = "0" * 40
+    elif case == "status": candidate["status"] = "checked"
+    elif case in ("truncated-pack", "object-syntax", "missing-link"):
+        if case == "truncated-pack":
+            data = (dest / "base.bundle").read_bytes()[:-20]
+        else:
+            # Valid pack/object hashes but malformed commit syntax or an omitted tree.
+            raw = [os.environ["REAL_GIT"], "-C", str(fx / "writer")]
+            tree = subprocess.run([*raw, "hash-object", "-t", "tree", "-w", "--stdin"],
+                                  input=b"", check=True, capture_output=True).stdout.decode().strip()
+            if case == "missing-link":
+                tree = git("-C", fx / "writer", "rev-parse", "main^{tree}")
+            commit = f"tree {tree}\n".encode()
+            if case == "missing-link":
+                commit += b"author Test <t@example.test> 1 +0000\ncommitter Test <t@example.test> 1 +0000\n"
+            commit += b"\nfixture\n"
+            tip = subprocess.run([*raw, "hash-object", "--literally", "-t", "commit", "-w", "--stdin"],
+                                 input=commit, check=True, capture_output=True).stdout.decode().strip()
+            objects = f"{tip}\n" + (f"{tree}\n" if case == "object-syntax" else "")
+            pack = subprocess.run([*raw, "pack-objects", "--stdout"], input=objects.encode(),
+                                  check=True, capture_output=True).stdout
+            data = f"# v2 git bundle\n{tip} refs/heads/main\n\n".encode() + pack
+            candidate["tip"] = tip
+        (dest / "base.bundle").write_bytes(data)
+        candidate.update(sha256=hashlib.sha256(data).hexdigest(), size=len(data))
+    if candidate != state:
+        (dest / "unchecked.json").write_text(json.dumps(candidate))
+    injection = {"FAIL_INDEX_PACK": "1"} if case == "object-failure" else {}
+    if case == "connectivity-failure": injection = {"FAIL_CONNECTIVITY": "1"}
+    proc, calls = run(["--base"], ok=False, OMA_MIRROR_BASE_PHASE="check", OMA_MIRROR_GITHUB_TOKEN="",
+                      **{**split_env, "OMA_MIRROR_STATE": str(test_state), "OMA_MIRROR_OUT": str(output)}, **injection)
+    assert not (output / "manifest.json").exists() and not list(test_state.glob("publish.*")), case
+    assert not any(c.startswith(("fetch ", "bundle-create ", "upload ")) for c in calls), case
+    if case in ("missing-state", "missing-bundle", "missing-metadata", "sha", "size", "status"):
+        assert not any(c.startswith("index-pack ") for c in calls), case
+    if case in ("truncated-pack", "object-syntax", "missing-link", "object-failure"):
+        assert any(c.startswith("index-pack ") for c in calls) and "object-check" not in phases(proc), (case, calls, proc.stderr)
+
+proc, calls = run(["--base"], OMA_MIRROR_BASE_PHASE="check", OMA_MIRROR_GITHUB_TOKEN="",
+                  OMA_MIRROR_BASE_REPO=str(fx / "does-not-exist"), **split_env)
+assert (split_output / "manifest.json").read_bytes() == fresh_expected
+assert (split_output / fresh_key).read_bytes() == fresh_bytes
+assert (split_output / fresh_key).samefile(checkpoint / "base.bundle"), "checkpoint copied"
+assert phases(proc) == ["unbundle", "object-check", "connectivity"]
+assert not any(c.startswith(("fetch ", "bundle-create ", "bundle-verify ")) for c in calls)
+assert not list(split_state.glob("publish.*"))
+for mode in ("--incremental", "--seed", "--publish-dir"):
+    args = [mode, artifact] if mode == "--publish-dir" else [mode]
+    _, calls = run(args, ok=False, OMA_MIRROR_BASE_PHASE="build")
+    assert not calls
+
 for suffix in ("no-space-output", "build.git", "new.bundle", "verify.git", fresh_key,
                "manifest.json", "no-space-output/manifest.json"):
     output = fx / "no-space-output"
@@ -142,7 +239,7 @@ for suffix in ("no-space-output", "build.git", "new.bundle", "verify.git", fresh
     if suffix == "new.bundle":
         assert not any(c.startswith("bundle-create ") for c in calls)
     if suffix == "verify.git":
-        assert not any(c.startswith("bundle-unbundle ") for c in calls)
+        assert not any(c.startswith(("bundle-unbundle ", "index-pack ")) for c in calls)
 
 # Both base and incremental fetches use the switch; defaults retain their old policy.
 for failures, success in ((1, True), (2, True), (3, False), (99, False)):
@@ -403,6 +500,7 @@ assert "OMA_MIRROR_SHORT_FETCH_RETRY: ${{ vars.OMA_MIRROR_SHORT_FETCH_RETRY || '
 assert "retention-days: 3" in base_workflow and "compression-level: 0" in base_workflow
 assert "if-no-files-found: error" in base_workflow
 assert "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02" in base_workflow
+subprocess.run([sys.executable, str(root / "tools/mirror_workflow.py"), "--check-base"], check=True)
 assert "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093" in publish_workflow
 for workflow_text in (base_workflow, publish_workflow):
     assert "group: mirror-base\n  cancel-in-progress: false" in workflow_text

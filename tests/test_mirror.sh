@@ -37,8 +37,17 @@ for secret in "$FIXTURE_WRITE_SECRET" "$FIXTURE_READ_SECRET" "$FIXTURE_TOKEN" "$
 done
 [[ $* != *" remote get-url "* ]] || exec "$REAL_GIT" "$@"
 if [[ $* == *' bundle create '* ]]; then echo "bundle-create $*" >> "$FX/calls"; fi
+if [[ $* == *' bundle verify '* ]]; then echo "bundle-verify $*" >> "$FX/calls"; fi
 if [[ $* == *' bundle unbundle '* ]]; then echo "bundle-unbundle $*" >> "$FX/calls"; fi
-if [[ ${CHECK_ARTIFACT_DISK:-0} == 1 && $* == *' bundle unbundle '* ]]; then
+if [[ $* == *' index-pack '* ]]; then
+  echo "index-pack $*" >> "$FX/calls"
+  [[ ${FAIL_INDEX_PACK:-0} != 1 ]] || exit 1
+fi
+if [[ $* == *' fsck '* ]]; then
+  echo "fsck $*" >> "$FX/calls"
+  [[ ${FAIL_CONNECTIVITY:-0} != 1 ]] || exit 1
+fi
+if [[ ${CHECK_ARTIFACT_DISK:-0} == 1 && ( $* == *' bundle unbundle '* || $* == *' index-pack '* ) ]]; then
   [[ $1 == -C && $2 == */verify.git && ! -e ${2%/*}/build.git ]] || {
     echo 'artifact source clone overlaps verification import' >> "$FX/violations"; exit 99;
   }
@@ -364,6 +373,11 @@ snapshot && fail 'incremental run created a base implicitly'
 grep -q 'publish a base with --base' "$T/producer.log" || fail 'missing base guard'
 [[ ! -d $T/state/incremental.git ]] || fail 'unseeded producer created a repo'
 snapshot --base || fail "initial producer: $(cat "$T/producer.log")"
+grep -q -- '-k 5 20410 bash .*--base --within-slot' "$T/producer-timeouts" || fail 'base slot'
+grep -q 'bundle-create .*pack.threads=0 -c pack.windowMemory=256m' "$T/calls" || fail 'base packing limits'
+grep -q 'index-pack .*pack.threads=0 index-pack --stdin --strict --threads=0' "$T/calls" || fail 'base strict threaded import'
+grep -q 'fsck .*fsck --connectivity-only --no-dangling' "$T/calls" || fail 'base connectivity check'
+! grep -q 'fsck --full' "$T/calls" || fail 'base full fsck repeated'
 snapshot && fail 'incremental seeded itself'
 grep -q 'run --seed first' "$T/producer.log" || fail 'missing seed diagnostic'
 cp "$T/store/manifest.json" "$T/before-seed"
@@ -419,7 +433,12 @@ grep -qE 'oma-source=mirror result=ok bytes=[0-9]+ seconds=[0-9]+' "$T/log" || f
 grep -q "^clone .* $T/mnt/oma/oma-mirror\." "$T/calls" || fail 'mirror staged outside WS filesystem'
 # An incremental pass preserves the bare repo and the base, and appends a connected bundle.
 touch "$T/state/incremental.git/producer-marker"
+: > "$T/calls"
 snapshot || fail "incremental producer: $(cat "$T/producer.log")"
+grep -q 'bundle-create .*pack.threads=1 -c pack.windowMemory=64m' "$T/calls" || fail 'incremental packing limits changed'
+grep -q 'bundle-unbundle .*pack.threads=1 bundle unbundle' "$T/calls" || fail 'incremental import changed'
+! grep -qE '^index-pack |^fsck ' "$T/calls" || fail 'incremental acquired base checks'
+! grep -q 'oma-mirror: phase=' "$T/producer.log" || fail 'incremental acquired base phase logs'
 [[ -f $T/state/incremental.git/producer-marker && $(git -C "$T/state/incremental.git" rev-parse main) == "$TIP" ]] || fail 'bare repo replaced'
 oldsha=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["base"]["sha256"])' "$T/old-manifest")
 [[ -f $T/store/base/$oldsha.bundle ]] || fail 'old publication removed'

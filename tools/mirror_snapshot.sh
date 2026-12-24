@@ -12,6 +12,7 @@ if [[ $mode == --publish-dir ]]; then
   args+=("$artifact_dir"); marker=${3:-}
 fi
 slot=10780; [[ $mode != --incremental ]] || slot=880
+[[ $mode != --base ]] || slot=20400
 if [[ $marker != --within-slot ]]; then
   exec timeout -k 5 "$(( slot + 10 ))" bash "$0" "${args[@]}" --within-slot
 fi
@@ -27,6 +28,10 @@ if [[ ${OMA_MIRROR_STORE:-r2} != dir && -e $config ]]; then
   source "$config"
 fi
 : "${OMA_MIRROR_STATE:=/var/lib/oma-mirror}" "${OMA_MIRROR_STORE:=r2}"
+base_phase=${OMA_MIRROR_BASE_PHASE:-both}
+[[ $base_phase == both || ( $mode == --base && $OMA_MIRROR_STORE == dir && ( $base_phase == build || $base_phase == check ) ) ]] || {
+  echo 'OMA_MIRROR_BASE_PHASE must be build|check for a dir base (unset runs both)' >&2; exit 1;
+}
 : "${OMA_MIRROR_EPHEMERAL_BASE:=0}"
 : "${OMA_MIRROR_SHORT_FETCH_RETRY:=1}"  # 1: at most 3 fetch tries (5 s, 15 s backoff); 0: the old long backoff
 [[ $OMA_MIRROR_SHORT_FETCH_RETRY == 0 || $OMA_MIRROR_SHORT_FETCH_RETRY == 1 ]] || exit 1
@@ -52,6 +57,11 @@ path_tmp=
 trap 'rm -rf "$work"; [[ -z $path_tmp ]] || rm -f "$path_tmp"' EXIT
 trap 'exit 124' TERM INT HUP
 remaining() { echo "$(( slot - (SECONDS - start) ))"; }
+phase_log() {
+  [[ $mode == --base ]] || return 0
+  printf 'oma-mirror: phase=%s t=%s elapsed=%ss bytes=%s\n' \
+    "$1" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(( SECONDS - start ))" "$2" >&2
+}
 # Never inherit credentials or tracing; the read-only Contents token enters Git only through this 600 file.
 for name in ${!GIT_TRACE@}; do unset "$name"; done
 unset GIT_CURL_VERBOSE GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS GIT_ASKPASS SSH_ASKPASS
@@ -61,7 +71,7 @@ if [[ $mode == --incremental ]]; then
   printf '\tpackedGitLimit = 256m\n\tdeltaBaseCacheLimit = 64m\n[pack]\n\tthreads = 1\n\twindowMemory = 64m\n' >> "$GIT_CONFIG_GLOBAL"
 fi
 chmod 600 "$GIT_CONFIG_GLOBAL"
-if [[ $mode != --seed && $mode != --publish-dir ]]; then
+if [[ $mode != --seed && $mode != --publish-dir && $base_phase != check ]]; then
   token_file=${OMA_MIRROR_GITHUB_TOKEN_FILE:-/etc/lts/github-read.token}
   github_token=${OMA_MIRROR_GITHUB_TOKEN:-}
   unset OMA_MIRROR_GITHUB_TOKEN
@@ -107,6 +117,9 @@ elif [[ $OMA_MIRROR_STORE == path ]]; then
 else
   : "${OMA_MIRROR_OUT:?empty artifact output directory}"
   python3 -I "$here/mirror_artifact.py" directory "$OMA_MIRROR_OUT"
+  if [[ $base_phase == build ]]; then
+    python3 -I "$here/mirror_artifact.py" directory "$OMA_MIRROR_STATE/unchecked"
+  fi
 fi
 validate_manifest() {
   if [[ $OMA_MIRROR_STORE == dir || $mode == --publish-dir ]]; then
@@ -515,6 +528,11 @@ if [[ $mode == --publish-dir ]]; then
 fi
 load_manifest
 url=https://github.com/lefttosolve2/open-math-agents
+if [[ $base_phase == check ]]; then
+  python3 -I "$here/mirror_artifact.py" resume "$OMA_MIRROR_STATE/unchecked" > "$work/checkpoint"
+  read -r new_tip sha size fetched_now < "$work/checkpoint"
+  repo="$work/verify.git"; old_tip=
+else
 if [[ $mode == --base ]]; then
   if [[ $OMA_MIRROR_EPHEMERAL_BASE == 1 ]]; then
     # Only this private, script-created repo may be released before verification.
@@ -587,6 +605,10 @@ fetch_main() {
   fetched_now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 }
 fetch_main
+if [[ $mode == --base ]]; then
+  objects=$(git -C "$repo" rev-parse --path-format=absolute --git-path objects)
+  phase_log fetch "$(( $(du -sk "$objects" | cut -f1) * 1024 ))"
+fi
 old_tip=
 if (( loaded )); then
   old_tip=$(tail -1 "$work/chain" | cut -d ' ' -f2)
@@ -600,8 +622,10 @@ if [[ -f $OMA_MIRROR_STATE/last-tip ]]; then
 fi
 git -C "$repo" update-ref refs/heads/main "$new_tip"
 fetched_now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+fi
 verify_bundle() {
-  local bundle=$1
+  local bundle=$1 bundle_bytes
+  bundle_bytes=$(wc -c < "$bundle" | tr -d '[:space:]')
   rm -rf "$work/verify.git"
   git init -q --bare "$work/verify.git"
   if [[ $bundle_kind == incremental ]]; then
@@ -609,36 +633,66 @@ verify_bundle() {
     git -C "$repo" rev-parse --path-format=absolute --git-path objects > "$work/verify.git/objects/info/alternates"
     git -C "$work/verify.git" update-ref refs/heads/main "$bundle_from"
   fi
-  GIT_NO_LAZY_FETCH=1 git -C "$work/verify.git" bundle verify "$bundle"
+  if [[ $base_phase != check ]]; then
+    GIT_NO_LAZY_FETCH=1 git -C "$work/verify.git" bundle verify "$bundle"
+    [[ $bundle_kind != base ]] || phase_log bundle-verify "$bundle_bytes"
+  fi
+  if [[ $base_phase == build ]]; then
+    python3 -I "$here/mirror_artifact.py" checkpoint "$OMA_MIRROR_STATE/unchecked" "$bundle" "$new_tip" "$fetched_now"
+    echo 'oma-mirror: saved unchecked base; object and connectivity checks are still required' >&2
+    exit 0
+  fi
   # Always unpack: fetch can skip reading the pack when alternates already contain its tip.
-  # unbundle checks pack/delta integrity; only bases receive a full object fsck below.
+  # Bases use explicit strict index-pack; unbundle ignores transfer.fsckObjects.
   if [[ $OMA_MIRROR_STORE == dir ]]; then
     python3 -I "$here/mirror_artifact.py" space "$work/verify.git" "$(( $(wc -c < "$bundle") + 16777216 ))"
   fi
-  GIT_NO_LAZY_FETCH=1 git -C "$work/verify.git" -c pack.threads=1 bundle unbundle "$bundle" > "$work/heads"
-  [[ $(cat "$work/heads") == "$new_tip refs/heads/main" ]]
+  if [[ $bundle_kind == base ]]; then
+    GIT_NO_LAZY_FETCH=1 python3 -I "$here/mirror_artifact.py" index-base "$bundle" "$work/verify.git" "$new_tip" > /dev/null
+    # Strict indexing fuses import and object validation into one pass.
+    phase_log unbundle "$bundle_bytes"
+    phase_log object-check "$bundle_bytes"
+  else
+    GIT_NO_LAZY_FETCH=1 git -C "$work/verify.git" -c pack.threads=1 bundle unbundle "$bundle" > "$work/heads"
+    [[ $(cat "$work/heads") == "$new_tip refs/heads/main" ]]
+  fi
   git -C "$work/verify.git" update-ref refs/heads/main "$new_tip"
   if [[ $bundle_kind == base ]]; then
-    GIT_NO_LAZY_FETCH=1 git -C "$work/verify.git" fsck --full --no-dangling
-    if [[ $OMA_MIRROR_EPHEMERAL_BASE == 1 ]]; then repo="$work/verify.git"
+    GIT_NO_LAZY_FETCH=1 git -C "$work/verify.git" fsck --connectivity-only --no-dangling
+    phase_log connectivity "$bundle_bytes"
+    if [[ $base_phase == check && -f $OMA_MIRROR_STATE/last-tip ]]; then
+      read -r accepted < "$OMA_MIRROR_STATE/last-tip"
+      [[ $accepted =~ ^[0-9a-f]{40}$ ]]
+      GIT_NO_LAZY_FETCH=1 git -C "$work/verify.git" merge-base --is-ancestor "$accepted" "$new_tip"
+    fi
+    if [[ $OMA_MIRROR_EPHEMERAL_BASE == 1 || $base_phase == check ]]; then repo="$work/verify.git"
     else rm -rf "$work/verify.git"; fi
   fi
-  sha=$(sha256sum "$bundle" | cut -d ' ' -f1); size=$(wc -c < "$bundle" | tr -d '[:space:]')
+  if [[ $base_phase != check ]]; then
+    sha=$(sha256sum "$bundle" | cut -d ' ' -f1); size=$bundle_bytes
+  fi
 }
 make_bundle() {
   local rc=0 existing_from existing_to existing_sha existing_size existing_url
-  if [[ $OMA_MIRROR_STORE == dir ]]; then
-    python3 -I "$here/mirror_artifact.py" space "$work/new.bundle" bundle
+  local bundle="$work/new.bundle" pack_config=(-c pack.threads=1 -c pack.windowMemory=64m)
+  if [[ $base_phase == check ]]; then
+    bundle="$OMA_MIRROR_STATE/unchecked/base.bundle"
+  else
+    if [[ $OMA_MIRROR_STORE == dir ]]; then
+      python3 -I "$here/mirror_artifact.py" space "$work/new.bundle" bundle
+    fi
+    [[ $bundle_kind != base ]] || pack_config=(-c pack.threads=0 -c pack.windowMemory=256m)
+    GIT_NO_LAZY_FETCH=1 git -C "$repo" "${pack_config[@]}" bundle create "$bundle" "${revisions[@]}"
+    [[ $bundle_kind != base ]] || phase_log bundle-create "$(wc -c < "$bundle" | tr -d '[:space:]')"
+    if [[ $OMA_MIRROR_EPHEMERAL_BASE == 1 ]]; then
+      [[ $repo == "$work/build.git" && $bundle_kind == base ]]
+      rm -rf -- "$work/build.git"
+    fi
   fi
-  GIT_NO_LAZY_FETCH=1 git -C "$repo" -c pack.threads=1 -c pack.windowMemory=64m bundle create "$work/new.bundle" "${revisions[@]}"
-  if [[ $OMA_MIRROR_EPHEMERAL_BASE == 1 ]]; then
-    [[ $repo == "$work/build.git" && $bundle_kind == base ]]
-    rm -rf -- "$work/build.git"
-  fi
-  verify_bundle "$work/new.bundle"
+  verify_bundle "$bundle"
   if [[ $bundle_kind == base ]]; then bundle_url="base/$sha.bundle"
   else bundle_url="inc/${bundle_from:0:12}-${new_tip:0:12}.bundle"; fi
-  put "$work/new.bundle" "$bundle_url" "$sha" || rc=$?
+  put "$bundle" "$bundle_url" "$sha" || rc=$?
   if (( rc == 17 )); then
     # Another producer/retry owns this key. Validate its bytes and retain its checksum,
     # never replace it with a different packing of the same commit range.
@@ -683,7 +737,7 @@ PY
     return "$rc"
   fi
 }
-sha=-; size=0
+if [[ $base_phase != check ]]; then sha=-; size=0; fi
 published_base=; chain_links=0
 if (( loaded )); then
   published_base=$(head -1 "$work/chain" | cut -d ' ' -f2)
