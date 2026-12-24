@@ -1,172 +1,121 @@
 import OMAStatements.S_mo_477841
 import Mathlib.Analysis.Normed.Group.Tannery
-import Mathlib.Tactic.Linarith
 
-open OMA.S_mo_477841 Filter Topology
+open OMA.S_mo_477841
+open Filter Topology
 
-private lemma pochhammer_half_mul (n : ℕ) :
-    pochhammer (1 / 2 : ℂ) n * (n.factorial : ℂ) * (4 : ℂ) ^ n = ((2 * n).factorial : ℂ) := by
+namespace OMA.P_mo_477841
+
+lemma pochSucc (a : ℂ) (n : ℕ) :
+    pochhammer a (n + 1) = pochhammer a n * (a + n) :=
+  Finset.prod_range_succ _ _
+
+lemma halfFactorial (n : ℕ) :
+    pochhammer (1 / 2) n * (n.factorial : ℂ) * 4 ^ n =
+      ((2 * n).factorial : ℂ) := by
   induction n with
-  | zero =>
-    simp [pochhammer]
+  | zero => simp [pochhammer]
   | succ n ih =>
-    rw [pochhammer, Finset.prod_range_succ, ← pochhammer]
-    have h2 : 2 * (n + 1) = 2 * n + 2 := by omega
-    rw [h2, Nat.factorial_succ, Nat.factorial_succ, Nat.factorial_succ, pow_succ]
+    rw [show 2 * (n + 1) = (2 * n + 1) + 1 by omega]
+    rw [Nat.factorial_succ (2 * n + 1), Nat.factorial_succ (2 * n),
+      pochSucc, Nat.factorial_succ n, pow_succ]
     push_cast
-    calc
-      pochhammer (1 / 2) n * (1 / 2 + (n : ℂ)) * (((n : ℂ) + 1) * (n.factorial : ℂ)) *
-          ((4 : ℂ) ^ n * 4)
-        = (pochhammer (1 / 2) n * (n.factorial : ℂ) * (4 : ℂ) ^ n) *
-            ((1 / 2 + (n : ℂ)) * ((n : ℂ) + 1) * 4) := by ring
-      _ = ((2 * n).factorial : ℂ) * ((1 / 2 + (n : ℂ)) * ((n : ℂ) + 1) * 4) := by rw [ih]
-      _ = (2 * (n : ℂ) + 1 + 1) * ((2 * (n : ℂ) + 1) * ((2 * n).factorial : ℂ)) := by ring
+    linear_combination (2 * (n : ℂ) + 2) * (2 * (n : ℂ) + 1) * ih
 
-private lemma pochhammer_half_mul_ne_zero (n : ℕ) :
-    pochhammer (1 / 2 : ℂ) n * (n.factorial : ℂ) ≠ 0 := by
-  intro h
-  have h1 := pochhammer_half_mul n
-  rw [h, zero_mul] at h1
-  exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (2 * n)) h1.symm
+noncomputable def cosTerm (w : ℂ) (n : ℕ) : ℂ :=
+  (-1) ^ n * w ^ (2 * n) / ((2 * n).factorial : ℂ)
 
-private lemma pochhammer_div_pow (a : ℂ) (ha : a ≠ 0) (n : ℕ) :
-    pochhammer a n / a ^ n = ∏ j ∈ Finset.range n, (1 + (j : ℂ) / a) := by
-  have hpow : a ^ n = ∏ _j ∈ Finset.range n, a := by simp
-  rw [pochhammer, hpow, ← Finset.prod_div_distrib]
-  refine Finset.prod_congr rfl fun j _ => ?_
-  rw [add_div, div_self ha]
-
-private lemma prod_one_add_range (n : ℕ) :
-    ∏ j ∈ Finset.range n, (1 + (j : ℝ)) = (n.factorial : ℝ) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.prod_range_succ, ih, Nat.factorial_succ]
-    push_cast
-    ring
-
-private lemma term0_eq (w : ℂ) (n : ℕ) :
+lemma halfTerm (w : ℂ) (n : ℕ) :
     (-w ^ 2 / 4) ^ n / (pochhammer (1 / 2) n * (n.factorial : ℂ)) =
-      (-1) ^ n * w ^ (2 * n) / ((2 * n).factorial : ℂ) := by
-  have hne : pochhammer (1 / 2 : ℂ) n * (n.factorial : ℂ) ≠ 0 := pochhammer_half_mul_ne_zero n
-  have h4 : (4 : ℂ) ^ n ≠ 0 := pow_ne_zero n (by norm_num)
-  have hf : ((2 * n).factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (2 * n))
-  rw [← pochhammer_half_mul n, div_pow, neg_eq_neg_one_mul, mul_pow, ← pow_mul]
-  field_simp [hne, h4]
+      cosTerm w n := by
+  unfold cosTerm
+  rw [div_pow, div_div, mul_comm ((4 : ℂ) ^ n), halfFactorial,
+    ← neg_one_mul (w ^ 2), mul_pow, ← pow_mul]
 
-private lemma term1_eq (w a : ℂ) (ha : a ≠ 0) (n : ℕ) :
-    pochhammer a n / (pochhammer (1 / 2) n * (n.factorial : ℂ)) * (-w ^ 2 / (4 * a)) ^ n =
-      (∏ j ∈ Finset.range n, (1 + (j : ℂ) / a)) *
-        ((-1) ^ n * w ^ (2 * n) / ((2 * n).factorial : ℂ)) := by
-  have h1 : (-w ^ 2 / (4 * a)) ^ n = (-w ^ 2 / 4) ^ n / a ^ n := by
-    rw [div_mul_eq_div_div, div_pow]
-  rw [h1, ← pochhammer_div_pow a ha n, ← term0_eq w n]
-  have hne : pochhammer (1 / 2 : ℂ) n * (n.factorial : ℂ) ≠ 0 := pochhammer_half_mul_ne_zero n
-  have ha' : a ^ n ≠ 0 := pow_ne_zero n ha
-  field_simp [hne, ha']
+noncomputable def scaledPoch (a : ℂ) (n : ℕ) : ℂ :=
+  ∏ j ∈ Finset.range n, (1 + (j : ℂ) * a⁻¹)
 
-private lemma factorial_sq_le (n : ℕ) : n.factorial * n.factorial ≤ (2 * n).factorial := by
+lemma scaledPoch_eq (a : ℂ) (ha : a ≠ 0) (n : ℕ) :
+    scaledPoch a n = pochhammer a n * (a⁻¹) ^ n := by
+  unfold scaledPoch pochhammer
+  have hp : (∏ _j ∈ Finset.range n, a⁻¹) = (a⁻¹) ^ n := by
+    rw [Finset.prod_const, Finset.card_range]
+  rw [← hp, ← Finset.prod_mul_distrib]
+  apply Finset.prod_congr rfl
+  intro j hj
+  rw [add_mul, mul_inv_cancel₀ ha]
+
+lemma normalizedTerm (w a : ℂ) (ha : a ≠ 0) (n : ℕ) :
+    pochhammer a n / (pochhammer (1 / 2) n * (n.factorial : ℂ)) *
+        (-w ^ 2 / (4 * a)) ^ n = scaledPoch a n * cosTerm w n := by
+  rw [← halfTerm, scaledPoch_eq a ha]
+  simp only [div_eq_mul_inv, mul_inv_rev, mul_pow]
+  ring
+
+lemma scaledPoch_bound (a : ℂ) (ha : 1 ≤ ‖a‖) (n : ℕ) :
+    ‖scaledPoch a n‖ ≤ (n.factorial : ℝ) := by
+  have hInv : ‖a⁻¹‖ ≤ 1 := by
+    rw [norm_inv, inv_le_one₀ (lt_of_lt_of_le zero_lt_one ha)]
+    exact ha
   induction n with
-  | zero => simp
-  | succ k ih =>
-    have h2 : 2 * (k + 1) = 2 * k + 2 := by omega
-    rw [h2, Nat.factorial_succ, Nat.factorial_succ, Nat.factorial_succ]
-    have hmul : (k + 1) * (k + 1) ≤ (2 * k + 1 + 1) * (2 * k + 1) := by nlinarith
+  | zero => simp [scaledPoch]
+  | succ n ih =>
+    simp only [scaledPoch, Finset.prod_range_succ, norm_mul, Nat.factorial_succ, Nat.cast_mul,
+      Nat.cast_succ] at ih ⊢
+    rw [mul_comm ((n : ℝ) + 1)]
+    apply mul_le_mul ih _ (norm_nonneg _) (by positivity)
     calc
-      (k + 1) * k.factorial * ((k + 1) * k.factorial)
-        = (k + 1) * (k + 1) * (k.factorial * k.factorial) := by ring
-      _ ≤ (2 * k + 1 + 1) * (2 * k + 1) * (2 * k).factorial := Nat.mul_le_mul hmul ih
-      _ = (2 * k + 1 + 1) * ((2 * k + 1) * (2 * k).factorial) := by ring
+      _ ≤ ‖(1 : ℂ)‖ + ‖(n : ℂ) * a⁻¹‖ := norm_add_le _ _
+      _ ≤ (n : ℝ) + 1 := by
+        rw [norm_one, norm_mul, Complex.norm_natCast, add_comm 1]
+        have hn : (0 : ℝ) ≤ n := by positivity
+        exact add_le_add (mul_le_of_le_one_right hn hInv) le_rfl
+
+lemma normalizedBound (w a : ℂ) (ha : 1 ≤ ‖a‖) (n : ℕ) :
+    ‖scaledPoch a n * cosTerm w n‖ ≤ (‖w‖ ^ 2) ^ n / (n.factorial : ℝ) := by
+  unfold cosTerm
+  simp only [norm_mul, norm_div, norm_pow, norm_neg, norm_one, one_pow, one_mul,
+    Complex.norm_natCast, pow_mul]
+  refine (mul_le_mul_of_nonneg_right (scaledPoch_bound a ha n) (by positivity)).trans ?_
+  rw [← mul_div_assoc, div_le_div_iff₀ (by positivity) (by positivity)]
+  have hfac : (n.factorial : ℝ) * (n.factorial : ℝ) ≤ ((2 * n).factorial : ℝ) := by
+    exact_mod_cast (show n.factorial * n.factorial ≤ (2 * n).factorial from by
+      rw [two_mul]
+      exact Nat.le_of_dvd (Nat.factorial_pos _) (Nat.factorial_mul_factorial_dvd_factorial_add n n))
+  calc
+    _ = (‖w‖ ^ 2) ^ n * ((n.factorial : ℝ) * (n.factorial : ℝ)) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left hfac (by positivity)
+
+lemma scaledPoch_tendsto (n : ℕ) :
+    Tendsto (fun a : ℂ => scaledPoch a n) (Bornology.cobounded ℂ) (𝓝 1) := by
+  unfold scaledPoch
+  have h : Tendsto (fun a : ℂ => ∏ j ∈ Finset.range n, (1 + (j : ℂ) * a⁻¹))
+      (Bornology.cobounded ℂ) (𝓝 (∏ _j ∈ Finset.range n, (1 : ℂ))) := by
+    refine tendsto_finsetProd _ fun j _ => ?_
+    simpa only [mul_zero, add_zero] using
+      (tendsto_const_nhds (x := (1 : ℂ))).add
+        ((Filter.tendsto_inv₀_cobounded (α := ℂ)).const_mul (j : ℂ))
+  simpa only [Finset.prod_const_one] using h
+
+end OMA.P_mo_477841
+
+open OMA.P_mo_477841
 
 theorem OMA.solution : type_of% @OMA.S_mo_477841.main := by
   intro w
-  refine ⟨?_, ?_⟩
-  · rw [hyp0F1, Complex.cos_eq_tsum]
-    congr 1
-    ext n
-    exact term0_eq w n
-  · rw [Complex.cos_eq_tsum]
-    have h_sum : Summable (fun n : ℕ => (‖w‖ ^ 2) ^ n / (n.factorial : ℝ)) :=
-      Real.summable_pow_div_factorial (‖w‖ ^ 2)
-    have h_ev1 : ∀ᶠ a : ℂ in cocompact ℂ, (1 : ℝ) ≤ ‖a‖ :=
-      tendsto_norm_cocompact_atTop.eventually_ge_atTop 1
-    have h_inv : Tendsto (fun a : ℂ => a⁻¹) (cocompact ℂ) (𝓝 0) :=
-      tendsto_zero_iff_norm_tendsto_zero.mpr <| by
-        simpa [Function.comp_def, norm_inv] using
-          tendsto_inv_atTop_zero.comp tendsto_norm_cocompact_atTop
-    have h_pt : ∀ n : ℕ,
-        Tendsto (fun a : ℂ =>
-            pochhammer a n / (pochhammer (1 / 2) n * (n.factorial : ℂ)) * (-w ^ 2 / (4 * a)) ^ n)
-          (cocompact ℂ) (𝓝 ((-1) ^ n * w ^ (2 * n) / ((2 * n).factorial : ℂ))) := by
-      intro n
-      have hprod :
-          Tendsto (fun a : ℂ => ∏ j ∈ Finset.range n, (1 + (j : ℂ) / a))
-            (cocompact ℂ) (𝓝 1) := by
-        have h_each : ∀ j ∈ Finset.range n,
-            Tendsto (fun a : ℂ => (1 : ℂ) + (j : ℂ) / a) (cocompact ℂ) (𝓝 1) := by
-          intro j _
-          have hdiv : Tendsto (fun a : ℂ => (j : ℂ) * a⁻¹) (cocompact ℂ) (𝓝 0) := by
-            simpa using tendsto_const_nhds.mul h_inv
-          simpa [div_eq_mul_inv] using tendsto_const_nhds.add hdiv
-        simpa using tendsto_finsetProd (Finset.range n) h_each
-      have hmul :
-          Tendsto (fun a : ℂ =>
-              (∏ j ∈ Finset.range n, (1 + (j : ℂ) / a)) *
-                ((-1) ^ n * w ^ (2 * n) / ((2 * n).factorial : ℂ)))
-            (cocompact ℂ) (𝓝 ((-1) ^ n * w ^ (2 * n) / ((2 * n).factorial : ℂ))) := by
-        simpa using hprod.mul tendsto_const_nhds
-      refine hmul.congr' ?_
-      filter_upwards [h_ev1] with a ha
-      have ha0 : a ≠ 0 := by
-        intro h0
-        rw [h0, norm_zero] at ha
-        linarith
-      exact (term1_eq w a ha0 n).symm
-    have h_bound :
-        ∀ᶠ a : ℂ in cocompact ℂ, ∀ n : ℕ,
-          ‖pochhammer a n / (pochhammer (1 / 2) n * (n.factorial : ℂ)) * (-w ^ 2 / (4 * a)) ^ n‖ ≤
-            (‖w‖ ^ 2) ^ n / (n.factorial : ℝ) := by
-      filter_upwards [h_ev1] with a ha n
-      have ha0 : a ≠ 0 := by
-        intro h0
-        rw [h0, norm_zero] at ha
-        linarith
-      rw [term1_eq w a ha0 n, norm_mul, norm_prod]
-      have hprod_le :
-          ∏ j ∈ Finset.range n, ‖(1 : ℂ) + (j : ℂ) / a‖ ≤ (n.factorial : ℝ) := by
-        calc
-          ∏ j ∈ Finset.range n, ‖(1 : ℂ) + (j : ℂ) / a‖
-            ≤ ∏ j ∈ Finset.range n, (1 + (j : ℝ)) := by
-              refine Finset.prod_le_prod (fun j _ => norm_nonneg _) fun j _ => ?_
-              calc
-                ‖(1 : ℂ) + (j : ℂ) / a‖ ≤ ‖(1 : ℂ)‖ + ‖(j : ℂ) / a‖ := norm_add_le _ _
-                _ = 1 + (j : ℝ) / ‖a‖ := by simp
-                _ ≤ 1 + (j : ℝ) := by
-                  gcongr
-                  exact div_le_self (Nat.cast_nonneg j) ha
-          _ = (n.factorial : ℝ) := prod_one_add_range n
-      have hterm_norm :
-          ‖(-1 : ℂ) ^ n * w ^ (2 * n) / ((2 * n).factorial : ℂ)‖ =
-            (‖w‖ ^ 2) ^ n / ((2 * n).factorial : ℝ) := by
-        rw [norm_div, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, norm_pow,
-          Complex.norm_natCast, pow_mul]
-      rw [hterm_norm]
-      have hfac_nat : n.factorial * n.factorial ≤ (2 * n).factorial := factorial_sq_le n
-      have hfac_real : (n.factorial : ℝ) * (n.factorial : ℝ) ≤ ((2 * n).factorial : ℝ) := by
-        exact_mod_cast hfac_nat
-      have hfn_pos : (0 : ℝ) < (n.factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos n)
-      have hf2n_pos : (0 : ℝ) < ((2 * n).factorial : ℝ) :=
-        Nat.cast_pos.mpr (Nat.factorial_pos (2 * n))
-      calc
-        (∏ j ∈ Finset.range n, ‖(1 : ℂ) + (j : ℂ) / a‖) *
-            ((‖w‖ ^ 2) ^ n / ((2 * n).factorial : ℝ))
-          ≤ (n.factorial : ℝ) * ((‖w‖ ^ 2) ^ n / ((2 * n).factorial : ℝ)) := by
-            gcongr
-        _ ≤ (‖w‖ ^ 2) ^ n / (n.factorial : ℝ) := by
-            rw [mul_div_assoc', div_le_div_iff₀ hf2n_pos hfn_pos]
-            have hw_nonneg : 0 ≤ (‖w‖ ^ 2) ^ n := by positivity
-            calc
-              (n.factorial : ℝ) * (‖w‖ ^ 2) ^ n * (n.factorial : ℝ)
-                = (‖w‖ ^ 2) ^ n * ((n.factorial : ℝ) * (n.factorial : ℝ)) := by ring
-              _ ≤ (‖w‖ ^ 2) ^ n * ((2 * n).factorial : ℝ) := by gcongr
-    exact tendsto_tsum_of_dominated_convergence h_sum h_pt h_bound
+  have hcos : (∑' n, cosTerm w n) = Complex.cos w := (Complex.hasSum_cos w).tsum_eq
+  constructor
+  · simpa only [hyp0F1, halfTerm] using hcos
+  · rw [← Metric.cobounded_eq_cocompact, ← hcos]
+    have ha : ∀ᶠ a : ℂ in Bornology.cobounded ℂ, 1 ≤ ‖a‖ :=
+      eventually_cobounded_le_norm 1
+    have ht := tendsto_tsum_of_dominated_convergence (Real.summable_pow_div_factorial (‖w‖ ^ 2))
+      (f := fun a n => scaledPoch a n * cosTerm w n) (g := cosTerm w)
+      (fun n => by simpa only [one_mul] using (scaledPoch_tendsto n).mul_const (cosTerm w n))
+      (ha.mono fun a h n => normalizedBound w a h n)
+    refine ht.congr' (ha.mono fun a h => ?_)
+    have hne : a ≠ 0 := by
+      intro he
+      norm_num [he] at h
+    unfold hyp1F1
+    exact tsum_congr fun n => (normalizedTerm w a hne n).symm
