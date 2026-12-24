@@ -2,327 +2,271 @@ import OMAStatements.S_mo_67051
 import Mathlib
 
 open OMA.S_mo_67051
+namespace ConeProof
 
-namespace OMA.P_mo_67051
+variable {A B : AbData}
 
-instance (A : AbData) : AddCommGroup A.Carrier where
-  add := A.add
-  zero := A.zero
-  neg := A.neg
-  add_assoc := A.add_assoc
-  zero_add := A.zero_add
-  add_zero x := (A.add_comm _ _).trans (A.zero_add x)
-  add_comm := A.add_comm
-  neg_add_cancel x := (A.add_comm _ _).trans (A.add_neg x)
-  nsmul := @nsmulRec _ ⟨A.zero⟩ ⟨A.add⟩
-  zsmul := @zsmulRec _ ⟨A.zero⟩ ⟨A.add⟩ ⟨A.neg⟩ (@nsmulRec _ ⟨A.zero⟩ ⟨A.add⟩)
-  nsmul_zero := by intro; rfl
-  nsmul_succ := by intros; rfl
-  zsmul_zero' := by intro; rfl
-  zsmul_succ' := by intros; rfl
-  zsmul_neg' := by intros; rfl
+lemma az (G : AbData) (x : G.Carrier) : G.add x G.zero = x := by
+  rw [G.add_comm, G.zero_add]
 
-def hom {A B : AbData} (f : AbHom A B) : A.Carrier →+ B.Carrier :=
-  AddMonoidHom.mk' f.toFun f.map_add
+lemma drop (G : AbData) (x y : G.Carrier) : G.add (G.add x y) (G.neg y) = x := by
+  rw [G.add_assoc, G.add_neg, az]
 
-@[local simp] theorem az (A : AbData) (x : A.Carrier) : A.add x A.zero = x :=
-  add_zero (M := A.Carrier) x
-@[local simp] theorem nz (A : AbData) : A.neg A.zero = A.zero :=
-  neg_zero (G := A.Carrier)
-@[local simp] theorem fz {A B : AbData} (f : AbHom A B) : f.toFun A.zero = B.zero :=
-  (hom f).map_zero
+lemma cancel {x y z : A.Carrier} (h : A.add x z = A.add y z) : x = y := by
+  rw [← drop A x z, h, drop]
 
-theorem diff {A B : AbData} (f : AbHom A B) (x y : A.Carrier) :
-    f.toFun (A.add x (A.neg y)) = B.add (f.toFun x) (B.neg (f.toFun y)) :=
-  (hom f).map_sub x y
+lemma solve {x y z : A.Carrier} (h : A.add x y = z) : x = A.add z (A.neg y) := by
+  rw [← h, drop]
 
-theorem subE (A : AbData) (x y z : A.Carrier) :
-    A.add x (A.neg y) = z ↔ A.add z y = x :=
-  sub_eq_iff_eq_add.trans eq_comm
-theorem negE (A : AbData) (x y : A.Carrier) : A.add x y = A.zero ↔ x = A.neg y :=
-  eq_neg_iff_add_eq_zero.symm
+lemma back {x y z : A.Carrier} (h : x = A.add z (A.neg y)) : A.add x y = z := by
+  rw [h, A.add_assoc, A.add_comm (A.neg y), A.add_neg, az]
 
-theorem fn {A B : AbData} (f : AbHom A B) (x : A.Carrier) :
-    f.toFun (A.neg x) = B.neg (f.toFun x) := (hom f).map_neg x
+lemma mz (f : AbHom A B) : f.toFun A.zero = B.zero := by
+  apply cancel (z := f.toFun A.zero)
+  rw [← f.map_add, A.zero_add, B.zero_add]
 
-theorem nn (A : AbData) (x : A.Carrier) : A.neg (A.neg x) = x :=
-  neg_neg (G := A.Carrier) x
+lemma mn (f : AbHom A B) (x : A.Carrier) :
+    f.toFun (A.neg x) = B.neg (f.toFun x) := by
+  apply cancel (z := f.toFun x)
+  rw [← f.map_add, A.add_comm, A.add_neg, mz, B.add_comm, B.add_neg]
 
-theorem shuffle (A : AbData) (a b c d : A.Carrier) :
-    A.add (A.add a b) (A.add c d) = A.add (A.add b c) (A.add a d) := by
-  change (a + b) + (c + d) = (b + c) + (a + d)
-  abel
+lemma opposite {x y : A.Carrier} (h : A.add x y = A.zero) : x = A.neg y :=
+  (solve h).trans (A.zero_add _)
 
-theorem sq {N : Nat} (D : BoundedDoubleCx N) (n : Nat) (x : TotCarrier D (n + 2)) :
-    totD D n (totD D (n + 1) x) = totZero D n := by
-  funext ⟨k, hk⟩
-  by_cases h : k < N
-  · by_cases h' : k + 1 < N
-    · simp only [totD, dif_pos h, dif_pos h', AbHom.map_add, totZero]
-      have hm (u v : (D.obj ⟨k+1, by omega⟩ (n+1)).Carrier) :
-          (D.dh ⟨k, h⟩ n).toFun ((D.obj ⟨k+1, by omega⟩ (n+1)).add u v) =
-            (D.obj ⟨k, hk⟩ n).add ((D.dh ⟨k, h⟩ n).toFun u) ((D.dh ⟨k, h⟩ n).toFun v) :=
-        (D.dh ⟨k, h⟩ n).map_add u v
-      have ha := D.anticomm ⟨k, h⟩ n (x ⟨k+1, by omega⟩)
-      simp only [Fin.succ_mk, Fin.castSucc_mk] at ha
-      have hh := D.dh_comp k (by omega) n (x ⟨k+2, by omega⟩)
-      rw [hm, shuffle]
-      rw [(D.obj ⟨k, hk⟩ n).add_comm
-        ((D.dv ⟨k, hk⟩ n).toFun ((D.dh ⟨k, h⟩ (n + 1)).toFun (x ⟨k+1, by omega⟩)))]
-      rw [ha, D.dv_comp, hh, AbData.zero_add, az]
-    · simp only [totD, dif_pos h, dif_neg h', AbHom.map_add, D.dv_comp, AbData.zero_add, totZero]
-      rw [AbData.add_comm]
-      exact D.anticomm ⟨k, h⟩ n _
-  · simp only [totD, dif_neg h, D.dv_comp, totZero]
+lemma diff (G : AbData) (x y : G.Carrier) :
+    G.add x (G.neg (G.add x (G.neg y))) = y := by
+  symm
+  apply solve
+  rw [G.add_comm, G.add_assoc, G.add_comm (G.neg y), G.add_neg, az]
 
-theorem splitCx {N : Nat} (D : BoundedDoubleCx N)
-    (h : ∀ (α : Fin N) (n : Nat) (x : (D.obj α.succ (n + 1)).Carrier),
-      (D.dh α n).toFun x = (D.obj α.castSucc n).zero) (n : Nat) (x : TotCarrier D (n + 1)) :
-    (IsTotCycle D n x ↔ ∀ α, IsVertCycle D α n (x α)) ∧
-    (IsTotBoundary D n x ↔ ∀ α, IsVertBoundary D α n (x α)) := by
-  classical
-  have e (m) (y : TotCarrier D (m + 1)) (a : Fin (N + 1)) :
-      totD D m y a = (D.dv a m).toFun (y a) := by
-    rcases a with ⟨k, hk⟩
-    by_cases ha : k < N
-    · simp only [totD, dif_pos ha, h ⟨k, ha⟩]
-      exact az _ _
-    · simp only [totD, dif_neg ha]
-  constructor
-  · simp only [IsTotCycle, funext_iff, e, totZero, IsVertCycle]
-  · simp only [IsTotBoundary, funext_iff, e, IsVertBoundary]
-    constructor
-    · rintro ⟨y, hy⟩ a
-      exact ⟨y a, hy a⟩
-    · intro hy
-      exact ⟨fun a => (hy a).choose, fun a => (hy a).choose_spec⟩
+lemma nz (G : AbData) : G.neg G.zero = G.zero :=
+  (opposite (G.zero_add G.zero)).symm
 
-def pair (D : BoundedDoubleCx 1) {n : Nat} (u : (D.obj 0 n).Carrier)
-    (v : (D.obj 1 n).Carrier) : TotCarrier D n :=
-  fun
-    | ⟨0, _⟩ => u
-    | ⟨1, _⟩ => v
-
-@[local simp] theorem d0 (D : BoundedDoubleCx 1) (n : Nat) (x : TotCarrier D (n+1)) :
-    totD D n x 0 = (D.obj 0 n).add ((D.dv 0 n).toFun (x 0)) ((D.dh 0 n).toFun (x 1)) := rfl
-@[local simp] theorem d1 (D : BoundedDoubleCx 1) (n : Nat) (x : TotCarrier D (n+1)) :
-    totD D n x 1 = (D.dv 1 n).toFun (x 1) := rfl
-theorem ext2 (D : BoundedDoubleCx 1) {n} {x y : TotCarrier D n}
-    (h0 : x 0 = y 0) (h1 : x 1 = y 1) : x = y := by
+lemma square {N} (D : BoundedDoubleCx N) (n) (x : TotCarrier D (n+2)) :
+    totD D n (totD D (n+1) x) = totZero D n := by
   funext a
-  fin_cases a
-  · exact h0
-  · exact h1
+  unfold totD totZero
+  by_cases h : a.val < N
+  · rw [dif_pos h, dif_pos h, AbHom.map_add, D.dv_comp, AbData.zero_add]
+    rw [AbData.add_comm]
+    have ha := D.anticomm ⟨a.val,h⟩ n (x ⟨a.val+1, Nat.succ_lt_succ h⟩)
+    split
+    · next hh =>
+      erw [(D.dh ⟨a.val,h⟩ n).map_add, D.dh_comp a.val (Nat.succ_lt_succ hh), az]
+      exact ha
+    · exact ha
+  · rw [dif_neg h, dif_neg h, D.dv_comp]
 
-theorem firstExact (D : BoundedDoubleCx 1) (n : Nat) (c : (D.obj 0 (n+1)).Carrier) :
-    IsTotBoundary D n (col0Incl D (n+1) c) ↔
-      ∃ b, IsVertCycle D 1 (n+1) b ∧ VertHomologous D 0 n c ((D.dh 0 (n+1)).toFun b) := by
-  constructor
-  · rintro ⟨y, hy⟩
-    exact ⟨y 1, congrFun hy 1, y 0, ((subE _ _ _ _).2 (congrFun hy 0)).symm⟩
-  · rintro ⟨b, hb, a, ha⟩
-    exact ⟨pair D a b, ext2 D ((subE _ _ _ _).1 ha.symm) hb⟩
+variable (D : BoundedDoubleCx 1)
 
-theorem midExact (D : BoundedDoubleCx 1) (n : Nat) (x : TotCarrier D (n+1))
-    (hx : IsTotCycle D n x) :
-    IsVertBoundary D 1 n (x 1) ↔
-      ∃ a, IsVertCycle D 0 n a ∧ TotHomologous D n x (col0Incl D (n+1) a) := by
-  constructor
-  · rintro ⟨b, hb⟩
-    let y := pair D (D.obj 0 (n+2)).zero b
-    let z := totD D (n+1) y
-    have hz : z 1 = x 1 := by simpa only [z, d1, y, pair] using hb
-    have hdz := congrFun (sq D n y) 0
-    have hdx := congrFun hx 0
-    change (D.obj 0 n).add ((D.dv 0 n).toFun (z 0)) ((D.dh 0 n).toFun (z 1)) = _ at hdz
-    change (D.obj 0 n).add ((D.dv 0 n).toFun (x 0)) ((D.dh 0 n).toFun (x 1)) = _ at hdx
-    rw [hz] at hdz
-    let a := (D.obj 0 (n+1)).add (x 0) ((D.obj 0 (n+1)).neg (z 0))
-    refine ⟨a, ?_, y, ext2 D ?_ ?_⟩
-    · unfold IsVertCycle a
-      rw [diff, (negE _ _ _).1 hdx, (negE _ _ _).1 hdz]
-      exact (D.obj 0 n).add_neg _
-    · change z 0 = (D.obj 0 (n+1)).add (x 0) ((D.obj 0 (n+1)).neg a)
-      apply ((subE _ _ _ _).2 ?_).symm
-      exact ((D.obj 0 (n+1)).add_comm _ _).trans ((subE _ _ _ _).1 (show a = a from rfl))
-    · change z 1 = (D.obj 1 (n+1)).add (x 1) ((D.obj 1 (n+1)).neg (D.obj 1 (n+1)).zero)
-      simpa only [nz, az] using hz
-  · rintro ⟨a, _, y, hy⟩
-    refine ⟨y 1, ?_⟩
-    have he := congrFun hy 1
-    change (D.dv 1 (n+1)).toFun (y 1) =
-      (D.obj 1 (n+1)).add (x 1) ((D.obj 1 (n+1)).neg (D.obj 1 (n+1)).zero) at he
-    simpa only [nz, az] using he
+def pair {n} (x : (D.obj 0 n).Carrier) (y : (D.obj 1 n).Carrier) : TotCarrier D n
+  | ⟨0,_⟩ => x
+  | ⟨1,_⟩ => y
 
-theorem lastExact (D : BoundedDoubleCx 1) (n : Nat) (b : (D.obj 1 (n+2)).Carrier)
-    (hb : IsVertCycle D 1 (n+1) b) :
-    (∃ x : TotCarrier D (n+2), IsTotCycle D (n+1) x ∧ x 1 = b) ↔
-      IsVertBoundary D 0 n ((D.dh 0 (n+1)).toFun b) := by
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    refine ⟨(D.obj 0 (n+2)).neg (x 0), ?_⟩
-    have h : (D.dv 0 (n+1)).toFun (x 0) =
-        (D.obj 0 (n+1)).neg ((D.dh 0 (n+1)).toFun (x 1)) :=
-      (negE _ _ _).1 (congrFun hx 0)
-    rw [fn, h, nn]
-  · rintro ⟨a, ha⟩
-    refine ⟨pair D ((D.obj 0 (n+2)).neg a) b, ?_, by rfl⟩
-    apply ext2 D
-    · change (D.obj 0 (n+1)).add ((D.dv 0 (n+1)).toFun ((D.obj 0 (n+2)).neg a))
-        ((D.dh 0 (n+1)).toFun b) = (D.obj 0 (n+1)).zero
-      rw [fn, ha, AbData.add_comm, AbData.add_neg]
-    · exact hb
+lemma ext2 {n} {x y : TotCarrier D n} (a : x 0 = y 0) (b : x 1 = y 1) : x = y := by
+  funext i
+  fin_cases i
+  · exact a
+  · exact b
 
-theorem snake (S : ShortExactSeq) (c : S.C.Carrier) (hc : S.C.add c c = S.C.zero) :
+lemma components {n} {x : TotCarrier D (n+1)} {y : TotCarrier D n} :
+    totD D n x = y ↔
+    (D.obj 0 n).add ((D.dv 0 n).toFun (x 0)) ((D.dh 0 n).toFun (x 1)) = y 0 ∧
+    (D.dv 1 n).toFun (x 1) = y 1 :=
+  ⟨fun h => ⟨congrFun h 0, congrFun h 1⟩, fun h => ext2 D h.1 h.2⟩
+
+lemma snake (S : ShortExactSeq) (c : S.C.Carrier) (hc : S.C.add c c = S.C.zero) :
     (∃ a, SnakeDeltaRel S c a) ∧
-    (∀ a₁ a₂, SnakeDeltaRel S c a₁ → SnakeDeltaRel S c a₂ →
-      ∃ u, S.A.add a₁ (S.A.neg a₂) = S.A.add u u) := by
+    (∀ a b, SnakeDeltaRel S c a → SnakeDeltaRel S c b →
+      ∃ u, S.A.add a (S.A.neg b) = S.A.add u u) := by
   constructor
-  · obtain ⟨b, hb⟩ := S.p_surj c
-    obtain ⟨a, ha⟩ := (S.exact _).1 (by rw [AbHom.map_add, hb, hc])
-    exact ⟨a, b, hb, ha⟩
-  · rintro a₁ a₂ ⟨b₁, hp₁, hi₁⟩ ⟨b₂, hp₂, hi₂⟩
-    obtain ⟨u, hu⟩ := (S.exact (S.B.add b₁ (S.B.neg b₂))).1
-      (by rw [diff, hp₁, hp₂, S.C.add_neg])
-    refine ⟨u, S.i_inj _ _ ?_⟩
-    rw [diff, AbHom.map_add, hi₁, hi₂, hu]
-    change (b₁ + b₁) + -(b₂ + b₂) = (b₁ + -b₂) + (b₁ + -b₂)
-    abel
+  · obtain ⟨x,hx⟩ := S.p_surj c
+    obtain ⟨a,ha⟩ := (S.exact (S.B.add x x)).mp (by rw [S.p.map_add,hx,hc])
+    exact ⟨a,x,hx,ha⟩
+  · rintro a b ⟨x,hx,ha⟩ ⟨y,hy,hb⟩
+    obtain ⟨u,hu⟩ := (S.exact (S.B.add x (S.B.neg y))).mp
+      (by rw [S.p.map_add,mn,hx,hy,S.C.add_neg])
+    refine ⟨u, ?_⟩
+    apply cancel (z := b)
+    apply S.i_inj
+    have e := back hu
+    rw [S.i.map_add, S.i.map_add, mn, ha, hb, S.i.map_add,
+      S.B.add_assoc, S.B.add_comm (S.B.neg _), S.B.add_neg, az]
+    conv_lhs => rw [← e]
+    rw [S.B.add_assoc, ← S.B.add_assoc y, S.B.add_comm y (S.i.toFun u),
+      S.B.add_assoc, S.i.map_add, hb, S.B.add_assoc]
 
-abbrev ab (T : Type) [AddCommGroup T] : AbData :=
+abbrev grp (T : Type) [AddCommGroup T] : AbData :=
   ⟨T, 0, (· + ·), Neg.neg, add_assoc, zero_add, add_comm, add_neg_cancel⟩
 
-abbrev abUnit : AbData := ⟨Unit, (), fun _ _ => (), fun _ => (), by intros; rfl,
-  by intro x; cases x; rfl, by intros; rfl, by intros; rfl⟩
-def idH (A : AbData) : AbHom A A := ⟨id, fun _ _ => rfl⟩
-def zeroH (A B : AbData) : AbHom A B := ⟨fun _ => B.zero, fun _ _ => (B.zero_add _).symm⟩
+abbrev two := grp (Fin 2)
+abbrev four := grp (Fin 4)
+abbrev one : AbData := ⟨Unit, (), fun _ _ => (), fun _ => (),
+  by intros; rfl, by intros; rfl, by intros; rfl, by intros; rfl⟩
 
-def iNS : AbHom (ab (Fin 2)) (ab (Fin 4)) :=
-  ⟨fun a => ⟨2 * a.val, by have := a.isLt; omega⟩,
-    by intro a b; fin_cases a <;> fin_cases b <;> rfl⟩
-def pNS : AbHom (ab (Fin 4)) (ab (Fin 2)) :=
-  ⟨fun b => ⟨b.val % 2, Nat.mod_lt _ (by decide)⟩,
-    by intro a b; fin_cases a <;> fin_cases b <;> rfl⟩
 def ns : ShortExactSeq where
-  A := ab (Fin 2)
-  B := ab (Fin 4)
-  C := ab (Fin 2)
-  i := iNS
-  p := pNS
-  i_inj := by change ∀ a b : Fin 2, iNS.toFun a = iNS.toFun b → a = b; decide +kernel
-  p_surj := by change ∀ a : Fin 2, ∃ b : Fin 4, pNS.toFun b = a; decide +kernel
-  exact := by
-    change ∀ b : Fin 4, pNS.toFun b = 0 ↔ ∃ a : Fin 2, iNS.toFun a = b
-    decide +kernel
+  A := two
+  B := four
+  C := two
+  i := ⟨fun x => (⟨2*x.val, by omega⟩ : Fin 4), by decide⟩
+  p := ⟨fun x => (⟨x.val%2, by omega⟩ : Fin 2), by decide⟩
+  i_inj := by decide
+  p_surj := by decide
+  exact := by decide
 
 def sp : ShortExactSeq where
-  A := ab (Fin 2)
-  B := ab (Fin 2 × Fin 2)
-  C := ab (Fin 2)
-  i := ⟨fun a => (a, 0), fun _ _ => rfl⟩
-  p := ⟨Prod.snd, fun _ _ => rfl⟩
-  i_inj := fun _ _ h => congrArg Prod.fst h
-  p_surj := fun c => ⟨(0, c), rfl⟩
-  exact := by
-    rintro ⟨a,b⟩
-    change b = 0 ↔ ∃ x : Fin 2, (x, 0) = (a, b)
-    exact ⟨fun h => ⟨a, by rw [h]⟩, by rintro ⟨x, h⟩; exact (congrArg Prod.snd h).symm⟩
+  A := two
+  B := grp (Fin 2 × Fin 2)
+  C := two
+  i := ⟨fun x => (x,0), by decide⟩
+  p := ⟨Prod.snd, by decide⟩
+  i_inj := by decide
+  p_surj := by decide
+  exact := by decide
 
 def tr : ShortExactSeq where
-  A := ab (Fin 4)
-  B := ab (Fin 4)
-  C := abUnit
-  i := idH _
-  p := zeroH _ _
+  A := four
+  B := four
+  C := one
+  i := ⟨id, by intros; rfl⟩
+  p := ⟨fun _ => (), by intros; rfl⟩
   i_inj := fun _ _ h => h
-  p_surj := by intro c; cases c; exact ⟨0, rfl⟩
-  exact := fun b => ⟨fun _ => ⟨b, rfl⟩, fun _ => rfl⟩
+  p_surj := fun _ => ⟨0,rfl⟩
+  exact := fun b => ⟨fun _ => ⟨b,rfl⟩,fun _ => rfl⟩
 
-abbrev leftObj (A : AbData) : Nat → AbData
-  | 1 => A
-  | _ => abUnit
-abbrev rightObj (B : AbData) : Nat → AbData
-  | 2 => B
-  | _ => abUnit
-abbrev objs (A B : AbData) : Fin 2 → Nat → AbData :=
-  fun
-    | ⟨0, _⟩ => leftObj A
-    | ⟨1, _⟩ => rightObj B
+def zeroHom (G H : AbData) : AbHom G H :=
+  ⟨fun _ => H.zero, fun _ _ => (H.zero_add _).symm⟩
 
-def edge {A B : AbData} (f : AbHom B A) : (n : Nat) →
-    AbHom (rightObj B (n+1)) (leftObj A n)
-  | 0 => zeroH _ _
-  | 1 => f
-  | _+2 => zeroH _ _
+def cols (G : AbData) : Fin 2 → AbData
+  | ⟨0,_⟩ => two
+  | ⟨1,_⟩ => G
 
-def allEdges {A B : AbData} (f : AbHom B A) (a : Fin 1) (n : Nat) :
-    AbHom (objs A B a.succ (n+1)) (objs A B a.castSucc n) :=
-  Fin.cases (edge f) (fun a => Fin.elim0 a) a n
-
-abbrev shape {A B : AbData} (f : AbHom B A) : BoundedDoubleCx 1 where
-  obj := objs A B
-  dv := fun _ _ => zeroH _ _
-  dh := allEdges f
+def model (G : AbData) (f : AbHom G two) : BoundedDoubleCx 1 where
+  obj i _ := cols G i
+  dv _ _ := zeroHom _ _
+  dh
+    | ⟨0,_⟩, _ => f
   dv_comp := by intros; rfl
   dh_comp := by intros; omega
   anticomm := by
-    intro a n x
-    change (objs A B a.castSucc n).add ((allEdges f a n).toFun (objs A B a.succ (n+1)).zero)
-      (objs A B a.castSucc n).zero = _
-    rw [fz, az]
+    intro i n x
+    fin_cases i
+    exact (az two (f.toFun G.zero)).trans (mz f)
 
-theorem nsTrivial (n : Nat) : TotHomologyTrivial (shape (idH (ab (Fin 2)))) n := by
-  let D := shape (idH (ab (Fin 2)))
+def iso : AbHom two two := ⟨id, by intros; rfl⟩
+
+lemma acyclic (n : Nat) : TotHomologyTrivial (model two iso) n := by
   intro x hx
-  rcases n with _ | _ | n
-  · refine ⟨pair D () (x 0), ext2 D ?_ ?_⟩
-    · change (0 : Fin 2) + x 0 = x 0
-      exact zero_add _
-    · exact Subsingleton.elim () (x 1 : Unit)
-  · refine ⟨pair D () (), ext2 D ?_ ?_⟩
-    · exact Subsingleton.elim () (x 0 : Unit)
-    · have h := congrFun hx 0
-      change (0 : Fin 2) + x 1 = 0 at h
-      change (0 : Fin 2) = x 1
-      simpa only [zero_add] using h.symm
-  · exact ⟨pair D () (), ext2 D (Subsingleton.elim () (x 0 : Unit))
-      (Subsingleton.elim () (x 1 : Unit))⟩
+  have h := ((components _).mp hx).1
+  change two.add two.zero (x 1) = two.zero at h
+  erw [two.zero_add] at h
+  refine ⟨pair (model two iso) (n := n+2) two.zero (x 0), (components _).mpr ⟨?_,?_⟩⟩
+  · exact two.zero_add (x 0)
+  · exact h.symm
 
-theorem nontrivLeft (B : AbData) : ¬ TotHomologyTrivial (shape (zeroH B (ab (Fin 2)))) 0 := by
-  let D := shape (zeroH B (ab (Fin 2)))
-  intro ht
-  obtain ⟨y, hy⟩ := ht (pair D (1 : Fin 2) ()) (ext2 D (by rfl) (by rfl))
-  have h := congrFun hy 0
-  change (0 : Fin 2) = 1 at h
-  exact (by decide : (0 : Fin 2) ≠ 1) h
+lemma survives (G : AbData) (n : Nat) :
+    ¬ TotHomologyTrivial (model G (zeroHom G two)) n := by
+  intro h
+  let E := model G (zeroHom G two)
+  obtain ⟨y,hy⟩ := h (pair E (n := n+1) (1 : Fin 2) G.zero)
+    ((components E).mpr ⟨two.zero_add _, rfl⟩)
+  have he : (0 : Fin 2) = 1 := ((components E).mp hy).1
+  exact absurd he (by decide)
 
-theorem nontrivRight : ¬ TotHomologyTrivial (shape (zeroH (ab (Fin 2)) (ab (Fin 2)))) 1 := by
-  let D := shape (zeroH (ab (Fin 2)) (ab (Fin 2)))
-  intro ht
-  obtain ⟨y, hy⟩ := ht (pair D () (1 : Fin 2)) (ext2 D (by rfl) (by rfl))
-  have h := congrFun hy 1
-  change (0 : Fin 2) = 1 at h
-  exact (by decide : (0 : Fin 2) ≠ 1) h
+end ConeProof
+open ConeProof
 
-end OMA.P_mo_67051
-
-open OMA.P_mo_67051
-
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_67051.main := by
-  refine ⟨fun _ D => ⟨sq D, splitCx D⟩, fun D n =>
-    ⟨fun c _ => firstExact D n c, midExact D n, lastExact D n⟩, snake, ?_⟩
-  refine ⟨ns, sp, tr, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-    shape (idH (ab (Fin 2))), shape (zeroH (ab (Fin 2)) (ab (Fin 2))),
-    shape (zeroH abUnit (ab (Fin 2))), fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl,
-    fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl,
-    fun _ => rfl, ⟨rfl, rfl, ?_⟩, ⟨rfl, rfl, ?_⟩, ⟨rfl, rfl, ?_⟩,
-    nsTrivial, ⟨nontrivLeft _, nontrivRight⟩, nontrivLeft _⟩
-  · change ∀ x : Fin 2, ∃ b : Fin 4, pNS.toFun b = x ∧ iNS.toFun x = b + b
-    decide +kernel
-  · intro x
-    change Fin 2 at x
-    exact ⟨(0, x), rfl, by change (0, 0) = (0, x + x); fin_cases x <;> rfl⟩
-  · intro x
-    cases x
-    exact ⟨0, ⟨0, rfl, rfl⟩, rfl⟩
+  refine ⟨?_, ?_, snake, ?_⟩
+  · intro N D
+    refine ⟨square D, ?_⟩
+    intro h n x
+    have e (m : Nat) (y : TotCarrier D (m+1)) (a : Fin (N+1)) :
+        totD D m y a = (D.dv a m).toFun (y a) := by
+      unfold totD
+      split
+      · next ha =>
+        erw [h ⟨a.val,ha⟩ m, az]
+      · rfl
+    constructor
+    · unfold IsTotCycle IsVertCycle totZero
+      rw [funext_iff]
+      simp only [e]
+    · constructor
+      · rintro ⟨y,rfl⟩ a
+        exact ⟨y a,(e _ y a).symm⟩
+      · intro hx
+        unfold IsVertBoundary at hx
+        choose y hy using hx
+        exact ⟨y,funext fun a => (e _ y a).trans (hy a)⟩
+  · intro D n
+    refine ⟨?_, ?_, ?_⟩
+    · intro c _
+      constructor
+      · rintro ⟨y,hy⟩
+        obtain ⟨a,b⟩ := (components D).mp hy
+        exact ⟨y 1,b,y 0,solve a⟩
+      · rintro ⟨b,hb,a,ha⟩
+        exact ⟨pair D (n := n+2) a b,(components D).mpr ⟨back ha,hb⟩⟩
+    · intro x hx
+      have h := ((components D).mp hx).1
+      change (D.obj 0 n).add ((D.dv 0 n).toFun (x 0))
+        ((D.dh 0 n).toFun (x 1)) = (D.obj 0 n).zero at h
+      constructor
+      · rintro ⟨b,hb⟩
+        change (D.dv 1 (n+1)).toFun b = x 1 at hb
+        let t := (D.dh 0 (n+1)).toFun b
+        let c := (D.obj 0 (n+1)).add (x 0) ((D.obj 0 (n+1)).neg t)
+        refine ⟨c, ?_, pair D (n := n+2) (D.obj 0 (n+2)).zero b,
+          (components D).mpr ⟨?_,?_⟩⟩
+        · have k := D.anticomm 0 n b
+          change (D.obj 0 n).add ((D.dh 0 n).toFun ((D.dv 1 (n+1)).toFun b))
+            ((D.dv 0 n).toFun t) = (D.obj 0 n).zero at k
+          rw [hb, AbData.add_comm] at k
+          change (D.dv 0 n).toFun ((D.obj 0 (n+1)).add (x 0)
+            ((D.obj 0 (n+1)).neg t)) = (D.obj 0 n).zero
+          rw [AbHom.map_add, mn, cancel (h.trans k.symm), AbData.add_neg]
+        · exact (congrArg (fun z => (D.obj 0 (n+1)).add z t) (mz (D.dv 0 (n+1)))).trans
+            (((D.obj 0 (n+1)).zero_add t).trans (diff _ (x 0) t).symm)
+        · change (D.dv 1 (n+1)).toFun b = (D.obj 1 (n+1)).add (x 1)
+            ((D.obj 1 (n+1)).neg (D.obj 1 (n+1)).zero)
+          rw [nz, az, hb]
+      · rintro ⟨c,_,y,hy⟩
+        have k := ((components D).mp hy).2
+        change (D.dv 1 (n+1)).toFun (y 1) = (D.obj 1 (n+1)).add (x 1)
+          ((D.obj 1 (n+1)).neg (D.obj 1 (n+1)).zero) at k
+        rw [nz, az] at k
+        exact ⟨y 1,k⟩
+    · intro c hc
+      constructor
+      · rintro ⟨x,hx,rfl⟩
+        have h := ((components D).mp hx).1
+        refine ⟨(D.obj 0 (n+2)).neg (x 0), ?_⟩
+        change (D.dv 0 (n+1)).toFun ((D.obj 0 (n+2)).neg (x 0)) =
+          (D.dh 0 (n+1)).toFun (x 1)
+        rw [mn]
+        exact (opposite ((D.obj 0 (n+1)).add_comm _ _ |>.trans h)).symm
+      · rintro ⟨a,ha⟩
+        refine ⟨pair D (n := n+2) ((D.obj 0 (n+2)).neg a) c,
+          (components D).mpr ⟨?_,hc⟩,rfl⟩
+        change (D.obj 0 (n+1)).add ((D.dv 0 (n+1)).toFun ((D.obj 0 (n+2)).neg a))
+          ((D.dh 0 (n+1)).toFun c) = (D.obj 0 (n+1)).zero
+        erw [mn, ha, AbData.add_comm, AbData.add_neg]
+  · refine ⟨ns, sp, tr, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+      model two iso, model two (zeroHom two two), model one (zeroHom one two),
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨rfl,rfl,?_⟩, ⟨rfl,rfl,?_⟩,
+      ⟨rfl,rfl,?_⟩, acyclic, ⟨survives two 0, survives two 1⟩, survives one 0⟩
+    all_goals try (intros; rfl)
+    · change ∀ x : Fin 2, ∃ b : Fin 4, ns.p.toFun b = x ∧ ns.i.toFun x = b + b
+      intro x
+      fin_cases x
+      · exact ⟨0,rfl,rfl⟩
+      · exact ⟨1,rfl,rfl⟩
+    · change ∀ x : Fin 2, SnakeDeltaRel sp x (0 : Fin 2)
+      intro x
+      fin_cases x
+      · exact ⟨((0 : Fin 2), (0 : Fin 2)), rfl, rfl⟩
+      · exact ⟨((0 : Fin 2), (1 : Fin 2)), rfl, rfl⟩
+    · intro x
+      exact ⟨(0 : Fin 4), ⟨(0 : Fin 4), rfl, rfl⟩, rfl⟩
