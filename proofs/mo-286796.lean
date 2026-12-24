@@ -1,222 +1,164 @@
 import OMAStatements.S_mo_286796
 
-/-!
-In characteristic three the translated equation is (y - 1)² = x³.
-The parameter x / (y - 1) gives the affine coordinates (t⁻², 1 + t⁻³)
-and sends the point at infinity to zero. The chord and tangent formulas
-verify addition in this parameter.
--/
+open OMA.S_mo_286796
+
+namespace OMA.P_mo_286796
 
 open WeierstrassCurve.Affine
 
-namespace OMA.S_mo_286796
+variable {F : Type} [Field F] [DecidableEq F] [CharP F 3]
 
-variable {F : Type} [Field F] [CharP F 3]
+lemma three_eq : (3 : F) = 0 := by
+  have := CharP.cast_eq_zero F 3
+  exact_mod_cast this
 
-abbrev ReducedPoint (F : Type) [Field F] := (model F).toAffine.Point
+lemma ha1 : (model F).toAffine.a₁ = 0 := rfl
+lemma ha2 : (model F).toAffine.a₂ = 0 := rfl
+lemma ha3 : (model F).toAffine.a₃ = 1 := rfl
+lemma ha4 : (model F).toAffine.a₄ = 0 := rfl
+lemma ha6 : (model F).toAffine.a₆ = -7 := rfl
 
-theorem field_three_zero : (3 : F) = 0 := CharP.cast_eq_zero F 3
-
-theorem field_two_ne_zero : (2 : F) ≠ 0 := by
-  rw [show (2 : F) = -1 by linear_combination (field_three_zero (F := F)), neg_ne_zero]
-  exact one_ne_zero
-
-theorem nonsingular_form (x y : F) :
+lemma ns_iff (x y : F) :
     (model F).toAffine.Nonsingular x y ↔ (y - 1) ^ 2 = x ^ 3 ∧ y - 1 ≠ 0 := by
-  have h3 : (3 : F) = 0 := field_three_zero
-  have hs : 2 * y + 1 = 2 * (y - 1) := by linear_combination h3
-  rw [nonsingular_iff', equation_iff]
-  simp [model, WeierstrassCurve.toAffine, h3, hs, field_two_ne_zero]
-  intro _
+  rw [nonsingular_iff, equation_iff, ha1, ha2, ha3, ha4, ha6]
+  have h3 := three_eq (F := F)
   constructor
-  · intro h
-    linear_combination h - (y + 2) * h3
-  · intro h
-    linear_combination h + (y + 2) * h3
+  · rintro ⟨he, hn⟩
+    refine ⟨by linear_combination he + (-y - 2) * h3, fun h => ?_⟩
+    rcases hn with hn | hn
+    · apply hn; linear_combination (-x ^ 2) * h3
+    · apply hn; linear_combination (-1 : F) * h + y * h3
+  · rintro ⟨he, hn⟩
+    refine ⟨by linear_combination he + (y + 2) * h3, Or.inr fun h => hn ?_⟩
+    linear_combination (-1 : F) * h + y * h3
 
-theorem param_nonsingular {a : F} (ha : a ≠ 0) :
-    (model F).toAffine.Nonsingular (a⁻¹ ^ 2) (1 + a⁻¹ ^ 3) := by
-  rw [nonsingular_form, add_sub_cancel_left]
-  exact ⟨by ring, pow_ne_zero _ (inv_ne_zero ha)⟩
+lemma pt (u : F) (hu : u ≠ 0) : (model F).toAffine.Nonsingular (1 / u ^ 2) (1 / u ^ 3 + 1) := by
+  rw [ns_iff]
+  refine ⟨?_, by simpa using hu⟩
+  field_simp
+  ring
 
-variable [DecidableEq F]
+lemma param {x y : F} (h : (model F).toAffine.Nonsingular x y) :
+    ∃ u : F, u ≠ 0 ∧ x = 1 / u ^ 2 ∧ y = 1 / u ^ 3 + 1 := by
+  rw [ns_iff] at h
+  obtain ⟨he, hY⟩ := h
+  have hx : x ≠ 0 := by
+    rintro rfl
+    apply hY
+    have : (y - 1) ^ 2 = 0 := by rw [he]; ring
+    exact pow_eq_zero_iff (two_ne_zero) |>.mp this
+  refine ⟨x / (y - 1), div_ne_zero hx hY, ?_, ?_⟩
+  · rw [div_pow, one_div_div, he]
+    field_simp
+  · rw [div_pow, one_div_div, ← he]
+    field_simp
+    ring
 
-noncomputable def paramPoint (a : F) : ReducedPoint F :=
-  if ha : a = 0 then 0 else Point.some _ _ (param_nonsingular ha)
+lemma gval (u : F) (hu : u ≠ 0) : 1 / u ^ 2 / (1 / u ^ 3 + 1 - 1) = u := by
+  field_simp
+  ring
 
-noncomputable def pointParam : ReducedPoint F → F
+def g : (model F).toAffine.Point → F
   | .zero => 0
   | .some x y _ => x / (y - 1)
 
-@[simp] theorem paramPoint_zero : paramPoint (0 : F) = 0 := by simp [paramPoint]
+lemma g_some (x y : F) (h : (model F).toAffine.Nonsingular x y) :
+    g (.some x y h) = x / (y - 1) := rfl
 
-theorem paramPoint_nonzero {a : F} (ha : a ≠ 0) :
-    paramPoint a = Point.some _ _ (param_nonsingular ha) := dif_neg ha
+lemma g_zero : g (0 : (model F).toAffine.Point) = 0 := rfl
 
-theorem pointParam_paramPoint (a : F) : pointParam (paramPoint a) = a := by
-  by_cases ha : a = 0
-  · subst a
-    rw [paramPoint_zero]
-    rfl
-  · rw [paramPoint_nonzero ha]
-    simp only [pointParam, add_sub_cancel_left]
-    field_simp
-
-theorem paramPoint_pointParam (P : ReducedPoint F) : paramPoint (pointParam P) = P := by
-  cases P with
-  | zero => exact paramPoint_zero
-  | some x y hn =>
-    obtain ⟨he, hy⟩ := (nonsingular_form x y).mp hn
-    have hx : x ≠ 0 := by
-      intro h
-      rw [h, zero_pow (by decide : 3 ≠ 0)] at he
-      exact pow_ne_zero _ hy he
-    simp only [pointParam]
-    rw [paramPoint_nonzero (div_ne_zero hx hy)]
-    have hx' : (x / (y - 1))⁻¹ ^ 2 = x := by
-      rw [inv_div, div_pow, he, pow_succ, mul_div_cancel_left₀ _ (pow_ne_zero _ hx)]
-    have hy' : 1 + (x / (y - 1))⁻¹ ^ 3 = y := by
-      rw [inv_div, div_pow, pow_succ (y - 1) 2, he, mul_div_cancel_left₀ _ (pow_ne_zero _ hx)]
-      ring
+lemma g_add (P Q : (model F).toAffine.Point) : g (P + Q) = g P + g Q := by
+  have h3 := three_eq (F := F)
+  rcases P with _ | ⟨x1, y1, h1⟩
+  · show g (0 + Q) = g 0 + g Q
+    rw [zero_add, g_zero, zero_add]
+  rcases Q with _ | ⟨x2, y2, h2⟩
+  · show g (Point.some x1 y1 h1 + 0) = g (Point.some x1 y1 h1) + g 0
+    rw [add_zero, g_zero, add_zero]
+  by_cases hxy : x1 = x2 ∧ y1 = (model F).toAffine.negY x2 y2
+  · rw [Point.add_of_Y_eq hxy.1 hxy.2, g_zero, g_some, g_some]
+    obtain ⟨hx, hy⟩ := hxy
+    simp only [negY, ha1, ha3] at hy
+    have : y1 - 1 = -(y2 - 1) := by linear_combination hy - h3
+    rw [this, hx, div_neg]
+    ring
+  rw [Point.add_some hxy, g_some, g_some, g_some]
+  by_cases hx : x1 = x2
+  · have hy : y1 ≠ (model F).toAffine.negY x2 y2 := fun h => hxy ⟨hx, h⟩
+    have hyy : y1 = y2 := Y_eq_of_Y_ne h1.1 h2.1 hx hy
+    subst hx hyy
+    have hL : (model F).toAffine.slope x1 x1 y1 y1 = 0 := by
+      rw [slope_of_Y_ne rfl hy, ha1, ha2, ha4, h3]
+      simp
+    rw [hL]
+    simp only [addY, negY, negAddY, addX, ha1, ha2, ha3]
+    rw [← add_div, ← neg_div_neg_eq]
     congr 1
-
-end OMA.S_mo_286796
-
-open WeierstrassCurve.Affine
-
-namespace OMA.S_mo_286796
-
-variable {F : Type} [Field F]
-
-private theorem model_negY (x y : F) :
-    (model F).toAffine.negY x y = -y - 1 := by
-  simp [negY, model, WeierstrassCurve.toAffine]
-
-private theorem model_addX (x y l : F) :
-    (model F).toAffine.addX x y l = l ^ 2 - x - y := by
-  simp [addX, model, WeierstrassCurve.toAffine]
-
-private theorem model_addY (x y v l : F) :
-    (model F).toAffine.addY x y v l =
-      -(l * ((model F).toAffine.addX x y l - x) + v) - 1 := by
-  rw [addY, model_negY, negAddY]
-
-variable [CharP F 3]
-
-private theorem param_neg_coords (a : F) :
-    (-a)⁻¹ ^ 2 = a⁻¹ ^ 2 ∧
-      1 + (-a)⁻¹ ^ 3 = -(1 + a⁻¹ ^ 3) - 1 := by
-  rw [inv_neg, neg_sq]
-  refine ⟨rfl, ?_⟩
-  linear_combination (field_three_zero (F := F))
-
-variable [DecidableEq F]
-
-private theorem param_add_cancel {a b : F} (ha : a ≠ 0) (hb : b ≠ 0) (hs : a + b = 0) :
-    paramPoint (a + b) = paramPoint a + paramPoint b := by
-  rw [hs, paramPoint_zero, paramPoint_nonzero ha, paramPoint_nonzero hb]
-  symm
-  apply Point.add_of_Y_eq
-  · rw [show a = -b from eq_neg_of_add_eq_zero_left hs, (param_neg_coords b).1]
-  · rw [model_negY]
-    conv_lhs => rw [show a = -b from eq_neg_of_add_eq_zero_left hs]
-    exact (param_neg_coords b).2
-
-private theorem param_add_self {a : F} (ha : a ≠ 0) :
-    paramPoint (a + a) = paramPoint a + paramPoint a := by
-  have hsum : a + a = -a := by linear_combination a * (field_three_zero (F := F))
-  rw [hsum, paramPoint_nonzero (neg_ne_zero.mpr ha), paramPoint_nonzero ha]
-  let x := a⁻¹ ^ 2
-  let y := 1 + a⁻¹ ^ 3
-  have hy : y ≠ (model F).toAffine.negY x y := by
-    rw [model_negY]
-    intro he
-    have h : (2 : F) * a⁻¹ ^ 3 = 0 := by
-      dsimp only [y] at he
-      linear_combination he - (field_three_zero (F := F))
-    exact (mul_ne_zero field_two_ne_zero (pow_ne_zero _ (inv_ne_zero ha))) h
-  have hl : (model F).toAffine.slope x x y y = 0 := by
-    rw [slope_of_Y_ne rfl hy]
-    simp [model, WeierstrassCurve.toAffine, field_three_zero]
-  rw [Point.add_of_Y_ne hy]
-  have hx' : (model F).toAffine.addX x x ((model F).toAffine.slope x x y y) = x := by
-    rw [hl, model_addX]
-    linear_combination -x * (field_three_zero (F := F))
-  have hy' : (model F).toAffine.addY x x y ((model F).toAffine.slope x x y y) = -y - 1 := by
-    rw [hl, model_addY, zero_mul, zero_add]
-  have hxinv : (-a)⁻¹ ^ 2 = (model F).toAffine.addX x x ((model F).toAffine.slope x x y y) :=
-    (param_neg_coords a).1.trans hx'.symm
-  have hyinv : 1 + (-a)⁻¹ ^ 3 = (model F).toAffine.addY x x y ((model F).toAffine.slope x x y y) :=
-    (param_neg_coords a).2.trans hy'.symm
-  congr 1
-
-private theorem param_add_secant {a b : F} (ha : a ≠ 0) (hb : b ≠ 0)
-    (hab : a ≠ b) (hs : a + b ≠ 0) :
-    paramPoint (a + b) = paramPoint a + paramPoint b := by
-  rw [paramPoint_nonzero hs, paramPoint_nonzero ha, paramPoint_nonzero hb]
-  let x₁ := a⁻¹ ^ 2
-  let x₂ := b⁻¹ ^ 2
-  let y₁ := 1 + a⁻¹ ^ 3
-  let y₂ := 1 + b⁻¹ ^ 3
-  let l := (model F).toAffine.slope x₁ x₂ y₁ y₂
-  have hx : x₁ ≠ x₂ := by
-    intro he
-    dsimp only [x₁, x₂] at he
-    simp only [inv_pow, inv_inj] at he
-    have h : (a - b) * (a + b) = 0 := by linear_combination he
-    exact (mul_ne_zero (sub_ne_zero.mpr hab) hs) h
-  have hl : l = (a ^ 2 + a * b + b ^ 2) / (a * b * (a + b)) := by
-    dsimp only [l]
-    rw [slope_of_X_ne hx, div_eq_div_iff (sub_ne_zero.mpr hx)
-      (mul_ne_zero (mul_ne_zero ha hb) hs)]
-    dsimp only [x₁, x₂, y₁, y₂]
-    field_simp [ha, hb, hs]
-    ring
-  have hx' : (model F).toAffine.addX x₁ x₂ l = (a + b)⁻¹ ^ 2 := by
-    rw [model_addX, hl]
-    dsimp only [x₁, x₂]
-    field_simp [ha, hb, hs]
-    ring
-  have hy' : (model F).toAffine.addY x₁ x₂ y₁ l = 1 + (a + b)⁻¹ ^ 3 := by
-    rw [model_addY, hx', hl]
-    dsimp only [x₁, y₁]
-    let z := (a ^ 2 + a * b + b ^ 2) / (a * b * (a + b)) * ((a + b)⁻¹ ^ 2 - a⁻¹ ^ 2)
-    change -(z + (1 + a⁻¹ ^ 3)) - 1 = 1 + (a + b)⁻¹ ^ 3
-    have h : z + a⁻¹ ^ 3 + (a + b)⁻¹ ^ 3 = 0 := by
-      dsimp only [z]
-      field_simp [ha, hb, hs]
+    · ring
+    · linear_combination h3
+  · rw [slope_of_X_ne hx]
+    obtain ⟨u1, hu1, rfl, rfl⟩ := param h1
+    obtain ⟨u2, hu2, rfl, rfl⟩ := param h2
+    rw [gval u1 hu1, gval u2 hu2]
+    have hs : u1 + u2 ≠ 0 := by
+      intro hs
+      apply hx
+      rw [show u2 = -u1 by linear_combination hs]
       ring
-    linear_combination -h - (field_three_zero (F := F))
-  rw [Point.add_of_X_ne hx]
-  exact (Point.some.injEq ..).mpr ⟨hx'.symm, hy'.symm⟩
+    have hd : 1 / u1 ^ 2 - 1 / u2 ^ 2 ≠ 0 := sub_ne_zero.mpr hx
+    have hden : u1 * u2 * (u1 + u2) ≠ 0 := mul_ne_zero (mul_ne_zero hu1 hu2) hs
+    have hL : (1 / u1 ^ 3 + 1 - (1 / u2 ^ 3 + 1)) / (1 / u1 ^ 2 - 1 / u2 ^ 2) =
+        (u1 ^ 2 + u1 * u2 + u2 ^ 2) / (u1 * u2 * (u1 + u2)) := by
+      rw [div_eq_div_iff hd hden]
+      field_simp
+      ring
+    rw [hL]
+    have hX : (model F).toAffine.addX (1 / u1 ^ 2) (1 / u2 ^ 2)
+        ((u1 ^ 2 + u1 * u2 + u2 ^ 2) / (u1 * u2 * (u1 + u2))) = 1 / (u1 + u2) ^ 2 := by
+      simp only [addX, ha1, ha2]
+      field_simp
+      ring
+    have key : -((u1 ^ 2 + u1 * u2 + u2 ^ 2) / (u1 * u2 * (u1 + u2)) *
+        (1 / (u1 + u2) ^ 2 - 1 / u1 ^ 2)) - 1 / u1 ^ 3 = 1 / (u1 + u2) ^ 3 := by
+      field_simp
+      ring
+    have hY : (model F).toAffine.addY (1 / u1 ^ 2) (1 / u2 ^ 2) (1 / u1 ^ 3 + 1)
+        ((u1 ^ 2 + u1 * u2 + u2 ^ 2) / (u1 * u2 * (u1 + u2))) = 1 / (u1 + u2) ^ 3 + 1 := by
+      simp only [addY, negY, negAddY, ha1, ha3]
+      rw [hX]
+      linear_combination key - h3
+    rw [hX, hY, gval _ hs]
 
-theorem paramPoint_add (a b : F) :
-    paramPoint (a + b) = paramPoint a + paramPoint b := by
-  by_cases ha : a = 0
-  · simp [ha]
-  by_cases hb : b = 0
-  · simp [hb]
-  by_cases hs : a + b = 0
-  · exact param_add_cancel ha hb hs
-  by_cases hab : a = b
-  · subst b
-    exact param_add_self ha
-  exact param_add_secant ha hb hab hs
+def ghom : (model F).toAffine.Point →+ F := AddMonoidHom.mk' g g_add
 
-end OMA.S_mo_286796
+lemma ghom_bij : Function.Bijective (ghom (F := F)) := by
+  constructor
+  · rw [injective_iff_map_eq_zero]
+    intro P hP
+    rcases P with _ | ⟨x, y, h⟩
+    · rfl
+    · exfalso
+      obtain ⟨u, hu, rfl, rfl⟩ := param h
+      change g (Point.some _ _ h) = 0 at hP
+      rw [g_some, gval u hu] at hP
+      exact hu hP
+  · intro t
+    by_cases ht : t = 0
+    · exact ⟨0, by rw [ht]; rfl⟩
+    · refine ⟨Point.some _ _ (pt t ht), ?_⟩
+      change g (Point.some _ _ (pt t ht)) = t
+      rw [g_some, gval t ht]
 
-open OMA.S_mo_286796
+end OMA.P_mo_286796
 
 theorem OMA.solution : type_of% @OMA.S_mo_286796.main := by
   refine ⟨?_, ?_⟩
-  · change Squarefree (3 : ℕ)
-    exact (Nat.prime_iff.mp Nat.prime_three).squarefree
+  · rw [show Nat.gcd 3 27 = 3 by norm_num]
+    exact Nat.prime_three.prime.squarefree
   · intro F _ _ _
-    let e : F ≃+ ReducedPoint F :=
-      { toFun := paramPoint
-        invFun := pointParam
-        left_inv := pointParam_paramPoint
-        right_inv := paramPoint_pointParam
-        map_add' := paramPoint_add }
-    refine ⟨⟨e.symm⟩, fun P => e.symm.injective ?_⟩
-    rw [map_nsmul, map_zero, nsmul_eq_mul, CharP.cast_eq_zero F 3, zero_mul]
+    let e := AddEquiv.ofBijective (OMA.P_mo_286796.ghom (F := F)) OMA.P_mo_286796.ghom_bij
+    refine ⟨⟨e⟩, fun P => ?_⟩
+    apply e.injective
+    rw [map_nsmul, map_zero, nsmul_eq_mul]
+    have h3 := OMA.P_mo_286796.three_eq (F := F)
+    simp [h3]

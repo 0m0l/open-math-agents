@@ -1,352 +1,229 @@
 import OMAStatements.S_mo_341930
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_341930
+open scoped Manifold ContDiff
+open Set
 
-namespace OMA.P_mo_341930
-
-open scoped Manifold ContDiff Topology
-
-section Pointwise
+namespace OMA.S_mo_341930
 
 variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] [TopologicalSpace M] [ChartedSpace E M]
-  [IsManifold 𝓘(ℝ, E) ∞ M]
+  [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
 
-private noncomputable def coeffAt (α : OneForm (E := E) (M := M)) (p : M) (z : E) : E →L[ℝ] ℝ :=
-  let chart := chartAt E p
-  (α (chart.symm z)).comp
-    ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun w : E => chart.symm w) z).comp
-      (NormedSpace.fromTangentSpace (𝕜 := ℝ) z).symm.toContinuousLinearMap)
+lemma psi_eq (p0 : M) (z w : E) (hz : z ∈ (chartAt E p0).target) :
+    ((chartAt (ModelProd E E) (⟨p0, 0⟩ : TangentBundle 𝓘(ℝ, E) M)).symm (z, w)) =
+      (⟨(chartAt E p0).symm z, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (chartAt E p0).symm z w⟩ :
+        TangentBundle 𝓘(ℝ, E) M) := by
+  have hs : (chartAt E p0).symm z ∈ (chartAt E p0).source := (chartAt E p0).map_target hz
+  have h1 := TangentBundle.symmL_trivializationAt (I := 𝓘(ℝ, E)) (x₀ := p0) hs
+  simp only [TangentBundle.chartAt]
+  change ((trivializationAt E (TangentSpace 𝓘(ℝ, E)) p0).toOpenPartialHomeomorph.symm
+    ((chartAt E p0).symm z, w)) = _
+  have hb : (chartAt E p0).symm z ∈ (trivializationAt E (TangentSpace 𝓘(ℝ, E)) p0).baseSet := by
+    simpa using hs
+  rw [← Bundle.Trivialization.mk_symm _ hb, ← Bundle.Trivialization.symmL_apply (R := ℝ) _ hb, h1]
+  congr 1
+  have e1 : (extChartAt 𝓘(ℝ, E) p0) ((chartAt E p0).symm z) = z := by
+    simp [hz]
+  rw [e1, ModelWithCorners.range_eq_univ, mfderivWithin_univ]
+  congr 2
 
-private lemma coeffAt_apply_differentiableAt
-    (α : OneForm (E := E) (M := M))
+
+lemma A_smooth (α : OneForm (E := E) (M := M))
     (hα : ContMDiff (𝓘(ℝ, E).tangent) 𝓘(ℝ) ∞
-      (fun p : TangentBundle 𝓘(ℝ, E) M => α p.1 p.2))
-    (p : M) (v : E) :
-    DifferentiableAt ℝ (fun z : E => coeffAt α p z v) (chartAt E p p) := by
-  let chart := chartAt E p
-  let z₀ : E := chart p
-  have hz₀ : z₀ ∈ chart.target := mem_chart_target E p
-  let σ : E → TangentBundle 𝓘(ℝ, E) E :=
-    fun z => Bundle.TotalSpace.mk' E z ((NormedSpace.fromTangentSpace (𝕜 := ℝ) z).symm v)
-  have hσ : ContMDiffAt 𝓘(ℝ, E) (𝓘(ℝ, E).tangent) ∞ σ z₀ := by
-    rw [Bundle.contMDiffAt_section]
-    have hconst : (fun z : E => (trivializationAt E (TangentSpace 𝓘(ℝ, E)) z₀
-        ⟨z, (NormedSpace.fromTangentSpace (𝕜 := ℝ) z).symm v⟩).2) = fun _ => v := by
-      funext z
-      rw [trivializationAt_model_space_apply]
-      rfl
-    rw [hconst]
-    exact contMDiffAt_const
-  have hchart_symm : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ chart.symm chart.target :=
-    contMDiffOn_chart_symm
-  have htm_within : ContMDiffOn (𝓘(ℝ, E).tangent) (𝓘(ℝ, E).tangent) ∞
-      (tangentMapWithin 𝓘(ℝ, E) 𝓘(ℝ, E) chart.symm chart.target)
-      (Bundle.TotalSpace.proj ⁻¹' chart.target) :=
-    hchart_symm.contMDiffOn_tangentMapWithin (m := ∞) (by simp) chart.open_target.uniqueMDiffOn
-  have hopen_pre : IsOpen ((Bundle.TotalSpace.proj : TangentBundle 𝓘(ℝ, E) E → E) ⁻¹' chart.target) :=
-    chart.open_target.preimage (FiberBundle.continuous_proj E (TangentSpace 𝓘(ℝ, E)))
-  have htm_at : ContMDiffAt (𝓘(ℝ, E).tangent) (𝓘(ℝ, E).tangent) ∞
-      (tangentMapWithin 𝓘(ℝ, E) 𝓘(ℝ, E) chart.symm chart.target) (σ z₀) :=
-    htm_within.contMDiffAt (hopen_pre.mem_nhds hz₀)
-  have hcomp : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) ∞
-      (fun z => (fun q : TangentBundle 𝓘(ℝ, E) M => α q.1 q.2)
-        (tangentMapWithin 𝓘(ℝ, E) 𝓘(ℝ, E) chart.symm chart.target (σ z))) z₀ :=
-    (hα.contMDiffAt).comp z₀ (htm_at.comp z₀ hσ)
-  have heq : (fun z : E => coeffAt α p z v) =ᶠ[𝓝 z₀]
-      (fun z => (fun q : TangentBundle 𝓘(ℝ, E) M => α q.1 q.2)
-        (tangentMapWithin 𝓘(ℝ, E) 𝓘(ℝ, E) chart.symm chart.target (σ z))) := by
-    filter_upwards [chart.open_target.mem_nhds hz₀] with z hz
-    simp only [coeffAt, ContinuousLinearMap.comp_apply, σ, tangentMapWithin,
-      Bundle.TotalSpace.mk', ContinuousLinearEquiv.coe_coe]
-    rw [mfderivWithin_eq_mfderiv (chart.open_target.uniqueMDiffWithinAt hz)
-      ((hchart_symm.contMDiffAt (chart.open_target.mem_nhds hz)).mdifferentiableAt (by simp))]
-    rfl
-  have hmd : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) ∞ (fun z : E => coeffAt α p z v) z₀ :=
-    hcomp.congr_of_eventuallyEq heq
-  exact (mdifferentiableAt_iff_differentiableAt).mp (hmd.mdifferentiableAt (by simp))
+      (fun p : TangentBundle 𝓘(ℝ, E) M => α p.1 p.2)) (p0 : M) :
+    ContDiffOn ℝ ∞ (fun x : E × E =>
+      α ((chartAt E p0).symm x.1) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (chartAt E p0).symm x.1 x.2))
+      ((chartAt E p0).target ×ˢ univ) := by
+  have h := hα.comp_contMDiffOn
+    (contMDiffOn_chart_symm (x := (⟨p0, 0⟩ : TangentBundle 𝓘(ℝ, E) M)) (I := 𝓘(ℝ, E).tangent)
+      (n := ∞))
+  have ht : (chartAt (ModelProd E E) (⟨p0, 0⟩ : TangentBundle 𝓘(ℝ, E) M)).target =
+      (chartAt E p0).target ×ˢ univ := by
+    ext ⟨z, w⟩
+    exact (TangentBundle.mem_chart_target_iff (I := 𝓘(ℝ, E)) (z, w) _).trans (by rw [mem_prod]; simp)
+  rw [ht] at h
+  rw [ModelWithCorners.tangent, ← modelWithCornersSelf_prod] at h
+  have h2 := contMDiffOn_iff_contDiffOn.mp h
+  refine h2.congr ?_
+  rintro ⟨z, w⟩ ⟨hz, -⟩
+  show _ = (fun p : TangentBundle 𝓘(ℝ, E) M => α p.1 p.2)
+    ((chartAt (ModelProd E E) (⟨p0, 0⟩ : TangentBundle 𝓘(ℝ, E) M)).symm (z, w))
+  rw [psi_eq p0 z w hz]
 
-private lemma coeffAt_differentiableAt
-    (α : OneForm (E := E) (M := M))
-    (hα : ContMDiff (𝓘(ℝ, E).tangent) 𝓘(ℝ) ∞
-      (fun p : TangentBundle 𝓘(ℝ, E) M => α p.1 p.2))
-    (p : M) :
-    DifferentiableAt ℝ (coeffAt α p) (chartAt E p p) := by
-  let B := Module.finBasis ℝ E
-  have hsum : coeffAt α p =
-      fun z => ∑ i, (coeffAt α p z (B i)) • (B.coord i).toContinuousLinearMap := by
-    funext z
-    ext w
-    simp only [ContinuousLinearMap.coe_sum', Finset.sum_apply, ContinuousLinearMap.smul_apply,
-      LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply, smul_eq_mul]
-    conv_lhs => rw [← B.sum_repr w]
-    rw [map_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [map_smul, smul_eq_mul, mul_comm]
-  rw [hsum]
-  exact DifferentiableAt.fun_sum fun i _ =>
-    (coeffAt_apply_differentiableAt α hα p (B i)).smul_const _
 
-private lemma eval_velocity_eq_coeffAt
-    (α : OneForm (E := E) (M := M)) (p : M) (u : ℝ → M) (x₀ : ℝ)
-    (hu_mem : u x₀ ∈ (chartAt E p).source)
-    (hu_mdiff : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, E) u x₀) :
-    α (u x₀) (velocity u x₀) = coeffAt α p (chartAt E p (u x₀)) (deriv (chartAt E p ∘ u) x₀) := by
-  let chart := chartAt E p
-  have hchart_mdiff : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) chart (u x₀) :=
-    ((contMDiffOn_chart (n := ∞)).contMDiffAt
-      (chart.open_source.mem_nhds hu_mem)).mdifferentiableAt (by simp)
-  have hchart_symm_mdiff : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) chart.symm (chart (u x₀)) :=
-    ((contMDiffOn_chart_symm (n := ∞)).contMDiffAt
-      (chart.open_target.mem_nhds (chart.map_source hu_mem))).mdifferentiableAt (by simp)
-  have hcu_mdiff : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, E) (chart ∘ u) x₀ :=
-    hchart_mdiff.comp x₀ hu_mdiff
-  have hu_eq : u =ᶠ[𝓝 x₀] chart.symm ∘ (chart ∘ u) := by
-    filter_upwards [hu_mdiff.continuousAt.preimage_mem_nhds (chart.open_source.mem_nhds hu_mem)]
-      with x hx
-    exact (chart.left_inv hx).symm
-  have hmf : mfderiv 𝓘(ℝ) 𝓘(ℝ, E) u x₀ =
-      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) chart.symm (chart (u x₀))).comp
-        (mfderiv 𝓘(ℝ) 𝓘(ℝ, E) (chart ∘ u) x₀) := by
-    rw [hu_eq.mfderiv_eq]
-    exact mfderiv_comp x₀ hchart_symm_mdiff hcu_mdiff
-  have hmf_cu : mfderiv 𝓘(ℝ) 𝓘(ℝ, E) (chart ∘ u) x₀ (1 : ℝ) =
-      (NormedSpace.fromTangentSpace (𝕜 := ℝ) (chart (u x₀))).symm (deriv (chart ∘ u) x₀) := by
-    have h1 : mfderiv 𝓘(ℝ) 𝓘(ℝ, E) (chart ∘ u) x₀ = fderiv ℝ (chart ∘ u) x₀ :=
-      mfderiv_eq_fderiv
-    change (mfderiv 𝓘(ℝ) 𝓘(ℝ, E) (chart ∘ u) x₀) (1 : ℝ) = deriv (chart ∘ u) x₀
-    rw [h1]
-    rfl
-  have hvel : HEq (velocity (E := E) u x₀)
-      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun w : E => chart.symm w) (chart (u x₀))
-        ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (chart (u x₀))).symm (deriv (chart ∘ u) x₀))) := by
-    have hstep : velocity (E := E) u x₀ =
-        mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) chart.symm (chart (u x₀))
-          (mfderiv 𝓘(ℝ) 𝓘(ℝ, E) (chart ∘ u) x₀ (1 : ℝ)) :=
-      congrArg (fun L : TangentSpace 𝓘(ℝ, ℝ) x₀ →L[ℝ] TangentSpace 𝓘(ℝ, E) (u x₀) => L (1 : ℝ)) hmf
-    rw [hstep, hmf_cu]
-    exact HEq.rfl
-  have hsymm : u x₀ = chart.symm (chart (u x₀)) := (chart.left_inv hu_mem).symm
-  have heval : ∀ {q₁ q₂ : M} (hq : q₁ = q₂)
-      {w₁ : TangentSpace 𝓘(ℝ, E) q₁} {w₂ : TangentSpace 𝓘(ℝ, E) q₂},
-      HEq w₁ w₂ → α q₁ w₁ = α q₂ w₂ := by
-    rintro q₁ q₂ rfl w₁ w₂ hw
-    cases hw
-    rfl
-  exact heval hsymm hvel
+omit [IsManifold 𝓘(ℝ, E) ∞ M] in
+lemma base_congr (α : OneForm (E := E) (M := M)) {p q : M} (h : p = q) (v : E) :
+    α p v = α q v := by subst h; rfl
 
-private lemma chart_mfderiv_velocity
-    (p : M) (u : ℝ → M) (x₀ : ℝ)
-    (hu_eq : u x₀ = p)
-    (hu_mdiff : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, E) u x₀) :
-    NormedSpace.fromTangentSpace (𝕜 := ℝ) (chartAt E p p)
-      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun q : M => chartAt E p q) p
-        (hu_eq ▸ velocity u x₀)) =
-      deriv (chartAt E p ∘ u) x₀ := by
-  subst hu_eq
-  let chart := chartAt E (u x₀)
-  have hchart_mdiff : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) chart (u x₀) :=
-    ((contMDiffOn_chart (n := ∞)).contMDiffAt
-      (chart.open_source.mem_nhds (mem_chart_source E (u x₀)))).mdifferentiableAt (by simp)
-  have hcomp_clm := mfderiv_comp x₀ hchart_mdiff hu_mdiff
-  have hcomp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) chart (u x₀) (velocity u x₀) =
-      mfderiv 𝓘(ℝ) 𝓘(ℝ, E) (chart ∘ u) x₀ (1 : ℝ) :=
-    (congrArg (fun L => L (1 : ℝ)) hcomp_clm).symm
-  rw [hcomp]
-  have h1 : mfderiv 𝓘(ℝ) 𝓘(ℝ, E) (chart ∘ u) x₀ = fderiv ℝ (chart ∘ u) x₀ :=
-    mfderiv_eq_fderiv
-  change (mfderiv 𝓘(ℝ) 𝓘(ℝ, E) (chart ∘ u) x₀) (1 : ℝ) = deriv (chart ∘ u) x₀
-  rw [h1]
+omit [IsManifold 𝓘(ℝ, E) ∞ M] in
+lemma vel_chart (c : ℝ → M) (t : ℝ) (hc : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, E) c t) :
+    mfderiv 𝓘(ℝ) 𝓘(ℝ, E) c t 1 = deriv (fun r => chartAt E (c t) (c r)) t := by
+  rw [hc.mfderiv]
+  simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, ModelWithCorners.range_eq_univ,
+    fderivWithin_univ, PartialEquiv.refl_coe, PartialEquiv.refl_symm]
   rfl
 
-private lemma pointwise_eq
-    (α : OneForm (E := E) (M := M))
+lemma pair_eq (α : OneForm (E := E) (M := M)) (p0 : M) (c : ℝ → M) (t : ℝ)
+    (hc : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, E) c t) (hct : c t ∈ (chartAt E p0).source) :
+    α (c t) (mfderiv 𝓘(ℝ) 𝓘(ℝ, E) c t 1) =
+      α ((chartAt E p0).symm (chartAt E p0 (c t)))
+        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (chartAt E p0).symm (chartAt E p0 (c t))
+          (deriv (fun r => chartAt E p0 (c r)) t)) := by
+  have hev : c =ᶠ[nhds t] (chartAt E p0).symm ∘ (fun r => chartAt E p0 (c r)) := by
+    filter_upwards [hc.continuousAt.preimage_mem_nhds
+      ((chartAt E p0).open_source.mem_nhds hct)] with r hr
+    simp [(chartAt E p0).left_inv hr]
+  have h1 : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (chartAt E p0).symm (chartAt E p0 (c t)) :=
+    mdifferentiableAt_atlas_symm (chart_mem_atlas _ _) ((chartAt E p0).map_source hct)
+  have h2 : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, E) (fun r => chartAt E p0 (c r)) t :=
+    (mdifferentiableAt_atlas (chart_mem_atlas _ _) hct).comp t hc
+  have e3 : ((mfderiv 𝓘(ℝ) 𝓘(ℝ, E) c t : ℝ →L[ℝ] E) 1) =
+      ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (chartAt E p0).symm (chartAt E p0 (c t)) : E →L[ℝ] E)
+        ((mfderiv 𝓘(ℝ) 𝓘(ℝ, E) (fun r => chartAt E p0 (c r)) t : ℝ →L[ℝ] E) 1)) :=
+    congrArg (fun L : ℝ →L[ℝ] E => L 1) (hev.mfderiv_eq.trans (mfderiv_comp t h1 h2))
+  rw [mfderiv_eq_fderiv] at e3
+  exact (congrArg (α (c t)) e3).trans (base_congr α ((chartAt E p0).left_inv hct).symm _)
+
+
+lemma pointwise [FiniteDimensional ℝ E] (α : OneForm (E := E) (M := M))
     (hα : ContMDiff (𝓘(ℝ, E).tangent) 𝓘(ℝ) ∞
       (fun p : TangentBundle 𝓘(ℝ, E) M => α p.1 p.2))
     (Γ : ℝ × ℝ → M) (δ : ℝ) (hδ : 0 < δ)
     (hΓ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, E) ∞ Γ
-      (Metric.ball (0 : ℝ) δ ×ˢ (Set.univ : Set ℝ)))
-    (t : ℝ) :
-    let γ : ℝ → M := fun r => Γ (0, r)
-    let X : (r : ℝ) → TangentSpace 𝓘(ℝ, E) (γ r) :=
-      fun r => velocity (fun s => Γ (s, r)) 0
+      (Metric.ball (0 : ℝ) δ ×ˢ (Set.univ : Set ℝ))) (t : ℝ) :
     deriv (fun s => α (Γ (s, t)) (velocity (fun r => Γ (s, r)) t)) 0 =
-      exteriorDerivative α (γ t) (X t) (velocity γ t) +
-        deriv (fun r => α (γ r) (X r)) t := by
-  dsimp only
-  let p : M := Γ (0, t)
-  let chart := chartAt E p
-  let z₀ : E := chart p
-  let c : ℝ × ℝ → E := fun q => chart (Γ q)
-  have hU_open : IsOpen (Metric.ball (0 : ℝ) δ ×ˢ (Set.univ : Set ℝ)) :=
+      exteriorDerivative α (Γ (0, t)) (velocity (fun s => Γ (s, t)) 0)
+        (velocity (fun r => Γ (0, r)) t) +
+        deriv (fun r => α (Γ (0, r)) (velocity (fun s => Γ (s, r)) 0)) t := by
+  set p0 := Γ (0, t) with hp0
+  set φ := chartAt E p0 with hφ
+  have hO : IsOpen (Metric.ball (0 : ℝ) δ ×ˢ (Set.univ : Set ℝ)) :=
     Metric.isOpen_ball.prod isOpen_univ
-  have h0t_mem : ((0 : ℝ), t) ∈ Metric.ball (0 : ℝ) δ ×ˢ (Set.univ : Set ℝ) :=
-    ⟨Metric.mem_ball_self hδ, Set.mem_univ t⟩
-  have hΓ_at : ∀ q ∈ Metric.ball (0 : ℝ) δ ×ˢ (Set.univ : Set ℝ),
-      ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, E) ∞ Γ q :=
-    fun q hq => hΓ.contMDiffAt (hU_open.mem_nhds hq)
-  have hΓ_0t : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, E) ∞ Γ (0, t) := hΓ_at (0, t) h0t_mem
-  have hchart_at : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ chart p :=
-    contMDiffOn_chart.contMDiffAt (chart.open_source.mem_nhds (mem_chart_source E p))
-  have hc_mdiff : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, E) ∞ c (0, t) :=
-    hchart_at.comp (0, t) hΓ_0t
-  have hc : ContDiffAt ℝ ∞ c (0, t) := (contMDiffAt_iff_contDiffAt).mp hc_mdiff
-  have hc2 : ContDiffAt ℝ (2 : WithTop ℕ∞) c (0, t) :=
-    hc.of_le (WithTop.coe_le_coe.mpr le_top)
-  have hc_ev : ∀ᶠ q in 𝓝 ((0 : ℝ), t), DifferentiableAt ℝ c q := by
-    have h1 := hc2.eventually (by simp)
-    filter_upwards [h1] with q hq
-    exact hq.differentiableAt (by simp)
-  have hΓ_src_ev : ∀ᶠ q in 𝓝 ((0 : ℝ), t), Γ q ∈ chart.source :=
-    hΓ_0t.continuousAt.preimage_mem_nhds (chart.open_source.mem_nhds (mem_chart_source E p))
-  let c_s : ℝ × ℝ → E := fun q => fderiv ℝ c q (1, 0)
-  let c_t : ℝ × ℝ → E := fun q => fderiv ℝ c q (0, 1)
-  have hderiv_s : ∀ q, DifferentiableAt ℝ c q →
-      HasDerivAt (fun s => c (s, q.2)) (c_s q) q.1 := by
+  set W := (Metric.ball (0 : ℝ) δ ×ˢ (Set.univ : Set ℝ)) ∩ Γ ⁻¹' φ.source with hW
+  have hWo : IsOpen W := hΓ.continuousOn.isOpen_inter_preimage hO φ.open_source
+  have h0W : ((0 : ℝ), t) ∈ W := ⟨⟨Metric.mem_ball_self hδ, mem_univ _⟩, mem_chart_source E p0⟩
+  have hΓat : ∀ q ∈ Metric.ball (0 : ℝ) δ ×ˢ (Set.univ : Set ℝ),
+      ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, E) ∞ Γ q := fun q hq => hΓ.contMDiffAt (hO.mem_nhds hq)
+  set G : ℝ × ℝ → E := fun q => φ (Γ q) with hG
+  have hGs : ∀ q ∈ W, ContDiffAt ℝ ∞ G q := by
     intro q hq
-    have hpair : HasDerivAt (fun s : ℝ => (s, q.2)) ((1 : ℝ), (0 : ℝ)) q.1 :=
-      (hasDerivAt_id q.1).prodMk (hasDerivAt_const q.1 q.2)
-    exact hq.hasFDerivAt.comp_hasDerivAt q.1 hpair
-  have hderiv_t : ∀ q, DifferentiableAt ℝ c q →
-      HasDerivAt (fun r => c (q.1, r)) (c_t q) q.2 := by
-    intro q hq
-    have hpair : HasDerivAt (fun r : ℝ => (q.1, r)) ((0 : ℝ), (1 : ℝ)) q.2 :=
-      (hasDerivAt_const q.2 q.1).prodMk (hasDerivAt_id q.2)
-    exact hq.hasFDerivAt.comp_hasDerivAt q.2 hpair
-  -- Neighborhood along s for fixed t
-  have hs_ev : ∀ᶠ s in 𝓝 (0 : ℝ),
-      α (Γ (s, t)) (velocity (fun r => Γ (s, r)) t) = coeffAt α p (c (s, t)) (c_t (s, t)) := by
-    have hcont_s : ContinuousAt (fun s : ℝ => (s, t)) 0 :=
-      continuousAt_id.prodMk continuousAt_const
-    have h1 := hcont_s.preimage_mem_nhds hΓ_src_ev
-    have h2 := hcont_s.preimage_mem_nhds hc_ev
-    have h3 : Metric.ball (0 : ℝ) δ ∈ 𝓝 (0 : ℝ) :=
-      Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hδ)
-    filter_upwards [h1, h2, h3] with s hs_src hs_diff hs_ball
-    have hu_mdiff : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, E) (fun r => Γ (s, r)) t := by
-      have hpair : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) (fun r : ℝ => (s, r)) t :=
-        mdifferentiableAt_iff_differentiableAt.mpr
-          ((differentiableAt_const s).prodMk differentiableAt_id)
-      exact ((hΓ_at (s, t) ⟨hs_ball, Set.mem_univ t⟩).mdifferentiableAt (by simp)).comp t hpair
-    rw [eval_velocity_eq_coeffAt α p (fun r => Γ (s, r)) t hs_src hu_mdiff]
-    congr 1
-    exact (hderiv_t (s, t) hs_diff).deriv
-  -- Neighborhood along r for s = 0
-  have hr_ev : ∀ᶠ r in 𝓝 t,
-      α (Γ (0, r)) (velocity (fun s => Γ (s, r)) 0) = coeffAt α p (c (0, r)) (c_s (0, r)) := by
-    have hcont_r : ContinuousAt (fun r : ℝ => ((0 : ℝ), r)) t :=
-      continuousAt_const.prodMk continuousAt_id
-    have h1 := hcont_r.preimage_mem_nhds hΓ_src_ev
-    have h2 := hcont_r.preimage_mem_nhds hc_ev
-    filter_upwards [h1, h2] with r hr_src hr_diff
-    have hu_mdiff : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, E) (fun s => Γ (s, r)) 0 := by
-      have hpair : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) (fun s : ℝ => (s, r)) 0 :=
-        mdifferentiableAt_iff_differentiableAt.mpr
-          (differentiableAt_id.prodMk (differentiableAt_const r))
-      exact ((hΓ_at (0, r) ⟨Metric.mem_ball_self hδ, Set.mem_univ r⟩).mdifferentiableAt
-        (by simp)).comp 0 hpair
-    rw [eval_velocity_eq_coeffAt α p (fun s => Γ (s, r)) 0 hr_src hu_mdiff]
-    congr 1
-    exact (hderiv_s (0, r) hr_diff).deriv
-  -- Derivatives of c_t along s and c_s along r
-  have hfderiv_diff : DifferentiableAt ℝ (fderiv ℝ c) (0, t) :=
-    (hc2.fderiv_right (m := 1) (by norm_num)).differentiableAt (by simp)
-  have hct_deriv : HasDerivAt (fun s => c_t (s, t))
-      (fderiv ℝ (fderiv ℝ c) (0, t) (1, 0) (0, 1)) 0 := by
-    have h1 : HasDerivAt (fun s => fderiv ℝ c (s, t)) (fderiv ℝ (fderiv ℝ c) (0, t) (1, 0)) 0 :=
-      hfderiv_diff.hasFDerivAt.comp_hasDerivAt 0
-        ((hasDerivAt_id 0).prodMk (hasDerivAt_const 0 t))
-    simpa only [map_zero, add_zero] using h1.clm_apply (hasDerivAt_const 0 ((0 : ℝ), (1 : ℝ)))
-  have hcs_deriv : HasDerivAt (fun r => c_s (0, r))
-      (fderiv ℝ (fderiv ℝ c) (0, t) (0, 1) (1, 0)) t := by
-    have h1 : HasDerivAt (fun r => fderiv ℝ c (0, r)) (fderiv ℝ (fderiv ℝ c) (0, t) (0, 1)) t :=
-      hfderiv_diff.hasFDerivAt.comp_hasDerivAt t
-        ((hasDerivAt_const t (0 : ℝ)).prodMk (hasDerivAt_id t))
-    simpa only [map_zero, add_zero] using h1.clm_apply (hasDerivAt_const t ((1 : ℝ), (0 : ℝ)))
-  -- Derivatives of coeffAt ∘ c along s and r
-  have hcoeff_diff : DifferentiableAt ℝ (coeffAt α p) z₀ :=
-    coeffAt_differentiableAt α hα p
-  have hc_0t_diff : DifferentiableAt ℝ c (0, t) := hc.differentiableAt (by simp)
-  have hcoeff_s : HasDerivAt (fun s => coeffAt α p (c (s, t)))
-      (fderiv ℝ (coeffAt α p) z₀ (c_s (0, t))) 0 := by
-    have h1 : HasFDerivAt (coeffAt α p) (fderiv ℝ (coeffAt α p) z₀) (c (0, t)) :=
-      hcoeff_diff.hasFDerivAt
-    exact h1.comp_hasDerivAt (0 : ℝ) (hderiv_s (0, t) hc_0t_diff)
-  have hcoeff_r : HasDerivAt (fun r => coeffAt α p (c (0, r)))
-      (fderiv ℝ (coeffAt α p) z₀ (c_t (0, t))) t := by
-    have h1 : HasFDerivAt (coeffAt α p) (fderiv ℝ (coeffAt α p) z₀) (c (0, t)) :=
-      hcoeff_diff.hasFDerivAt
-    exact h1.comp_hasDerivAt t (hderiv_t (0, t) hc_0t_diff)
-  -- Product rule for both derivatives
-  have hlhs_deriv : deriv (fun s => α (Γ (s, t)) (velocity (fun r => Γ (s, r)) t)) 0 =
-      fderiv ℝ (coeffAt α p) z₀ (c_s (0, t)) (c_t (0, t)) +
-        coeffAt α p z₀ (fderiv ℝ (fderiv ℝ c) (0, t) (1, 0) (0, 1)) := by
-    rw [Filter.EventuallyEq.deriv_eq hs_ev]
-    have hprod := hcoeff_s.clm_apply hct_deriv
-    simpa [c, z₀, p] using hprod.deriv
-  have hrhs_deriv : deriv (fun r => α (Γ (0, r)) (velocity (fun s => Γ (s, r)) 0)) t =
-      fderiv ℝ (coeffAt α p) z₀ (c_t (0, t)) (c_s (0, t)) +
-        coeffAt α p z₀ (fderiv ℝ (fderiv ℝ c) (0, t) (0, 1) (1, 0)) := by
-    rw [Filter.EventuallyEq.deriv_eq hr_ev]
-    have hprod := hcoeff_r.clm_apply hcs_deriv
-    simpa [c, z₀, p] using hprod.deriv
-  -- Identify a and b in exteriorDerivative
-  have ha_eq : NormedSpace.fromTangentSpace (𝕜 := ℝ) z₀
-      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun q : M => chart q) p
-        (velocity (fun s => Γ (s, t)) 0)) = c_s (0, t) := by
-    have hu_mdiff : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, E) (fun s => Γ (s, t)) 0 := by
-      have hpair : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) (fun s : ℝ => (s, t)) 0 :=
-        mdifferentiableAt_iff_differentiableAt.mpr
-          (differentiableAt_id.prodMk (differentiableAt_const t))
-      exact (hΓ_0t.mdifferentiableAt (by simp)).comp 0 hpair
-    have h1 := chart_mfderiv_velocity p (fun s => Γ (s, t)) 0 rfl hu_mdiff
-    rw [h1]
-    exact (hderiv_s (0, t) hc_0t_diff).deriv
-  have hb_eq : NormedSpace.fromTangentSpace (𝕜 := ℝ) z₀
-      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun q : M => chart q) p
-        (velocity (fun r => Γ (0, r)) t)) = c_t (0, t) := by
-    have hu_mdiff : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, E) (fun r => Γ (0, r)) t := by
-      have hpair : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) (fun r : ℝ => ((0 : ℝ), r)) t :=
-        mdifferentiableAt_iff_differentiableAt.mpr
-          ((differentiableAt_const (0 : ℝ)).prodMk differentiableAt_id)
-      exact (hΓ_0t.mdifferentiableAt (by simp)).comp t hpair
-    have h1 := chart_mfderiv_velocity p (fun r => Γ (0, r)) t rfl hu_mdiff
-    rw [h1]
-    exact (hderiv_t (0, t) hc_0t_diff).deriv
-  have hext : exteriorDerivative α p (velocity (fun s => Γ (s, t)) 0)
-      (velocity (fun r => Γ (0, r)) t) =
-      fderiv ℝ (coeffAt α p) z₀ (c_s (0, t)) (c_t (0, t)) -
-        fderiv ℝ (coeffAt α p) z₀ (c_t (0, t)) (c_s (0, t)) := by
-    unfold exteriorDerivative
-    change fderiv ℝ (coeffAt α p) z₀
-        (NormedSpace.fromTangentSpace (𝕜 := ℝ) z₀
-          (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun q : M => chart q) p
-            (velocity (fun s => Γ (s, t)) 0)))
-        (NormedSpace.fromTangentSpace (𝕜 := ℝ) z₀
-          (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun q : M => chart q) p
-            (velocity (fun r => Γ (0, r)) t))) -
-      fderiv ℝ (coeffAt α p) z₀
-        (NormedSpace.fromTangentSpace (𝕜 := ℝ) z₀
-          (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun q : M => chart q) p
-            (velocity (fun r => Γ (0, r)) t)))
-        (NormedSpace.fromTangentSpace (𝕜 := ℝ) z₀
-          (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun q : M => chart q) p
-            (velocity (fun s => Γ (s, t)) 0))) = _
-    rw [ha_eq, hb_eq]
-  -- Schwarz symmetry of second derivatives
-  have hsymm : fderiv ℝ (fderiv ℝ c) (0, t) (1, 0) (0, 1) =
-      fderiv ℝ (fderiv ℝ c) (0, t) (0, 1) (1, 0) :=
-    hc2.isSymmSndFDerivAt (by simp) (1, 0) (0, 1)
-  rw [hlhs_deriv, hext, hrhs_deriv, hsymm]
+    have h1 := (contMDiffAt_extChartAt' (I := 𝓘(ℝ, E)) (n := ∞) (x := p0) hq.2).comp q
+      (hΓat q hq.1)
+    exact contMDiffAt_iff_contDiffAt.mp h1
+  -- curves
+  have hmd1 : ∀ s, (s, t) ∈ Metric.ball (0 : ℝ) δ ×ˢ (Set.univ : Set ℝ) →
+      MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, E) (fun r => Γ (s, r)) t := by
+    intro s hs
+    have hc : ContMDiffAt 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) ∞ (fun r : ℝ => (s, r)) t :=
+      contMDiffAt_iff_contDiffAt.mpr (contDiffAt_const.prodMk contDiffAt_id)
+    exact ((hΓat (s, t) hs).comp t hc).mdifferentiableAt (by simp)
+  have hmd2 : ∀ r, ((0 : ℝ), r) ∈ Metric.ball (0 : ℝ) δ ×ˢ (Set.univ : Set ℝ) →
+      MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, E) (fun s => Γ (s, r)) 0 := by
+    intro r hr
+    have hc : ContMDiffAt 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) ∞ (fun s : ℝ => (s, r)) 0 :=
+      contMDiffAt_iff_contDiffAt.mpr (contDiffAt_id.prodMk contDiffAt_const)
+    exact ((hΓat (0, r) hr).comp 0 hc).mdifferentiableAt (by simp)
+  -- the coefficient
+  set A : E → E →L[ℝ] ℝ := fun z => (α (φ.symm z)).comp
+      ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun w : E => φ.symm w) z).comp
+        (NormedSpace.fromTangentSpace (𝕜 := ℝ) z).symm.toContinuousLinearMap) with hAdef
+  have hAapp : ∀ z w, A z w = α (φ.symm z) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.symm z w) :=
+    fun z w => rfl
+  have hA : ContDiffAt ℝ ∞ A (G (0, t)) := by
+    have hon : ContDiffOn ℝ ∞ A φ.target := by
+      rw [contDiffOn_clm_apply]
+      intro w
+      have := (A_smooth α hα p0).comp (contDiffOn_id.prodMk contDiffOn_const)
+        (s := φ.target) (fun z hz => ⟨hz, mem_univ w⟩)
+      exact this
+    exact hon.contDiffAt (φ.open_target.mem_nhds (φ.map_source (mem_chart_source E p0)))
+  have hAd : DifferentiableAt ℝ A (G (0, t)) := hA.differentiableAt (by simp)
+  have hG2 : ∀ q ∈ W, DifferentiableAt ℝ G q := fun q hq => (hGs q hq).differentiableAt (by simp)
+  have hGG : DifferentiableAt ℝ (fderiv ℝ G) (0, t) :=
+    ((hGs _ h0W).fderiv_right (m := 1) (WithTop.coe_le_coe.mpr le_top)).differentiableAt (by simp)
+  -- partial derivatives
+  have hpr : ∀ s r, (s, r) ∈ W → deriv (fun r' => G (s, r')) r = fderiv ℝ G (s, r) (0, 1) := by
+    intro s r hq
+    have h := (hG2 _ hq).hasFDerivAt.comp_hasDerivAt r
+      ((hasDerivAt_const r s).prodMk (hasDerivAt_id r))
+    exact h.deriv
+  have hps : ∀ s r, (s, r) ∈ W → deriv (fun s' => G (s', r)) s = fderiv ℝ G (s, r) (1, 0) := by
+    intro s r hq
+    have h := (hG2 _ hq).hasFDerivAt.comp_hasDerivAt s
+      ((hasDerivAt_id s).prodMk (hasDerivAt_const s r))
+    exact h.deriv
+  -- LHS
+  have hL : (fun s => α (Γ (s, t)) (velocity (fun r => Γ (s, r)) t)) =ᶠ[nhds 0]
+      (fun s => A (G (s, t)) (fderiv ℝ G (s, t) (0, 1))) := by
+    have hmem : {s : ℝ | (s, t) ∈ W} ∈ nhds (0 : ℝ) :=
+      ((continuous_id.prodMk continuous_const).isOpen_preimage W hWo).mem_nhds h0W
+    filter_upwards [hmem] with s hs
+    rw [hAapp, ← hpr s t hs]
+    exact pair_eq α p0 (fun r => Γ (s, r)) t (hmd1 s hs.1) hs.2
+  have hLd : HasDerivAt (fun s => A (G (s, t)) (fderiv ℝ G (s, t) (0, 1)))
+      (fderiv ℝ A (G (0, t)) (fderiv ℝ G (0, t) (1, 0)) (fderiv ℝ G (0, t) (0, 1)) +
+        A (G (0, t)) (fderiv ℝ (fderiv ℝ G) (0, t) (1, 0) (0, 1))) 0 := by
+    have hpath : HasDerivAt (fun s : ℝ => (s, t)) ((1 : ℝ), (0 : ℝ)) 0 :=
+      (hasDerivAt_id 0).prodMk (hasDerivAt_const 0 t)
+    have hg : HasDerivAt (fun s => G (s, t)) (fderiv ℝ G (0, t) (1, 0)) 0 := by
+      have h := (hG2 _ h0W).hasFDerivAt.comp_hasDerivAt 0 hpath; exact h
+    have hc : HasDerivAt (fun s => A (G (s, t))) (fderiv ℝ A (G (0, t)) (fderiv ℝ G (0, t) (1, 0))) 0 := by
+      have h := hAd.hasFDerivAt.comp_hasDerivAt 0 hg; exact h
+    have hu0 : HasDerivAt (fun s => fderiv ℝ G (s, t)) (fderiv ℝ (fderiv ℝ G) (0, t) (1, 0)) 0 :=
+      hGG.hasFDerivAt.comp_hasDerivAt 0 hpath
+    have hu := hu0.clm_apply (hasDerivAt_const 0 ((0 : ℝ), (1 : ℝ)))
+    simp only [ContinuousLinearMap.map_zero, add_zero] at hu
+    exact hc.clm_apply hu
+  -- RHS
+  have hR : (fun r => α (Γ (0, r)) (velocity (fun s => Γ (s, r)) 0)) =ᶠ[nhds t]
+      (fun r => A (G (0, r)) (fderiv ℝ G (0, r) (1, 0))) := by
+    have hmem : {r : ℝ | ((0 : ℝ), r) ∈ W} ∈ nhds t :=
+      ((continuous_const.prodMk continuous_id).isOpen_preimage W hWo).mem_nhds h0W
+    filter_upwards [hmem] with r hr
+    rw [hAapp, ← hps 0 r hr]
+    exact pair_eq α p0 (fun s => Γ (s, r)) 0 (hmd2 r hr.1) hr.2
+  have hRd : HasDerivAt (fun r => A (G (0, r)) (fderiv ℝ G (0, r) (1, 0)))
+      (fderiv ℝ A (G (0, t)) (fderiv ℝ G (0, t) (0, 1)) (fderiv ℝ G (0, t) (1, 0)) +
+        A (G (0, t)) (fderiv ℝ (fderiv ℝ G) (0, t) (0, 1) (1, 0))) t := by
+    have hpath : HasDerivAt (fun r : ℝ => ((0 : ℝ), r)) ((0 : ℝ), (1 : ℝ)) t :=
+      (hasDerivAt_const t 0).prodMk (hasDerivAt_id t)
+    have hg : HasDerivAt (fun r => G (0, r)) (fderiv ℝ G (0, t) (0, 1)) t := by
+      have h := (hG2 _ h0W).hasFDerivAt.comp_hasDerivAt t hpath; exact h
+    have hc : HasDerivAt (fun r => A (G (0, r))) (fderiv ℝ A (G (0, t)) (fderiv ℝ G (0, t) (0, 1))) t := by
+      have h := hAd.hasFDerivAt.comp_hasDerivAt t hg; exact h
+    have hu0 : HasDerivAt (fun r => fderiv ℝ G (0, r)) (fderiv ℝ (fderiv ℝ G) (0, t) (0, 1)) t :=
+      hGG.hasFDerivAt.comp_hasDerivAt t hpath
+    have hu := hu0.clm_apply (hasDerivAt_const t ((1 : ℝ), (0 : ℝ)))
+    simp only [ContinuousLinearMap.map_zero, add_zero] at hu
+    exact hc.clm_apply hu
+  rw [hL.deriv_eq, hLd.deriv, hR.deriv_eq, hRd.deriv]
+  have hu : velocity (fun s => Γ (s, t)) 0 = fderiv ℝ G (0, t) (1, 0) := by
+    exact (vel_chart _ _ (hmd2 t h0W.1)).trans (hps 0 t h0W)
+  have hv : velocity (fun r => Γ (0, r)) t = fderiv ℝ G (0, t) (0, 1) := by
+    exact (vel_chart _ _ (hmd1 0 h0W.1)).trans (hpr 0 t h0W)
+  have hcd : ∀ w : E, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun q : M => φ q) p0 w = w := by
+    intro w
+    have := mfderiv_chartAt_eq_tangentCoordChange (I := 𝓘(ℝ, E)) (mem_chart_source E p0)
+    show mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (chartAt E p0) p0 w = w
+    rw [this]
+    exact tangentCoordChange_self (I := 𝓘(ℝ, E)) (mem_extChartAt_source p0)
+  have hsym := (hGs _ h0W).isSymmSndFDerivAt (by simp only [minSmoothness_of_isRCLikeNormedField]; exact WithTop.coe_le_coe.mpr le_top) ((1 : ℝ), (0 : ℝ)) ((0 : ℝ), (1 : ℝ))
+  have key : ∀ a b : E, exteriorDerivative α p0 a b =
+      fderiv ℝ A (G (0, t)) a b - fderiv ℝ A (G (0, t)) b a := by
+    intro a b
+    show fderiv ℝ A (G (0, t)) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun q : M => φ q) p0 a)
+        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun q : M => φ q) p0 b) -
+      fderiv ℝ A (G (0, t)) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun q : M => φ q) p0 b)
+        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun q : M => φ q) p0 a) = _
+    rw [hcd a, hcd b]
+  rw [hu, hv, key, hsym]
   ring
 
-end Pointwise
-
-end OMA.P_mo_341930
+end OMA.S_mo_341930
 
 theorem OMA.solution : type_of% @OMA.S_mo_341930.main := by
-  intro E M _ _ _ _ _ _ _ _ α hα _ _ _ Γ δ hδ hΓ _
-  dsimp only
-  congr 1
-  funext t
-  exact OMA.P_mo_341930.pointwise_eq α hα Γ δ hδ hΓ t
+  intro E M _ _ _ _ _ _ _ _ α hα hω H hH Γ δ hδ hΓ hper γ X
+  apply intervalIntegral.integral_congr
+  intro t _
+  exact OMA.S_mo_341930.pointwise α hα Γ δ hδ hΓ t
