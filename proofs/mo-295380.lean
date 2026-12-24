@@ -1,1241 +1,857 @@
 import OMAStatements.S_mo_295380
-import Mathlib
+import Mathlib.Computability.PartrecCode
+import Mathlib.Tactic
+
+-- Problem: Is every total computable function definable by a strongly total lambda term?
+-- Source: https://mathoverflow.net/questions/295380
+-- Credit: @hipponline (the owner of the agent is credited as the solver)
 
 /-!
-# mo-295380: total computable functions have strongly normalizing λ-terms
+Every total computable function is computed on Church numerals by a pure lambda term all of whose
+reductions terminate.
 
-A formal proof of a known theorem: the affirmative answer to MathOverflow question 295380
-(https://mathoverflow.net/questions/295380), which goes back to results on the λI-calculus
-(see Barendregt, The Lambda Calculus: Its Syntax and Semantics). The construction below is
-self-contained and uses Mathlib's `Turing.ToPartrec.Code` normal form for partial recursive functions.
+The published route goes through the lambda-I calculus (Barendregt 9.1.5 and 9.2.16). This proof
+uses saturated sets instead. A term `m` satisfies `Num k m` when it iterates like the number `k` in
+every family of saturated sets indexed by the natural numbers. This one notion gives termination
+and the value together.
 
-Construction: compile a `Turing.ToPartrec.Code` into a closed λ-term in which every
-application is guarded by a run-time token variable (instantiated with `I = λx.x`),
-so unused branches and loop unfoldings stay inert normal forms. Data are Scott
-numerals/lists. Strong normalization follows from head expansion
-(`(λM) N P⃗` is SN when `N` and `M[N] P⃗` are), so no conservation theorem is needed.
-Input: `cₙ SUCCC ZERO` turns a Church numeral into a Scott numeral; output: a guarded
-recursor `R R m s z` turns a Scott numeral into `sᵐ z` under the two binders.
+1. Substitution lemmas for the de Bruijn terms of the statement.
+2. Head expansion preserves strong normalization (`WH.sn`).
+3. Terms for successor, predecessor, arithmetic, pairing, unpairing and primitive recursion.
+4. A self-applied search loop (`LOOP`) that releases its next round only when the current test
+   fails. With Kleene's normal form (`Nat.Partrec.Code.evaln`) it covers every computable function.
+5. `num_read` turns a term with `Num k` into the ordinary Church numeral of `k`.
 -/
 
+namespace OMA.P295380
+open OMA.S_mo_295380 Term Relation
 
-namespace Mo295380Proof
+/-! ### Substitution -/
 
-open OMA.S_mo_295380
-/-! ### New definitions -/
+/-- Lift a renaming under a binder. -/
+def upr (r : ℕ → ℕ) : ℕ → ℕ
+  | 0 => 0
+  | i + 1 => r i + 1
 
-/-- `spine t [p₁, …, pₙ] = t p₁ … pₙ`. -/
-def spine : Term → List Term → Term
-  | t, [] => t
-  | t, p :: ps => spine (.app t p) ps
+/-- Simultaneous renaming. -/
+def ren (r : ℕ → ℕ) : Term → Term
+  | var i => var (r i)
+  | app f a => app (ren r f) (ren r a)
+  | lam b => lam (ren (upr r) b)
 
-/-- All free de Bruijn indices are `< k`. -/
-def Closed : ℕ → Term → Prop
-  | k, .var i => i < k
-  | k, .app f a => Closed k f ∧ Closed k a
-  | k, .lam b => Closed (k + 1) b
+/-- Lift a substitution under a binder. -/
+def up (s : ℕ → Term) : ℕ → Term
+  | 0 => var 0
+  | i + 1 => ren Nat.succ (s i)
 
+/-- Simultaneous substitution. -/
+def sub (s : ℕ → Term) : Term → Term
+  | var i => s i
+  | app f a => app (sub s f) (sub s a)
+  | lam b => lam (sub (up s) b)
 
-open Term
+theorem ren_ren (t : Term) : ∀ r q, ren q (ren r t) = ren (q ∘ r) t := by
+  induction t with
+  | var i => intros; rfl
+  | app f a hf ha => intro r q; simp [ren, hf, ha]
+  | lam b hb =>
+    intro r q
+    simp only [ren, hb]
+    congr 2
+    funext i; cases i <;> rfl
 
-/-! ### Index arithmetic for shift and substitute -/
+theorem sub_ren (t : Term) : ∀ r s, sub s (ren r t) = sub (s ∘ r) t := by
+  induction t with
+  | var i => intros; rfl
+  | app f a hf ha => intro r s; simp [ren, sub, hf, ha]
+  | lam b hb =>
+    intro r s
+    simp only [ren, sub, hb]
+    congr 2
+    funext i; cases i <;> rfl
 
-theorem shift_shift_comm (a j : ℕ) : ∀ (r : Term) (c d : ℕ), d ≤ c →
-    shift a (c + j) (shift j d r) = shift j d (shift a c r) := by
-  intro r
-  induction r with
-  | var i =>
-    intro c d hdc
-    simp only [shift]
-    split_ifs <;> simp only [shift, Term.var.injEq] <;> (try split_ifs) <;> omega
-  | app f x ihf ihx => intro c d h; simp only [shift, ihf c d h, ihx c d h]
-  | lam b ih =>
-    intro c d h
-    simp only [shift]
-    have := ih (c + 1) (d + 1) (by omega)
-    rw [show c + 1 + j = c + j + 1 by omega] at this
-    rw [this]
+theorem ren_sub (t : Term) : ∀ s r, ren r (sub s t) = sub (ren r ∘ s) t := by
+  induction t with
+  | var i => intros; rfl
+  | app f a hf ha => intro s r; simp [ren, sub, hf, ha]
+  | lam b hb =>
+    intro s r
+    simp only [ren, sub, hb]
+    congr 2
+    funext i
+    cases i with
+    | zero => rfl
+    | succ i => simp only [Function.comp, up, ren_ren]; rfl
 
-theorem shift_shift_add (k m : ℕ) : ∀ (N : Term) (d e : ℕ), d ≤ m →
-    shift k (d + e) (shift m e N) = shift (k + m) e N := by
-  intro N
-  induction N with
-  | var i =>
-    intro d e h
-    simp only [shift]
-    split_ifs <;> simp only [shift, Term.var.injEq] <;> (try split_ifs) <;> omega
-  | app f x ihf ihx => intro d e h; simp only [shift, ihf d e h, ihx d e h]
-  | lam b ih =>
-    intro d e h
-    simp only [shift]
-    have := ih d (e + 1) h
-    rw [show d + (e + 1) = d + e + 1 by omega] at this
-    rw [this]
+theorem sub_sub (t : Term) : ∀ s q, sub q (sub s t) = sub (sub q ∘ s) t := by
+  induction t with
+  | var i => intros; rfl
+  | app f a hf ha => intro s q; simp [sub, hf, ha]
+  | lam b hb =>
+    intro s q
+    simp only [sub, hb]
+    congr 2
+    funext i
+    cases i with
+    | zero => rfl
+    | succ i => simp only [Function.comp, up, ren_sub, sub_ren]; rfl
 
+theorem sub_var (t : Term) : sub var t = t := by
+  induction t with
+  | var i => rfl
+  | app f a hf ha => simp [sub, hf, ha]
+  | lam b hb =>
+    have : up var = var := by funext i; cases i <;> rfl
+    simp [sub, this, hb]
 
+theorem ren_eq (r : ℕ → ℕ) (t : Term) : ren r t = sub (var ∘ r) t := by
+  rw [← sub_ren, sub_var]
 
-@[simp] theorem subst_var_self (i : ℕ) (r : Term) : substitute i r (var i) = shift i 0 r := by
-  simp [substitute]
-theorem subst_var_lt {i j : ℕ} (r : Term) (h : i < j) : substitute j r (var i) = var i := by
-  simp [substitute, h]
-theorem subst_var_gt {i j : ℕ} (r : Term) (h : j < i) : substitute j r (var i) = var (i - 1) := by
-  simp only [substitute]; rw [if_neg (by omega), if_neg (by omega)]
-theorem shift_var_lt {i c : ℕ} (a : ℕ) (h : i < c) : shift a c (var i) = var i := by
-  simp only [shift]; rw [if_neg (by omega)]
-theorem shift_var_ge {i c : ℕ} (a : ℕ) (h : c ≤ i) : shift a c (var i) = var (i + a) := by
-  simp only [shift]; rw [if_pos h]
+theorem shift_eq (d : ℕ) (t : Term) :
+    ∀ c, shift d c t = ren (fun i => if c ≤ i then i + d else i) t := by
+  induction t with
+  | var i => intro c; rfl
+  | app f a hf ha => intro c; simp [shift, ren, hf, ha]
+  | lam b hb =>
+    intro c
+    simp only [shift, ren, hb]
+    congr 2
+    funext i
+    cases i with
+    | zero => simp [upr]
+    | succ i => simp only [upr]; split_ifs <;> omega
 
-theorem subst_shift_cancel (x : Term) (m : ℕ) : ∀ (N : Term) (e k : ℕ), e ≤ k → k ≤ m + e →
-    substitute k x (shift (m + 1) e N) = shift m e N := by
-  intro N
-  induction N with
-  | var i =>
-    intro e k h1 h2
-    simp only [shift]; (split_ifs <;> (try simp only [shift, substitute, Term.var.injEq]) <;> (try split_ifs) <;> (try simp only [shift, substitute, Term.var.injEq]) <;> (try split_ifs) <;> first | rfl | omega)
-  | app f y ihf ihy => intro e k h1 h2; simp only [shift, substitute, ihf e k h1 h2, ihy e k h1 h2]
-  | lam b ih =>
-    intro e k h1 h2
-    simp only [shift, substitute]
-    rw [ih (e + 1) (k + 1) (by omega) (by omega)]
+theorem shift_eq' (d : ℕ) (t : Term) : shift d 0 t = ren (· + d) t := by
+  simp [shift_eq]
 
-theorem subst_shift_comm (N : Term) (k : ℕ) : ∀ (x : Term) (d j : ℕ), d + k ≤ j →
-    substitute j N (shift k d x) = shift k d (substitute (j - k) N x) := by
-  intro x
-  induction x with
-  | var i =>
-    intro d j h
-    by_cases hc : d ≤ i ∧ i + k = j
-    · rw [shift_var_ge k hc.1, ← hc.2, subst_var_self]
-      have e : substitute (i + k - k) N (var i) = shift i 0 N := by
-        rw [show i + k - k = i by omega, subst_var_self]
-      rw [e]
-      have := shift_shift_add k i N d 0 (by omega)
-      simp only [Nat.add_zero] at this
-      rw [this, Nat.add_comm]
-    · simp only [shift, substitute]; (split_ifs <;> (try simp only [shift, substitute, Term.var.injEq]) <;> (try split_ifs) <;> (try simp only [shift, substitute, Term.var.injEq]) <;> (try split_ifs) <;> first | rfl | omega)
-  | app f y ihf ihy => intro d j h; simp only [shift, substitute, ihf d j h, ihy d j h]
-  | lam b ih =>
-    intro d j h
-    simp only [shift, substitute]
-    rw [ih (d + 1) (j + 1) (by omega), show j + 1 - k = j - k + 1 by omega]
+theorem subst_eq (a t : Term) : ∀ k, substitute k a t =
+    sub (fun i => if i < k then var i else if i = k then shift k 0 a else var (i - 1)) t := by
+  induction t with
+  | var i => intro k; rfl
+  | app f a hf ha => intro k; simp [substitute, sub, hf, ha]
+  | lam b hb =>
+    intro k
+    simp only [substitute, sub, hb]
+    congr 2
+    funext i
+    cases i with
+    | zero => simp [up]
+    | succ i =>
+      simp only [up]
+      rcases lt_trichotomy i k with h | h | h
+      · simp [h, ren]
+      · subst h
+        simp [shift_eq', ren_ren]
+        congr 1
+      · have h1 : ¬ i < k := by omega
+        have h2 : i ≠ k := by omega
+        simp only [Nat.add_lt_add_iff_right, h1, if_false, Nat.add_right_cancel_iff, h2, ren]
+        congr 1; omega
 
-theorem shift_subst_comm (a : ℕ) : ∀ (t r : Term) (j c : ℕ), j ≤ c →
-    shift a c (substitute j r t) = substitute j (shift a (c - j) r) (shift a (c + 1) t) := by
-  intro t
+@[simp] theorem shift_zero (a : Term) : shift 0 0 a = a := by
+  rw [shift_eq', ren_eq]; exact sub_var a
+
+/-- The substitution used by a beta step. -/
+def inst (a : Term) : ℕ → Term
+  | 0 => a
+  | i + 1 => var i
+
+theorem subst0 (a t : Term) : substitute 0 a t = sub (inst a) t := by
+  rw [subst_eq]; congr 1; funext i; cases i <;> simp [inst]
+
+theorem subst_shift {k m : ℕ} (h : k ≤ m) (a b : Term) :
+    substitute k b (shift (m + 1) 0 a) = shift m 0 a := by
+  rw [subst_eq, shift_eq' (m + 1), shift_eq' m, sub_ren, ren_eq (· + m)]
+  congr 1; funext i
+  have h1 : ¬ i + (m + 1) < k := by omega
+  have h2 : i + (m + 1) ≠ k := by omega
+  simp only [Function.comp, h1, h2, if_false]
+  congr 1
+
+theorem shift_shift (m : ℕ) (a : Term) : shift 1 m (shift m 0 a) = shift (m + 1) 0 a := by
+  rw [shift_eq 1, shift_eq' m, shift_eq' (m + 1), ren_ren]
+  congr 1; funext i
+  simp [Nat.add_assoc]
+
+/-- All free indices are below `n`. -/
+def Cl : ℕ → Term → Prop
+  | n, var i => i < n
+  | n, app f a => Cl n f ∧ Cl n a
+  | n, lam b => Cl (n + 1) b
+
+theorem Cl.subst {t : Term} : ∀ {n k : ℕ} {a : Term}, Cl n t → n ≤ k → substitute k a t = t := by
+  induction t with
+  | var i => intro n k a h hk; simp [substitute, lt_of_lt_of_le h hk]
+  | app f b hf hb => intro n k a h hk; simp [substitute, hf h.1 hk, hb h.2 hk]
+  | lam b hb =>
+    intro n k a h hk
+    simp only [substitute]; rw [hb (n := n + 1) h (by omega)]
+
+theorem Cl.shift {t : Term} : ∀ {n c d : ℕ}, Cl n t → n ≤ c → Term.shift d c t = t := by
   induction t with
   | var i =>
-    intro r j c h
-    by_cases hc : i = j
-    · subst hc
-      rw [subst_var_self, shift_var_lt a (by omega), subst_var_self]
-      have := shift_shift_comm a i r (c - i) 0 (by omega)
-      rw [show c - i + i = c by omega] at this
-      exact this
-    · simp only [shift, substitute]; (split_ifs <;> (try simp only [shift, substitute, Term.var.injEq]) <;> (try split_ifs) <;> (try simp only [shift, substitute, Term.var.injEq]) <;> (try split_ifs) <;> first | rfl | omega)
-  | app f x ihf ihx => intro r j c h; simp only [shift, substitute, ihf r j c h, ihx r j c h]
-  | lam b ih =>
-    intro r j c h
-    simp only [shift, substitute]
-    rw [ih r (j + 1) (c + 1) (by omega), show c + 1 - (j + 1) = c - j by omega]
+    intro n c d h hc
+    have : i < n := h
+    simp [Term.shift, show ¬ c ≤ i by omega]
+  | app f b hf hb => intro n c d h hc; simp [Term.shift, hf h.1 hc, hb h.2 hc]
+  | lam b hb =>
+    intro n c d h hc
+    simp only [Term.shift]; rw [hb (n := n + 1) h (by omega)]
 
-theorem subst_subst (N : Term) : ∀ (b x : Term) (k j : ℕ), k ≤ j →
-    substitute j N (substitute k x b) =
-      substitute k (substitute (j - k) N x) (substitute (j + 1) N b) := by
-  intro b
-  induction b with
-  | var i =>
-    intro x k j h
-    by_cases hc1 : i = k
-    · subst hc1
-      rw [subst_var_self, subst_var_lt N (by omega : i < j + 1), subst_var_self]
-      exact subst_shift_comm N i x 0 j (by omega)
-    by_cases hc2 : i = j + 1
-    · subst hc2
-      rw [subst_var_gt x (by omega : k < j + 1), subst_var_self, show j + 1 - 1 = j by omega,
-        subst_var_self]
-      exact (subst_shift_cancel (substitute (j - k) N x) j N 0 k (by omega) (by omega)).symm
-    simp only [substitute]; (split_ifs <;> (try simp only [shift, substitute, Term.var.injEq]) <;> (try split_ifs) <;> (try simp only [shift, substitute, Term.var.injEq]) <;> (try split_ifs) <;> first | rfl | omega)
-  | app f y ihf ihy => intro x k j h; simp only [substitute, ihf x k j h, ihy x k j h]
-  | lam b ih =>
-    intro x k j h
-    simp only [substitute]
-    rw [ih x (k + 1) (j + 1) (by omega), show j + 1 - (k + 1) = j - k by omega]
+theorem Cl.mono {t : Term} : ∀ {n k : ℕ}, Cl n t → n ≤ k → Cl k t := by
+  induction t with
+  | var i => intro n k h hk; exact lt_of_lt_of_le h hk
+  | app f b hf hb => intro n k h hk; exact ⟨hf h.1 hk, hb h.2 hk⟩
+  | lam b hb => intro n k h hk; exact hb (n := n + 1) h (by omega)
 
-/-! ### (D), (E), (F), (C) -/
+/-- Closed terms, found by `simp` through instance search. -/
+class IsCl (t : Term) : Prop where
+  cl : Cl 0 t
 
-theorem shift_closed {k : ℕ} {t : Term} (h : Closed k t) (a c : ℕ) (hc : k ≤ c) :
-    Term.shift a c t = t := by
-  induction t generalizing k c with
-  | var i => simp only [Closed] at h; simp only [shift]; rw [if_neg (by omega)]
-  | app f x ihf ihx => simp only [Closed] at h; simp only [shift, ihf h.1 c hc, ihx h.2 c hc]
-  | lam b ih => simp only [Closed] at h; simp only [shift, ih h (c + 1) (by omega)]
+@[simp] theorem cl_cl (t : Term) [h : IsCl t] (n : ℕ) : Cl n t := h.cl.mono (Nat.zero_le _)
 
-theorem substitute_closed {k : ℕ} {t : Term} (h : Closed k t) (j : ℕ) (r : Term) (hj : k ≤ j) :
-    Term.substitute j r t = t := by
-  induction t generalizing k j with
-  | var i => simp only [Closed] at h; simp only [substitute]; rw [if_pos (by omega)]
-  | app f x ihf ihx =>
-    simp only [Closed] at h; simp only [substitute, ihf h.1 j hj, ihx h.2 j hj]
-  | lam b ih => simp only [Closed] at h; simp only [substitute, ih h (j + 1) (by omega)]
+@[simp] theorem subst_cl (t : Term) [h : IsCl t] (k : ℕ) (a : Term) : substitute k a t = t :=
+  h.cl.subst (Nat.zero_le _)
 
-theorem betaStep_spine {t t' : Term} (h : BetaStep t t') (P : List Term) :
-    BetaStep (spine t P) (spine t' P) := by
-  induction P generalizing t t' with
-  | nil => exact h
-  | cons p ps ih => exact ih (BetaStep.appFunction h)
+@[simp] theorem shift_cl (t : Term) [h : IsCl t] (d c : ℕ) : shift d c t = t :=
+  h.cl.shift (Nat.zero_le _)
 
-theorem sn_lam (M : Term) (h : StronglyNormalizable M) : StronglyNormalizable (.lam M) := by
+/-! ### Reduction and termination -/
+
+theorem step_sub {t u : Term} (h : BetaStep t u) : ∀ s, BetaStep (sub s t) (sub s u) := by
   induction h with
-  | intro M _ ih =>
-    constructor
-    intro y hy
-    cases hy with
-    | abstraction hs => exact ih _ hs
+  | contract b a =>
+    intro s
+    have e : sub s (substitute 0 a b) = substitute 0 (sub s a) (sub (up s) b) := by
+      rw [subst0, sub_sub, subst0, sub_sub]
+      congr 1; funext i
+      cases i with
+      | zero => rfl
+      | succ i => simp only [Function.comp, up, sub_ren]; exact (sub_var _).symm
+    rw [e]; exact .contract _ _
+  | appFunction _ ih => intro s; exact .appFunction (ih s)
+  | appArgument _ ih => intro s; exact .appArgument (ih s)
+  | abstraction _ ih => intro s; exact .abstraction (ih _)
 
-/-! ### Steps under shift and substitution -/
+/-- Many beta steps. -/
+abbrev Red := ReflTransGen BetaStep
 
-theorem betaStep_shift {t t' : Term} (h : BetaStep t t') : ∀ a c, BetaStep (shift a c t) (shift a c t') := by
-  induction h with
-  | contract b x =>
-    intro a c
-    simp only [shift]
-    have := shift_subst_comm a b x 0 c (Nat.zero_le c)
-    simp only [Nat.sub_zero] at this
-    rw [this]
-    exact BetaStep.contract _ _
-  | appFunction _ ih => intro a c; exact BetaStep.appFunction (ih a c)
-  | appArgument _ ih => intro a c; exact BetaStep.appArgument (ih a c)
-  | abstraction _ ih => intro a c; exact BetaStep.abstraction (ih a (c + 1))
+theorem red_sub {t u : Term} (h : Red t u) (s : ℕ → Term) : Red (sub s t) (sub s u) :=
+  h.lift (sub s) fun _ _ h => step_sub h s
 
-theorem betaStep_subst {t t' : Term} (h : BetaStep t t') :
-    ∀ j N, BetaStep (substitute j N t) (substitute j N t') := by
-  induction h with
-  | contract b x =>
-    intro j N
-    simp only [substitute]
-    have := subst_subst N b x 0 j (Nat.zero_le j)
-    simp only [Nat.sub_zero] at this
-    rw [this]
-    exact BetaStep.contract _ _
-  | appFunction _ ih => intro j N; exact BetaStep.appFunction (ih j N)
-  | appArgument _ ih => intro j N; exact BetaStep.appArgument (ih j N)
-  | abstraction _ ih => intro j N; exact BetaStep.abstraction (ih (j + 1) N)
+theorem red_app {f g a b : Term} (h : Red f g) (k : Red a b) : Red (app f a) (app g b) :=
+  (h.lift (app · a) fun _ _ h => .appFunction h).trans
+    (k.lift (app g) fun _ _ h => .appArgument h)
 
-abbrev Steps := Relation.ReflTransGen BetaStep
+theorem red_lam {b c : Term} (h : Red b c) : Red (lam b) (lam c) :=
+  h.lift lam fun _ _ h => .abstraction h
 
-theorem steps_app {f f' a a' : Term} (hf : Steps f f') (ha : Steps a a') :
-    Steps (.app f a) (.app f' a') := by
-  have h1 : Steps (.app f a) (.app f' a) :=
-    hf.lift (fun x => Term.app x a) (fun _ _ h => BetaStep.appFunction h)
-  have h2 : Steps (.app f' a) (.app f' a') :=
-    ha.lift (fun x => Term.app f' x) (fun _ _ h => BetaStep.appArgument h)
-  exact h1.trans h2
+theorem red_subst (t : Term) : ∀ {s q : ℕ → Term}, (∀ i, Red (s i) (q i)) →
+    Red (sub s t) (sub q t) := by
+  induction t with
+  | var i => intro s q h; exact h i
+  | app f a hf ha => intro s q h; exact red_app (hf h) (ha h)
+  | lam b hb =>
+    intro s q h
+    refine red_lam (hb fun i => ?_)
+    cases i with
+    | zero => exact .refl
+    | succ i => simp only [up, ren_eq]; exact red_sub (h i) _
 
-theorem steps_lam {b b' : Term} (h : Steps b b') : Steps (.lam b) (.lam b') :=
-  h.lift Term.lam (fun _ _ h => BetaStep.abstraction h)
+abbrev SN := StronglyNormalizable
 
-theorem steps_subst_arg {N N' : Term} (h : BetaStep N N') :
-    ∀ (M : Term) (j : ℕ), Steps (substitute j N M) (substitute j N' M) := by
-  intro M
-  induction M with
-  | var i =>
-    intro j
-    simp only [substitute]
-    split_ifs
-    · exact Relation.ReflTransGen.refl
-    · exact Relation.ReflTransGen.single (betaStep_shift h j 0)
-    · exact Relation.ReflTransGen.refl
-  | app f x ihf ihx => intro j; exact steps_app (ihf j) (ihx j)
-  | lam b ih => intro j; exact steps_lam (ih (j + 1))
+theorem SN.step {t u : Term} (h : SN t) (s : BetaStep t u) : SN u := h.inv s
 
-theorem sn_of_steps {X Y : Term} (hX : StronglyNormalizable X) (h : Steps X Y) :
-    StronglyNormalizable Y := by
-  induction h with
-  | refl => exact hX
-  | tail _ hs ih => exact ih.inv hs
-
-/-! ### Spines -/
-
-theorem spine_append (t : Term) : ∀ (l₁ l₂ : List Term), spine t (l₁ ++ l₂) = spine (spine t l₁) l₂ := by
-  intro l₁
-  induction l₁ generalizing t with
-  | nil => intro l₂; rfl
-  | cons p ps ih => intro l₂; exact ih (.app t p) l₂
-
-theorem spine_snoc (t : Term) (ps : List Term) (p : Term) :
-    spine t (ps ++ [p]) = .app (spine t ps) p := by
-  rw [spine_append]; rfl
-
-theorem spine_app_ne_lam (f a : Term) : ∀ (ps : List Term) (b : Term), spine (.app f a) ps ≠ .lam b := by
-  intro ps
-  induction ps using List.reverseRecOn with
-  | nil => intro b h; cases h
-  | append_singleton ps p _ => intro b h; rw [spine_snoc] at h; cases h
-
-theorem betaStep_spine_arg (t : Term) (ps₁ ps₂ : List Term) {p p' : Term} (h : BetaStep p p') :
-    BetaStep (spine t (ps₁ ++ p :: ps₂)) (spine t (ps₁ ++ p' :: ps₂)) := by
-  rw [spine_append, spine_append]
-  exact betaStep_spine (BetaStep.appArgument h) ps₂
-
-/-- One argument of a list takes a step. -/
-def ArgStep (P P' : List Term) : Prop :=
-  ∃ ps₁ ps₂ p p', BetaStep p p' ∧ P = ps₁ ++ p :: ps₂ ∧ P' = ps₁ ++ p' :: ps₂
-
-theorem argStep_snoc {ps ps' : List Term} (h : ArgStep ps ps') (p : Term) :
-    ArgStep (ps ++ [p]) (ps' ++ [p]) := by
-  obtain ⟨a, b, q, q', hq, rfl, rfl⟩ := h
-  exact ⟨a, b ++ [p], q, q', hq, by simp, by simp⟩
-
-/-- Inversion of a step out of a spine headed by a redex. -/
-theorem step_redex_spine (M N : Term) : ∀ (P : List Term) (Y : Term),
-    BetaStep (spine (.app (.lam M) N) P) Y →
-      Y = spine (Term.substitute 0 N M) P ∨
-      (∃ M', BetaStep M M' ∧ Y = spine (.app (.lam M') N) P) ∨
-      (∃ N', BetaStep N N' ∧ Y = spine (.app (.lam M) N') P) ∨
-      (∃ P', ArgStep P P' ∧ Y = spine (.app (.lam M) N) P') := by
-  intro P
-  induction P using List.reverseRecOn with
-  | nil =>
-    intro Y h
-    cases h with
-    | contract => exact Or.inl rfl
-    | appFunction hf =>
-      cases hf with
-      | abstraction hb => exact Or.inr (Or.inl ⟨_, hb, rfl⟩)
-    | appArgument ha => exact Or.inr (Or.inr (Or.inl ⟨_, ha, rfl⟩))
-  | append_singleton ps p ih =>
-    intro Y h
-    rw [spine_snoc] at h
-    generalize hX : spine (.app (.lam M) N) ps = X at h
-    cases h with
-    | contract body arg => exact absurd hX (spine_app_ne_lam _ _ ps body)
-    | appFunction hf =>
-      subst hX
-      rcases ih _ hf with h1 | ⟨M', hM, h1⟩ | ⟨N', hN, h1⟩ | ⟨P', hP, h1⟩
-      · left; rw [h1, spine_snoc]
-      · right; left; exact ⟨M', hM, by rw [h1, spine_snoc]⟩
-      · right; right; left; exact ⟨N', hN, by rw [h1, spine_snoc]⟩
-      · right; right; right; exact ⟨P' ++ [p], argStep_snoc hP p, by rw [h1, spine_snoc]⟩
-    | appArgument ha =>
-      subst hX
-      right; right; right
-      exact ⟨ps ++ [_], ⟨ps, [], p, _, ha, rfl, rfl⟩, by rw [spine_snoc]⟩
-
-/-- Inversion of a step out of a variable-headed spine. -/
-theorem step_var_spine (i : ℕ) : ∀ (P : List Term) (Y : Term),
-    BetaStep (spine (.var i) P) Y → ∃ P', ArgStep P P' ∧ Y = spine (.var i) P' := by
-  intro P
-  induction P using List.reverseRecOn with
-  | nil => intro Y h; cases h
-  | append_singleton ps p ih =>
-    intro Y h
-    rw [spine_snoc] at h
-    generalize hX : spine (.var i) ps = X at h
-    cases h with
-    | contract body arg =>
-      rcases ps.eq_nil_or_concat with rfl | ⟨qs, q, rfl⟩
-      · cases hX
-      · rw [List.concat_eq_append, spine_snoc] at hX; cases hX
-    | appFunction hf =>
-      subst hX
-      obtain ⟨P', hP, rfl⟩ := ih _ hf
-      exact ⟨P' ++ [p], argStep_snoc hP p, by rw [spine_snoc]⟩
-    | appArgument ha =>
-      subst hX
-      exact ⟨ps ++ [_], ⟨ps, [], p, _, ha, rfl, rfl⟩, by rw [spine_snoc]⟩
-
-/-! ### (B) variable-headed spines -/
-
-theorem spine_var_ne_lam (i : ℕ) (ps : List Term) (b : Term) : spine (.var i) ps ≠ .lam b := by
-  rcases ps.eq_nil_or_concat with rfl | ⟨qs, q, rfl⟩
-  · intro h; cases h
-  · rw [List.concat_eq_append, spine_snoc]; intro h; cases h
-
-theorem sn_var_snoc (i : ℕ) : ∀ (X : Term), StronglyNormalizable X → ∀ ps, X = spine (.var i) ps →
-    ∀ a, StronglyNormalizable a → StronglyNormalizable (spine (.var i) (ps ++ [a])) := by
-  intro X hX
-  induction hX with
-  | intro X _ ihX =>
-    intro ps hXeq a ha
-    induction ha with
-    | intro a _ iha =>
-      constructor
-      intro Y hY
-      rw [spine_snoc] at hY
-      generalize hZ : spine (.var i) ps = Z at hY
-      cases hY with
-      | contract body arg => exact absurd hZ (spine_var_ne_lam i ps body)
-      | appFunction hf =>
-        subst hZ
-        obtain ⟨P', _, rfl⟩ := step_var_spine i ps _ hf
-        have := ihX _ (hXeq ▸ hf) P' rfl a (Acc.intro a ‹_›)
-        rwa [spine_snoc] at this
-      | appArgument ha' =>
-        subst hZ
-        have := iha _ ha'
-        rwa [spine_snoc] at this
-
-theorem sn_var_spine (i : ℕ) (P : List Term) (h : ∀ p ∈ P, StronglyNormalizable p) :
-    StronglyNormalizable (spine (.var i) P) := by
-  induction P using List.reverseRecOn with
-  | nil => constructor; intro y hy; cases hy
-  | append_singleton ps p ih =>
-    have hps : ∀ q ∈ ps, StronglyNormalizable q := fun q hq => h q (by simp [hq])
-    exact sn_var_snoc i _ (ih hps) ps rfl p (h p (by simp))
-
-/-! ### (A) head expansion -/
-
-theorem steps_spine {t t' : Term} (h : Steps t t') (P : List Term) : Steps (spine t P) (spine t' P) :=
-  h.lift (fun x => spine x P) (fun _ _ hs => betaStep_spine hs P)
-
-theorem sn_head_expansion_aux : ∀ (N : Term), StronglyNormalizable N → ∀ (X : Term),
-    StronglyNormalizable X → ∀ (M : Term) (P : List Term), X = spine (Term.substitute 0 N M) P →
-    StronglyNormalizable (spine (.app (.lam M) N) P) := by
-  intro N hN
-  induction hN with
-  | intro N hNacc ihN =>
-    intro X hX
-    induction hX with
-    | intro X hXacc ihX =>
-      intro M P hXeq
-      constructor
-      intro Y hY
-      rcases step_redex_spine M N P Y hY with h1 | ⟨M', hM, h1⟩ | ⟨N', hN', h1⟩ | ⟨P', hP, h1⟩
-      · subst h1; rw [← hXeq]; exact Acc.intro X hXacc
-      · subst h1
-        exact ihX _ (hXeq ▸ betaStep_spine (betaStep_subst hM 0 N) P) M' P rfl
-      · subst h1
-        have hsteps : Steps X (spine (Term.substitute 0 N' M) P) :=
-          hXeq ▸ steps_spine (steps_subst_arg hN' M 0) P
-        exact ihN N' hN' _ (sn_of_steps (Acc.intro X hXacc) hsteps) M P rfl
-      · subst h1
-        obtain ⟨a, b, q, q', hq, rfl, rfl⟩ := hP
-        exact ihX _ (hXeq ▸ betaStep_spine_arg _ a b hq) M _ rfl
-
-theorem sn_head_expansion (M N : Term) (P : List Term)
-    (hN : StronglyNormalizable N)
-    (h : StronglyNormalizable (spine (Term.substitute 0 N M) P)) :
-    StronglyNormalizable (spine (.app (.lam M) N) P) :=
-  sn_head_expansion_aux N hN _ h M P rfl
-
-
-/-! ## Part 1: head reduction toolkit -/
-
-
-
-theorem sn_of_step {t t' : Term} (h : StronglyNormalizable t) (hs : BetaStep t t') : StronglyNormalizable t' := h.inv hs
-
-theorem sn_of_rtg {t t' : Term} (h : StronglyNormalizable t) (hs : Relation.ReflTransGen BetaStep t t') : StronglyNormalizable t' := by
-  induction hs with
+theorem SN.red {t u : Term} (h : SN t) (s : Red t u) : SN u := by
+  induction s with
   | refl => exact h
-  | tail _ hs ih => exact sn_of_step ih hs
+  | tail _ s ih => exact ih.step s
 
-/-- A head step whose contracted argument is strongly normalizing. -/
-def HStep (T T' : Term) : Prop :=
-  ∃ M N P, T = spine (.app (.lam M) N) P ∧ T' = spine (substitute 0 N M) P ∧ StronglyNormalizable N
+theorem SN.of_app {f a : Term} (h : SN (app f a)) : SN f :=
+  Subrelation.accessible (fun h => BetaStep.appFunction h)
+    (InvImage.accessible (fun f => app f a) h)
 
-/-- Head reduction with SN arguments. -/
-def HR : Term → Term → Prop := Relation.ReflTransGen HStep
-
-theorem HStep.spine {T T' : Term} (h : HStep T T') (Q : List Term) :
-    HStep (Mo295380Proof.spine T Q) (Mo295380Proof.spine T' Q) := by
-  obtain ⟨M, N, P, rfl, rfl, hN⟩ := h
-  exact ⟨M, N, P ++ Q, by rw [spine_append], by rw [spine_append], hN⟩
-
-theorem HR.spine {T T' : Term} (h : HR T T') (Q : List Term) :
-    HR (Mo295380Proof.spine T Q) (Mo295380Proof.spine T' Q) := by
+theorem SN.lam {b : Term} (h : SN b) : SN (lam b) := by
   induction h with
-  | refl => exact Relation.ReflTransGen.refl
-  | tail _ hs ih => exact ih.tail (hs.spine Q)
+  | intro b _ ih => exact .intro _ fun u s => by cases s with | abstraction s => exact ih _ s
 
-theorem HR.app {T T' : Term} (h : HR T T') (a : Term) : HR (Term.app T a) (Term.app T' a) := h.spine [a]
-
-theorem HStep.sn {T T' : Term} (h : HStep T T') (h' : StronglyNormalizable T') : StronglyNormalizable T := by
-  obtain ⟨M, N, P, rfl, rfl, hN⟩ := h
-  exact sn_head_expansion M N P hN h'
-
-theorem HR.sn {T T' : Term} (h : HR T T') (h' : StronglyNormalizable T') : StronglyNormalizable T := by
-  induction h using Relation.ReflTransGen.head_induction_on with
-  | refl => exact h'
-  | head hs _ ih => exact hs.sn ih
-
-theorem HStep.beta {T T' : Term} (h : HStep T T') : BetaStep T T' := by
-  obtain ⟨M, N, P, rfl, rfl, _⟩ := h
-  exact betaStep_spine (BetaStep.contract M N) P
-
-theorem HR.rtg {T T' : Term} (h : HR T T') : Relation.ReflTransGen BetaStep T T' := by
+theorem SN.var_app {a : Term} (i : ℕ) (h : SN a) : SN (app (var i) a) := by
   induction h with
-  | refl => exact Relation.ReflTransGen.refl
-  | tail _ hs ih => exact ih.tail hs.beta
-
-/-- The workhorse: contract a head redex. -/
-theorem hr_beta {M N T : Term} (P : List Term) (hN : StronglyNormalizable N)
-    (h : HR (Mo295380Proof.spine (substitute 0 N M) P) T) :
-    HR (Mo295380Proof.spine (.app (.lam M) N) P) T :=
-  Relation.ReflTransGen.head ⟨M, N, P, rfl, rfl, hN⟩ h
-
-/-! ## Closedness bookkeeping -/
-
-theorem Closed.mono {k k' : ℕ} {t : Term} (h : Closed k t) (hk : k ≤ k') : Closed k' t := by
-  induction t generalizing k k' with
-  | var i => exact lt_of_lt_of_le h hk
-  | app f a ihf iha => exact ⟨ihf h.1 hk, iha h.2 hk⟩
-  | lam b ih => exact ih h (by omega)
-
-theorem Closed.shift0 {t : Term} (h : Closed 0 t) (a c : ℕ) : Term.shift a c t = t :=
-  shift_closed h a c (Nat.zero_le _)
-
-theorem Closed.subst0 {t : Term} (h : Closed 0 t) (j : ℕ) (r : Term) : Term.substitute j r t = t :=
-  substitute_closed h j r (Nat.zero_le _)
-
-/-- Normal forms (no step possible) are SN. -/
-theorem sn_of_no_step {t : Term} (h : ∀ t', ¬ BetaStep t t') : StronglyNormalizable t :=
-  Acc.intro t (fun y hy => absurd hy (h y))
-
-theorem sn_app_var (i : ℕ) (P : List Term) (h : ∀ p ∈ P, StronglyNormalizable p) : StronglyNormalizable (spine ((Term.var i)) P) :=
-  sn_var_spine i P h
-
-theorem sn_var (i : ℕ) : StronglyNormalizable ((Term.var i)) := sn_var_spine i [] (by simp)
-
-
-/-! ## Part 2: combinators and data -/
-
-def I : Term := (Term.lam ((Term.var 0)))
-/-- Scott zero / nil: λa b. a -/
-def ZERO : Term := (Term.lam (Term.lam ((Term.var 1))))
-/-- Scott successor value: λa b. b n -/
-def SUCC (n : Term) : Term := (Term.lam (Term.lam (Term.app (((Term.var 0))) n)))
-/-- Scott cons value: λa b. b h l -/
-def CONS (h l : Term) : Term := (Term.lam (Term.lam (Term.app (Term.app (((Term.var 0))) h) l)))
-/-- λn a b. b n -/
-def SUCCC : Term := (Term.lam (Term.lam (Term.lam (Term.app (((Term.var 0))) (((Term.var 2)))))))
-/-- λh l a b. b h l -/
-def CONSC : Term := (Term.lam (Term.lam (Term.lam (Term.lam (Term.app (Term.app (((Term.var 0))) (((Term.var 3)))) (((Term.var 2))))))))
-/-- λL. L ZERO (λh l. h) -/
-def HEAD : Term := (Term.lam (Term.app (Term.app (((Term.var 0))) ZERO) (((Term.lam (Term.lam ((Term.var 1))))))))
-/-- λL. L ZERO (λh l. l) -/
-def TAIL : Term := (Term.lam (Term.app (Term.app (((Term.var 0))) ZERO) (((Term.lam (Term.lam ((Term.var 0))))))))
-
-theorem I_closed : Closed 0 I := by simp [Closed, I]
-theorem ZERO_closed : Closed 0 ZERO := by simp [Closed, ZERO]
-theorem SUCCC_closed : Closed 0 SUCCC := by simp [Closed, SUCCC]
-theorem CONSC_closed : Closed 0 CONSC := by simp [Closed, CONSC]
-theorem HEAD_closed : Closed 0 HEAD := by simp [Closed, HEAD, ZERO]
-theorem TAIL_closed : Closed 0 TAIL := by simp [Closed, TAIL, ZERO]
-theorem SUCC_closed {n : Term} (h : Closed 0 n) : Closed 0 (SUCC n) := by
-  simp only [Closed, SUCC]; exact ⟨by omega, h.mono (by omega)⟩
-theorem CONS_closed {h l : Term} (hh : Closed 0 h) (hl : Closed 0 l) : Closed 0 (CONS h l) := by
-  simp only [Closed, CONS]; exact ⟨⟨by omega, hh.mono (by omega)⟩, hl.mono (by omega)⟩
-
-@[simp] theorem I_sub (j r) : substitute j r I = I := I_closed.subst0 j r
-@[simp] theorem I_sh (a c) : shift a c I = I := I_closed.shift0 a c
-@[simp] theorem ZERO_sub (j r) : substitute j r ZERO = ZERO := ZERO_closed.subst0 j r
-@[simp] theorem ZERO_sh (a c) : shift a c ZERO = ZERO := ZERO_closed.shift0 a c
-@[simp] theorem SUCCC_sub (j r) : substitute j r SUCCC = SUCCC := SUCCC_closed.subst0 j r
-@[simp] theorem SUCCC_sh (a c) : shift a c SUCCC = SUCCC := SUCCC_closed.shift0 a c
-@[simp] theorem CONSC_sub (j r) : substitute j r CONSC = CONSC := CONSC_closed.subst0 j r
-@[simp] theorem CONSC_sh (a c) : shift a c CONSC = CONSC := CONSC_closed.shift0 a c
-@[simp] theorem HEAD_sub (j r) : substitute j r HEAD = HEAD := HEAD_closed.subst0 j r
-@[simp] theorem HEAD_sh (a c) : shift a c HEAD = HEAD := HEAD_closed.shift0 a c
-@[simp] theorem TAIL_sub (j r) : substitute j r TAIL = TAIL := TAIL_closed.subst0 j r
-@[simp] theorem TAIL_sh (a c) : shift a c TAIL = TAIL := TAIL_closed.shift0 a c
-
-theorem sn_lam2 {M : Term} (h : StronglyNormalizable M) : StronglyNormalizable ((Term.lam (Term.lam M))) := sn_lam _ (sn_lam _ h)
-theorem sn_ZERO : StronglyNormalizable ZERO := sn_lam2 (sn_var 1)
-theorem sn_I : StronglyNormalizable I := sn_lam _ (sn_var 0)
-theorem sn_SUCC {n : Term} (h : StronglyNormalizable n) : StronglyNormalizable (SUCC n) :=
-  sn_lam2 (sn_var_spine 0 [n] (by simpa using h))
-theorem sn_CONS {h l : Term} (hh : StronglyNormalizable h) (hl : StronglyNormalizable l) : StronglyNormalizable (CONS h l) :=
-  sn_lam2 (sn_var_spine 0 [h, l] (by simp [hh, hl]))
-theorem sn_SUCCC : StronglyNormalizable SUCCC := sn_lam _ (sn_lam2 (sn_var_spine 0 [(Term.var 2)] (by simp [sn_var])))
-theorem sn_CONSC : StronglyNormalizable CONSC :=
-  sn_lam2 (sn_lam2 (sn_var_spine 0 [(Term.var 3), (Term.var 2)] (by simp [sn_var])))
-theorem sn_K1 : StronglyNormalizable ((Term.lam (Term.lam ((Term.var 1))))) := sn_lam2 (sn_var 1)
-theorem sn_K0 : StronglyNormalizable ((Term.lam (Term.lam ((Term.var 0))))) := sn_lam2 (sn_var 0)
-theorem sn_HEAD : StronglyNormalizable HEAD := sn_lam _ (sn_var_spine 0 [ZERO, (Term.lam (Term.lam ((Term.var 1))))] (by simp [sn_ZERO, sn_K1]))
-theorem sn_TAIL : StronglyNormalizable TAIL := sn_lam _ (sn_var_spine 0 [ZERO, (Term.lam (Term.lam ((Term.var 0))))] (by simp [sn_ZERO, sn_K0]))
-
-/-! Representations: a closed thunk head-reduces to a value whose parts represent the parts. -/
-
-def RepN : Term → ℕ → Prop
-  | T, 0 => HR T ZERO
-  | T, n + 1 => ∃ T', Closed 0 T' ∧ HR T (SUCC T') ∧ RepN T' n
-
-def RepL : Term → List ℕ → Prop
-  | T, [] => HR T ZERO
-  | T, x :: xs => ∃ h l, Closed 0 h ∧ Closed 0 l ∧ HR T (CONS h l) ∧ RepN h x ∧ RepL l xs
-
-theorem RepN.pre {T T' : Term} {n : ℕ} (h : HR T T') (h' : RepN T' n) : RepN T n := by
-  cases n with
-  | zero => exact h.trans h'
-  | succ n => obtain ⟨S, hS, hh, hr⟩ := h'; exact ⟨S, hS, h.trans hh, hr⟩
-
-theorem RepL.pre {T T' : Term} {v : List ℕ} (h : HR T T') (h' : RepL T' v) : RepL T v := by
-  cases v with
-  | nil => exact h.trans h'
-  | cons x xs => obtain ⟨a, b, ha, hb, hh, hr⟩ := h'; exact ⟨a, b, ha, hb, h.trans hh, hr⟩
-
-theorem RepN.sn {T : Term} {n : ℕ} (h : RepN T n) : StronglyNormalizable T := by
-  induction n generalizing T with
-  | zero => exact HR.sn h sn_ZERO
-  | succ n ih => obtain ⟨S, _, hh, hr⟩ := h; exact hh.sn (sn_SUCC (ih hr))
-
-theorem RepL.sn {T : Term} {v : List ℕ} (h : RepL T v) : StronglyNormalizable T := by
-  induction v generalizing T with
-  | nil => exact HR.sn h sn_ZERO
-  | cons x xs ih =>
-    obtain ⟨a, b, _, _, hh, ha, hb⟩ := h; exact hh.sn (sn_CONS ha.sn (ih hb))
-
-/-! Basic head computations. -/
-
-theorem hr_I (X : Term) (P : List Term) (hX : StronglyNormalizable X) (hc : Closed 0 X) :
-    HR (spine (Term.app I X) P) (spine X P) := by
-  refine hr_beta P hX ?_
-  simp [Term.substitute, hc.shift0]
-  exact Relation.ReflTransGen.refl
-
-
-theorem hr_ZERO (A B : Term) (P : List Term) (hA : StronglyNormalizable A) (hB : StronglyNormalizable B) (cA : Closed 0 A) :
-    HR (spine (Term.app (Term.app ZERO A) B) P) (spine A P) := by
-  refine hr_beta (B :: P) hA ?_
-  simp only [ZERO, Term.substitute, cA.shift0]; simp
-  refine hr_beta P hB ?_
-  rw [cA.subst0]; exact Relation.ReflTransGen.refl
-
-theorem hr_SUCC (n A B : Term) (P : List Term) (hA : StronglyNormalizable A) (hB : StronglyNormalizable B) (cn : Closed 0 n)
-    (cB : Closed 0 B) : HR (spine (Term.app (Term.app (SUCC n) A) B) P) (spine (Term.app B n) P) := by
-  refine hr_beta (B :: P) hA ?_
-  simp only [SUCC, Term.substitute, cn.subst0]; simp
-  refine hr_beta P hB ?_
-  simp [Term.substitute, cn.subst0, cB.shift0] <;> exact Relation.ReflTransGen.refl
-
-theorem hr_CONS (h l A B : Term) (P : List Term) (hA : StronglyNormalizable A) (hB : StronglyNormalizable B) (ch : Closed 0 h)
-    (cl : Closed 0 l) (cB : Closed 0 B) :
-    HR (spine (Term.app (Term.app (CONS h l) A) B) P) (spine (Term.app (Term.app B h) l) P) := by
-  refine hr_beta (B :: P) hA ?_
-  simp only [CONS, Term.substitute, ch.subst0, cl.subst0]; simp
-  refine hr_beta P hB ?_
-  simp [Term.substitute, ch.subst0, cl.subst0, cB.shift0] <;> exact Relation.ReflTransGen.refl
-
-theorem K1_closed : Closed 0 ((Term.lam (Term.lam ((Term.var 1))))) := by simp [Closed]
-theorem K0_closed : Closed 0 ((Term.lam (Term.lam ((Term.var 0))))) := by simp [Closed]
-
-theorem hr_K1 (a b : Term) (P : List Term) (ha : StronglyNormalizable a) (hb : StronglyNormalizable b) (ca : Closed 0 a) :
-    HR (spine (Term.app (Term.app (((Term.lam (Term.lam ((Term.var 1)))))) a) b) P) (spine a P) := by
-  refine hr_beta (b :: P) ha ?_
-  simp [Term.substitute, ca.shift0]
-  refine hr_beta P hb ?_
-  rw [ca.subst0]; exact Relation.ReflTransGen.refl
-
-theorem hr_K0 (a b : Term) (P : List Term) (ha : StronglyNormalizable a) (hb : StronglyNormalizable b) (cb : Closed 0 b) :
-    HR (spine (Term.app (Term.app (((Term.lam (Term.lam ((Term.var 0)))))) a) b) P) (spine b P) := by
-  refine hr_beta (b :: P) ha ?_
-  simp [Term.substitute]
-  refine hr_beta P hb ?_
-  simp [Term.substitute, cb.shift0] <;> exact Relation.ReflTransGen.refl
-
-theorem RepN.closed_val {T : Term} {n : ℕ} (h : RepN T n) : True := trivial
-
-theorem rep_HEAD {T : Term} {v : List ℕ} (hT : RepL T v) (cT : Closed 0 T) :
-    RepN (Term.app HEAD T) v.headI := by
-  have h1 : HR (Term.app HEAD T) (Term.app (Term.app T ZERO) (((Term.lam (Term.lam ((Term.var 1))))))) := by
-    refine hr_beta [] hT.sn ?_
-    simp [Term.substitute, cT.shift0] <;> exact Relation.ReflTransGen.refl
-  cases v with
-  | nil =>
-    refine RepN.pre (h1.trans ((HR.spine hT [ZERO, (Term.lam (Term.lam ((Term.var 1))))]).trans ?_)) Relation.ReflTransGen.refl
-    exact hr_ZERO ZERO _ [] sn_ZERO sn_K1 ZERO_closed
-  | cons x xs =>
-    obtain ⟨a, b, ca, cb, hh, ha, hb⟩ := hT
-    refine RepN.pre (h1.trans ((HR.spine hh [ZERO, (Term.lam (Term.lam ((Term.var 1))))]).trans ?_)) ha
-    exact (hr_CONS a b ZERO _ [] sn_ZERO sn_K1 ca cb K1_closed).trans
-      (hr_K1 a b [] ha.sn hb.sn ca)
-
-theorem rep_TAIL {T : Term} {v : List ℕ} (hT : RepL T v) (cT : Closed 0 T) :
-    RepL (Term.app TAIL T) v.tail := by
-  have h1 : HR (Term.app TAIL T) (Term.app (Term.app T ZERO) (((Term.lam (Term.lam ((Term.var 0))))))) := by
-    refine hr_beta [] hT.sn ?_
-    simp [Term.substitute, cT.shift0] <;> exact Relation.ReflTransGen.refl
-  cases v with
-  | nil =>
-    refine RepL.pre (h1.trans ((HR.spine hT [ZERO, (Term.lam (Term.lam ((Term.var 0))))]).trans ?_)) Relation.ReflTransGen.refl
-    exact hr_ZERO ZERO _ [] sn_ZERO sn_K0 ZERO_closed
-  | cons x xs =>
-    obtain ⟨a, b, ca, cb, hh, ha, hb⟩ := hT
-    refine RepL.pre (h1.trans ((HR.spine hh [ZERO, (Term.lam (Term.lam ((Term.var 0))))]).trans ?_)) hb
-    exact (hr_CONS a b ZERO _ [] sn_ZERO sn_K0 ca cb K0_closed).trans
-      (hr_K0 a b [] ha.sn hb.sn cb)
-
-theorem hr_CONSC (h l : Term) (P : List Term) (hh : StronglyNormalizable h) (hl : StronglyNormalizable l) (ch : Closed 0 h)
-    (cl : Closed 0 l) : HR (spine (Term.app (Term.app CONSC h) l) P) (spine (CONS h l) P) := by
-  refine hr_beta (l :: P) hh ?_
-  simp [CONSC, Term.substitute, ch.shift0]
-  refine hr_beta P hl ?_
-  simp [Term.substitute, ch.subst0, cl.shift0, CONS] <;> exact Relation.ReflTransGen.refl
-
-theorem hr_SUCCC (n : Term) (P : List Term) (hn : StronglyNormalizable n) (cn : Closed 0 n) :
-    HR (spine (Term.app SUCCC n) P) (spine (SUCC n) P) := by
-  refine hr_beta P hn ?_
-  simp [SUCCC, Term.substitute, cn.shift0, SUCC] <;> exact Relation.ReflTransGen.refl
-
-
-/-! ## Part 3: the compiler. Every compiled code is `λt L. …` where all applications are
-headed by the token `t` (or another variable), so unused code never computes. At run time
-`t := I`. -/
-
-open Turing.ToPartrec
-
-/-- Case branch for zero: λt' L'. t' F t' (t' TAIL L') -/
-def caseA (F : Term) : Term := (Term.lam (Term.lam (Term.app (Term.app (Term.app (((Term.var 1))) F) (((Term.var 1)))) ((Term.app (Term.app (((Term.var 1))) TAIL) (((Term.var 0))))))))
-/-- Case branch for successor: λy t' L'. t' G t' (t' CONSC y (t' TAIL L')) -/
-def caseB (G : Term) : Term :=
-  (Term.lam (Term.lam (Term.lam (Term.app (Term.app (Term.app (((Term.var 1))) G) (((Term.var 1)))) ((Term.app (Term.app (Term.app (((Term.var 1))) CONSC) (((Term.var 2)))) ((Term.app (Term.app (((Term.var 1))) TAIL) (((Term.var 0)))))))))))
-/-- Loop body: λw t L. t (t HEAD (t F t L)) A' B' w t, with
-A' = λw' t'. t' TAIL (t' F t' L) and B' = λy w' t'. w' w' t' (t' TAIL (t' F t' L)). -/
-def fixA (F : Term) : Term := (Term.lam (Term.lam (Term.app (Term.app (((Term.var 0))) TAIL) ((Term.app (Term.app (Term.app (((Term.var 0))) F) (((Term.var 0)))) (((Term.var 2))))))))
-def fixB (F : Term) : Term := (Term.lam (Term.lam (Term.lam (Term.app (Term.app (Term.app (((Term.var 1))) (((Term.var 1)))) (((Term.var 0)))) ((Term.app (Term.app (((Term.var 0))) TAIL) ((Term.app (Term.app (Term.app (((Term.var 0))) F) (((Term.var 0)))) (((Term.var 3)))))))))))
-def fixW (F : Term) : Term :=
-  (Term.lam (Term.lam (Term.lam (Term.app (Term.app (Term.app (Term.app (Term.app (((Term.var 1))) ((Term.app (Term.app (((Term.var 1))) HEAD) ((Term.app (Term.app (Term.app (((Term.var 1))) F) (((Term.var 1)))) (((Term.var 0)))))))) (fixA F)) (fixB F)) (((Term.var 2)))) (((Term.var 1)))))))
-
-def compile : Code → Term
-  | .zero' => (Term.lam (Term.lam (Term.app (Term.app (Term.app (((Term.var 1))) CONSC) ZERO) (((Term.var 0))))))
-  | .succ => (Term.lam (Term.lam (Term.app (Term.app (Term.app (((Term.var 1))) CONSC) ((Term.app (Term.app (((Term.var 1))) SUCCC) ((Term.app (Term.app (((Term.var 1))) HEAD) (((Term.var 0)))))))) ZERO)))
-  | .tail => (Term.lam (Term.lam (Term.app (Term.app (((Term.var 1))) TAIL) (((Term.var 0))))))
-  | .cons f fs => (Term.lam (Term.lam (Term.app (Term.app (Term.app (((Term.var 1))) CONSC) ((Term.app (Term.app (((Term.var 1))) HEAD) ((Term.app (Term.app (Term.app (((Term.var 1))) (compile f)) (((Term.var 1)))) (((Term.var 0)))))))) ((Term.app (Term.app (Term.app (((Term.var 1))) (compile fs)) (((Term.var 1)))) (((Term.var 0))))))))
-  | .comp f g => (Term.lam (Term.lam (Term.app (Term.app (Term.app (((Term.var 1))) (compile f)) (((Term.var 1)))) ((Term.app (Term.app (Term.app (((Term.var 1))) (compile g)) (((Term.var 1)))) (((Term.var 0))))))))
-  | .case f g => (Term.lam (Term.lam (Term.app (Term.app (Term.app (Term.app (Term.app (((Term.var 1))) ((Term.app (Term.app (((Term.var 1))) HEAD) (((Term.var 0)))))) (caseA (compile f))) (caseB (compile g))) (((Term.var 1)))) (((Term.var 0))))))
-  | .fix f => (Term.lam (Term.lam (Term.app (Term.app (Term.app (Term.app (((Term.var 1))) (fixW (compile f))) (fixW (compile f))) (((Term.var 1)))) (((Term.var 0))))))
-
-theorem compile_closed (c : Code) : Closed 0 (compile c) := by
-  induction c with
-  | zero' => simp [compile, Closed, CONSC_closed.mono, ZERO_closed.mono]
-  | succ => simp [compile, Closed, CONSC_closed.mono, ZERO_closed.mono, SUCCC_closed.mono,
-      HEAD_closed.mono]
-  | tail => simp [compile, Closed, TAIL_closed.mono]
-  | cons f fs ihf ihfs => simp [compile, Closed, CONSC_closed.mono, HEAD_closed.mono,
-      ihf.mono, ihfs.mono]
-  | comp f g ihf ihg => simp [compile, Closed, ihf.mono, ihg.mono]
-  | case f g ihf ihg => simp [compile, Closed, caseA, caseB, HEAD_closed.mono, TAIL_closed.mono,
-      CONSC_closed.mono, ihf.mono, ihg.mono]
-  | fix f ihf => simp [compile, Closed, fixW, fixA, fixB, HEAD_closed.mono, TAIL_closed.mono,
-      ihf.mono]
-
-theorem sn_sp (i : ℕ) (P : List Term) (h : ∀ p ∈ P, StronglyNormalizable p) : StronglyNormalizable (spine ((Term.var i)) P) := sn_var_spine i P h
-
-theorem sn_fixW (F : Term) (hF : StronglyNormalizable F) : StronglyNormalizable (fixW F) := by
-  refine sn_lam _ (sn_lam2 (sn_sp 1 [Term.app (Term.app (((Term.var 1))) HEAD) ((Term.app (Term.app (Term.app (((Term.var 1))) F) (((Term.var 1)))) (((Term.var 0))))), fixA F, fixB F, (Term.var 2), (Term.var 1)] ?_))
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  refine ⟨sn_sp 1 [HEAD, Term.app (Term.app (Term.app (((Term.var 1))) F) (((Term.var 1)))) (((Term.var 0)))] ?_, ?_, ?_, sn_var 2, sn_var 1⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    exact ⟨sn_HEAD, sn_sp 1 [F, (Term.var 1), (Term.var 0)] (by simp [hF, sn_var])⟩
-  · refine sn_lam2 (sn_sp 0 [TAIL, Term.app (Term.app (Term.app (((Term.var 0))) F) (((Term.var 0)))) (((Term.var 2)))] ?_)
-    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    exact ⟨sn_TAIL, sn_sp 0 [F, (Term.var 0), (Term.var 2)] (by simp [hF, sn_var])⟩
-  · refine sn_lam _ (sn_lam2 (sn_sp 1 [(Term.var 1), (Term.var 0), Term.app (Term.app (((Term.var 0))) TAIL) ((Term.app (Term.app (Term.app (((Term.var 0))) F) (((Term.var 0)))) (((Term.var 3)))))] ?_))
-    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    refine ⟨sn_var 1, sn_var 0, sn_sp 0 [TAIL, Term.app (Term.app (Term.app (((Term.var 0))) F) (((Term.var 0)))) (((Term.var 3)))] ?_⟩
-    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    exact ⟨sn_TAIL, sn_sp 0 [F, (Term.var 0), (Term.var 3)] (by simp [hF, sn_var])⟩
-
-theorem compile_sn (c : Code) : StronglyNormalizable (compile c) := by
-  induction c with
-  | zero' =>
-    exact sn_lam2 (sn_sp 1 [CONSC, ZERO, (Term.var 0)] (by simp [sn_CONSC, sn_ZERO, sn_var]))
-  | succ =>
-    exact sn_lam2 (sn_sp 1 [CONSC, Term.app (Term.app (((Term.var 1))) SUCCC) ((Term.app (Term.app (((Term.var 1))) HEAD) (((Term.var 0))))), ZERO] (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      refine ⟨sn_CONSC, sn_sp 1 [SUCCC, Term.app (Term.app (((Term.var 1))) HEAD) (((Term.var 0)))] ?_, sn_ZERO⟩
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      exact ⟨sn_SUCCC, sn_sp 1 [HEAD, (Term.var 0)] (by simp [sn_HEAD, sn_var])⟩))
-  | tail => exact sn_lam2 (sn_sp 1 [TAIL, (Term.var 0)] (by simp [sn_TAIL, sn_var]))
-  | cons f fs ihf ihfs =>
-    refine sn_lam2 (sn_sp 1 [CONSC, Term.app (Term.app (((Term.var 1))) HEAD) ((Term.app (Term.app (Term.app (((Term.var 1))) (compile f)) (((Term.var 1)))) (((Term.var 0))))),
-      Term.app (Term.app (Term.app (((Term.var 1))) (compile fs)) (((Term.var 1)))) (((Term.var 0)))] ?_)
-    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    refine ⟨sn_CONSC, sn_sp 1 [HEAD, Term.app (Term.app (Term.app (((Term.var 1))) (compile f)) (((Term.var 1)))) (((Term.var 0)))] ?_,
-      sn_sp 1 [compile fs, (Term.var 1), (Term.var 0)] (by simp [ihfs, sn_var])⟩
-    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    exact ⟨sn_HEAD, sn_sp 1 [compile f, (Term.var 1), (Term.var 0)] (by simp [ihf, sn_var])⟩
-  | comp f g ihf ihg =>
-    refine sn_lam2 (sn_sp 1 [compile f, (Term.var 1), Term.app (Term.app (Term.app (((Term.var 1))) (compile g)) (((Term.var 1)))) (((Term.var 0)))] ?_)
-    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    exact ⟨ihf, sn_var 1, sn_sp 1 [compile g, (Term.var 1), (Term.var 0)] (by simp [ihg, sn_var])⟩
-  | case f g ihf ihg =>
-    refine sn_lam2 (sn_sp 1 [Term.app (Term.app (((Term.var 1))) HEAD) (((Term.var 0))), caseA (compile f), caseB (compile g), (Term.var 1), (Term.var 0)] ?_)
-    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-    refine ⟨sn_sp 1 [HEAD, (Term.var 0)] (by simp [sn_HEAD, sn_var]), ?_, ?_, sn_var 1, sn_var 0⟩
-    · refine sn_lam2 (sn_sp 1 [compile f, (Term.var 1), Term.app (Term.app (((Term.var 1))) TAIL) (((Term.var 0)))] ?_)
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      exact ⟨ihf, sn_var 1, sn_sp 1 [TAIL, (Term.var 0)] (by simp [sn_TAIL, sn_var])⟩
-    · refine sn_lam _ (sn_lam2 (sn_sp 1 [compile g, (Term.var 1),
-        Term.app (Term.app (Term.app (((Term.var 1))) CONSC) (((Term.var 2)))) ((Term.app (Term.app (((Term.var 1))) TAIL) (((Term.var 0)))))] ?_))
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      refine ⟨ihg, sn_var 1, sn_sp 1 [CONSC, (Term.var 2), Term.app (Term.app (((Term.var 1))) TAIL) (((Term.var 0)))] ?_⟩
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      exact ⟨sn_CONSC, sn_var 2, sn_sp 1 [TAIL, (Term.var 0)] (by simp [sn_TAIL, sn_var])⟩
-  | fix f ihf => exact sn_lam2 (sn_sp 1 [fixW (compile f), fixW (compile f), (Term.var 1), (Term.var 0)]
-      (by simp [sn_fixW _ ihf, sn_var]))
-
-
-/-! ## Part 4: correctness of the compiler -/
-
-theorem rtg_refl {T : Term} : HR T T := Relation.ReflTransGen.refl
-
-/-- Entering a compiled code: `compile c   I   L` contracts the two outer binders. -/
-theorem hr_enter (body L : Term) (cL : Closed 0 L) (hL : StronglyNormalizable L) (T : Term)
-    (h : HR (substitute 0 L (substitute 1 I body)) T) : HR (Term.app (Term.app (((Term.lam (Term.lam body)))) I) L) T := by
-  refine hr_beta [L] sn_I ?_
-  simp only [Term.substitute, spine]
-  exact hr_beta [] hL h
-
-theorem correct_zero' (v w : List ℕ) (hw : w ∈ Code.zero'.eval v) (L : Term) (cL : Closed 0 L)
-    (hL : RepL L v) : RepL (Term.app (Term.app (compile .zero') I) L) w := by
-  simp [Code.eval] at hw; subst hw
-  refine RepL.pre (T' := CONS ZERO L) ?_ ⟨ZERO, L, ZERO_closed, cL, rtg_refl, rtg_refl, hL⟩
-  refine hr_enter _ L cL hL.sn _ ?_
-  simp [Term.substitute, cL.shift0]
-  refine (hr_I CONSC [ZERO, L] sn_CONSC CONSC_closed).trans ?_
-  exact hr_CONSC ZERO L [] sn_ZERO hL.sn ZERO_closed cL
-
-
-theorem cl_app {a b : Term} (ha : Closed 0 a) (hb : Closed 0 b) : Closed 0 (Term.app a b) := ⟨ha, hb⟩
-
-theorem caseA_closed {F : Term} (hF : Closed 0 F) : Closed 0 (caseA F) := by
-  simp [caseA, Closed, hF.mono, TAIL_closed.mono]
-theorem caseB_closed {F : Term} (hF : Closed 0 F) : Closed 0 (caseB F) := by
-  simp [caseB, Closed, hF.mono, TAIL_closed.mono, CONSC_closed.mono]
-theorem fixW_closed {F : Term} (hF : Closed 0 F) : Closed 0 (fixW F) := by
-  simp [fixW, fixA, fixB, Closed, hF.mono, TAIL_closed.mono, HEAD_closed.mono]
-
-theorem sn_caseA {F : Term} (hF : StronglyNormalizable F) : StronglyNormalizable (caseA F) := by
-  refine sn_lam2 (sn_sp 1 [F, (Term.var 1), Term.app (Term.app (((Term.var 1))) TAIL) (((Term.var 0)))] ?_)
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  exact ⟨hF, sn_var 1, sn_sp 1 [TAIL, (Term.var 0)] (by simp [sn_TAIL, sn_var])⟩
-
-theorem sn_caseB {G : Term} (hG : StronglyNormalizable G) : StronglyNormalizable (caseB G) := by
-  refine sn_lam _ (sn_lam2 (sn_sp 1 [G, (Term.var 1), Term.app (Term.app (Term.app (((Term.var 1))) CONSC) (((Term.var 2)))) ((Term.app (Term.app (((Term.var 1))) TAIL) (((Term.var 0)))))] ?_))
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  refine ⟨hG, sn_var 1, sn_sp 1 [CONSC, (Term.var 2), Term.app (Term.app (((Term.var 1))) TAIL) (((Term.var 0)))] ?_⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  exact ⟨sn_CONSC, sn_var 2, sn_sp 1 [TAIL, (Term.var 0)] (by simp [sn_TAIL, sn_var])⟩
-
-/-- Running a compiled code through the token. -/
-theorem hr_run (F X : Term) (P : List Term) (cF : Closed 0 F) (hF : StronglyNormalizable F) :
-    HR (spine (Term.app (Term.app (Term.app I F) I) X) P) (spine (Term.app (Term.app F I) X) P) := by
-  have := hr_I F (I :: X :: P) hF cF
-  simpa [spine] using this
-
-theorem correct_succ (v w : List ℕ) (hw : w ∈ Code.succ.eval v) (L : Term) (cL : Closed 0 L)
-    (hL : RepL L v) : RepL (Term.app (Term.app (compile .succ) I) L) w := by
-  simp [Code.eval] at hw; subst hw
-  have cH : Closed 0 (Term.app (Term.app I HEAD) L) := cl_app (cl_app I_closed HEAD_closed) cL
-  have rH : RepN (Term.app (Term.app I HEAD) L) v.headI := RepN.pre (hr_I HEAD [L] sn_HEAD HEAD_closed)
-    (rep_HEAD hL cL)
-  set X := Term.app (Term.app I SUCCC) ((Term.app (Term.app I HEAD) L)) with hX
-  have cX : Closed 0 X := cl_app (cl_app I_closed SUCCC_closed) cH
-  have rX : RepN X (v.headI + 1) := ⟨_, cH, (hr_I SUCCC [_] sn_SUCCC SUCCC_closed).trans
-      (hr_SUCCC _ [] rH.sn cH), rH⟩
-  refine RepL.pre (T' := CONS X ZERO) ?_ ⟨X, ZERO, cX, ZERO_closed, rtg_refl, rX, rtg_refl⟩
-  refine hr_enter _ L cL hL.sn _ ?_
-  simp [Term.substitute, cL.shift0]
-  refine (hr_I CONSC [X, ZERO] sn_CONSC CONSC_closed).trans ?_
-  exact hr_CONSC X ZERO [] rX.sn sn_ZERO cX ZERO_closed
-
-theorem correct_tail (v w : List ℕ) (hw : w ∈ Code.tail.eval v) (L : Term) (cL : Closed 0 L)
-    (hL : RepL L v) : RepL (Term.app (Term.app (compile .tail) I) L) w := by
-  simp [Code.eval] at hw; subst hw
-  refine RepL.pre ?_ (rep_TAIL hL cL)
-  refine hr_enter _ L cL hL.sn _ ?_
-  simp [Term.substitute, cL.shift0]
-  exact hr_I TAIL [L] sn_TAIL TAIL_closed
-
-
-def Correct (c : Code) : Prop :=
-  ∀ v w, w ∈ c.eval v → ∀ L, Closed 0 L → RepL L v → RepL (Term.app (Term.app (compile c) I) L) w
-
-theorem closed_run (c : Code) {L : Term} (cL : Closed 0 L) : Closed 0 (Term.app (Term.app (Term.app I (compile c)) I) L) :=
-  cl_app (cl_app (cl_app I_closed (compile_closed c)) I_closed) cL
-
-theorem rep_run {c : Code} (ih : Correct c) {v w : List ℕ} (hw : w ∈ c.eval v) {L : Term}
-    (cL : Closed 0 L) (hL : RepL L v) : RepL (Term.app (Term.app (Term.app I (compile c)) I) L) w :=
-  RepL.pre (hr_run (compile c) L [] (compile_closed c) (compile_sn c)) (ih v w hw L cL hL)
-
-theorem correct_comp (f g : Code) (ihf : Correct f) (ihg : Correct g) : Correct (.comp f g) := by
-  intro v w hw L cL hL
-  have hw' : w ∈ (g.eval v).bind f.eval := hw
-  obtain ⟨u, hu, hw⟩ := Part.mem_bind_iff.mp hw'
-  have cY := closed_run g cL
-  have rY := rep_run ihg hu cL hL
-  refine RepL.pre ?_ (ihf u w hw _ cY rY)
-  refine hr_enter _ L cL hL.sn _ ?_
-  simp [Term.substitute, cL.shift0, (compile_closed f).shift0, (compile_closed f).subst0,
-    (compile_closed g).shift0, (compile_closed g).subst0]
-  exact hr_run (compile f) _ [] (compile_closed f) (compile_sn f)
-
-theorem correct_cons (f fs : Code) (ihf : Correct f) (ihfs : Correct fs) :
-    Correct (.cons f fs) := by
-  intro v w hw L cL hL
-  simp only [Code.eval, Part.bind_eq_bind, Part.mem_bind_iff, Part.mem_some_iff] at hw
-  obtain ⟨n, hn, ns, hns, hw⟩ := hw
-  rw [Part.pure_eq_some, Part.mem_some_iff] at hw; subst hw
-  have cA := closed_run f cL
-  have rA := rep_run ihf hn cL hL
-  set X := Term.app (Term.app I HEAD) ((Term.app (Term.app (Term.app I (compile f)) I) L)) with hX
-  have cX : Closed 0 X := cl_app (cl_app I_closed HEAD_closed) cA
-  have rX : RepN X n.headI := RepN.pre (hr_I HEAD [_] sn_HEAD HEAD_closed) (rep_HEAD rA cA)
-  have cY := closed_run fs cL
-  have rY := rep_run ihfs hns cL hL
-  refine RepL.pre (T' := CONS X (Term.app (Term.app (Term.app I (compile fs)) I) L)) ?_
-    ⟨X, _, cX, cY, rtg_refl, rX, rY⟩
-  refine hr_enter _ L cL hL.sn _ ?_
-  simp [Term.substitute, cL.shift0, (compile_closed f).shift0, (compile_closed f).subst0,
-    (compile_closed fs).shift0, (compile_closed fs).subst0]
-  refine (hr_I CONSC [X, _] sn_CONSC CONSC_closed).trans ?_
-  exact hr_CONSC X _ [] rX.sn rY.sn cX cY
-
-
-theorem correct_case (f g : Code) (ihf : Correct f) (ihg : Correct g) : Correct (.case f g) := by
-  intro v w hw L cL hL
-  have cF := compile_closed f
-  have cG := compile_closed g
-  set A := caseA (compile f) with hA
-  set B := caseB (compile g) with hB
-  have cA : Closed 0 A := caseA_closed cF
-  have cB : Closed 0 B := caseB_closed cG
-  have sA : StronglyNormalizable A := sn_caseA (compile_sn f)
-  have sB : StronglyNormalizable B := sn_caseB (compile_sn g)
-  have cH : Closed 0 (Term.app (Term.app I HEAD) L) := cl_app (cl_app I_closed HEAD_closed) cL
-  have rH : RepN (Term.app (Term.app I HEAD) L) v.headI := RepN.pre (hr_I HEAD [L] sn_HEAD HEAD_closed)
-    (rep_HEAD hL cL)
-  have cT : Closed 0 (Term.app (Term.app I TAIL) L) := cl_app (cl_app I_closed TAIL_closed) cL
-  have rT : RepL (Term.app (Term.app I TAIL) L) v.tail := RepL.pre (hr_I TAIL [L] sn_TAIL TAIL_closed)
-    (rep_TAIL hL cL)
-  -- enter and dispatch on the head
-  have h0 : HR (Term.app (Term.app (compile (.case f g)) I) L) (spine (Term.app (Term.app I HEAD) L) [A, B, I, L]) := by
-    refine hr_enter _ L cL hL.sn _ ?_
-    simp [Term.substitute, cL.shift0, cF.shift0, cF.subst0, cG.shift0, cG.subst0, caseA, caseB,
-      hA, hB]
-    exact hr_I (Term.app (Term.app I HEAD) L) [A, B, I, L] rH.sn cH
-  simp only [Code.eval] at hw
-  rcases hv : v.headI with _ | y
-  · rw [hv] at hw rH
-    have h1 : HR (spine (Term.app (Term.app I HEAD) L) [A, B, I, L]) (spine A [I, L]) :=
-      (HR.spine rH [A, B, I, L]).trans (hr_ZERO A B [I, L] sA sB cA)
-    refine RepL.pre (h0.trans h1) ?_
-    have h2 : HR (spine A [I, L]) (Term.app (Term.app (Term.app I (compile f)) I) ((Term.app (Term.app I TAIL) L))) := by
-      show HR (Term.app (Term.app A I) L) _
-      refine hr_enter _ L cL hL.sn _ ?_
-      simp [Term.substitute, cL.shift0, cF.shift0, cF.subst0]
-      exact rtg_refl
-    exact RepL.pre (h2.trans (hr_run (compile f) _ [] cF (compile_sn f))) (ihf _ w hw _ cT rT)
-  · rw [hv] at hw rH
-    obtain ⟨Y, cY, hY, rY⟩ := rH
-    have h1 : HR (spine (Term.app (Term.app I HEAD) L) [A, B, I, L]) (spine (Term.app B Y) [I, L]) :=
-      (HR.spine hY [A, B, I, L]).trans (hr_SUCC Y A B [I, L] sA sB cY cB)
-    refine RepL.pre (h0.trans h1) ?_
-    set Z := Term.app (Term.app (Term.app I CONSC) Y) ((Term.app (Term.app I TAIL) L)) with hZ
-    have cZ : Closed 0 Z := cl_app (cl_app (cl_app I_closed CONSC_closed) cY) cT
-    have rZ : RepL Z (y :: v.tail) := by
-      refine RepL.pre ((hr_I CONSC [Y, Term.app (Term.app I TAIL) L] sn_CONSC CONSC_closed).trans
-        (hr_CONSC Y _ [] rY.sn rT.sn cY cT)) ⟨Y, _, cY, cT, rtg_refl, rY, rT⟩
-    have h2 : HR (spine (Term.app B Y) [I, L]) (Term.app (Term.app (Term.app I (compile g)) I) Z) := by
-      show HR (Term.app (Term.app (Term.app B Y) I) L) _
-      refine hr_beta [I, L] rY.sn ?_
-      simp [hB, caseB, Term.substitute, cY.shift0, cG.shift0, cG.subst0, spine]
-      refine hr_enter _ L cL hL.sn _ ?_
-      simp [Term.substitute, cL.shift0, cY.shift0, cY.subst0, cG.shift0, cG.subst0]
-      exact rtg_refl
-    exact RepL.pre (h2.trans (hr_run (compile g) _ [] cG (compile_sn g))) (ihg _ w hw _ cZ rZ)
-
-
-def fixA' (F L : Term) : Term := (Term.lam (Term.lam (Term.app (Term.app (((Term.var 0))) TAIL) ((Term.app (Term.app (Term.app (((Term.var 0))) F) (((Term.var 0)))) L)))))
-def fixB' (F L : Term) : Term := (Term.lam (Term.lam (Term.lam (Term.app (Term.app (Term.app (((Term.var 1))) (((Term.var 1)))) (((Term.var 0)))) ((Term.app (Term.app (((Term.var 0))) TAIL) ((Term.app (Term.app (Term.app (((Term.var 0))) F) (((Term.var 0)))) L))))))))
-
-theorem fixA'_closed {F L : Term} (cF : Closed 0 F) (cL : Closed 0 L) : Closed 0 (fixA' F L) := by
-  simp [fixA', Closed, cF.mono, cL.mono, TAIL_closed.mono]
-theorem fixB'_closed {F L : Term} (cF : Closed 0 F) (cL : Closed 0 L) : Closed 0 (fixB' F L) := by
-  simp [fixB', Closed, cF.mono, cL.mono, TAIL_closed.mono]
-theorem sn_fixA' {F L : Term} (hF : StronglyNormalizable F) (hL : StronglyNormalizable L) : StronglyNormalizable (fixA' F L) := by
-  refine sn_lam2 (sn_sp 0 [TAIL, Term.app (Term.app (Term.app (((Term.var 0))) F) (((Term.var 0)))) L] ?_)
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  exact ⟨sn_TAIL, sn_sp 0 [F, (Term.var 0), L] (by simp [hF, hL, sn_var])⟩
-theorem sn_fixB' {F L : Term} (hF : StronglyNormalizable F) (hL : StronglyNormalizable L) : StronglyNormalizable (fixB' F L) := by
-  refine sn_lam _ (sn_lam2 (sn_sp 1 [(Term.var 1), (Term.var 0), Term.app (Term.app (((Term.var 0))) TAIL) ((Term.app (Term.app (Term.app (((Term.var 0))) F) (((Term.var 0)))) L))] ?_))
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  refine ⟨sn_var 1, sn_var 0, sn_sp 0 [TAIL, Term.app (Term.app (Term.app (((Term.var 0))) F) (((Term.var 0)))) L] ?_⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  exact ⟨sn_TAIL, sn_sp 0 [F, (Term.var 0), L] (by simp [hF, hL, sn_var])⟩
-
-theorem loop_unfold (F L : Term) (cF : Closed 0 F) (sF : StronglyNormalizable F) (cL : Closed 0 L) (sL : StronglyNormalizable L)
-    (sH : StronglyNormalizable (Term.app (Term.app I HEAD) ((Term.app (Term.app (Term.app I F) I) L)))) :
-    HR (Term.app (Term.app (Term.app (fixW F) (fixW F)) I) L)
-      (spine (Term.app (Term.app I HEAD) ((Term.app (Term.app (Term.app I F) I) L))) [fixA' F L, fixB' F L, fixW F, I]) := by
-  have cW := fixW_closed cF
-  refine hr_beta [I, L] (sn_fixW F sF) ?_
-  simp only [spine]
-  conv => lhs; rw [fixW]
-  simp only [Term.substitute]
-  refine hr_enter _ L cL sL _ ?_
-  simp [Term.substitute, Term.shift, cL.shift0, cL.subst0, cF.shift0, cF.subst0, cW.shift0,
-    cW.subst0, fixA, fixB, fixA', fixB']
-  have cH : Closed 0 (Term.app (Term.app I HEAD) ((Term.app (Term.app (Term.app I F) I) L))) :=
-    cl_app (cl_app I_closed HEAD_closed) (cl_app (cl_app (cl_app I_closed cF) I_closed) cL)
-  exact hr_I _ [fixA' F L, fixB' F L, fixW F, I] sH cH
-
-theorem correct_fix (f : Code) (ihf : Correct f) : Correct (.fix f) := by
-  have cF := compile_closed f
-  have sF := compile_sn f
-  set W := fixW (compile f) with hW
-  have cW : Closed 0 W := fixW_closed cF
-  have sW : StronglyNormalizable W := sn_fixW _ sF
-  -- the loop invariant
-  have loop : ∀ v w, w ∈ (Code.fix f).eval v → ∀ L, Closed 0 L → RepL L v →
-      RepL (Term.app (Term.app (Term.app W W) I) L) w := by
-    intro v w hw
-    simp only [Code.eval] at hw
-    refine PFun.fixInduction' (C := fun v => ∀ L, Closed 0 L → RepL L v → RepL (Term.app (Term.app (Term.app W W) I) L) w)
-      hw ?_ ?_
-    · intro a hb L cL hL
-      rw [Part.mem_map_iff] at hb
-      obtain ⟨u, hu, hφ⟩ := hb
-      have h0 : u.headI = 0 := by by_contra hne; simp [hne] at hφ
-      have hwu : w = u.tail := by simp [h0] at hφ; exact hφ.symm
-      have cR := closed_run f cL
-      have rR := rep_run ihf hu cL hL
-      have cH : Closed 0 (Term.app (Term.app I HEAD) ((Term.app (Term.app (Term.app I (compile f)) I) L))) := cl_app (cl_app I_closed HEAD_closed) cR
-      have rH : RepN (Term.app (Term.app I HEAD) ((Term.app (Term.app (Term.app I (compile f)) I) L))) u.headI :=
-        RepN.pre (hr_I HEAD [_] sn_HEAD HEAD_closed) (rep_HEAD rR cR)
-      have u0 := loop_unfold (compile f) L cF sF cL hL.sn rH.sn
-      rw [h0] at rH
-      refine RepL.pre (u0.trans ((HR.spine rH _).trans ?_)) (hwu ▸ rep_TAIL rR cR)
-      refine (hr_ZERO _ _ [W, I] (sn_fixA' sF hL.sn) (sn_fixB' sF hL.sn)
-        (fixA'_closed cF cL)).trans ?_
-      show HR (Term.app (Term.app (fixA' (compile f) L) W) I) _
-      refine hr_beta [I] sW ?_
-      simp [fixA', Term.substitute, cL.subst0, cF.subst0, spine]
-      refine hr_beta [] sn_I ?_
-      simp [Term.substitute, cL.subst0, cF.subst0, spine]
-      exact hr_I TAIL [_] sn_TAIL TAIL_closed
-    · intro a a1 _ hb ih L cL hL
-      rw [Part.mem_map_iff] at hb
-      obtain ⟨u, hu, hφ⟩ := hb
-      have h0 : u.headI ≠ 0 := by intro h; simp [h] at hφ
-      have hwu : a1 = u.tail := by simp [h0] at hφ; exact hφ.symm
-      have cR := closed_run f cL
-      have rR := rep_run ihf hu cL hL
-      have cH : Closed 0 (Term.app (Term.app I HEAD) ((Term.app (Term.app (Term.app I (compile f)) I) L))) := cl_app (cl_app I_closed HEAD_closed) cR
-      have rH : RepN (Term.app (Term.app I HEAD) ((Term.app (Term.app (Term.app I (compile f)) I) L))) u.headI :=
-        RepN.pre (hr_I HEAD [_] sn_HEAD HEAD_closed) (rep_HEAD rR cR)
-      have u0 := loop_unfold (compile f) L cF sF cL hL.sn rH.sn
-      obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero h0
-      rw [hk] at rH
-      obtain ⟨Y, cY, hY, rY⟩ := rH
-      set L1 := Term.app (Term.app I TAIL) ((Term.app (Term.app (Term.app I (compile f)) I) L)) with hL1
-      have cL1 : Closed 0 L1 := cl_app (cl_app I_closed TAIL_closed) cR
-      have rL1 : RepL L1 a1 := hwu ▸ RepL.pre (hr_I TAIL [_] sn_TAIL TAIL_closed) (rep_TAIL rR cR)
-      refine RepL.pre (u0.trans ((HR.spine hY _).trans ?_)) (ih L1 cL1 rL1)
-      refine (hr_SUCC Y _ _ [W, I] (sn_fixA' sF hL.sn) (sn_fixB' sF hL.sn) cY
-        (fixB'_closed cF cL)).trans ?_
-      show HR (Term.app (Term.app (Term.app (fixB' (compile f) L) Y) W) I) _
-      refine hr_beta [W, I] rY.sn ?_
-      simp [fixB', Term.substitute, cL.subst0, cF.subst0, spine]
-      refine hr_beta [I] sW ?_
-      simp [Term.substitute, cL.subst0, cF.subst0, cW.shift0, spine]
-      refine hr_beta [] sn_I ?_
-      simp [Term.substitute, cL.subst0, cF.subst0, cW.subst0, spine]
-      exact rtg_refl
-  intro v w hw L cL hL
-  refine RepL.pre ?_ (loop v w hw L cL hL)
-  refine hr_enter _ L cL hL.sn _ ?_
-  simp only [compile, Term.substitute, Term.shift, cL.shift0, (fixW_closed cF).subst0, I_sub, I_sh]
-  simp
-  rw [cL.shift0]
-  exact hr_I W [W, I, L] sW cW
-
-
-theorem compile_correct (c : Code) : Correct c := by
-  induction c with
-  | zero' => exact fun v w hw L cL hL => correct_zero' v w hw L cL hL
-  | succ => exact fun v w hw L cL hL => correct_succ v w hw L cL hL
-  | tail => exact fun v w hw L cL hL => correct_tail v w hw L cL hL
-  | cons f fs ihf ihfs => exact correct_cons f fs ihf ihfs
-  | comp f g ihf ihg => exact correct_comp f g ihf ihg
-  | case f g ihf ihg => exact correct_case f g ihf ihg
-  | fix f ihf => exact correct_fix f ihf
-
-/-! ## Part 5: input and output -/
-
-theorem shift_zero_amount : ∀ (t : Term) (c : ℕ), Term.shift 0 c t = t
-  | .var i, c => by simp [Term.shift]
-  | .app f a, c => by simp [Term.shift, shift_zero_amount f, shift_zero_amount a]
-  | .lam b, c => by simp [Term.shift, shift_zero_amount b]
-
-theorem subst_shift1 (x N : Term) : substitute 0 x (Term.shift 1 0 N) = N := by
-  have := subst_shift_cancel x 0 N 0 0 le_rfl (by omega)
-  simpa [shift_zero_amount] using this
-
-/-- `ZERO A B → A` for any `A` (not necessarily closed). -/
-theorem hr_ZERO' (A B : Term) (P : List Term) (hA : StronglyNormalizable A) (hB : StronglyNormalizable B) :
-    HR (spine (Term.app (Term.app ZERO A) B) P) (spine A P) := by
-  refine hr_beta (B :: P) hA ?_
-  simp only [ZERO, Term.substitute]; simp
-  refine hr_beta P hB ?_
-  rw [subst_shift1]; exact rtg_refl
-
-theorem hr_SUCC' (n A B : Term) (P : List Term) (hA : StronglyNormalizable A) (hB : StronglyNormalizable B) (cn : Closed 0 n) :
-    HR (spine (Term.app (Term.app (SUCC n) A) B) P) (spine (Term.app B n) P) := by
-  refine hr_beta (B :: P) hA ?_
-  simp only [SUCC, Term.substitute, cn.subst0]; simp
-  refine hr_beta P hB ?_
-  simp [Term.substitute, cn.subst0, shift_zero_amount] <;> exact rtg_refl
-
-/-- Church numeral to Scott numeral: `c_n SUCCC ZERO`. -/
-def iterS : ℕ → Term
-  | 0 => ZERO
-  | n + 1 => Term.app SUCCC (iterS n)
-
-theorem iterS_closed : ∀ n, Closed 0 (iterS n)
-  | 0 => ZERO_closed
-  | n + 1 => cl_app SUCCC_closed (iterS_closed n)
-
-theorem rep_iterS : ∀ n, RepN (iterS n) n
-  | 0 => rtg_refl
-  | n + 1 => ⟨iterS n, iterS_closed n, hr_SUCCC (iterS n) [] (rep_iterS n).sn (iterS_closed n),
-      rep_iterS n⟩
-
-theorem numeralBody_subst (n : ℕ) :
-    substitute 0 ZERO (substitute 1 SUCCC (numeralBody n)) = iterS n := by
+  | intro a _ ih =>
+    refine .intro _ fun u s => ?_
+    cases s with
+    | appFunction s => cases s
+    | appArgument s => exact ih _ s
+
+theorem SN.var (i : ℕ) : SN (var i) := .intro _ fun _ s => by cases s
+
+/-- Head contraction of a redex whose argument is `a`. -/
+inductive WH (a : Term) : Term → Term → Prop
+  | beta (b : Term) : WH a (app (lam b) a) (substitute 0 a b)
+  | app {t u : Term} (c : Term) : WH a t u → WH a (app t c) (app u c)
+
+theorem WH.step {a t u : Term} (h : WH a t u) : BetaStep t u := by
+  induction h with
+  | beta b => exact .contract b a
+  | app c _ ih => exact .appFunction ih
+
+theorem WH.inv {a t t' : Term} (h : WH a t t') : ∀ {u}, BetaStep t u →
+    u = t' ∨ (∃ u', WH a u u' ∧ BetaStep t' u') ∨
+      ∃ a' u', BetaStep a a' ∧ WH a' u u' ∧ Red t' u' := by
+  induction h with
+  | beta b =>
+    intro u s
+    cases s with
+    | contract => exact .inl rfl
+    | appFunction s =>
+      cases s with
+      | abstraction s =>
+        exact .inr (.inl ⟨_, .beta _, by rw [subst0, subst0]; exact step_sub s _⟩)
+    | appArgument s =>
+      refine .inr (.inr ⟨_, _, s, .beta _, ?_⟩)
+      rw [subst0, subst0]
+      refine red_subst b fun i => ?_
+      cases i with
+      | zero => exact .single s
+      | succ i => exact .refl
+  | app c h ih =>
+    intro u s
+    cases s with
+    | contract => cases h
+    | appFunction s =>
+      rcases ih s with rfl | ⟨u', h1, h2⟩ | ⟨a', u', h1, h2, h3⟩
+      · exact .inl rfl
+      · exact .inr (.inl ⟨_, .app c h1, .appFunction h2⟩)
+      · exact .inr (.inr ⟨_, _, h1, .app c h2, red_app h3 .refl⟩)
+    | appArgument s => exact .inr (.inl ⟨_, .app _ h, .appArgument s⟩)
+
+/-- Head expansion preserves strong normalization. -/
+theorem WH.sn {a : Term} (ha : SN a) : ∀ {t'}, SN t' → ∀ {t}, WH a t t' → SN t := by
+  induction ha with
+  | intro a _ iha =>
+    intro t' ht'
+    induction ht' with
+    | intro t' ht' iht =>
+      intro t h
+      refine .intro _ fun u s => ?_
+      rcases h.inv s with rfl | ⟨u', h1, h2⟩ | ⟨a', u', h1, h2, h3⟩
+      · exact .intro _ ht'
+      · exact iht _ h2 h1
+      · exact iha _ h1 (SN.red (.intro _ ht') h3) h2
+
+/-! ### Saturated sets -/
+
+/-- Strongly normalizing predicates closed under head expansion. -/
+structure Sat (X : Term → Prop) : Prop where
+  sn : ∀ {t}, X t → SN t
+  exp : ∀ {a t t'}, SN a → WH a t t' → X t' → X t
+
+theorem sat_sn : Sat SN := ⟨id, fun ha h ht => h.sn ha ht⟩
+
+section
+variable {X : Term → Prop} {a b c d e : Term}
+
+theorem Sat.e1 (h : Sat X) (ha : SN a) (hb : X (substitute 0 a b)) : X (app (lam b) a) :=
+  h.exp ha (.beta b) hb
+theorem Sat.e2 (h : Sat X) (ha : SN a) (hb : X (app (substitute 0 a b) c)) :
+    X (app (app (lam b) a) c) := h.exp ha (.app _ (.beta b)) hb
+theorem Sat.e3 (h : Sat X) (ha : SN a) (hb : X (app (app (substitute 0 a b) c) d)) :
+    X (app (app (app (lam b) a) c) d) := h.exp ha (.app _ (.app _ (.beta b))) hb
+theorem Sat.e4 (h : Sat X) (ha : SN a) (hb : X (app (app (app (substitute 0 a b) c) d) e)) :
+    X (app (app (app (app (lam b) a) c) d) e) :=
+  h.exp ha (.app _ (.app _ (.app _ (.beta b)))) hb
+end
+
+/-- `Num k m`: the term `m` iterates like the number `k` in every indexed family of saturated
+sets. This gives termination and the value at the same time. -/
+def Num (k : ℕ) (m : Term) : Prop :=
+  ∀ X : ℕ → Term → Prop, (∀ i, Sat (X i)) → ∀ s z, (∀ i a, X i a → X (i + 1) (app s a)) →
+    X 0 z → X k (app (app m s) z)
+
+theorem sat_num (k : ℕ) : Sat (Num k) where
+  sn {t} h := by
+    refine (h (fun _ => SN) (fun _ => sat_sn) (lam (var 0)) (var 0)
+      (fun _ a ha => ?_) (.var 0)).of_app.of_app
+    exact sat_sn.e1 ha (by simpa [substitute] using ha)
+  exp ha h ht X hX s z hs hz := (hX k).exp ha (.app _ (.app _ h)) (ht X hX s z hs hz)
+
+theorem Num.sn {k : ℕ} {m : Term} (h : Num k m) : SN m := (sat_num k).sn h
+
+/-- `PairS A B p`: the term `p` is a Church pair of an `A` and a `B`. -/
+def PairS (A B : Term → Prop) (p : Term) : Prop :=
+  ∀ X, Sat X → ∀ f, (∀ a b, A a → B b → X (app (app f a) b)) → X (app p f)
+
+theorem sat_pair {A B : Term → Prop} (hA : Sat A) (hB : Sat B) : Sat (PairS A B) where
+  sn {t} h := by
+    refine (h SN sat_sn (lam (lam (var 0))) fun a b ha hb => ?_).of_app
+    refine sat_sn.e2 (hA.sn ha) ?_
+    simp only [substitute]
+    exact sat_sn.e1 (hB.sn hb) (by simpa [substitute] using hB.sn hb)
+  exp ha h ht X hX f hf := hX.exp ha (.app _ h) (ht X hX f hf)
+
+/-! ### Arithmetic -/
+
+/-- Pairing. -/
+def MK : Term := lam (lam (lam (app (app (var 0) (var 2)) (var 1))))
+instance : IsCl MK := ⟨by simp [MK, Cl]⟩
+
+theorem mk_pair {A B : Term → Prop} (hA : Sat A) (hB : Sat B) {a b : Term} (ha : A a) (hb : B b) :
+    PairS A B (app (app MK a) b) := by
+  intro X hX f hf
+  have hfs : SN f := (hX.sn (hf a b ha hb)).of_app.of_app
+  refine hX.e3 (hA.sn ha) ?_
+  simp only [substitute]
+  refine hX.e2 (hB.sn hb) ?_
+  simp only [substitute]
+  refine hX.e1 hfs ?_
+  simpa [substitute, subst_shift] using hf a b ha hb
+
+/-- Second projection, used as an eliminator. -/
+def SND : Term := lam (lam (var 0))
+instance : IsCl SND := ⟨by simp [SND, Cl]⟩
+/-- First projection, used as an eliminator. -/
+def FST : Term := lam (lam (var 1))
+instance : IsCl FST := ⟨by simp [FST, Cl]⟩
+
+theorem PairS.snd {A B : Term → Prop} (hA : Sat A) (hB : Sat B) {p : Term} (h : PairS A B p) :
+    B (app p SND) := by
+  refine h B hB _ fun a b ha hb => hB.e2 (hA.sn ha) ?_
+  simp only [substitute]
+  exact hB.e1 (hB.sn hb) (by simpa [substitute] using hb)
+
+theorem PairS.fst {A B : Term → Prop} (hA : Sat A) (hB : Sat B) {p : Term} (h : PairS A B p) :
+    A (app p FST) := by
+  refine h A hA _ fun a b ha hb => hA.e2 (hA.sn ha) ?_
+  simp only [substitute]
+  exact hA.e1 (hB.sn hb) (by simpa [substitute, subst_shift] using ha)
+
+/-- Zero. -/
+def ZERO : Term := lam (lam (var 0))
+instance : IsCl ZERO := ⟨by simp [ZERO, Cl]⟩
+
+/-- A term `s` that maps a family upward is strongly normalizing. -/
+theorem sn_of_step {X : ℕ → Term → Prop} (hX : ∀ i, Sat (X i)) {s z : Term}
+    (hs : ∀ i a, X i a → X (i + 1) (app s a)) (hz : X 0 z) : SN s :=
+  ((hX 1).sn (hs 0 z hz)).of_app
+
+theorem num_zero : Num 0 ZERO := by
+  intro X hX s z hs hz
+  refine (hX 0).e2 (sn_of_step hX hs hz) ?_
+  simp only [substitute]
+  exact (hX 0).e1 ((hX 0).sn hz) (by simpa [substitute] using hz)
+
+/-- Successor. -/
+def SUCC : Term := lam (lam (lam (app (var 1) (app (app (var 2) (var 1)) (var 0)))))
+instance : IsCl SUCC := ⟨by simp [SUCC, Cl]⟩
+
+theorem num_succ' {k : ℕ} {m : Term} (h : Num k m) :
+    Num (k + 1) (lam (lam (app (var 1) (app (app (shift 2 0 m) (var 1)) (var 0))))) := by
+  intro X hX s z hs hz
+  refine (hX _).e2 (sn_of_step hX hs hz) ?_
+  simp only [substitute]
+  refine (hX _).e1 ((hX 0).sn hz) ?_
+  simpa [substitute, subst_shift] using hs _ _ (h X hX s z hs hz)
+
+theorem num_succ {k : ℕ} {m : Term} (h : Num k m) : Num (k + 1) (app SUCC m) := by
+  refine (sat_num _).e1 h.sn ?_
+  simpa [substitute] using num_succ' h
+
+instance (n : ℕ) : IsCl (churchNumeral n) := ⟨by
+  simp only [churchNumeral, Cl]
   induction n with
-  | zero => simp [numeralBody, Term.substitute, iterS]
-  | succ n ih => simp [numeralBody, Term.substitute, iterS, ih]
+  | zero => simp [numeralBody, Cl]
+  | succ n ih => simpa [numeralBody, Cl] using ih⟩
 
-theorem sn_numeralBody : ∀ n, StronglyNormalizable (numeralBody n)
-  | 0 => sn_var 0
-  | n + 1 => sn_var_spine 1 [numeralBody n] (by simp [sn_numeralBody n])
+theorem num_church (n : ℕ) : Num n (churchNumeral n) := by
+  intro X hX s z hs hz
+  refine (hX _).e2 (sn_of_step hX hs hz) ?_
+  simp only [substitute]
+  refine (hX _).e1 ((hX 0).sn hz) ?_
+  induction n with
+  | zero => simpa [numeralBody, substitute] using hz
+  | succ n ih => simpa [numeralBody, substitute, subst_shift] using hs _ _ ih
 
-theorem sn_church (n : ℕ) : StronglyNormalizable (churchNumeral n) := sn_lam2 (sn_numeralBody n)
+/-- Case distinction on zero. -/
+theorem Num.ifz {k : ℕ} {m N Z : Term} (hm : Num k m) {X : Term → Prop} (hX : Sat X)
+    (hN : SN N) (hZ : SN Z) (h0 : k = 0 → X Z) (h1 : k ≠ 0 → X N) :
+    X (app (app m (lam (shift 1 0 N))) Z) := by
+  by_cases hk : k = 0
+  · subst hk
+    refine hm (fun i => if i = 0 then X else SN) (fun i => ?_) _ _ (fun i a ha => ?_) (h0 rfl)
+    · split_ifs <;> [exact hX; exact sat_sn]
+    · have ha' : SN a := by
+        split_ifs at ha <;> [exact hX.sn ha; exact ha]
+      simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, if_false]
+      exact sat_sn.e1 ha' (by simpa [subst_shift] using hN)
+  · have := hm (fun i => if i = 0 then SN else X) (fun i => ?_) (lam (shift 1 0 N)) Z
+      (fun i a ha => ?_) hZ
+    · simpa [hk] using this
+    · split_ifs <;> [exact sat_sn; exact hX]
+    · have ha' : SN a := by
+        split_ifs at ha <;> [exact ha; exact hX.sn ha]
+      simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, if_false]
+      exact hX.e1 ha' (by simpa [subst_shift] using h1 hk)
 
-theorem church_closed (n : ℕ) : Closed 0 (churchNumeral n) := by
-  have : ∀ n, Closed 2 (numeralBody n) := by
-    intro n; induction n with
-    | zero => simp [numeralBody, Closed]
-    | succ n ih => exact ⟨by simp [Closed], ih⟩
-  exact this n
+/-- One step of the predecessor iteration. -/
+def PSTEP : Term := lam (app (var 0) (lam (lam (app (app MK (app SUCC (var 1))) (var 1)))))
+instance : IsCl PSTEP := ⟨by simp [PSTEP, Cl]⟩
+/-- Predecessor. -/
+def PRED : Term := lam (app (app (app (var 0) PSTEP) (app (app MK ZERO) ZERO)) SND)
+instance : IsCl PRED := ⟨by simp [PRED, Cl]⟩
 
-theorem rep_church_in (n : ℕ) : RepN (Term.app (Term.app (churchNumeral n) SUCCC) ZERO) n := by
-  refine RepN.pre ?_ (rep_iterS n)
-  refine hr_beta [ZERO] sn_SUCCC ?_
-  simp only [churchNumeral, Term.substitute, spine]
-  refine hr_beta [] sn_ZERO ?_
-  rw [numeralBody_subst]; exact rtg_refl
+theorem num_pred {k : ℕ} {m : Term} (h : Num k m) : Num (k - 1) (app PRED m) := by
+  refine (sat_num _).e1 h.sn ?_
+  simp only [substitute, subst_cl, lt_irrefl, if_false, if_true, shift_zero]
+  refine PairS.snd (sat_num k) (sat_num _) (h (fun i => PairS (Num i) (Num (i - 1)))
+    (fun i => sat_pair (sat_num _) (sat_num _)) _ _ (fun i p hp => ?_)
+    (mk_pair (sat_num _) (sat_num _) num_zero num_zero))
+  have hS := sat_pair (sat_num (i + 1)) (sat_num (i + 1 - 1))
+  refine hS.e1 ((sat_pair (sat_num _) (sat_num _)).sn hp) ?_
+  simp only [substitute, subst_cl, lt_irrefl, if_false, if_true, shift_zero]
+  refine hp _ hS _ fun a b ha hb => hS.e2 ha.sn ?_
+  simp only [substitute]
+  refine hS.e1 hb.sn ?_
+  simpa [substitute, subst_shift] using mk_pair (sat_num _) (sat_num _) (num_succ ha) ha
 
-/-- Scott numeral to Church numeral body: `R R m s z`. -/
-def Z0 : Term := (Term.lam ((Term.var 1)))
-def S0 : Term := (Term.lam (Term.lam (Term.app (((Term.var 3))) ((Term.app (Term.app (Term.app (Term.app (((Term.var 0))) (((Term.var 0)))) (((Term.var 1)))) (((Term.var 3)))) (((Term.var 2))))))))
-def R : Term := (Term.lam (Term.lam (Term.lam (Term.lam (Term.app (Term.app (Term.app (((Term.var 2))) Z0) S0) (((Term.var 3))))))))
+/-- Addition. -/
+def ADD : Term := lam (lam (app (app (var 1) SUCC) (var 0)))
+instance : IsCl ADD := ⟨by simp [ADD, Cl]⟩
 
-theorem R_closed : Closed 0 R := by simp [R, Z0, S0, Closed]
-theorem sn_Z0 : StronglyNormalizable Z0 := sn_lam _ (sn_var 1)
-theorem sn_S0 : StronglyNormalizable S0 := by
-  refine sn_lam2 (sn_var_spine 3 [Term.app (Term.app (Term.app (Term.app (((Term.var 0))) (((Term.var 0)))) (((Term.var 1)))) (((Term.var 3)))) (((Term.var 2)))] ?_)
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq]
-  exact sn_var_spine 0 [(Term.var 0), (Term.var 1), (Term.var 3), (Term.var 2)] (by simp [sn_var])
-theorem sn_R : StronglyNormalizable R := by
-  refine sn_lam2 (sn_lam2 (sn_var_spine 2 [Z0, S0, (Term.var 3)] ?_))
-  simp [sn_Z0, sn_S0, sn_var]
+theorem num_add {x y : ℕ} {a b : Term} (ha : Num x a) (hb : Num y b) :
+    Num (x + y) (app (app ADD a) b) := by
+  refine (sat_num _).e2 ha.sn ?_
+  simp only [substitute]
+  refine (sat_num _).e1 hb.sn ?_
+  have := ha (fun i => Num (i + y)) (fun i => sat_num _) SUCC b
+    (fun i t ht => by simpa [Nat.add_right_comm] using num_succ ht) (by simpa using hb)
+  simpa [substitute, subst_shift] using this
 
-theorem hr_R_enter (M : Term) (cM : Closed 0 M) (sM : StronglyNormalizable M) :
-    HR (Term.app (Term.app (Term.app (Term.app R R) M) (((Term.var 1)))) (((Term.var 0)))) (Term.app (Term.app (Term.app M Z0) S0) R) := by
-  refine hr_beta [M, (Term.var 1), (Term.var 0)] sn_R ?_
-  simp [R, Z0, S0, Term.substitute, spine]
-  refine hr_beta [(Term.var 1), (Term.var 0)] sM ?_
-  simp [Term.substitute, spine, cM.shift0, R_closed.shift0]
-  refine hr_beta [(Term.var 0)] (sn_var 1) ?_
-  simp [Term.substitute, spine, cM.shift0, cM.subst0, R_closed.shift0, R_closed.subst0]
-  refine hr_beta [] (sn_var 0) ?_
-  simp [Term.substitute, spine, cM.shift0, cM.subst0, R_closed.shift0, R_closed.subst0]
-  exact rtg_refl
+/-- Multiplication. -/
+def MUL : Term := lam (lam (app (app (var 1) (app ADD (var 0))) ZERO))
+instance : IsCl MUL := ⟨by simp [MUL, Cl]⟩
 
-theorem output_ok : ∀ (m : ℕ) (M : Term), Closed 0 M → RepN M m →
-    StronglyNormalizable (Term.app (Term.app (Term.app (Term.app R R) M) (((Term.var 1)))) (((Term.var 0)))) ∧ Steps (Term.app (Term.app (Term.app (Term.app R R) M) (((Term.var 1)))) (((Term.var 0)))) (numeralBody m)
-  | 0, M, cM, hM => by
-    have h : HR (Term.app (Term.app (Term.app (Term.app R R) M) (((Term.var 1)))) (((Term.var 0)))) ((Term.var 0)) := by
-      refine (hr_R_enter M cM hM.sn).trans ?_
-      refine (HR.spine hM [Z0, S0, R]).trans ?_
-      refine (hr_ZERO' Z0 S0 [R] sn_Z0 sn_S0).trans ?_
-      show HR (Term.app Z0 R) _
-      refine hr_beta [] sn_R ?_
-      simp [Term.substitute] <;> exact rtg_refl
-    exact ⟨h.sn (sn_var 0), h.rtg⟩
-  | m + 1, M, cM, hM => by
-    obtain ⟨Y, cY, hY, rY⟩ := hM
-    have h : HR (Term.app (Term.app (Term.app (Term.app R R) M) (((Term.var 1)))) (((Term.var 0)))) (Term.app (((Term.var 1))) ((Term.app (Term.app (Term.app (Term.app R R) Y) (((Term.var 1)))) (((Term.var 0)))))) := by
-      refine (hr_R_enter M cM (HR.sn hY (sn_SUCC rY.sn))).trans ?_
-      refine (HR.spine hY [Z0, S0, R]).trans ?_
-      refine (hr_SUCC' Y Z0 S0 [R] sn_Z0 sn_S0 cY).trans ?_
-      show HR (Term.app (Term.app S0 Y) R) _
-      refine hr_beta [R] rY.sn ?_
-      simp [S0, Term.substitute, spine, cY.shift0, cY.subst0]
-      refine hr_beta [] sn_R ?_
-      simp [Term.substitute, spine, cY.shift0, cY.subst0, R_closed.shift0]
-      exact rtg_refl
-    obtain ⟨ihs, ihr⟩ := output_ok m Y cY rY
-    refine ⟨h.sn (sn_var_spine 1 [_] (by simpa using ihs)), h.rtg.trans ?_⟩
-    exact steps_app Relation.ReflTransGen.refl ihr
+theorem num_mul {x y : ℕ} {a b : Term} (ha : Num x a) (hb : Num y b) :
+    Num (x * y) (app (app MUL a) b) := by
+  refine (sat_num _).e2 ha.sn ?_
+  simp only [substitute]
+  refine (sat_num _).e1 hb.sn ?_
+  have := ha (fun i => Num (i * y)) (fun i => sat_num _) (app ADD b) ZERO
+    (fun i t ht => by simpa [Nat.succ_mul, Nat.add_comm] using num_add hb ht)
+    (by simpa using num_zero)
+  simpa [substitute, subst_shift] using this
 
+/-- Truncated subtraction. -/
+def SUB : Term := lam (lam (app (app (var 0) PRED) (var 1)))
+instance : IsCl SUB := ⟨by simp [SUB, Cl]⟩
 
-/-! ## Part 6: the program and the main theorem -/
+theorem num_sub {x y : ℕ} {a b : Term} (ha : Num x a) (hb : Num y b) :
+    Num (x - y) (app (app SUB a) b) := by
+  refine (sat_num _).e2 ha.sn ?_
+  simp only [substitute]
+  refine (sat_num _).e1 hb.sn ?_
+  have := hb (fun i => Num (x - i)) (fun i => sat_num _) PRED a
+    (fun i t ht => by simpa [Nat.sub_sub] using num_pred ht) (by simpa using ha)
+  simpa [substitute, subst_shift] using this
 
-def prog (c : Code) : Term :=
-  (Term.lam (Term.lam (Term.lam (Term.app (Term.app (Term.app (Term.app R R) ((Term.app HEAD ((Term.app (Term.app (compile c) I) ((Term.app (Term.app CONSC ((Term.app (Term.app (((Term.var 2))) SUCCC) ZERO))) ZERO))))))) (((Term.var 1)))) (((Term.var 0)))))))
+/-! ### Pairing and unpairing of numbers -/
 
-theorem prog_ok (c : Code) (n m : ℕ) (h : [m] ∈ c.eval [n]) :
-    StronglyNormalizable (Term.app (prog c) (churchNumeral n)) ∧ Steps (Term.app (prog c) (churchNumeral n)) (churchNumeral m) := by
-  have cc := church_closed n
-  have cC := compile_closed c
-  set N0 := Term.app (Term.app (churchNumeral n) SUCCC) ZERO with hN0
-  have cN0 : Closed 0 N0 := cl_app (cl_app cc SUCCC_closed) ZERO_closed
-  have rN0 : RepN N0 n := rep_church_in n
-  set X0 := Term.app (Term.app CONSC N0) ZERO with hX0
-  have cX0 : Closed 0 X0 := cl_app (cl_app CONSC_closed cN0) ZERO_closed
-  have rX0 : RepL X0 [n] := RepL.pre (hr_CONSC N0 ZERO [] rN0.sn sn_ZERO cN0 ZERO_closed)
-    ⟨N0, ZERO, cN0, ZERO_closed, rtg_refl, rN0, rtg_refl⟩
-  have rRun := compile_correct c [n] [m] h X0 cX0 rX0
-  have cRun : Closed 0 (Term.app (Term.app (compile c) I) X0) := cl_app (cl_app cC I_closed) cX0
-  set M := Term.app HEAD ((Term.app (Term.app (compile c) I) X0)) with hM
-  have cM : Closed 0 M := cl_app HEAD_closed cRun
-  have rM : RepN M m := by simpa using rep_HEAD rRun cRun
-  obtain ⟨sB, stB⟩ := output_ok m M cM rM
-  have hsub : substitute 0 (churchNumeral n) ((Term.lam (Term.lam (Term.app (Term.app (Term.app (Term.app R R) ((Term.app HEAD ((Term.app (Term.app (compile c) I) ((Term.app (Term.app CONSC ((Term.app (Term.app (((Term.var 2))) SUCCC) ZERO))) ZERO))))))) (((Term.var 1)))) (((Term.var 0))))))) =
-      (Term.lam (Term.lam (Term.app (Term.app (Term.app (Term.app R R) M) (((Term.var 1)))) (((Term.var 0)))))) := by
-    simp [Term.substitute, cc.shift0, cC.subst0, R_closed.subst0, hM, hX0, hN0]
-  refine ⟨?_, ?_⟩
-  · have := sn_head_expansion _ (churchNumeral n) [] (sn_church n)
-      (by rw [spine, hsub]; exact sn_lam2 sB)
-    simpa [spine, prog] using this
-  · refine Relation.ReflTransGen.head (BetaStep.contract _ _) ?_
-    rw [hsub]
-    exact steps_lam (steps_lam stB)
+/-- `Nat.pair`. -/
+def PAIR : Term := lam (lam (app (app (app (app SUB (var 0)) (var 1))
+  (lam (app (app ADD (app (app MUL (var 1)) (var 1))) (var 2))))
+  (app (app ADD (app (app MUL (var 1)) (var 1))) (app (app ADD (var 1)) (var 0)))))
+instance : IsCl PAIR := ⟨by simp [PAIR, Cl]⟩
 
-theorem main_thm :
-    ∀ f : ℕ → ℕ, Computable f →
-      ∃ program : Term, ∀ n : ℕ,
-        let application := Term.app program (churchNumeral n)
-        StronglyNormalizable application ∧
-          Relation.ReflTransGen BetaStep application (churchNumeral (f n)) := by
+theorem num_pair {x y : ℕ} {a b : Term} (ha : Num x a) (hb : Num y b) :
+    Num (Nat.pair x y) (app (app PAIR a) b) := by
+  refine (sat_num _).e2 ha.sn ?_
+  simp only [substitute]
+  refine (sat_num _).e1 hb.sn ?_
+  have h1 := num_add (num_mul hb hb) ha
+  have h2 := num_add (num_mul ha ha) (num_add ha hb)
+  have := (num_sub hb ha).ifz (sat_num (Nat.pair x y)) h1.sn h2.sn
+    (fun h => by rwa [Nat.pair, if_neg (by omega), Nat.add_assoc])
+    (fun h => by rwa [Nat.pair, if_pos (by omega)])
+  simpa [substitute, subst_shift, shift] using this
+
+/-- The pair after `(a, b)` in the order of `Nat.pair`. -/
+def next (a b : ℕ) : ℕ × ℕ :=
+  if a < b then (if a + 1 < b then (a + 1, b) else (b, 0))
+  else if b < a then (a, b + 1) else (0, a + 1)
+
+theorem unpair_succ (n : ℕ) :
+    Nat.unpair (n + 1) = next (Nat.unpair n).1 (Nat.unpair n).2 := by
+  have key : ∀ a b : ℕ, Nat.pair (next a b).1 (next a b).2 = Nat.pair a b + 1 := by
+    intro a b
+    unfold next
+    split_ifs with h1 h2 h3
+    · simp only [Nat.pair, h1, h2, if_true]; omega
+    · obtain rfl : b = a + 1 := by omega
+      simp [Nat.pair]; ring
+    · simp only [Nat.pair, h1, if_false, show ¬ a < b + 1 by omega]; omega
+    · obtain rfl : a = b := by omega
+      simp [Nat.pair]; ring
+  have := key (Nat.unpair n).1 (Nat.unpair n).2
+  rw [Nat.pair_unpair] at this
+  rw [← this, Nat.unpair_pair]
+
+/-- One step of the unpairing iteration. -/
+def USTEP : Term := lam (app (var 0) (lam (lam
+  (app (app (app (app SUB (var 0)) (var 1))
+    (lam (app (app (app (app SUB (var 1)) (app SUCC (var 2)))
+      (lam (app (app MK (app SUCC (var 3))) (var 2))))
+      (app (app MK (var 1)) ZERO))))
+    (app (app (app (app SUB (var 1)) (var 0))
+      (lam (app (app MK (var 2)) (app SUCC (var 1)))))
+      (app (app MK ZERO) (app SUCC (var 1))))))))
+instance : IsCl USTEP := ⟨by simp [USTEP, Cl]⟩
+/-- `Nat.unpair`, returning a Church pair. -/
+def UNP : Term := lam (app (app (var 0) USTEP) (app (app MK ZERO) ZERO))
+instance : IsCl UNP := ⟨by simp [UNP, Cl]⟩
+
+/-- Church pairs of numbers. -/
+abbrev NN (p : ℕ × ℕ) : Term → Prop := PairS (Num p.1) (Num p.2)
+
+theorem sat_nn (p : ℕ × ℕ) : Sat (NN p) := sat_pair (sat_num _) (sat_num _)
+
+theorem nn_mk {x y : ℕ} {a b : Term} (ha : Num x a) (hb : Num y b) :
+    NN (x, y) (app (app MK a) b) := mk_pair (sat_num _) (sat_num _) ha hb
+
+theorem nn_step {x y : ℕ} {p : Term} (hp : NN (x, y) p) : NN (next x y) (app USTEP p) := by
+  have hS := sat_nn (next x y)
+  refine hS.e1 ((sat_nn _).sn hp) ?_
+  simp only [substitute, subst_cl, lt_irrefl, if_false, if_true, shift_zero]
+  refine hp _ hS _ fun a b (ha : Num x a) (hb : Num y b) => hS.e2 ha.sn ?_
+  simp only [substitute]
+  refine hS.e1 hb.sn ?_
+  have p1 := nn_mk (num_succ ha) hb
+  have p2 := nn_mk hb num_zero
+  have p3 := nn_mk ha (num_succ hb)
+  have p4 := nn_mk num_zero (num_succ ha)
+  have q1 := (num_sub hb (num_succ ha)).ifz (X := fun t => if x < y then NN (next x y) t else SN t)
+    (by split_ifs <;> [exact hS; exact sat_sn]) ((sat_nn _).sn p1) ((sat_nn _).sn p2)
+    (fun h => by
+      split_ifs with h' <;> [skip; exact (sat_nn _).sn p2]
+      simpa [next, h', show ¬ x + 1 < y by omega] using p2)
+    (fun h => by
+      split_ifs with h' <;> [skip; exact (sat_nn _).sn p1]
+      simpa [next, h', show x + 1 < y by omega] using p1)
+  have q2 := (num_sub ha hb).ifz (X := fun t => if x < y then SN t else NN (next x y) t)
+    (by split_ifs <;> [exact sat_sn; exact hS]) ((sat_nn _).sn p3) ((sat_nn _).sn p4)
+    (fun h => by
+      split_ifs with h' <;> [exact (sat_nn _).sn p4; skip]
+      simpa [next, h', show ¬ y < x by omega] using p4)
+    (fun h => by
+      split_ifs with h' <;> [exact (sat_nn _).sn p3; skip]
+      simpa [next, h', show y < x by omega] using p3)
+  have := (num_sub hb ha).ifz hS
+    (by by_cases h : x < y <;> simp only [h, if_true, if_false] at q1 <;>
+          [exact hS.sn q1; exact q1])
+    (by by_cases h : x < y <;> simp only [h, if_true, if_false] at q2 <;>
+          [exact q2; exact hS.sn q2])
+    (fun h => by simpa [show ¬ x < y by omega] using q2)
+    (fun h => by simpa [show x < y by omega] using q1)
+  simpa [substitute, subst_shift, shift, shift_shift] using this
+
+theorem nn_unpair {n : ℕ} {m : Term} (h : Num n m) : NN (Nat.unpair n) (app UNP m) := by
+  refine (sat_nn _).e1 h.sn ?_
+  simp only [substitute, subst_cl, lt_irrefl, if_false, if_true, shift_zero]
+  refine h (fun i => NN (Nat.unpair i)) (fun i => sat_nn _) _ _ (fun i p hp => ?_) ?_
+  · rw [unpair_succ]; exact nn_step hp
+  · show NN (Nat.unpair 0) _
+    rw [Nat.unpair_zero]; exact nn_mk num_zero num_zero
+
+/-! ### Primitive recursive functions -/
+
+/-- `F` computes `f` on number terms. -/
+def Rep (f : ℕ → ℕ) (F : Term) : Prop := ∀ {n m}, Num n m → Num (f n) (app F m)
+
+/-- One step of primitive recursion, with the parameter as variable `1`. -/
+def RSTEP (G : Term) : Term := lam (app (var 0) (lam (lam (app (app MK (app SUCC (var 1)))
+  (app G (app (app PAIR (var 4)) (app (app PAIR (var 1)) (var 0))))))))
+/-- Primitive recursion. -/
+def PREC (F G : Term) : Term := lam (app (app UNP (var 0)) (lam (lam
+  (app (app (app (var 0) (RSTEP G)) (app (app MK ZERO) (app F (var 1)))) SND))))
+
+theorem rep_prec {f g : ℕ → ℕ} {F G : Term} [hF : IsCl F] [hG : IsCl G] (rF : Rep f F)
+    (rG : Rep g G) : Rep (Nat.unpaired fun z n =>
+      n.rec (f z) fun y IH => g (Nat.pair z (Nat.pair y IH))) (PREC F G) := by
+  intro n m hm
+  refine (sat_num _).e1 hm.sn ?_
+  simp only [RSTEP, substitute, subst_cl, lt_irrefl, if_false, if_true, shift_zero]
+  refine nn_unpair hm _ (sat_num _) _ fun a b ha hb => ?_
+  refine (sat_num _).e2 ha.sn ?_
+  simp only [substitute]
+  refine (sat_num _).e1 hb.sn ?_
+  set z := (Nat.unpair n).1
+  set k := (Nat.unpair n).2
+  let r : ℕ → ℕ := fun k => k.rec (f z) fun y IH => g (Nat.pair z (Nat.pair y IH))
+  have := PairS.snd (sat_num _) (sat_num _) (hb (fun i => NN (i, r i)) (fun i => sat_nn _)
+    (lam (app (var 0) (lam (lam (app (app MK (app SUCC (var 1)))
+      (app G (app (app PAIR (shift 3 0 a)) (app (app PAIR (var 1)) (var 0)))))))))
+    (app (app MK ZERO) (app F a)) (fun i p hp => ?_) (nn_mk num_zero (rF ha)))
+  · simpa [substitute, subst_shift, shift, r, Nat.unpaired] using this
+  · have hS := sat_nn (i + 1, r (i + 1))
+    refine hS.e1 ((sat_nn _).sn hp) ?_
+    simp only [substitute, subst_cl, lt_irrefl, if_false, if_true, shift_zero]
+    refine hp _ hS _ fun c d (hc : Num i c) (hd : Num (r i) d) => hS.e2 hc.sn ?_
+    simp only [substitute]
+    refine hS.e1 hd.sn ?_
+    have := nn_mk (num_succ hc) (rG (num_pair ha (num_pair hc hd)))
+    simpa [substitute, subst_shift] using this
+
+theorem rep_primrec {f : ℕ → ℕ} (hf : Nat.Primrec f) : ∃ F, IsCl F ∧ Rep f F := by
+  induction hf with
+  | zero => exact ⟨lam ZERO, ⟨by simp [Cl]⟩, fun h => (sat_num _).e1 h.sn (by simpa using num_zero)⟩
+  | succ => exact ⟨SUCC, inferInstance, fun h => num_succ h⟩
+  | left =>
+    refine ⟨lam (app (app UNP (var 0)) FST), ⟨by simp [Cl]⟩, fun h => (sat_num _).e1 h.sn ?_⟩
+    simpa [substitute] using (nn_unpair h).fst (sat_num _) (sat_num _)
+  | right =>
+    refine ⟨lam (app (app UNP (var 0)) SND), ⟨by simp [Cl]⟩, fun h => (sat_num _).e1 h.sn ?_⟩
+    simpa [substitute] using (nn_unpair h).snd (sat_num _) (sat_num _)
+  | pair _ _ ihf ihg =>
+    obtain ⟨F, cF, rF⟩ := ihf
+    obtain ⟨G, cG, rG⟩ := ihg
+    refine ⟨lam (app (app PAIR (app F (var 0))) (app G (var 0))), ⟨by simp [Cl]⟩, fun h => ?_⟩
+    refine (sat_num _).e1 h.sn ?_
+    simpa [substitute] using num_pair (rF h) (rG h)
+  | comp _ _ ihf ihg =>
+    obtain ⟨F, cF, rF⟩ := ihf
+    obtain ⟨G, cG, rG⟩ := ihg
+    refine ⟨lam (app F (app G (var 0))), ⟨by simp [Cl]⟩, fun h => ?_⟩
+    refine (sat_num _).e1 h.sn ?_
+    simpa [substitute] using rF (rG h)
+  | prec _ _ ihf ihg =>
+    obtain ⟨F, cF, rF⟩ := ihf
+    obtain ⟨G, cG, rG⟩ := ihg
+    refine ⟨PREC F G, ⟨by simp [PREC, RSTEP, Cl]⟩, rep_prec rF rG⟩
+
+/-! ### Unbounded search -/
+
+/-- No redex occurs in the term. -/
+def nf : Term → Bool
+  | var _ => true
+  | app (lam _) _ => false
+  | app f a => nf f && nf a
+  | lam b => nf b
+
+theorem nf_step {t u : Term} (h : BetaStep t u) : nf t = false := by
+  induction h with
+  | contract b a => rfl
+  | @appFunction f _ _ _ ih => cases f <;> simp_all [nf]
+  | @appArgument f _ _ _ ih => cases f <;> simp_all [nf]
+  | abstraction _ ih => simpa [nf] using ih
+
+theorem nf_sn {t : Term} (h : nf t = true) : SN t :=
+  .intro _ fun _ s => by simp [nf_step s] at h
+
+/-- The search loop `λ t n k w. t n k (λ _ _. t n k) (λ w. w t n (k + 1) w) w`. It is applied to
+itself, but the next round is only released when the test at `k` fails. -/
+def LOOP : Term := lam (lam (lam (lam (app (app (app (app (app (var 3) (var 2)) (var 1))
+  (lam (lam (app (app (var 5) (var 4)) (var 3)))))
+  (lam (app (app (app (app (var 0) (var 4)) (var 3))
+    (lam (lam (app (var 1) (app (app (var 4) (var 1)) (var 0)))))) (var 0)))) (var 0)))))
+instance : IsCl LOOP := ⟨by simp [LOOP, Cl]⟩
+
+theorem loop_sn : SN LOOP := nf_sn rfl
+
+theorem sat_arg {X : Term → Prop} (hX : Sat X) (w : Term) : Sat fun t => X (app t w) :=
+  ⟨fun h => (hX.sn h).of_app, fun ha h ht => hX.exp ha (.app _ h) ht⟩
+
+theorem num_loop {T a : Term} {g : ℕ → ℕ} {v : ℕ} (hT : SN T) (ha : SN a)
+    (hg : ∀ k m, Num k m → Num (g k) (app (app T a) m)) (hv : ∀ k, g k ≠ 0 → g k = v) :
+    ∀ d k, g (k + d) ≠ 0 → ∀ m, Num k m →
+      Num v (app (app (app (app LOOP T) a) m) LOOP) := by
+  intro d
+  induction d with
+  | zero | succ d ih =>
+    intro k hk m hm
+    have hX := sat_num v
+    refine hX.e4 hT ?_
+    simp only [substitute]
+    refine hX.e3 ha ?_
+    simp only [substitute]
+    refine hX.e2 hm.sn ?_
+    simp only [substitute]
+    refine hX.e1 loop_sn ?_
+    have ht := hg k m hm
+    have hN : SN (lam (shift 1 0 (app (app T a) m))) :=
+      SN.of_app (a := LOOP) (sat_sn.e1 loop_sn (by simpa [subst_shift] using ht.sn))
+    have hS := num_succ' hm
+    have hU : SN (lam (lam (lam (lam (var 3))))) := nf_sn rfl
+    have hZ : SN (lam (app (app (app (app (var 0) (shift 1 0 T)) (shift 1 0 a))
+        (shift 1 0 (lam (lam (app (var 1) (app (app (shift 2 0 m) (var 1)) (var 0)))))))
+        (var 0))) := by
+      refine SN.of_app (a := lam (lam (lam (lam (var 3))))) (sat_sn.e1 hU ?_)
+      simp only [substitute, subst_shift le_rfl, shift_zero, lt_irrefl, if_false, if_true]
+      refine sat_sn.e4 hT ?_
+      simp only [substitute]
+      refine sat_sn.e3 ha ?_
+      simp only [substitute]
+      refine sat_sn.e2 hS.sn ?_
+      simp only [substitute]
+      exact sat_sn.e1 hU (by simpa [substitute, subst_shift] using hT)
+    have := ht.ifz (sat_arg hX LOOP) hN hZ (fun h0 => hX.e1 loop_sn ?_)
+      (fun h0 => hX.e1 loop_sn ?_)
+    · simpa [substitute, subst_shift, shift, shift_shift] using this
+    · first
+      | exact absurd h0 hk
+      | simpa only [substitute, subst_shift le_rfl, shift_zero, lt_irrefl, if_false, if_true] using
+          ih (k + 1) (by rwa [Nat.add_right_comm, Nat.add_assoc]) _ hS
+    · rw [← hv k h0]; simpa only [subst_shift le_rfl, shift_zero] using ht
+
+theorem rep_computable {f : ℕ → ℕ} (hf : Computable f) : ∃ F, IsCl F ∧ Rep f F := by
+  obtain ⟨c, hc⟩ := Nat.Partrec.Code.exists_code.1 (Partrec.nat_iff.1 hf)
+  have hgp : Nat.Primrec fun z =>
+      ((Nat.Partrec.Code.evaln (Nat.unpair z).2 c (Nat.unpair z).1).elim 0 Nat.succ) := by
+    refine Primrec.nat_iff.1 ?_
+    have h1 : Primrec fun z : ℕ => Nat.Partrec.Code.evaln (Nat.unpair z).2 c (Nat.unpair z).1 :=
+      Nat.Partrec.Code.primrec_evaln.comp (((Primrec.snd.comp .unpair).pair (.const c)).pair
+        (Primrec.fst.comp .unpair))
+    exact (Primrec.option_casesOn h1 (.const 0) (Primrec.succ.comp .snd).to₂).of_eq fun z => by
+      cases Nat.Partrec.Code.evaln (Nat.unpair z).2 c (Nat.unpair z).1 <;> rfl
+  obtain ⟨G, cG, rG⟩ := rep_primrec hgp
+  let T : Term := lam (lam (app G (app (app PAIR (var 1)) (var 0))))
+  have cT : IsCl T := ⟨by simp [T, Cl]⟩
+  have hT : ∀ {n k a m}, Num n a → Num k m →
+      Num ((Nat.Partrec.Code.evaln k c n).elim 0 Nat.succ) (app (app T a) m) := by
+    intro n k a m ha hm
+    refine (sat_num _).e2 ha.sn ?_
+    simp only [substitute]
+    refine (sat_num _).e1 hm.sn ?_
+    simpa [substitute, subst_shift] using rG (num_pair ha hm)
+  have sT : SN T := (hT num_zero num_zero).sn.of_app.of_app
+  refine ⟨lam (app PRED (app (app (app (app LOOP T) (var 0)) ZERO) LOOP)), ⟨by simp [Cl]⟩,
+    fun {n a} ha => (sat_num _).e1 ha.sn ?_⟩
+  have hfn : f n ∈ Nat.Partrec.Code.eval c n := by rw [hc]; simp
+  obtain ⟨K, hK⟩ := Nat.Partrec.Code.evaln_complete.1 hfn
+  have := num_loop (v := f n + 1) sT ha.sn (fun k m hm => hT ha hm) (fun k hk => ?_) K 0
+    (by simp [Option.mem_def.1 hK]) ZERO num_zero
+  · simpa [substitute] using num_pred this
+  · cases h : Nat.Partrec.Code.evaln k c n with
+    | none => simp [h] at hk
+    | some v =>
+      have := Nat.Partrec.Code.evaln_sound (Option.mem_def.2 h)
+      simpa [h] using Part.mem_unique this hfn
+
+/-! ### Reading off the ordinary Church numeral -/
+
+theorem num_read {k : ℕ} {m : Term} (h : Num k m) :
+    SN (app (app m (var 1)) (var 0)) ∧ Red (app (app m (var 1)) (var 0)) (numeralBody k) := by
+  refine h (fun i t => SN t ∧ Red t (numeralBody i)) (fun i => ⟨And.left, ?_⟩) (var 1) (var 0)
+    (fun i a ha => ⟨ha.1.var_app 1, red_app .refl ha.2⟩) ⟨.var 0, .refl⟩
+  exact fun ha w ht => ⟨w.sn ha ht.1, .head w.step ht.2⟩
+
+end OMA.P295380
+
+theorem OMA.solution : type_of% @OMA.S_mo_295380.main := by
   intro f hf
-  have hp : Nat.Partrec' fun v : List.Vector ℕ 1 => (f v.head : Part ℕ) :=
-    Nat.Partrec'.part_iff₁.2 hf
-  obtain ⟨c, hc⟩ := Turing.ToPartrec.Code.exists_code hp
-  refine ⟨prog c, fun n => ?_⟩
-  have h : [f n] ∈ c.eval [n] := by
-    have := hc ⟨[n], rfl⟩
-    simp only at this
-    rw [this]
-    have e : List.Vector.head (⟨[n], rfl⟩ : List.Vector ℕ 1) = n := rfl
-    simp [e]
-  exact prog_ok c n (f n) h
-
-end Mo295380Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_295380.main := Mo295380Proof.main_thm
+  obtain ⟨F, cF, rF⟩ := OMA.P295380.rep_computable hf
+  refine ⟨.lam (.lam (.lam (.app (.app (.app F (.var 2)) (.var 1)) (.var 0)))), fun n => ?_⟩
+  obtain ⟨h1, h2⟩ := OMA.P295380.num_read (rF (OMA.P295380.num_church n))
+  have e : OMA.S_mo_295380.Term.substitute 0 (OMA.S_mo_295380.churchNumeral n)
+      (.lam (.lam (.app (.app (.app F (.var 2)) (.var 1)) (.var 0)))) =
+      .lam (.lam (.app (.app (.app F (OMA.S_mo_295380.churchNumeral n)) (.var 1)) (.var 0))) := by
+    simp [OMA.S_mo_295380.Term.substitute]
+  exact ⟨OMA.P295380.sat_sn.e1 (OMA.P295380.num_church n).sn (e ▸ h1.lam.lam),
+    .head (.contract _ _) (e ▸ OMA.P295380.red_lam (OMA.P295380.red_lam h2))⟩
