@@ -1,13 +1,11 @@
 import OMAStatements.S_mo_435668
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_435668.main := by
-  intro hMA
-  exfalso
-  have hccc : OMA.S_mo_435668.IsCCC (Fin 0) := fun A _ => A.to_countable
-  have hcard : Cardinal.mk (Fin 0) < (2 : Cardinal.{0}) ^ Cardinal.aleph0 := by
-    rw [Cardinal.mk_fin]
-    exact Cardinal.natCast_lt_aleph0.trans (Cardinal.cantor Cardinal.aleph0)
-  obtain ⟨G, ⟨⟨x, _⟩, _⟩, _⟩ :=
-    hMA (Fin 0) hccc (Fin 0) hcard (fun i => i.elim0) (fun i => i.elim0)
-  exact x.elim0
+  intro h κ _ hκ
+  have hsmall : Cardinal.mk Empty < (2 : Cardinal.{0}) ^ Cardinal.aleph0 := by
+    rw [Cardinal.mk_empty]
+    exact lt_of_le_of_lt zero_le hκ
+  obtain ⟨G, hG, _⟩ := h (Fin 0) (fun A _ => A.toFinite.countable)
+    Empty hsmall (fun _ => ∅) (fun i => i.elim)
+  obtain ⟨x, _⟩ := hG.1
+  exact Fin.elim0 x
