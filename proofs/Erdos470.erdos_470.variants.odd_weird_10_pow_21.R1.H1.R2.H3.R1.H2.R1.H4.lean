@@ -827,72 +827,6 @@ def initSlots (t u v : ℕ) : List (ℕ × ℕ × Bool) :=
   [(3, 3, false), (13, 1, false), (17, 1, false), (19, 1, false),
    (t, 1, false), (u, 1, false), (v, 1, false)]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_1 : checkBox 24 (initSlots 23 29 31) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_2 : checkBox 24 (initSlots 23 29 37) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_3 : checkBox 24 (initSlots 23 29 41) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_4 : checkBox 24 (initSlots 23 29 43) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_5 : checkBox 24 (initSlots 23 29 47) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_6 : checkBox 24 (initSlots 23 29 53) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_7 : checkBox 24 (initSlots 23 29 59) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_8 : checkBox 24 (initSlots 23 29 61) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_9 : checkBox 24 (initSlots 23 29 67) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_10 : checkBox 24 (initSlots 23 29 71) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_11 : checkBox 24 (initSlots 23 29 73) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_12 : checkBox 24 (initSlots 23 31 37) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_13 : checkBox 24 (initSlots 23 31 41) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_14 : checkBox 24 (initSlots 23 31 43) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_15 : checkBox 24 (initSlots 23 31 47) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_16 : checkBox 24 (initSlots 23 31 53) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_17 : checkBox 24 (initSlots 23 31 59) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_18 : checkBox 24 (initSlots 23 31 61) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_19 : checkBox 24 (initSlots 23 37 41) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_20 : checkBox 24 (initSlots 23 37 43) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_21 : checkBox 24 (initSlots 23 37 47) = true := by decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma ok_box_22 : checkBox 24 (initSlots 29 31 37) = true := by decide
 
 /- ### Section 5: Support classification into the 22 tuples and final assembly -/
 
@@ -1375,6 +1309,8 @@ lemma head_eq_of_mem {x a : ℕ} {l : List ℕ}
 
 end OMA.OddWeird7H4
 
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 2000000 in
 open OMA.OddWeird7H4 in
 theorem OMA.solution :
     OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H2_R1.H4 := by
@@ -1515,6 +1451,7 @@ theorem OMA.solution :
         n * (3 * 13 * 17 * 19 * t * u * v) := by
       simpa only [Nat.mul_assoc, Nat.mul_left_comm] using h2n
     exact Nat.lt_of_mul_lt_mul_left h2n'
+  have ft := finish_tuple (n := n) (t := t) (u := u) (v := v) hsize ha hprim h3k hsort_raw
   -- Split into the 22 explicit tuples!
   rcases ht_case with rfl | rfl
   · -- Case t = 23
@@ -1534,17 +1471,17 @@ theorem OMA.solution :
         prime_in_filter hpv.1 huv hv_lt79 (by decide)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hv_cases
       rcases hv_cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_1
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_2
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_3
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_4
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_5
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_6
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_7
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_8
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_9
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_10
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_11
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
     · -- t = 23, u = 31
       have hv_lt67 : v < 67 := by
         by_contra! hge
@@ -1553,13 +1490,13 @@ theorem OMA.solution :
         prime_in_filter hpv.1 huv hv_lt67 (by decide)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hv_cases
       rcases hv_cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_12
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_13
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_14
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_15
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_16
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_17
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_18
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
     · -- t = 23, u = 37
       have hv_lt53 : v < 53 := by
         by_contra! hge
@@ -1568,9 +1505,9 @@ theorem OMA.solution :
         prime_in_filter hpv.1 huv hv_lt53 (by decide)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hv_cases
       rcases hv_cases with rfl | rfl | rfl
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_19
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_20
-      · exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inl rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_21
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
+      · exact ft (Or.inl rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
   · -- Case t = 29
     have hu_lt37 : u < 37 := by
       by_contra! hge
@@ -1587,4 +1524,4 @@ theorem OMA.solution :
       have hm := prime_in_filter (L := [37]) hpv.1 huv hv_lt41 (by decide)
       simpa using hm
     subst v
-    exact finish_tuple hsize ha hprim h3k hsort_raw (Or.inr rfl) hpu.1 hpv.1 (by decide) (by decide) (by decide) (by decide) ok_box_22
+    exact ft (Or.inr rfl) hpu.1 hpv.1 h4t htu huv (by decide) (by decide)
