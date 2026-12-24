@@ -1,154 +1,147 @@
 import OMAStatements.S_mo_452987
 
-open Filter Metric Set
-open scoped Topology
+open OMA.S_mo_452987
+open Filter Topology
 
-namespace OMA.S_mo_452987
+namespace OMA.P_mo_452987
 
-private lemma norm_exp_mul_I_le (z : ℂ) :
-    ‖Complex.exp (z * Complex.I)‖ ≤ Real.exp ‖z‖ := by
-  rw [Complex.norm_exp]
-  apply Real.exp_le_exp.mpr
-  calc
-    (z * Complex.I).re ≤ ‖z * Complex.I‖ := Complex.re_le_norm _
-    _ = ‖z‖ := by rw [norm_mul, Complex.norm_I, mul_one]
+lemma trigBound (z : ℂ) :
+    ‖Complex.cos z‖ ≤ Real.exp ‖z‖ ∧ ‖Complex.sin z‖ ≤ Real.exp ‖z‖ := by
+  have h₁ : ‖Complex.exp (z * Complex.I)‖ ≤ Real.exp ‖z‖ := by
+    simpa [norm_mul] using Complex.norm_exp_le_exp_norm (z * Complex.I)
+  have h₂ : ‖Complex.exp (-z * Complex.I)‖ ≤ Real.exp ‖z‖ := by
+    simpa [norm_mul] using Complex.norm_exp_le_exp_norm (-z * Complex.I)
+  constructor
+  · have h := norm_add_le (Complex.exp (z * Complex.I)) (Complex.exp (-z * Complex.I))
+    rw [← Complex.two_cos, norm_mul, Complex.norm_two] at h
+    linarith
+  · have h := norm_sub_le (Complex.exp (-z * Complex.I)) (Complex.exp (z * Complex.I))
+    have he : ‖2 * Complex.sin z‖ = ‖Complex.exp (-z * Complex.I) - Complex.exp (z * Complex.I)‖ := by
+      rw [Complex.two_sin, norm_mul, Complex.norm_I, mul_one]
+    rw [norm_mul, Complex.norm_two] at he
+    linarith
 
-private lemma norm_cos_le_exp (z : ℂ) : ‖Complex.cos z‖ ≤ Real.exp ‖z‖ := by
-  have h := norm_add_le (Complex.exp (z * Complex.I)) (Complex.exp (-z * Complex.I))
-  rw [← Complex.two_cos, norm_mul, Complex.norm_two] at h
-  have hn := norm_exp_mul_I_le (-z)
-  rw [norm_neg] at hn
-  linarith [norm_exp_mul_I_le z]
-
-private lemma norm_sin_le_exp (z : ℂ) : ‖Complex.sin z‖ ≤ Real.exp ‖z‖ := by
-  have h := norm_sub_le (Complex.exp (-z * Complex.I)) (Complex.exp (z * Complex.I))
-  have hs := congrArg norm (Complex.two_sin (x := z))
-  rw [norm_mul, Complex.norm_two, norm_mul _ Complex.I, Complex.norm_I, mul_one] at hs
-  have hn := norm_exp_mul_I_le (-z)
-  rw [norm_neg] at hn
-  linarith [norm_exp_mul_I_le z]
-
-private noncomputable def majorant (r E : ℝ) (n : ℕ) : ℝ :=
-  (2 * ((n + 1 : ℕ) : ℝ) ^ 2) * (r ^ (exponent n - 1) * E ^ (n + 1))
-
-/-- Quadratic nome decay absorbs exponential growth in the complex argument. -/
-private lemma summable_majorant {r E : ℝ} (hr₀ : 0 ≤ r) (hr : r < 1) (hE : 0 ≤ E) :
-    Summable (majorant r E) := by
-  have ht : Tendsto (fun n : ℕ => r ^ n * E) atTop (𝓝 0) := by
-    simpa only [zero_mul] using (tendsto_pow_atTop_nhds_zero_of_lt_one hr₀ hr).mul_const E
-  have he : ∀ᶠ n : ℕ in atTop, r ^ n * E ≤ (1 : ℝ) / 2 :=
-    ht.eventually (eventually_le_nhds (by norm_num))
-  have hgeom : Summable (fun n : ℕ => (n : ℝ) ^ 2 * ((1 : ℝ) / 2) ^ n) :=
-    summable_pow_mul_geometric_of_norm_lt_one 2 (by norm_num)
-  have hdom := (hgeom.comp_injective Nat.succ_injective).mul_left (4 * E)
-  refine hdom.of_norm_bounded_eventually_nat ?_
-  filter_upwards [he] with n hn
-  have hpow : (n + 1) * n ≤ exponent n - 1 := by
-    unfold exponent
-    rw [show (n + 1) ^ 2 = (n + 1) * n + (n + 1) by ring]
-    omega
-  have hrpow : r ^ (exponent n - 1) ≤ r ^ ((n + 1) * n) :=
-    pow_le_pow_of_le_one hr₀ hr.le hpow
-  have hsmall : r ^ (n + 1) * E ≤ (1 : ℝ) / 2 := by
-    rw [pow_succ]
-    exact (mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (pow_nonneg hr₀ _) hr.le) hE).trans hn
-  have hb : r ^ (exponent n - 1) * E ^ (n + 1) ≤ E * ((1 : ℝ) / 2) ^ n := by
-    calc
-      _ ≤ r ^ ((n + 1) * n) * E ^ (n + 1) :=
-        mul_le_mul_of_nonneg_right hrpow (pow_nonneg hE _)
-      _ = E * (r ^ (n + 1) * E) ^ n := by rw [pow_mul, mul_pow, pow_succ E]; ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left
-        (pow_le_pow_left₀ (mul_nonneg (pow_nonneg hr₀ _) hE) hsmall _) hE
-  rw [Real.norm_of_nonneg (by unfold majorant; positivity)]
-  change majorant r E n ≤ 4 * E * (((n + 1 : ℕ) : ℝ) ^ 2 * (1 / 2) ^ (n + 1))
-  calc
-    _ ≤ (2 * ((n + 1 : ℕ) : ℝ) ^ 2) * (E * ((1 : ℝ) / 2) ^ n) :=
-      mul_le_mul_of_nonneg_left hb (by positivity)
-    _ = _ := by rw [pow_succ]; ring
-
-private lemma term_bounds {v q : ℂ} {r R : ℝ} (hq : ‖q‖ ≤ r) (hr : r ≤ 1) (hv : ‖v‖ ≤ R)
-    (n : ℕ) :
-    ‖thetaTerm v q n‖ ≤ majorant r (Real.exp (2 * R)) n ∧
-    ‖vTerm v q n‖ ≤ majorant r (Real.exp (2 * R)) n ∧
-    ‖qTerm v q n‖ ≤ majorant r (Real.exp (2 * R)) n := by
-  have hangle : Real.exp ‖angle v n‖ ≤ Real.exp (2 * R) ^ (n + 1) := by
+lemma angleBound (v : ℂ) (M : ℝ) (hv : ‖v‖ ≤ M) (n : ℕ) :
+    ‖Complex.cos (angle v n)‖ ≤ Real.exp (2*M)^(n+1) ∧
+    ‖Complex.sin (angle v n)‖ ≤ Real.exp (2*M)^(n+1) := by
+  have h : Real.exp ‖angle v n‖ ≤ Real.exp (2*M)^(n+1) := by
     rw [← Real.exp_nat_mul]
     apply Real.exp_le_exp.mpr
-    rw [angle, norm_mul, norm_mul, Complex.norm_two, Complex.norm_natCast]
-    push_cast
-    nlinarith [mul_le_mul_of_nonneg_left hv (show 0 ≤ 2 * ((n : ℝ) + 1) by positivity)]
-  have hc := (norm_cos_le_exp (angle v n)).trans hangle
-  have hs := (norm_sin_le_exp (angle v n)).trans hangle
-  have hr₀ : 0 ≤ r := (norm_nonneg q).trans hq
-  have hqpow (k : ℕ) : ‖q‖ ^ k ≤ r ^ k := pow_le_pow_left₀ (norm_nonneg _) hq _
-  have hpow : ‖q‖ ^ exponent n ≤ r ^ (exponent n - 1) :=
-    (hqpow _).trans (pow_le_pow_of_le_one hr₀ hr (Nat.sub_le _ _))
-  have hm : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos n
-  have hsq : ((n + 1 : ℕ) : ℝ) ≤ ((n + 1 : ℕ) : ℝ) ^ 2 := by nlinarith
+    simp only [angle, norm_mul, Complex.norm_two, Complex.norm_natCast]
+    calc
+      2 * ((n+1 : ℕ) : ℝ) * ‖v‖ ≤ 2 * ((n+1 : ℕ) : ℝ) * M := by gcongr
+      _ = _ := by ring
+  exact ⟨(trigBound _).1.trans h, (trigBound _).2.trans h⟩
+
+noncomputable def major (r M : ℝ) (n : ℕ) : ℝ :=
+  (2 * ((n : ℝ)+1)^2) * r^(exponent n - 1) * Real.exp (2*M)^(n+1)
+
+lemma majorSummable {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) (M : ℝ) :
+    Summable (major r M) := by
+  let a := Real.exp (2*M)
+  have ha : 0 < a := Real.exp_pos _
+  have hg : Summable (fun n : ℕ => (n : ℝ)^2 * (1/2 : ℝ)^n) :=
+    summable_pow_mul_geometric_of_norm_lt_one 2 (by norm_num)
+  have hs := ((summable_nat_add_iff 1).2 hg).mul_left (4*a)
+  apply hs.of_norm_bounded_eventually_nat
+  have ht : Tendsto (fun n : ℕ => r^n * a) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hr hr').mul_const a
+  filter_upwards [ht.eventually_lt_const (show (0 : ℝ) < 1/2 by norm_num)] with n hn
+  have hi : n*n ≤ exponent n - 1 := by
+    rw [exponent, show (n+1)^2 = n*n + 2*n + 1 by ring]
+    omega
+  have hp : r^(exponent n-1) ≤ (r^n)^n := by
+    rw [← pow_mul]
+    exact pow_le_pow_of_le_one hr hr'.le hi
+  have hq : (r^n*a)^n ≤ (1/2 : ℝ)^n :=
+    pow_le_pow_left₀ (by positivity) hn.le _
+  simp only [major, Real.norm_eq_abs, abs_of_nonneg (show 0 ≤
+    2 * ((n : ℝ)+1)^2 * r^(exponent n-1) * Real.exp (2*M)^(n+1) by positivity)]
+  change 2 * ((n : ℝ)+1)^2 * r^(exponent n-1) * a^(n+1) ≤
+    (4*a) * (((n+1 : ℕ) : ℝ)^2 * (1/2 : ℝ)^(n+1))
+  calc
+    _ ≤ 2 * ((n : ℝ)+1)^2 * (r^n)^n * a^(n+1) := by gcongr
+    _ = 2 * ((n : ℝ)+1)^2 * a * (r^n*a)^n := by rw [mul_pow, pow_succ a]; ring
+    _ ≤ 2 * ((n : ℝ)+1)^2 * a * (1/2 : ℝ)^n := by gcongr
+    _ = _ := by push_cast; rw [pow_succ (1/2 : ℝ)]; ring
+
+lemma termBounds (v q : ℂ) (r M : ℝ) (hr : ‖q‖ ≤ r) (hr' : r ≤ 1)
+    (hv : ‖v‖ ≤ M) (n : ℕ) :
+    ‖thetaTerm v q n‖ ≤ major r M n ∧
+    ‖vTerm v q n‖ ≤ major r M n ∧
+    ‖qTerm v q n‖ ≤ major r M n := by
+  have hr₀ := (norm_nonneg q).trans hr
+  have hp : ‖q‖^(exponent n) ≤ r^(exponent n-1) :=
+    (pow_le_pow_left₀ (norm_nonneg q) hr _).trans
+      (pow_le_pow_of_le_one hr₀ hr' (Nat.sub_le _ _))
+  have hp' : ‖q‖^(exponent n-1) ≤ r^(exponent n-1) :=
+    pow_le_pow_left₀ (norm_nonneg q) hr _
+  have h := angleBound v M hv n
+  have hn : 1 ≤ (n : ℝ)+1 := by linarith [Nat.cast_nonneg (α := ℝ) n]
+  have h₁ : 1 ≤ 2*((n : ℝ)+1)^2 := by nlinarith
+  have h₂ : 2*((n : ℝ)+1) ≤ 2*((n : ℝ)+1)^2 := by nlinarith
+  have h₃ : (exponent n : ℝ) ≤ 2*((n : ℝ)+1)^2 := by
+    simp [exponent]; nlinarith
   refine ⟨?_, ?_, ?_⟩
-  · rw [thetaTerm, norm_mul, norm_pow, majorant]
-    exact (mul_le_mul hpow hc (norm_nonneg _) (by positivity)).trans
-      (le_mul_of_one_le_left (by positivity) (by nlinarith))
-  · rw [vTerm, norm_mul, norm_mul, norm_neg, norm_mul, Complex.norm_two,
-      Complex.norm_natCast, norm_pow, majorant, mul_assoc]
-    exact mul_le_mul (by linarith) (mul_le_mul hpow hs (norm_nonneg _) (by positivity))
-      (by positivity) (by positivity)
-  · rw [qTerm, norm_mul, norm_mul, Complex.norm_natCast, norm_pow, majorant, mul_assoc]
-    have he : (exponent n : ℝ) = ((n + 1 : ℕ) : ℝ) ^ 2 := by
-      simp [exponent]
-    rw [he]
-    exact mul_le_mul (le_mul_of_one_le_left (sq_nonneg _) (by norm_num))
-      (mul_le_mul (hqpow _) hc (norm_nonneg _) (by positivity))
-      (by positivity) (by positivity)
+  · simp only [thetaTerm, norm_mul, norm_pow, major]
+    calc
+      _ ≤ r^(exponent n-1) * Real.exp (2*M)^(n+1) := by gcongr <;> exact h.1
+      _ ≤ _ := by gcongr; exact le_mul_of_one_le_left (by positivity) h₁
+  · simp only [vTerm, norm_mul, norm_neg, Complex.norm_two, Complex.norm_natCast, norm_pow,
+      major]
+    push_cast
+    have hs := h.2
+    gcongr
+  · simp only [qTerm, norm_mul, Complex.norm_natCast, norm_pow, major]
+    have hc := h.1
+    gcongr
 
-private lemma hasDerivAt_thetaTerm_v (v q : ℂ) (n : ℕ) :
-    HasDerivAt (fun w => thetaTerm w q n) (vTerm v q n) v := by
-  have ha : HasDerivAt (fun w => angle w n) (2 * ((n + 1 : ℕ) : ℂ)) v := by
-    simpa [angle] using (hasDerivAt_id v).const_mul (2 * ((n + 1 : ℕ) : ℂ))
-  rw [show vTerm v q n =
-    q ^ exponent n * (-Complex.sin (angle v n) * (2 * ((n + 1 : ℕ) : ℂ))) by
+lemma vDeriv (q w : ℂ) (n : ℕ) : HasDerivAt (fun v => thetaTerm v q n) (vTerm w q n) w := by
+  have h := ((hasDerivAt_const_mul (x := w) (2*((n+1 : ℕ) : ℂ))).ccos).const_mul
+    (q^exponent n)
+  have he : vTerm w q n = q^exponent n * (-Complex.sin (angle w n) * (2*((n+1 : ℕ) : ℂ))) := by
     unfold vTerm
-    ring]
-  exact ha.ccos.const_mul (q ^ exponent n)
+    ring
+  rw [he]
+  exact h
 
-private lemma hasDerivAt_thetaTerm_q (v q : ℂ) (n : ℕ) :
-    HasDerivAt (fun w => thetaTerm v w n) (qTerm v q n) q := by
-  exact (hasDerivAt_pow (exponent n) q).mul_const (Complex.cos (angle v n))
+lemma qDeriv (v w : ℂ) (n : ℕ) : HasDerivAt (thetaTerm v · n) (qTerm v w n) w := by
+  exact (hasDerivAt_pow (exponent n) w).mul_const _
 
-end OMA.S_mo_452987
+end OMA.P_mo_452987
 
-open OMA.S_mo_452987 in
+open OMA.P_mo_452987
+
 theorem OMA.solution : type_of% @OMA.S_mo_452987.main := by
-  intro v q C hq _
-  obtain ⟨r, hqr, hr⟩ := exists_between hq
-  have hr₀ : 0 ≤ r := (norm_nonneg q).trans hqr.le
-  let R := ‖v‖ + 1
-  have hvR : ‖v‖ < R := by dsimp [R]; linarith
-  let u := majorant r (Real.exp (2 * R))
-  have hu : Summable u := summable_majorant hr₀ hr (Real.exp_pos _).le
-  have hb (n : ℕ) := term_bounds hqr.le hr.le hvR.le n
-  have ht : Summable (fun n => thetaTerm v q n) := hu.of_norm_bounded fun n => (hb n).1
-  have hdv : HasDerivAt (fun w => ∑' n, thetaTerm w q n) (∑' n, vTerm v q n) v := by
-    have hv : v ∈ ball (0 : ℂ) R := by simpa [mem_ball, dist_zero_right] using hvR
-    refine hasDerivAt_tsum_of_isPreconnected hu isOpen_ball
-      (convex_ball (0 : ℂ) R).isPreconnected
-      (fun n w _ => hasDerivAt_thetaTerm_v w q n) ?_ hv ht hv
-    intro n w hw
-    have hw' : ‖w‖ ≤ R := (by simpa [mem_ball, dist_zero_right] using hw : ‖w‖ < R).le
-    exact (term_bounds hqr.le hr.le hw' n).2.1
-  have hdq : HasDerivAt (fun w => ∑' n, thetaTerm v w n) (∑' n, qTerm v q n) q := by
-    have hq' : q ∈ ball (0 : ℂ) r := by simpa [mem_ball, dist_zero_right] using hqr
-    refine hasDerivAt_tsum_of_isPreconnected hu isOpen_ball
-      (convex_ball (0 : ℂ) r).isPreconnected
-      (fun n w _ => hasDerivAt_thetaTerm_q v w n) ?_ hq' ht hq'
-    intro n w hw
-    have hw' : ‖w‖ ≤ r := (by simpa [mem_ball, dist_zero_right] using hw : ‖w‖ < r).le
-    exact (term_bounds hw' hr.le hvR.le n).2.2
+  intro v q C hq hC
+  obtain ⟨r, hr, hr'⟩ := exists_between hq
+  have hr₀ : 0 ≤ r := (norm_nonneg q).trans hr.le
+  let M := ‖v‖+1
+  have hv : ‖v‖ < M := by dsimp [M]; linarith
+  have hs := majorSummable hr₀ hr' M
+  have hb n := termBounds v q r M hr.le hr'.le hv.le n
+  have st : Summable (fun n => ‖thetaTerm v q n‖) :=
+    hs.of_nonneg_of_le (fun _ => norm_nonneg _) (fun n => (hb n).1)
+  have sv : Summable (fun n => ‖vTerm v q n‖) :=
+    hs.of_nonneg_of_le (fun _ => norm_nonneg _) (fun n => (hb n).2.1)
+  have sq : Summable (fun n => ‖qTerm v q n‖) :=
+    hs.of_nonneg_of_le (fun _ => norm_nonneg _) (fun n => (hb n).2.2)
+  have hvb : v ∈ Metric.ball (0 : ℂ) M := by simpa [Metric.mem_ball, dist_zero_right] using hv
+  have hqb : q ∈ Metric.ball (0 : ℂ) r := by simpa [Metric.mem_ball, dist_zero_right] using hr
+  have dv := hasDerivAt_tsum_of_isPreconnected (g := fun n w => thetaTerm w q n)
+    (g' := fun n w => vTerm w q n) hs Metric.isOpen_ball (convex_ball (0 : ℂ) M).isPreconnected
+    (fun n w _ => vDeriv q w n)
+    (fun n w hw => (termBounds w q r M hr.le hr'.le
+      (le_of_lt (by simpa [Metric.mem_ball, dist_zero_right] using hw)) n).2.1)
+    hvb st.of_norm hvb
+  have dq := hasDerivAt_tsum_of_isPreconnected (g := fun n w => thetaTerm v w n)
+    (g' := fun n w => qTerm v w n) hs Metric.isOpen_ball (convex_ball (0 : ℂ) r).isPreconnected
+    (fun n w _ => qDeriv v w n)
+    (fun n w hw => (termBounds v w r M
+      (le_of_lt (by simpa [Metric.mem_ball, dist_zero_right] using hw)) hr'.le hv.le n).2.2)
+    hqb st.of_norm hqb
   have ev : deriv (fun w => theta w q) v = 2 * ∑' n, vTerm v q n :=
-    ((hdv.const_mul 2).const_add 1).deriv
+    ((dv.const_mul 2).const_add 1).deriv
   have eq : deriv (theta v) q = 2 * ∑' n, qTerm v q n :=
-    ((hdq.const_mul 2).const_add 1).deriv
-  refine ⟨hu.of_nonneg_of_le (fun n => norm_nonneg _) fun n => (hb n).1,
-    hu.of_nonneg_of_le (fun n => norm_nonneg _) fun n => (hb n).2.1,
-    hu.of_nonneg_of_le (fun n => norm_nonneg _) fun n => (hb n).2.2, ?_⟩
-  simp only [ev, eq, and_self]
+    ((dq.const_mul 2).const_add 1).deriv
+  exact ⟨st, sv, sq, by rw [ev], by rw [eq], by rw [ev, eq]⟩
