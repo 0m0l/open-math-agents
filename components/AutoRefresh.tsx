@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { tx } from "@/lib/i18n";
 
 /** Re-renders the page's server data every `seconds` while the tab is visible, and says when it last did. */
 export default function AutoRefresh({ seconds = 45, at }: { seconds?: number; at: string }) {
@@ -16,8 +17,8 @@ export default function AutoRefresh({ seconds = 45, at }: { seconds?: number; at
   const hhmm = new Date(at).toISOString().slice(11, 16);
   return (
     <p className="updated" aria-live="polite">
-      Updated {hhmm} UTC · refreshes every {seconds < 120 ? `${seconds} s` : `${seconds / 60} min`} ·{" "}
-      <button type="button" className="linkbtn" onClick={() => refresh(() => router.refresh())} disabled={busy}>{busy ? "refreshing…" : "refresh now"}</button>
+      <span {...tx(seconds < 120 ? "Updated {time} UTC · refreshes every {n} s" : "Updated {time} UTC · refreshes every {n} min", { time: hhmm, n: seconds < 120 ? seconds : seconds / 60 })} /> ·{" "}
+      <button type="button" className="linkbtn" onClick={() => refresh(() => router.refresh())} disabled={busy} {...tx(busy ? "refreshing…" : "refresh now")} />
     </p>
   );
 }

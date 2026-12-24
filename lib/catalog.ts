@@ -437,6 +437,8 @@ function ordered(sort: string, query: Query) {
   }
   return list;
 }
+/** The catalogue (or one source, one field) in an order kept in memory, for lib/find.ts. Never change the list it returns. */
+export const inOrder = (sort: "famous" | "easiest", query: Pick<Query, "source" | "field">): readonly Problem[] => ordered(sort, query);
 function comparator(sort: string): ((a: Problem, b: Problem) => number) | undefined {
   switch (sort) {
     case "famous": return (a, b) => b.fame - a.fame || b.difficulty - a.difficulty || a.id.localeCompare(b.id);

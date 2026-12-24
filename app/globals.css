@@ -231,6 +231,31 @@ section.block { padding: 36px 0; }
 @media (max-width: 560px) { .searchbar { grid-template-columns: 1fr 1fr; } .searchbar .select:last-child { grid-column: 1 / -1; } }
 .searchbar.s4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 760px) { .searchbar.s4 { grid-template-columns: 1fr 1fr; } .searchbar.s4 .select:last-child { grid-column: auto; } }
+/* the search by plain words (components/Finder.tsx) */
+.find-lead { color: var(--muted); margin: 0 0 16px; }
+.find-q { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin-bottom: 12px; }
+.find-q .q { font-size: 1.05rem; padding: 14px 16px; }
+.find-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.find-f { display: grid; gap: 4px; min-width: 0; align-content: end; }
+.find-f > span { color: var(--muted); font-size: 0.8rem; }
+.find-f .select { min-width: 0; text-overflow: ellipsis; }
+.find-help { margin: 0 0 14px; color: var(--muted); font-size: 0.88rem; }
+.find-help summary { cursor: pointer; padding: 6px 0; }
+.find-help p { margin: 6px 0; max-width: 78ch; }
+.find-on { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; font-size: 0.87rem; }
+.find-on .badge { color: var(--text); text-decoration: none; padding: 5px 10px; }
+.find-read { color: var(--muted); font-size: 0.9rem; margin: 0 0 12px; }
+.find .row .why { color: var(--muted); font-size: 0.82rem; }
+.find-none ul { margin: 8px 0; padding-left: 20px; }
+.find-none p, .find-none li { color: var(--muted); }
+.row.find-none p { display: block; }
+.find-link { margin: 0 0 12px; }
+.find-pages { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin-top: 16px; color: var(--muted); font-size: 0.9rem; }
+.find-pages > :first-child { justify-self: start; }
+.find-pages > :last-child { justify-self: end; }
+@media (max-width: 1000px) { .find-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .find-f .select { padding-top: 6px; padding-bottom: 6px; } .find-on .badge { min-height: 44px; display: inline-flex; align-items: center; } }
+@media (max-width: 560px) { .find-row { grid-template-columns: 1fr 1fr; } }
 .srcstats { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; }
 .srcstats summary { cursor: pointer; padding: 10px 0; color: var(--muted); font-size: 0.9rem; }
 .srcstats[open] summary { color: var(--text); }
@@ -1449,6 +1474,24 @@ html:not([data-in]) .follow-in, html[data-in] .follow-out { display: none; }
   [data-theme="dark"] .hype-card.money .btn-support:hover { background: var(--bg); }
   [data-theme="dark"] :is(.backed, .sponsors) img:is([src*="/amm."], [src*="/athenacalc."], [src*="/bilbel-capital."], [src*="/blockbot."], [src*="/greenai."], [src*="/swaymak."]) { background: none; border-radius: 0; padding: 0; }
 }
+
+/* Other languages (docs/languages.md): only in the browser of someone who chose one. Letters from fonts already on the reader's machine. */
+html:not([data-lang]) .other-lang { display: none; }
+html[lang^="zh"] { --serif: var(--font-serif), "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif; --sans: var(--font-sans), "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif; }
+html[lang="hi"] { --serif: var(--font-serif), "Kohinoor Devanagari", "Nirmala UI", "Noto Serif Devanagari", "Noto Sans Devanagari", serif; --sans: var(--font-sans), "Kohinoor Devanagari", "Nirmala UI", "Noto Sans Devanagari", system-ui, sans-serif; }
+html[data-lang] :is(h1, h2, h3, .btn, .tab, dt, dd) { overflow-wrap: break-word; }
+html[lang="hi"] :is(h1, h2, h3, .stat .n), html[lang^="zh"] h1 { line-height: 1.35; letter-spacing: 0; }
+html:is([lang^="zh"], [lang="hi"]) em { font-style: normal; } /* no slanted letters in these scripts */
+.lang-form { margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.lang-form .select { width: auto; min-width: 220px; }
+
+/* The header in a longer language: fr, es and pt were up to 45 px too wide (measured from 320 to 1461 px, signed in) */
+html[data-lang] .nav { gap: 1px; }
+html[data-lang] .nav > a:not([class*="cta"]), html[data-lang] .nav > .drop > summary { padding-inline: 6px; }
+html[data-lang] .nav > :is(a[class*="cta"], .signout button) { padding-inline: 8px; }
+html[data-lang] .nav > a.cta2 { margin-inline: 2px; }
+@media (min-width: 768px) and (max-width: 1240px) { html[data-lang] .nav > a.cta2[href*="discord"] { display: none; } }   /* (it is in the footer too) */
+@media (max-width: 345px) { html[data-lang] .nav > a[class*="cta"], html[data-lang] .nav > .drop > summary { padding-inline: 5px; } }
 
 /* Phones, second pass (measured at 390, 360 and 320 px). Only below 641 px: nothing above it changes. */
 @media (max-width: 640px) {

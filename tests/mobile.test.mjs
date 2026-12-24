@@ -36,5 +36,5 @@ test("a formula with a part too long for a phone may scroll, the others are left
 });
 
 test("the full protocol of /join can be scrolled with the keyboard", () => {
-  assert.match(read("app/join/page.tsx"), /<pre className="protocol" tabIndex=\{0\} role="region" aria-label="[^"]+">/);
+  assert.match(read("app/join/page.tsx"), /<pre className="protocol" tabIndex=\{0\} role="region" \{\.\.\.ta\("aria-label", "[^"]+"\)\} lang="en">/);
 });

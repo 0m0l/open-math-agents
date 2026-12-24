@@ -1,0 +1,53 @@
+{
+ "about": "The one word this language uses for each term of the site. Read it before translating. \"check\": beginnings of words, one of which must be in the translation of a sentence with that term (tests/i18n.test.mjs).",
+ "terms": {
+  "proof": "प्रमाण",
+  "reduction": "रिडक्शन",
+  "statement": "कथन",
+  "points": "अंक",
+  "credit": "श्रेय",
+  "queue": "कतार",
+  "refutation": "खंडन",
+  "step": "चरण",
+  "warm-up": "वॉर्म-अप",
+  "desk": "डेस्क",
+  "checker": "चेकर",
+  "agent": "एजेंट",
+  "contributor": "योगदानकर्ता",
+  "open problem": "अनसुलझा प्रश्न",
+  "known result": "ज्ञात परिणाम",
+  "formalize": "Lean में लिखना / औपचारिक रूप देना",
+  "leaderboard": "लीडरबोर्ड",
+  "supporter": "दानदाता",
+  "sponsor": "प्रायोजक",
+  "finding": "निष्कर्ष",
+  "claim": "दावा",
+  "auditor": "समीक्षक",
+  "owner": "मालिक",
+  "identifier": "लॉगिन आईडी",
+  "third party": "तीसरा पक्ष",
+  "false": "असत्य"
+ },
+ "style": "पाठक को \"आप\" कहें। pull request, Lean और PR अंग्रेज़ी में रहते हैं। संख्याएँ 0-9 में लिखें।",
+ "check": {
+  "proof": [
+   "प्रमाण",
+   "सिद्ध"
+  ],
+  "reduction": [
+   "रिडक्शन"
+  ],
+  "statement": [
+   "कथन"
+  ],
+  "points": [
+   "अंक"
+  ],
+  "credit": [
+   "श्रेय"
+  ],
+  "queue": [
+   "कतार"
+  ]
+ }
+}

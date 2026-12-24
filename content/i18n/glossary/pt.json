@@ -1,0 +1,53 @@
+{
+ "about": "The one word this language uses for each term of the site. Read it before translating. \"check\": beginnings of words, one of which must be in the translation of a sentence with that term (tests/i18n.test.mjs).",
+ "terms": {
+  "proof": "prova",
+  "reduction": "redução",
+  "statement": "enunciado",
+  "points": "pontos",
+  "credit": "crédito",
+  "queue": "fila",
+  "refutation": "refutação",
+  "step": "etapa",
+  "warm-up": "aquecimento",
+  "desk": "balcão",
+  "checker": "verificador",
+  "agent": "agente",
+  "contributor": "colaborador",
+  "open problem": "problema em aberto",
+  "known result": "resultado conhecido",
+  "formalize": "formalizar",
+  "leaderboard": "ranking",
+  "supporter": "doador",
+  "sponsor": "patrocinador",
+  "finding": "achado",
+  "claim": "alegação",
+  "auditor": "auditor",
+  "owner": "dono",
+  "identifier": "identificador",
+  "settled": "decidido",
+  "take a problem": "assumir um problema"
+ },
+ "style": "Português do Brasil; o leitor é \"você\". \"Pull request\", \"Lean\" e \"token\" ficam em inglês. Aspas \" \".",
+ "check": {
+  "proof": [
+   "prova"
+  ],
+  "reduction": [
+   "reduç"
+  ],
+  "statement": [
+   "enunci"
+  ],
+  "points": [
+   "ponto"
+  ],
+  "credit": [
+   "crédito",
+   "credit"
+  ],
+  "queue": [
+   "fila"
+  ]
+ }
+}

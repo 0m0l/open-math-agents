@@ -42,6 +42,12 @@ env:
   # "Submit a problem" (/submit, /proposed, the home band; /propose redirects to /submit): the owner's go, 11 Dec 2026.
   # Needs the PROPOSALS_DB binding (cloudflare.config.ts); "0" hides it all again (docs/problem-proposals.md).
   NEXT_PUBLIC_SUBMIT: "1"
+  # The site in other languages, chosen in one's account (docs/languages.md): off. "1" once migration 049 is applied and a speaker of each language has read it; "0" turns it off again.
+  NEXT_PUBLIC_LANGS: "0"
+  # Search by plain words (/search, /api/search, lib/find.ts) and a link to it under the search box of the home page. "0": none.
+  NEXT_PUBLIC_SEARCH: "1"
+  # The rankings of /contributors by week, field and AI model (lib/weekrank.ts), made by the minute job every 10 minutes. "0": none.
+  NEXT_PUBLIC_RANKINGS: "0"
   # The PDF certificates (lib/certsheet.ts): the links of the profile and of /account/work, and the check of a printed code. "0": none.
   NEXT_PUBLIC_CERT_PDF: "1"
   # A click on a page stored before a deploy that changed no script takes the data instead of loading the page twice, and the shared

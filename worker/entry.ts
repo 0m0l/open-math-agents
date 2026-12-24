@@ -26,7 +26,7 @@ const ORIGIN = "https://lefttosolve.com";
 // day in every data centre that had one. (Inlined at build when set, like every NEXT_PUBLIC_* value.)
 const SECTION_FLAGS = (() => {
   try {
-    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}|chemistry=${process.env.NEXT_PUBLIC_CHEMISTRY ?? ""}${process.env.NEXT_PUBLIC_CERT_PDF === "1" ? "|cert=1" : ""}`;
+    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}|chemistry=${process.env.NEXT_PUBLIC_CHEMISTRY ?? ""}${process.env.NEXT_PUBLIC_CERT_PDF === "1" ? "|cert=1" : ""}${process.env.NEXT_PUBLIC_RANKINGS === "1" ? "|rankings=1" : ""}${process.env.NEXT_PUBLIC_SEARCH === "1" ? "|search=1" : ""}${process.env.NEXT_PUBLIC_LANGS === "1" ? `|langs=1${process.env.LANGS_BUILD}` : ""}`;
   } catch {
     return "";
   }
@@ -37,6 +37,59 @@ const BUILD = (() => {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
   return h.toString(36);
 })();
+// The other languages (docs/languages.md). vinext renders every page with the marks its translations are put on. They are taken
+// off here for everyone who has not chosen a language, so an English page weighs what it did; the pages of those who have are
+// stored apart, one copy for all the languages. Each mark starts with a word made up by this isolate (lib/i18n.ts reads it) and
+// removed from what is sent: a text written by a person cannot pass for a mark, which could cut a payload whose length is written in it.
+const LANGS_ON = (() => {
+  try { return process.env.NEXT_PUBLIC_LANGS === "1"; } catch { return false; }
+})();
+const MARK = Symbol.for("lts.marks");
+const LANG_READER = /(?:^|; )lts_lang=(?:fr|es|zh|hi|pt)(?:;|$)/; // (logged out, the page's own script then leaves it in English)
+const readsLang = (req: Request) => LANGS_ON && LANG_READER.test(req.headers.get("cookie") ?? "");
+let unmark: ((s: string) => string) | undefined, forget: (s: string) => string = (s) => s;
+function unmarker(): (s: string) => string {
+  const store = globalThis as unknown as Record<symbol, string | undefined>;
+  const word = store[MARK] ??= `~${Math.random().toString(36).slice(2, 12).padEnd(10, "0")}~`;
+  // In a tag; in a navigation's payload (JSON); in the same payload inside a page's scripts (JSON in a JavaScript text).
+  const html = new RegExp(` data-[a-z]+="${word}[^"]*"`, "g");
+  const group = (one: string, q: string) => {
+    const all = `${one}(?:,${one})*(?:,${q}suppressHydrationWarning${q}:true)?`;
+    return new RegExp(`${all},|,?${all}(?=})`, "g");
+  };
+  const json = group(`"data-[a-z]+":"${word}(?:[^"\\\\]|\\\\.)*"`, '"');
+  const script = group(`\\\\"data-[a-z]+\\\\":\\\\"${word}(?:[^"\\\\]|\\\\[^"\\\\]|\\\\\\\\(?:\\\\["\\\\]|[^"\\\\]))*\\\\"`, '\\\\"');
+  // The head's script (lib/i18n.ts langHead), under the 1,024 characters from which a text is written with its length.
+  const head = new RegExp(`${word}\\{(?:(?!${word})[^])*\\}${word}`, "g");
+  // A page's payload comes in several scripts, and a mark cut between two of them stays (harmless, one or two a page): without the word.
+  const next = '"\\)</script><script>[^"<]*"vinext\\.navigationRuntime"[^"<]*\\.push\\("';
+  const halves = new RegExp([...word].slice(1).map((_, i) => `${word.slice(0, i + 1)}(${next})${word.slice(i + 1)}`).join("|"), "g");
+  forget = (s) => s.replaceAll(word, "").replace(halves, (...m) => m.slice(1, word.length).find((x) => x) as string);
+  return (s) => forget(s.includes(word) ? s.replace(head, "").replace(html, "").replace(json, "").replace(script, "") : s);
+}
+/** vinext's answer, with the marks when `marked` and without them otherwise. Read as it arrives, up to the last whole tag or row. */
+async function render(req: Request, env: unknown, ctx: ExecutionContext, marked: boolean): Promise<Response> {
+  if (!LANGS_ON) return inner.fetch(req, env, ctx);
+  const take = (unmark ??= unmarker());
+  const res = await inner.fetch(req, env, ctx);
+  const type = /^text\/(html|x-component)/.exec(res.headers.get("content-type") ?? "")?.[1];
+  if (!type || !res.body) return res;
+  const clean = marked ? forget : take;
+  const end = type === "html" ? ">" : "\n", from = new TextDecoder("utf-8", { ignoreBOM: true }), to = new TextEncoder();
+  let held = "";
+  const out = new Response(res.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(bytes, c) {
+      const s = from.decode(bytes, { stream: true }), cut = s.lastIndexOf(end) + 1;
+      if (!cut) { held += s; return; }
+      const whole = held + s.slice(0, cut);
+      held = s.slice(cut);
+      c.enqueue(to.encode(clean(whole)));
+    },
+    flush(c) { c.enqueue(to.encode(clean(held + from.decode()))); },
+  })), res);
+  out.headers.delete("content-length");
+  return out;
+}
 const NO_CACHE_HEADERS = ["rsc", "next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch", "next-url", "next-action",
   "x-vinext-interception-context", "x-vinext-interception-id", "x-vinext-mounted-slots", "x-vinext-rsc-render-mode",
   "x-vinext-rsc-state-fingerprint", "authorization", "x-oma-secret"];
@@ -65,6 +118,8 @@ const ROUTE_TTL: [RegExp, number][] = [
   // /track?q=<PR, handle or receipt> (app/track): each lookup reads the ledger shards, the PR lists and the site's
   // receipts, so one URL is rendered at most once a minute per data centre, and never served older (NO_STALE).
   [/^\/track$/, 60],
+  // /search?q=<words>&<filters> (app/search): one address is one page for everybody, never served older than its minute (NO_STALE too).
+  [/^\/search$/, 60],
   // The bots' status and queue: a page past its minute may say "working" about a bot that has stopped (NO_STALE too).
   [OPS_PAGE, 60],
   // Biology (launch): its pages read only the bundled catalogue and the biology repository's results (5 minutes,
@@ -132,7 +187,8 @@ const RSC_VARY = "x-rsc-vary";
 
 async function rscRoute(req: Request, url: URL, env: unknown, ctx: ExecutionContext, cache: Cache): Promise<Response> {
   const search = rscSearch(url);
-  const key = new Request(`${ORIGIN}/__rsc/${BUILD}${RSC_ID}${url.pathname}${search}`);
+  const marked = readsLang(req);
+  const key = new Request(`${ORIGIN}/${marked ? "__rsc_lang" : "__rsc"}/${BUILD}${RSC_ID}${url.pathname}${search}`);
   const hit = await cachedPage(cache, key, url.pathname);
   if (hit) {
     const stale = expired(hit);
@@ -140,7 +196,7 @@ async function rscRoute(req: Request, url: URL, env: unknown, ctx: ExecutionCont
       refreshing.add(key.url);
       // vinext's canonical navigation request for this path: RSC: 1 and an empty _rsc (no other header named)
       const again = new Request(`${ORIGIN}${url.pathname}${search ? `${search}&` : "?"}_rsc`, { headers: { rsc: "1", accept: "text/x-component" } });
-      ctx.waitUntil(inner.fetch(again, env, ctx)
+      ctx.waitUntil(render(again, env, ctx, marked)
         .then(async (res) => { if (!rscStore(url, res, key, cache, ctx)) await res.body?.cancel(); })
         .catch(() => undefined)
         .finally(() => refreshing.delete(key.url)));
@@ -154,7 +210,7 @@ async function rscRoute(req: Request, url: URL, env: unknown, ctx: ExecutionCont
     r.headers.set("x-page-cache", stale ? "STALE" : "HIT");
     return r;
   }
-  const res = await inner.fetch(req, env, ctx);
+  const res = await render(req, env, ctx, marked);
   rscStore(url, res, key, cache, ctx);
   return res;
 }
@@ -341,8 +397,9 @@ function unavailable(req: Request): Response {
 // key includes the query). A page added here must never read cookies() or headers().
 // The full lists /solved/<kind> read ?page= (app/solved/page.tsx): stored per page like /feed?before=.
 // /track reads only ?q= too (app/track/page.tsx), and sends any other query to its one canonical URL.
+// /search reads only its own filters (app/search/page.tsx), and sends any other spelling of them to one address.
 // /live/status and /live/queue read nothing of the request: dynamic so that vinext keeps no old copy of them per isolate.
-const SEARCH_ONLY = /^\/(contributors|feed|track|live\/(status|queue)|a\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
+const SEARCH_ONLY = /^\/(contributors|feed|track|search|live\/(status|queue)|a\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
 
 // Stale-while-revalidate, as Next's ISR does: a stored page is fresh for its TTL; after that, for a while longer, it
 // is still served at once (x-page-cache: STALE) while one background render per isolate replaces it. The next visitor
@@ -351,8 +408,8 @@ const SEARCH_ONLY = /^\/(contributors|feed|track|live\/(status|queue)|a\/[^/]+|s
 const FRESH_UNTIL = "x-page-cache-fresh-until";
 // 24 hours: a page nobody opened for a while in this data centre is still served at once from the stored copy (and
 // re-rendered in the background for the next visitor) instead of making the visitor wait 1-2 s for a full render.
-// Status lookups, the bots' status and queue, and physics instructions must expire even when a refresh returns 404.
-const noStale = (path: string) => path === "/track" || OPS_PAGE.test(path) || PHYSICS_PAGE.test(path);
+// Status lookups, search results (they say what is open), the bots' status and queue, and physics instructions must expire even when a refresh returns 404.
+const noStale = (path: string) => path === "/track" || path === "/search" || OPS_PAGE.test(path) || PHYSICS_PAGE.test(path);
 function expired(r: Response): boolean {
   const t = Number(r.headers.get(FRESH_UNTIL) ?? 0);
   return t > 0 && Date.now() > t;
@@ -388,11 +445,12 @@ async function vinextRendered(): Promise<void> {
 /** Asks vinext for the page (again, after its re-render when it answers STALE) and stores the answer. Background only. */
 async function refreshCopy(url: URL, headers: Headers, bot: boolean, key: Request, cache: Cache, env: unknown, ctx: ExecutionContext): Promise<void> {
   const again = () => new Request(url.toString(), { method: "GET", headers });
-  let res = await inner.fetch(again(), env, ctx);
+  const marked = !bot && readsLang(again());
+  let res = await render(again(), env, ctx, marked);
   if (isStale(res)) {
     await res.body?.cancel();
     await vinextRendered();
-    res = await inner.fetch(again(), env, ctx);
+    res = await render(again(), env, ctx, marked);
   }
   store(again(), url, res, bot, key, cache, ctx);
   await res.body?.cancel();
@@ -552,9 +610,10 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
       if (limited) return limited;
     }
     if (cache && rscEligible(req, url)) return rscRoute(req, url, env, ctx, cache);
-    if (!cache || !eligible(req, url)) return inner.fetch(req, env, ctx);
+    const marked = readsLang(req);
+    if (!cache || !eligible(req, url)) return render(req, env, ctx, marked);
     const bot = CRAWLER.test(req.headers.get("user-agent") ?? "");
-    const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : "__html"}/${BUILD}${url.pathname}${url.search}`);
+    const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : marked ? "__html_lang" : "__html"}/${BUILD}${url.pathname}${url.search}`);
     const hit = await cachedPage(cache, key, url.pathname);
     if (hit) {
       const stale = expired(hit);
@@ -570,7 +629,7 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
       r.headers.delete(FRESH_UNTIL);
       return r;
     }
-    const res = await inner.fetch(req, env, ctx);
+    const res = await render(req, env, ctx, marked && !bot);
     if (!store(req, url, res, bot, key, cache, ctx) && isStale(res) && !refreshing.has(key.url)) {
       // vinext's old copy goes to this visitor only; its fresh render is stored once ready
       refreshing.add(key.url);

@@ -18,8 +18,9 @@ test("every message a route sends to /account reaches the settings page unchange
   for (const code of Object.keys(ERRORS)) assert.equal(accountHome({ error: code }, true), `/account/settings?error=${code}`);
   assert.equal(accountHome({ linked: "github" }, true), "/account/settings?linked=github");
   assert.equal(accountHome({ mail: "check" }, false), "/account/settings?mail=check");
+  for (const said of ["saved", "unavailable"]) assert.equal(accountHome({ language: said }, true), `/account/settings?language=${said}`);
   const settings = read("app/account/settings/page.tsx"), mail = read("components/AccountMail.tsx");
-  for (const code of ["signup", "add", "change", "reset", "unlink"]) { assert.equal(accountHome({ done: code }, true), `/account/settings?done=${code}`); assert.match(settings, new RegExp(`^  ${code}: "`, "m")); }
+  for (const code of ["signup", "add", "change", "reset", "unlink"]) { assert.equal(accountHome({ done: code }, true), `/account/settings?done=${code}`); assert.match(settings, new RegExp(`^  ${code}: (?:N\\()?"`, "m")); }
   for (const [, code] of /const NOTES[^{]*\{([\s\S]*?)\n\};/.exec(mail)[1].matchAll(/^  (\w+):/gm)) assert.equal(accountHome({ mail: code }, true), `/account/settings?mail=${code}`);
 });
 
@@ -69,10 +70,11 @@ test("nobody with points is told they have none; one notice for the late queue l
 
 test("nothing of the old page is lost: settings has the logins, the password, the email, the way out; the work page leads there", () => {
   const s = read("app/account/settings/page.tsx"), w = read("components/WorkView.tsx");
-  for (const part of ["Linked logins", "/api/auth/unlink", "Link another account", "<AccountPassword", "<AccountMail", "<SignOut everywhere />", "your profile"]) assert.ok(s.includes(part), part);
+  for (const part of ["Linked logins", "/api/auth/unlink", "Link another account", "<AccountPassword", "<AccountMail", "<AccountLang", "<SignOut everywhere />", "your profile"]) assert.ok(s.includes(part), part);
   assert.ok((w.match(/<Head title=/g) ?? []).length === 3 && /href=\{ACCOUNT_SETTINGS\}[^>]*>Settings</.test(w));
+  assert.equal(read("app/account/work/page.tsx").match(/<SignedIn on \/><LangArrived session=\{me\.idHash\} \/>/g).length, 4);
   assert.match(w, /proof === "now" \|\| proof === "password" \? \(\s*<form method="post" action="\/api\/auth\/github\/start">\s*<input type="hidden" name="mode" value="link" \/>/);
   // adding an email address: one press from the arrival, straight to its form, only while emails are on
   assert.match(w, /\{mailReady\(\) && <Link className="btn" href=\{`\$\{ACCOUNT_SETTINGS\}#email`\}>Email<\/Link>\}/);
-  assert.match(read("components/AccountMail.tsx"), /<h2 id="email">/);
+  assert.match(read("components/AccountMail.tsx"), /<h2 id="email"[ >]/);
 });

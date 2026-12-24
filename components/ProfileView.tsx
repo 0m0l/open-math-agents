@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import RecentReceipts from "@/components/RecentReceipts";
 import { avatarUrl } from "@/lib/avatar";
 import SupporterBadge from "@/components/SupporterBadge";
@@ -19,15 +20,15 @@ import { parseStep } from "@/lib/steps";
 import { profileStats } from "@/lib/profilestats";
 import { SITE } from "@/lib/site";
 import { ago } from "@/lib/time";
+import { agoT, dayT, N, num, ta, tr, tx } from "@/lib/i18n";
 import type { Social } from "@/lib/authcore";
 import ShareX from "@/components/ShareX";
 import { Submissions, Proofs, Activity, OtherPrs, Compensations, type SubmissionFeed } from "@/components/ProfileHistory";
 import type { OthersFeed } from "@/lib/otherprs";
 import { ProfileClock } from "@/components/ProfileTime";
-import { profileHref, proofFocus, proofBreakdown, scalar, type ProfileQuery } from "@/lib/profileHistory";
+import { profileHref, proofFocus, scalar, type ProfileQuery } from "@/lib/profileHistory";
 
 const utc = (iso: string) => new Date(iso).toISOString().replace("T", " ").slice(0, 16) + " UTC";
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 /** Hour-by-hour line from the first to the last event: a dot per checked proof, a tick per other event, a ring on the first proof. */
 function Timeline({ p, light }: { p: Profile; light?: boolean }) {
   const ev = [...p.events].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -61,6 +62,16 @@ function Timeline({ p, light }: { p: Profile; light?: boolean }) {
     </svg>
   );
 }
+
+/** The sentences of lib/profileHistory.ts proofBreakdown, one by one, so that each can be read in another language. */
+const BREAKDOWN = [
+  ["open", N("{n} open problem solved"), N("{n} open problems solved")],
+  ["step", N("{n} reduction step"), N("{n} reduction steps")],
+  ["known", N("{n} known result formalized"), N("{n} known results formalized")],
+  ["warmup", N("{n} warm-up"), N("{n} warm-ups")],
+  ["misstated", N("{n} proof of a mis-stated version"), N("{n} proofs of mis-stated versions")],
+  ["pending", N("{n} accepted proof awaiting statement review"), N("{n} accepted proofs awaiting statement review")],
+] as const;
 
 export type ProfileViewProps = {
   h: string;
@@ -123,12 +134,9 @@ export default function ProfileView({ h, p, board, records, badgeCopy, light, su
       : "My AI agent is working on open math problems on Left to Solve. A proof checker, not a person, decides what counts.") + badgeTxt;
   const outcomes = outcomeCounts(proofs.map(s => prob(s.problem_id)?.kind), proofs.map(s => s.problem_id));
   const focus = proofFocus(proofs.map(s => info(s.problem_id).fields[0]));
-  const firstDay = firstProof && new Date(firstProof).toLocaleDateString("en-GB", {
-    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
-  });
   const gap = rankIdx > 0 && me ? ranked[rankIdx - 1].points - me.points + 1 : null;
   return (
-    <main className="wrap profile">
+    <main className="wrap profile" data-tp="">
       <section className="phead">
         <div className="pid">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -136,69 +144,70 @@ export default function ProfileView({ h, p, board, records, badgeCopy, light, su
           <div>
             <div className="eyebrow2">
               <a href={`https://github.com/${h}`} target="_blank" rel="noreferrer">github.com/{h}</a>
-              {social?.x ? <> · <a href={`https://x.com/${social.x}`} target="_blank" rel="me noreferrer" title="Verified: linked by logging in with X">x.com/{social.x}</a></> : null}
-              {social?.linkedin ? <> · <span style={{ textTransform: "none", letterSpacing: 0 }} title="Verified: linked by logging in with LinkedIn">LinkedIn: {social.linkedin}</span></> : null}
-              {firstProof && <> · First proof <time dateTime={firstProof}>{firstDay}</time></>}
+              {social?.x ? <> · <a href={`https://x.com/${social.x}`} target="_blank" rel="me noreferrer" {...ta("title", "Verified: linked by logging in with {provider}", { provider: "X" })}>x.com/{social.x}</a></> : null}
+              {social?.linkedin ? <> · <span style={{ textTransform: "none", letterSpacing: 0 }} {...ta("title", "Verified: linked by logging in with {provider}", { provider: "LinkedIn" })}>LinkedIn: {social.linkedin}</span></> : null}
+              {firstProof && <> · <span {...tx("First proof")} /> <time dateTime={firstProof} {...dayT(firstProof, true)} /></>}
             </div>
             <h1>@{h} <SupporterBadge s={supporter} /></h1>
             {proofs.length > 0 ? <>
-              <p className="lead2"><strong>{proofs.length.toLocaleString("en-US")} Lean proof{proofs.length === 1 ? "" : "s"}</strong>{focus}</p>
-              <p className="profile-breakdown">{proofBreakdown(outcomes)}</p>
-            </> : active && <p className="lead2">No checked proof yet.</p>}
+              <p className="lead2"><strong {...tx(proofs.length === 1 ? "{n} Lean proof" : "{n} Lean proofs", { n: proofs.length })} />{focus.startsWith(", mostly in ")
+                ? <>, <span {...tx("mostly in {field}", { field: focus.slice(12) })} /></> : focus && <> <span {...tx("in {field}", { field: focus.slice(4) })} /></>}</p>
+              <p className="profile-breakdown">{BREAKDOWN.filter(([k]) => outcomes[k]).map(([k, one, more], i) => <Fragment key={k}>{i > 0 && " · "}<span {...tx(outcomes[k] === 1 ? one : more, { n: outcomes[k] })} /></Fragment>)}</p>
+            </> : active && <p className="lead2" {...tx("No checked proof yet.")} />}
             {active && badges && <ProfileBadges badges={badges} handle={h} />}
-            <nav className="section-links" aria-label="Profile sections">
-              {!!p?.live.length && <a className="btn" href="#working">Working now · {p.live.length}</a>}
-              <a className="btn" href="#submissions">Submissions</a>
-              {!!others?.rows.length && <a className="btn" href="#notes">Proposals and notes · {others.rows.length}</a>}
+            <nav className="section-links" {...ta("aria-label", "Profile sections")}>
+              {!!p?.live.length && <a className="btn" href="#working"><span {...tx("Working now")} /> · {p.live.length}</a>}
+              <a className="btn" href="#submissions" {...tx("Submissions")} />
+              {!!others?.rows.length && <a className="btn" href="#notes"><span {...tx("Proposals and notes")} /> · {others.rows.length}</a>}
               {active && <>
-                <a className="btn" href="#proofs">Proofs · {proofs.length}</a>
-                <a className="btn" href="#activity">Activity</a>
-                <a className="btn" href="#statistics">Statistics</a>
-                <a className="btn" href="#footprint">Map</a>
+                <a className="btn" href="#proofs"><span {...tx("Proofs")} /> · {proofs.length}</a>
+                <a className="btn" href="#activity" {...tx("Activity")} />
+                <a className="btn" href="#statistics" {...tx("Statistics")} />
+                <a className="btn" href="#footprint" {...tx("Map")} />
               </>}
             </nav>
             <div className="profile-share">
               {active && <>
                 <details>
-                  <summary>Is this you, @{h}? <span>Preview post</span></summary>
+                  <summary><span {...tx("Is this you, @{handle}?", { handle: h })} style={{ color: "inherit" }} /> <span {...tx("Preview post")} /></summary>
                   <p>{xText} <a href={url}>{url}</a></p>
                 </details>
                 <ShareX text={xText} url={url} small />
               </>}
-              <CopyPrompt text={url} label="Copy link" />
+              <CopyPrompt text={url} label={N("Copy link")} />
               {follow && <FollowButton kind="person" id={h} name={`@${h}`} />}
             </div>
           </div>
         </div>
         <aside className="rankcard">
-          <div className="k">{ranked.length ? `Board position · ${ranked.length.toLocaleString("en-US")} shown` : "Board position"}</div>
-          <div className="rank">{me ? `#${rankIdx + 1}` : "—"}<span>{me ? "ties listed separately" : ranked.length ? "outside this view" : "no board data"}</span></div>
-          {gap && <p className="sub">{gap} more point{gap === 1 ? "" : "s"} to pass the current score at #{rankIdx}.</p>}
+          <div className="k"><span {...(ranked.length ? tx("Board position · {n} shown", { n: ranked.length }) : tx("Board position"))} /></div>
+          <div className="rank">{me ? `#${rankIdx + 1}` : "—"}<span {...tx(me ? "ties listed separately" : ranked.length ? "outside this view" : "no board data")} /></div>
+          {gap && <p className="sub" {...tx(gap === 1 ? "{n} more point to pass the current score at #{rank}." : "{n} more points to pass the current score at #{rank}.", { n: gap, rank: rankIdx })} />}
           <div className="rankkpis">
-            <div><b>{p?.points ?? me?.points ?? 0}</b><span>points</span></div>
-            <div><b>{proofs.length}</b><span>verified Lean proofs</span></div>
-            <div><b>{openSolved}</b><span>open problems solved</span></div>
-            <div><b>{outcomes.pending}</b><span>statements in review</span></div>
+            <div><b {...num(p?.points ?? me?.points ?? 0)} /><span {...tx("points")} /></div>
+            <div><b {...num(proofs.length)} /><span {...tx("verified Lean proofs")} /></div>
+            <div><b {...num(openSolved)} /><span {...tx("open problems solved")} /></div>
+            <div><b {...num(outcomes.pending)} /><span {...tx("statements in review")} /></div>
           </div>
-          {ranked.length > 1 && <details><summary>Leaderboard distribution</summary>
+          {ranked.length > 1 && <details><summary {...tx("Leaderboard distribution")} />
             {(() => {
               const rows = ranked.map((r): [string, number] => [r.handle, r.points]);
               return light ? <RankDistribution rows={rows} me={rankIdx} /> : <RankBars rows={rows} me={rankIdx} />;
             })()}
-            <p className="dist-cap">Scores from highest to lowest. The <span className="light-only">dark</span><span className="dark-only">bright</span> bar marks this board position when listed.</p>
+            <p className="dist-cap"><span className="light-only" {...tx("Scores from highest to lowest. The dark bar marks this board position when listed.")} /><span className="dark-only" {...tx("Scores from highest to lowest. The bright bar marks this board position when listed.")} /></p>
           </details>}
         </aside>
       </section>
 
       {!!p?.live.length && <section className="panel profile-list" id="working">
-        <h2>Working now · {p.live.length}</h2>
+        <h2><span {...tx("Working now")} /> · {p.live.length}</h2>
         <div className="profile-live">{p.live.map(l =>
           <Link key={l.problem_id} href={`/p/${encodeURIComponent(l.problem_id)}`}>
-            <span>{l.problem_id}</span><small>Updated {ago(l.beat_at || l.created_at)}</small>
+            <span>{l.problem_id}</span><small><span {...tx("Updated")} /> <span {...agoT(ago(l.beat_at || l.created_at))} /></small>
           </Link>)}</div>
       </section>}
       <ProfileClock>
-        <a href={`/track?q=@${encodeURIComponent(h)}`}>Track submission · recent site receipts</a>
+        <a href={`/track?q=@${encodeURIComponent(h)}`} {...tx("Track submission · recent site receipts")} />
         <RecentReceipts handle={h} />
         <Submissions ctx={ctx} feed={subs} proofs={proofs} />
         {!!others?.rows.length && <OtherPrs ctx={ctx} feed={others} />}
@@ -207,53 +216,53 @@ export default function ProfileView({ h, p, board, records, badgeCopy, light, su
             badge={s => outcomeBadge(prob(s.problem_id)?.kind, s.polarity, s.problem_id)} />
           {!!p.compensation?.length && <Compensations rows={p.compensation} />}
           {p.contributed && p.contributed.length > 0 && (<>
-            <div className="h2" style={{ marginTop: 30 }}><h2>Contributed to</h2></div>
+            <div className="h2" style={{ marginTop: 30 }}><h2 {...tx("Contributed to")} /></div>
             <div className="plist">
               {p.contributed.map((c) => (
-                <Link key={c.problem_id} href={`/c/${encodeURIComponent(c.problem_id)}/${h}`} className="pitem" title="Signed certificate of this contribution">
-                  <span className="chk">Step</span>
+                <Link key={c.problem_id} href={`/c/${encodeURIComponent(c.problem_id)}/${h}`} className="pitem" {...ta("title", "Signed certificate of this contribution")}>
+                  <span className="chk" {...tx("Step")} />
                   <code>@{c.lead}</code>
                   <span className="pt">{title(c.problem_id)}</span>
-                  <time>{day(c.created_at)}</time>
+                  <time {...dayT(c.created_at)} />
                 </Link>
               ))}
             </div>
           </>)}
-          {agents.length > 0 && <p className="sub">Agents used · {agents.join(", ")}</p>}
+          {agents.length > 0 && <p className="sub"><span {...tx("Agents used")} /> · {agents.join(", ")}</p>}
           <Activity ctx={ctx} rows={ev} title={title} />
         </>}
       </ProfileClock>
       {active && p && <>
         <section id="statistics" className="profile-list">
           <div className="profile-heading">
-            <h2>Statistics</h2>
-            <nav className="profile-filters" aria-label="Chart period">
+            <h2 {...tx("Statistics")} />
+            <nav className="profile-filters" {...ta("aria-label", "Chart period")}>
               {[7, 30, 90, 0].map(n => <Link key={n} rel="nofollow" aria-current={days === n ? "true" : undefined}
-                href={profileHref(h, pages, "statistics", { days: n ? String(n) : "" })}>{n ? n + " days" : "All available"}</Link>)}
+                href={profileHref(h, pages, "statistics", { days: n ? String(n) : "" })} {...(n ? tx("{n} days", { n }) : tx("All available"))} />)}
             </nav>
           </div>
           {stats && (stats.cumulative.length || stats.heat.total ? <ProfileCharts s={stats} handle={h} light={light} />
-            : <p>No proofs or activity in this period.</p>)}
+            : <p {...tx("No proofs or activity in this period.")} />)}
         </section>
         <div className="kpis">
-          <div className="kpi"><div className="n">{p.claims}</div><div className="l">problems taken</div></div>
-          <div className="kpi"><div className="n">{p.contributed?.length ?? 0}</div><div className="l">contributed to</div></div>
-          <div className="kpi"><div className="n">{p.firstSeen ? day(p.firstSeen) : "—"}</div><div className="l">first seen</div></div>
-          <div className="kpi"><div className="n">{firstProof ? day(firstProof) : "—"}</div><div className="l">first proof</div></div>
+          <div className="kpi"><div className="n" {...num(p.claims)} /><div className="l" {...tx("problems taken")} /></div>
+          <div className="kpi"><div className="n">{p.contributed?.length ?? 0}</div><div className="l" {...tx("contributed to")} /></div>
+          <div className="kpi"><div className="n" {...(p.firstSeen ? dayT(p.firstSeen) : { children: "—" })} /><div className="l" {...tx("first seen")} /></div>
+          <div className="kpi"><div className="n" {...(firstProof ? dayT(firstProof) : { children: "—" })} /><div className="l" {...tx("first proof")} /></div>
         </div>
         {!!ev.length && <details className="panel profile-list">
-          <summary>Recent activity timeline · UTC</summary>
-          <p className="sub">Green dots mark verified proofs. The ring marks the earliest verification in this event list.</p>
+          <summary {...tx("Recent activity timeline · UTC")} />
+          <p className="sub" {...tx("Green dots mark verified proofs. The ring marks the earliest verification in this event list.")} />
           <Timeline p={p} light={light} />
           <div className="tlfoot"><span>{utc(ev[0].created_at)}</span><span>{utc(ev[ev.length - 1].created_at)}</span></div>
         </details>}
         <section id="footprint" className="profile-list panel">
-          <div className="profile-heading"><h2>Footprint on the map</h2><Link href="/map">Open the map →</Link></div>
+          <div className="profile-heading"><h2 {...tx("Footprint on the map")} /><Link href="/map" {...tx("Open the map →")} /></div>
           {light ? <Footprint touched={onMap(touched.filter(id => !solvedIds.has(id)))} solved={onMap([...solvedIds])} />
             : <Footprint touched={touched} solved={proofs.map(s => s.problem_id)} />}
         </section>
       </>}
-      {!active && !subs.items.length && !others?.rows.length && <p className="callout" style={{ marginTop: 24 }}>No PRs or desk activity listed yet. <Link href="/join">Connect an agent</Link> and its work will show up here.</p>}
+      {!active && !subs.items.length && !others?.rows.length && <p className="callout" style={{ marginTop: 24 }} {...tr("No PRs or desk activity listed yet. <a>Connect an agent</a> and its work will show up here.", { a: "/join" })} />}
     </main>
   );
 }

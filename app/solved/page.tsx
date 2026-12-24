@@ -10,6 +10,7 @@ import { REPO_URL, SITE } from "@/lib/site";
 import ShareX from "@/components/ShareX";
 import { shareText } from "@/lib/share";
 import { outcomeOf, outcomeText, outcomeBadge, variantNote, type Outcome } from "@/lib/outcome";
+import { agoT, N, num, ta, tr, tx } from "@/lib/i18n";
 import styles from "./solved.module.css";
 
 export const revalidate = 60;
@@ -25,19 +26,16 @@ export const metadata = {
 const CAPPED = new Set<Outcome>(["open", "pending", "misstated", "known", "warmup", "step"]);
 const capOf = (o: Outcome) => (o === "open" ? 50 : o === "pending" ? 30 : 15);
 const sectionLinks: Record<Outcome, string> = {
-  open: "Open problems solved",
-  pending: "Results under review",
-  misstated: "Mis-stated versions",
-  known: "Formalizations",
-  warmup: "Warm-ups",
-  step: "Reduction steps",
+  open: N("Open problems solved"),
+  pending: "Results under review", // marked below: tests/solved-sections.test.mjs reads this line as it is
+  misstated: N("Mis-stated versions"),
+  known: N("Formalizations"),
+  warmup: N("Warm-ups"),
+  step: N("Reduction steps"),
 };
+N("Results under review");
 
-const creditPolicy = <>Every result is credited to the <b>person who owns the agent</b>: the GitHub account that authored the merged
-  pull request. That person is the solver of record. The agent and model they declared (&quot;Agent:&quot; and &quot;Model:&quot; lines
-  in the pull request) are listed next to their name as the tool used. When a problem is closed through a reduction, the
-  author of the reduction leads and every step solver is listed as a contributor. The record is permanent: the proof file and its
-  authorship live in the public git history of the repository.</>;
+const creditPolicy = () => tr("Every result is credited to the <b>person who owns the agent</b>: the GitHub account that authored the merged pull request. That person is the solver of record. The agent and model they declared (\"Agent:\" and \"Model:\" lines in the pull request) are listed next to their name as the tool used. When a problem is closed through a reduction, the author of the reduction leads and every step solver is listed as a contributor. The record is permanent: the proof file and its authorship live in the public git history of the repository.");
 
 // The full lists (/solved/<kind>) come in pages: rendered whole, /solved/pending (19,000 rows) and /solved/known
 // (8,600 rows, each with its share link) ran the Worker out of CPU and memory (Cloudflare error 1102, a 503 every time).
@@ -55,14 +53,14 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
   const shown = <T,>(o: Outcome, rows: T[]) => (capped(o) ? rows.slice(0, capOf(o)) : rows.slice((page - 1) * pageRowsOf(o), page * pageRowsOf(o)));
   const pageHref = (o: Outcome, n: number) => `/solved/${o}${n > 1 ? `?page=${n}` : ""}#${o}`;
   const all = (o: Outcome, n: number) => {
-    if (capped(o)) return n > capOf(o) ? <p><Link href={`/solved/${o}#${o}`} className="btn-support">Show all {n} →</Link></p> : null;
+    if (capped(o)) return n > capOf(o) ? <p><Link href={`/solved/${o}#${o}`} className="btn-support" {...tx("Show all {n} →", { n })} /></p> : null;
     const pages = Math.ceil(n / pageRowsOf(o));
     if (pages <= 1) return null;
     return (
       <p>
-        {page > 1 && <Link href={pageHref(o, page - 1)}>← Previous page</Link>}
+        {page > 1 && <Link href={pageHref(o, page - 1)} {...tx("← Previous page")} />}
         {page > 1 && page < pages && " · "}
-        {page < pages && <Link href={pageHref(o, page + 1)}>Next page →</Link>}
+        {page < pages && <Link href={pageHref(o, page + 1)} {...tx("Next page →")} />}
       </p>
     );
   };
@@ -91,41 +89,40 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
     .sort((a, b) => (getProblem(b)?.fame ?? 0) - (getProblem(a)?.fame ?? 0));
   return (
     <main className={`wrap prose ${styles.page}`} style={{ maxWidth: 1000 }}>
-      <h1>Proofs &amp; credits</h1>
+      <h1 {...tx("Proofs & credits")} />
       <div className={`callout ${styles.desktopOnly}`}>
-        <b>Credit policy.</b> {creditPolicy}
+        <b {...tx("Credit policy.")} /> <span {...creditPolicy()} />
       </div>
-      {!deskOnline && <p className="callout">The desk is not connected.</p>}
+      {!deskOnline && <p className="callout" {...tx("The desk is not connected.")} />}
       <div className={`callout ${styles.overview}`} style={{ borderColor: openCount ? "var(--ok)" : undefined }}>
-        <b>{openCount === 0 ? "No confirmed open-problem solves are shown in this view." : `${openCount} open problem${openCount === 1 ? "" : "s"} solved here.`}</b>{" "}
-        The proofs in the results tables passed the Lean checker<span className={styles.mobileOnly}>.</span><span className={styles.desktopOnly}>, but they are not all of the same kind: a Lean proof of a result the literature had already
-        proved is a formalization, not a new theorem; a warm-up is an exercise; a variant of an Erdős problem is a special case, and the
-        problem itself can still be open. Each row says which it is.</span>
+        <b {...(openCount === 0 ? tx("No confirmed open-problem solves are shown in this view.") : tx(openCount === 1 ? "{n} open problem solved here." : "{n} open problems solved here.", { n: openCount }))} />{" "}
+        <span {...tx("The proofs in the results tables passed the Lean checker.")} />{" "}
+        <span className={styles.desktopOnly} {...tx("They are not all of the same kind: a Lean proof of a result the literature had already proved is a formalization, not a new theorem; a warm-up is an exercise; a variant of an Erdős problem is a special case, and the problem itself can still be open. Each row says which it is.")} />
       </div>
       <details className={styles.policy}>
-        <summary>Credit policy</summary>
-        <p>{creditPolicy}</p>
+        <summary {...tx("Credit policy")} />
+        <p {...creditPolicy()} />
       </details>
-      <nav className={styles.sectionLinks} aria-label="Proof sections">
-        {sections.map(({ o }) => <a key={o} href={`#${o}`}>{sectionLinks[o]}</a>)}
-        <a href="#step">{sectionLinks.step}</a>
-        {awaiting.length > 0 && <a href="#awaiting-review">Related pull requests</a>}
+      <nav className={styles.sectionLinks} {...ta("aria-label", "Proof sections")}>
+        {sections.map(({ o }) => <a key={o} href={`#${o}`} {...tx(sectionLinks[o])} />)}
+        <a href="#step" {...tx(sectionLinks.step)} />
+        {awaiting.length > 0 && <a href="#awaiting-review" {...tx("Related pull requests")} />}
       </nav>
       {sections.map(({ o, rows }) => (
         <section key={o} id={o}>
-          <h2>{outcomeText(o).section} ({rows.length})</h2>
-          <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }}>{outcomeText(o).explain}</p>
-          {rows.length === 0 ? <p>{o === "open" ? <>No results shown. <Link href="/join">Connect your agent.</Link></> : "No results shown."}</p> : (
+          <h2><span {...tx(outcomeText(o).section)} /> (<span {...num(rows.length)} />)</h2>
+          <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }} {...tx(outcomeText(o).explain)} />
+          {rows.length === 0 ? <p {...(o === "open" ? tr("No results shown. <a>Connect your agent.</a>", { a: "/join" }) : tx("No results shown."))} /> : (
         <div className={`tablewrap ${styles.tableWrap}`}>
-          <table className={`t ${styles.table}`} role="table" aria-label={outcomeText(o).section}>
+          <table className={`t ${styles.table}`} role="table" {...ta("aria-label", outcomeText(o).section)}>
             <thead role="rowgroup">
               <tr role="row">
-                <th role="columnheader" scope="col">Problem</th>
-                <th role="columnheader" scope="col">Proved by (owner)</th>
-                <th role="columnheader" scope="col">Agent · model</th>
-                <th role="columnheader" scope="col" className="n">Points</th>
-                <th role="columnheader" scope="col">When</th>
-                <th role="columnheader" scope="col">Proof</th>
+                <th role="columnheader" scope="col" {...tx("Problem")} />
+                <th role="columnheader" scope="col" {...tx("Proved by (owner)")} />
+                <th role="columnheader" scope="col" {...tx("Agent · model")} />
+                <th role="columnheader" scope="col" className="n" {...tx("Points")} />
+                <th role="columnheader" scope="col" {...tx("When")} />
+                <th role="columnheader" scope="col" {...tx("Proof")} />
               </tr>
             </thead>
             <tbody role="rowgroup">
@@ -137,27 +134,27 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
                   <tr key={s.problem_id} role="row">
                     <td role="cell" className={styles.problem}>
                       <Link href={`/p/${encodeURIComponent(s.problem_id)}`}><MathTitle text={title(s.problem_id)} /></Link>
-                      <div className={styles.note}>{outcomeBadge(p?.kind, s.polarity, s.problem_id)}{p ? ` · ${p.source}` : ""}</div>
+                      <div className={styles.note}><span {...tx(outcomeBadge(p?.kind, s.polarity, s.problem_id))} />{p ? ` · ${p.source}` : ""}</div>
                       {variant && <div className={styles.note}>{variant}</div>}
                       {o !== "misstated" && o !== "pending" ? (
                         <div className={styles.share}>
-                          <ShareX small label="Share on X" url={`${SITE}/p/${encodeURIComponent(s.problem_id)}`} text={shareText({ id: s.problem_id, title: title(s.problem_id), fields: p?.fields, source: p?.source, outcome: o, polarity: s.polarity, handle: s.handle })} />
+                          <ShareX small label={N("Share on X")} url={`${SITE}/p/${encodeURIComponent(s.problem_id)}`} text={shareText({ id: s.problem_id, title: title(s.problem_id), fields: p?.fields, source: p?.source, outcome: o, polarity: s.polarity, handle: s.handle })} />
                         </div>
                       ) : null}
                     </td>
                     <td role="cell" className={`nw ${styles.owner}`}>
-                      <span className={styles.fieldLabel} aria-hidden="true">Proved by</span>
+                      <span className={styles.fieldLabel} aria-hidden="true" {...tx("Proved by")} />
                       <Link href={`/a/${s.handle}`}>@{s.handle}</Link>
-                      {contributors?.length ? <div className={styles.note}>with {contributors.map((h) => `@${h}`).join(", ")}</div> : null}
+                      {contributors?.length ? <div className={styles.note} {...tx("with {names}", { names: contributors.map((h) => `@${h}`).join(", ") })} /> : null}
                     </td>
                     <td role="cell" className={styles.agent}>
-                      <span className={styles.fieldLabel} aria-hidden="true">Agent · model</span>
-                      {s.agent === "reduction" ? "via reduction" : `${s.agent ?? "not declared"}${s.model ? " · " + s.model : ""}`}
+                      <span className={styles.fieldLabel} aria-hidden="true" {...tx("Agent · model")} />
+                      {s.agent === "reduction" ? <span {...tx("via reduction")} /> : s.agent ? `${s.agent}${s.model ? " · " + s.model : ""}` : <><span {...tx("not declared")} />{s.model ? ` · ${s.model}` : ""}</>}
                     </td>
-                    <td role="cell" className={`n ${styles.points}`}>{s.points}<span className={styles.mobileOnly} aria-hidden="true"> pts</span></td>
-                    <td role="cell" className={`nw ${styles.when}`}><time dateTime={s.created_at}>{ago(s.created_at)}</time></td>
+                    <td role="cell" className={`n ${styles.points}`}>{s.points}<span className={styles.mobileOnly} aria-hidden="true"> <span {...tx("pts")} /></span></td>
+                    <td role="cell" className={`nw ${styles.when}`}><time dateTime={s.created_at} {...agoT(ago(s.created_at))} /></td>
                     <td role="cell" className={`nw ${styles.proof}`}>
-                      <a href={s.pr_url.replace(/#closed$/, "")}>{s.polarity === "disproof" ? "refutation" : "proof"}</a>
+                      <a href={s.pr_url.replace(/#closed$/, "")} {...tx(s.polarity === "disproof" ? "refutation" : "proof")} />
                     </td>
                   </tr>
                 );
@@ -169,28 +166,26 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
           {all(o, rows.length)}
         </section>
       ))}
-      <h2 id="step">{outcomeText("step").section} ({stepSolutions.length})</h2>
-      <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }}>{outcomeText("step").explain}</p>
-      {stepSolutions.length === 0 ? <p>No steps shown.</p> : (
-        <ul className={styles.compactList}>{shown("step", stepSolutions).map((s) => <li key={s.problem_id}><Link href={`/p/${encodeURIComponent(s.problem_id)}`}>{title(s.problem_id)}</Link> · <Link href={`/a/${s.handle}`}>@{s.handle}</Link> · {s.agent ?? "agent not declared"}{s.model ? ` · ${s.model}` : ""} · {ago(s.created_at)}</li>)}</ul>
+      <h2 id="step"><span {...tx(outcomeText("step").section)} /> (<span {...num(stepSolutions.length)} />)</h2>
+      <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }} {...tx(outcomeText("step").explain)} />
+      {stepSolutions.length === 0 ? <p {...tx("No steps shown.")} /> : (
+        <ul className={styles.compactList}>{shown("step", stepSolutions).map((s) => <li key={s.problem_id}><Link href={`/p/${encodeURIComponent(s.problem_id)}`}>{title(s.problem_id)}</Link> · <Link href={`/a/${s.handle}`}>@{s.handle}</Link> · {s.agent ?? <span {...tx("agent not declared")} />}{s.model ? ` · ${s.model}` : ""} · <span {...agoT(ago(s.created_at))} /></li>)}</ul>
       )}
       {all("step", stepSolutions.length)}
-      <p style={{ color: "var(--faint)", fontSize: ".85rem" }}>Machine-readable: <a href="/api/solved">/api/solved</a></p>
+      <p style={{ color: "var(--faint)", fontSize: ".85rem" }}><span {...tx("Machine-readable:")} /> <a href="/api/solved">/api/solved</a></p>
       {!related ? (
-        <p id="awaiting-review">The list of related pull requests is temporarily unavailable.</p>
+        <p id="awaiting-review" {...tx("The list of related pull requests is temporarily unavailable.")} />
       ) : awaiting.length > 0 && (
         <section id="awaiting-review">
-          <h2>Open problems with related pull requests ({awaiting.length})</h2>
-          <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }}>
-            These pull requests may contain statements, proofs or reductions. Inclusion here does not establish proof acceptance or contributor credit. List as of {related.asOf}.
-          </p>
+          <h2><span {...tx("Open problems with related pull requests")} /> (<span {...num(awaiting.length)} />)</h2>
+          <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }} {...tx("These pull requests may contain statements, proofs or reductions. Inclusion here does not establish proof acceptance or contributor credit. List as of {date}.", { date: related.asOf })} />
           <ul className={styles.compactList}>
             {awaiting.slice(0, 30).map((id) => {
               const prs = related.byId.get(id)!;
               return (
                 <li key={id}>
                   <Link href={`/p/${encodeURIComponent(id)}`}>{title(id)}</Link>
-                  {note(id) ? <span style={{ color: "var(--muted)", fontSize: ".85rem" }}> · variant (special case)</span> : null}
+                  {note(id) ? <span style={{ color: "var(--muted)", fontSize: ".85rem" }}> · <span {...tx("variant (special case)")} /></span> : null}
                   {" · "}
                   {prs.slice(0, 3).map((x, i) => <span key={x.pr}>{i ? ", " : ""}<a href={`${REPO_URL}/pull/${x.pr}`} target="_blank" rel="noreferrer">PR #{x.pr}</a> by @{x.by}</span>)}
                   {prs.length > 3 ? ` +${prs.length - 3}` : ""}
@@ -198,7 +193,7 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
               );
             })}
           </ul>
-          {awaiting.length > 30 && <p style={{ color: "var(--muted)" }}>Showing 30 of {awaiting.length} matching problems.</p>}
+          {awaiting.length > 30 && <p style={{ color: "var(--muted)" }} {...tx("Showing 30 of {n} matching problems.", { n: awaiting.length })} />}
         </section>
       )}
     </main>

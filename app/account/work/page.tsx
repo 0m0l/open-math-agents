@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { LangArrived } from "@/components/AccountLang";
 import SignedIn from "@/components/SignedIn";
 import WorkAnchor from "@/components/WorkAnchor";
 import WorkLoading from "@/components/WorkLoading";
@@ -29,17 +30,17 @@ export default async function WorkPage({ searchParams }: { searchParams: Promise
   const handle = claimedHandle(me.account.identities);
   if (fast && handle) {
     // Who is there is known: the page is sent now, and what it shows as soon as that is read.
-    return <><SignedIn on /><Suspense fallback={<WorkLoading handle={handle} />}><Soon handle={handle} account={me.account} cfg={cfg} query={searchParams} /></Suspense></>;
+    return <><SignedIn on /><LangArrived session={me.idHash} /><Suspense fallback={<WorkLoading handle={handle} />}><Soon handle={handle} account={me.account} cfg={cfg} query={searchParams} /></Suspense></>;
   }
   const [{ default: WorkView, WorkConfirm, WorkUnlinked }, { confirmName, readWork }] = await load();
   if (!handle) {
     const linked = me.account.identities.some((i) => i.provider === "github"), canLink = cfg.providers.some((p) => p.id === "github");
     const proof = canLink && !linked ? await linkState(me.idHash) : null;
-    return <><SignedIn on /><WorkUnlinked canLink={canLink} linked={linked} proof={!proof ? null : proof.may ? "now" : proof.password && cfg.passwords ? "password" : "again"} /></>;
+    return <><SignedIn on /><LangArrived session={me.idHash} /><WorkUnlinked canLink={canLink} linked={linked} proof={!proof ? null : proof.may ? "now" : proof.password && cfg.passwords ? "password" : "again"} /></>;
   }
   const named = await confirmName(me.account.identities, handle, cfg);
-  if (named !== "yes") return <><SignedIn on /><WorkConfirm handle={handle} changed={named === "changed"} /></>;
-  return <><SignedIn on /><WorkView w={await readWork(handle, me.account.account)} q={await searchParams} /></>;
+  if (named !== "yes") return <><SignedIn on /><LangArrived session={me.idHash} /><WorkConfirm handle={handle} changed={named === "changed"} /></>;
+  return <><SignedIn on /><LangArrived session={me.idHash} /><WorkView w={await readWork(handle, me.account.account)} q={await searchParams} /></>;
 }
 
 /** The same, in up to two steps: what matters most (points, proofs, pull requests), then the parts that took longer. */

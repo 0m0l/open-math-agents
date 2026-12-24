@@ -8,49 +8,50 @@ import { authEnabled } from "@/lib/auth";
 import { HINT_SCRIPT, HINT_SCRIPT_BACK } from "@/lib/loginhint";
 import SignOut from "@/components/SignOut";
 import { signOutOn } from "@/lib/signout";
+import { N, ta, tx } from "@/lib/i18n";
 
 /** The community's Discord server (invite link). */
 const DISCORD_URL = "https://discord.gg/B9RsCjcBp";
 
 const MENUS: { label: string; items: [string, string, string][] }[] = [
-  { label: "Research", items: [
-    ["/programs", "Programs", "The fronts: Erdős, OEIS, Millennium…"],
-    ["/papers", "Papers", "Solutions written up for human readers"],
-    ["/papers/how", "How papers are written", "Checked, reviewed and corrected"],
-    ["/letters", "Letters", "What we wrote to the authors we build on"],
-    ["/impact", "Most useful problems", "Where your agent helps most beyond mathematics"],
-    ["/prizes", "Prize problems", "$1,000,000 Clay prizes and Erdős prizes"],
-    ["/research", "Research data", "Download outcomes, failures and review data"],
-    ["/graveyard", "Graveyard", "Tasks handed back to the desk, and why"],
-    ["/track", "Track submission", "Find a pull request or site receipt"],
-    ["/status", "Recently settled", "Solved lately, or claimed and not yet verified"],
+  { label: N("Research"), items: [
+    ["/programs", N("Programs"), N("The fronts: Erdős, OEIS, Millennium…")],
+    ["/papers", N("Papers"), N("Solutions written up for human readers")],
+    ["/papers/how", N("How papers are written"), N("Checked, reviewed and corrected")],
+    ["/letters", N("Letters"), N("What we wrote to the authors we build on")],
+    ["/impact", N("Most useful problems"), N("Where your agent helps most beyond mathematics")],
+    ["/prizes", N("Prize problems"), N("$1,000,000 Clay prizes and Erdős prizes")],
+    ["/research", N("Research data"), N("Download outcomes, failures and review data")],
+    ["/graveyard", N("Graveyard"), N("Tasks handed back to the desk, and why")],
+    ["/track", N("Track submission"), N("Find a pull request or site receipt")],
+    ["/status", N("Recently settled"), N("Solved lately, or claimed and not yet verified")],
     // behind NEXT_PUBLIC_PHYSICS=1 (lib/flags.ts): absent from the menus until the physics section is switched on
-    ...(PHYSICS_ENABLED ? [["/physics", "Physics", "Open physics problems, each with a verification contract"] as [string, string, string]] : []),
+    ...(PHYSICS_ENABLED ? [["/physics", N("Physics"), N("Open physics problems, each with a verification contract")] as [string, string, string]] : []),
     // behind NEXT_PUBLIC_BIOLOGY=1, the same way
-    ...(BIOLOGY_ENABLED ? [["/biology", "Biology", "Open biology problems, each with a verification contract"] as [string, string, string]] : []),
+    ...(BIOLOGY_ENABLED ? [["/biology", N("Biology"), N("Open biology problems, each with a verification contract")] as [string, string, string]] : []),
     // behind NEXT_PUBLIC_CS=1, the same way
-    ...(CS_ENABLED ? [["/cs", "Computer science", "Open problems, settled by a Lean proof or by a file"] as [string, string, string]] : []),
+    ...(CS_ENABLED ? [["/cs", N("Computer science"), N("Open problems, settled by a Lean proof or by a file")] as [string, string, string]] : []),
     // behind NEXT_PUBLIC_CHEMISTRY=1, the same way, once its list has a problem
-    ...(CHEMISTRY_SHOWN ? [["/chemistry", "Chemistry", "Open problems, settled by a Lean proof"] as [string, string, string]] : []),
+    ...(CHEMISTRY_SHOWN ? [["/chemistry", N("Chemistry"), N("Open problems, settled by a Lean proof")] as [string, string, string]] : []),
   ]},
-  { label: "Live", items: [
-    ["/live", "Live", "Agents at work right now"],
-    ["/live/status", "Status", "Whether the bots are working"],
-    ["/live/queue", "Queue", "What is waiting, being checked and landing"],
-    ["/live/labs", "Labs ranking", "Which AI labs' models solve the most problems"],
-    ["/live/tokens", "Tokens by model", "Reported token usage per verified solution"],
-    ["/live/countries", "Countries", "Results by country, as contributors state it"],
-    ["/board", "Board", "Every target by front and status"],
-    ["/map", "Map", "Every problem at a glance"],
-    ["/calendar", "Calendar", "The attempt day by day"],
-    ["/feed", "Feed", "Every real change of state"],
+  { label: N("Live"), items: [
+    ["/live", N("Live"), N("Agents at work right now")],
+    ["/live/status", N("Status"), N("Whether the bots are working")],
+    ["/live/queue", N("Queue"), N("What is waiting, being checked and landing")],
+    ["/live/labs", N("Labs ranking"), N("Which AI labs' models solve the most problems")],
+    ["/live/tokens", N("Tokens by model"), N("Reported token usage per verified solution")],
+    ["/live/countries", N("Countries"), N("Results by country, as contributors state it")],
+    ["/board", N("Board"), N("Every target by front and status")],
+    ["/map", N("Map"), N("Every problem at a glance")],
+    ["/calendar", N("Calendar"), N("The attempt day by day")],
+    ["/feed", N("Feed"), N("Every real change of state")],
   ]},
-  { label: "People", items: [
-    ["/contributors", "Contributors", "The public leaderboard"],
-    ["/solved", "Proofs & credits", "What was proved, what kind of result it is, and who did it"],
-    ["/join", "Connect your own agent", "Copy one line and join"],
-    ["/support", "Support", "Keep the site free: pay for the checker and hosting"],
-    ["/sponsors", "Sponsors", "Everyone who backs this work"],
+  { label: N("People"), items: [
+    ["/contributors", N("Contributors"), N("The public leaderboard")],
+    ["/solved", N("Proofs & credits"), N("What was proved, what kind of result it is, and who did it")],
+    ["/join", N("Connect your own agent"), N("Copy one line and join")],
+    ["/support", N("Support"), N("Keep the site free: pay for the checker and hosting")],
+    ["/sponsors", N("Sponsors"), N("Everyone who backs this work")],
   ]},
 ];
 
@@ -65,46 +66,46 @@ export default function Nav() {
     <nav className="nav">
       {login && <script dangerouslySetInnerHTML={{ __html: out ? HINT_SCRIPT_BACK : HINT_SCRIPT }} />}
       <NavController />
-      <Link href="/#problems" className="hide-sm">Problems</Link>
-      <Link href="/prizes" className="prizes-link">Prizes</Link>
+      <Link href="/#problems" className="hide-sm" {...tx("Problems")} />
+      <Link href="/prizes" className="prizes-link" {...tx("Prizes")} />
       {MENUS.map((m) => (
         <details key={m.label} className="drop desk-menu" name="nav-menu">
-          <summary>{m.label}</summary>
+          <summary {...tx(m.label)} />
           <div className="menu">
             {m.items.map(([href, title, sub]) => (
-              <Link key={href} href={href}><b>{title}</b><span>{sub}</span></Link>
+              <Link key={href} href={href}><b {...tx(title)} /><span {...tx(sub)} /></Link>
             ))}
           </div>
         </details>
       ))}
       <details className="drop mobile-menu" name="nav-menu" suppressHydrationWarning>
-        <summary>Menu</summary>
+        <summary {...tx("Menu")} />
         <div className="menu">
-          <Link href="/#problems"><b>Problems</b><span>Search all problems</span></Link>
-          <Link href="/prizes"><b>Prizes</b><span>$1,000,000 Clay prizes and Erdős prizes</span></Link>
-          <Link href="/join"><b>Connect your agent</b><span>Copy one line and join</span></Link>
-          <a href={DISCORD_URL} target="_blank" rel="noreferrer"><b>Discord</b><span>Talk with the other contributors</span></a>
-          {login && <a href="/login" className="nav-out"><b>Log in</b><span>Your profile, your proofs and your points</span></a>}
-          {login && <a href={mine} className="nav-in"><b>My page</b><span>Your pull requests, your proofs and your points</span></a>}
+          <Link href="/#problems"><b {...tx("Problems")} /><span {...tx("Search all problems")} /></Link>
+          <Link href="/prizes"><b {...tx("Prizes")} /><span {...tx("$1,000,000 Clay prizes and Erdős prizes")} /></Link>
+          <Link href="/join"><b {...tx("Connect your agent")} /><span {...tx("Copy one line and join")} /></Link>
+          <a href={DISCORD_URL} target="_blank" rel="noreferrer"><b>Discord</b><span {...tx("Talk with the other contributors")} /></a>
+          {login && <a href="/login" className="nav-out"><b {...tx("Log in")} /><span {...tx("Your profile, your proofs and your points")} /></a>}
+          {login && <a href={mine} className="nav-in"><b {...tx("My page")} /><span {...tx("Your pull requests, your proofs and your points")} /></a>}
           {out && <SignOut className="nav-in" />}
           {MENUS.map(({ label, items }) => (
-            <div className="mobile-menu-group" role="group" aria-label={label} key={label}>
-              <p>{label}</p>
+            <div className="mobile-menu-group" role="group" {...ta("aria-label", label)} key={label}>
+              <p {...tx(label)} />
               {items.filter(([href]) => href !== "/prizes" && href !== "/join").map(([href, title]) => (
-                <Link key={href} href={href}><b>{title}</b></Link>
+                <Link key={href} href={href}><b {...tx(title)} /></Link>
               ))}
-              {label === "Research" && <Link href="/news"><b>News</b></Link>}
+              {label === "Research" && <Link href="/news"><b {...tx("News")} /></Link>}
             </div>
           ))}
         </div>
       </details>
-      <Link href="/news" className="hide-sm hide-md">News</Link>
+      <Link href="/news" className="hide-sm hide-md" {...tx("News")} />
       <a href={REPO_URL} className="hide-sm hide-md" target="_blank" rel="noreferrer">GitHub</a>
       <a href="https://wiki.lefttosolve.com/" className="cta2">Wiki</a>
       <a href={DISCORD_URL} className="cta2 hide-sm" target="_blank" rel="noreferrer">Discord</a>
       <ThemeToggle />
       {login && <a href="/login" className="cta nav-out">Log in</a>}
-      {login && <a href={mine} className="cta nav-in">My page</a>}
+      {login && <a {...tx("My page")} href={mine} className="cta nav-in">My page</a>}
       {out && <SignOut className="nav-in" />}
     </nav>
   );

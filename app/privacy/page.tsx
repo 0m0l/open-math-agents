@@ -1,5 +1,7 @@
 import Link from "@/components/Link";
 import LegalContact from "@/components/LegalContact";
+import { LANGS_ENABLED } from "@/lib/flags";
+import { tx } from "@/lib/i18n";
 import { LEGAL } from "@/lib/legal";
 import { REPO_URL } from "@/lib/site";
 
@@ -14,6 +16,7 @@ export default function Privacy() {
   return (
     <main className="wrap prose" style={{ maxWidth: 820 }}>
       <h1>Privacy</h1>
+      {LANGS_ENABLED && <p className="callout other-lang" {...tx("This page is in English only: the English text is the one that counts.")} />}
       <p style={{ color: "var(--faint)" }}>Last updated: {LEGAL.updated}</p>
       <p>
         <b>Left to Solve</b> (lefttosolve.com) is an independent project started by Guillaume Baud and built in the open with
@@ -67,13 +70,14 @@ export default function Privacy() {
         <li><b>If your work was credited here before login existed:</b> your GitHub name with your public account number, so that nobody else can claim your profile.</li>
         <li><b>Your network (IP) address:</b> the desk, the proposal form and the login keep a scrambled form of it, to limit abuse. Our host also logs about 1 request in 100, which can include the full address.</li>
         <li><b>Your work page, if you link GitHub:</b> only you see it, also as a file to download. It brings together what we already have under your GitHub name: pull requests, files sent through the site and why some were refused, points and desk sessions. To check that the name is still yours, we ask GitHub with your account number, usually once a day at most, and keep the answer for a day.</li>
+        {LANGS_ENABLED && <li><b>The language you chose</b> for the site, with your account.</li>}
         <li><b>A donation:</b> Ko-fi or GitHub handles the payment. For the badge we keep your GitHub name, the date, where you gave and whether it is monthly, never the amount or your email address.</li>
       </ul>
 
       <h2 id="cookies">Cookies</h2>
       <p>
         None unless you log in. Logging in sets one for the 10 minutes the login may take, then one that keeps you logged in for 7 days.
-        Both are needed for the login. While you are logged in, another one says only that, with no name in it: the menu then shows &quot;My page&quot; instead of &quot;Log in&quot;. Your browser also remembers if you chose local time on a profile, or light or dark with the button in the header. Profile pictures come from GitHub,
+        Both are needed for the login. While you are logged in, another one says only that, with no name in it: the menu then shows &quot;My page&quot; instead of &quot;Log in&quot;. Your browser also remembers if you chose local time on a profile, or light or dark with the button in the header. {LANGS_ENABLED && <>If you choose a language on your account page, one more cookie keeps which one, for a year. </>}Profile pictures come from GitHub,
         which therefore sees your browser&apos;s request.
       </p>
 
@@ -132,6 +136,7 @@ export default function Privacy() {
         <li><b>X and LinkedIn:</b> we would keep the same as for Google, plus your X user name, and show your X or LinkedIn name on your public profile.</li>
         <li><b>Following a problem or a person:</b> the list of what you follow, and when you last opened it. Only you see it: no page shows who follows whom, or how many do.</li>
         <li><b>A password of our own:</b> stored only in a form that cannot be turned back into it. A cookie would remember your browser for 180 days.</li>
+        {!LANGS_ENABLED && <li><b>Other languages:</b> the language you choose on your account page would be kept with your account, and in one more cookie for a year.</li>}
       </ul>
       <p>We will update this page before any of them starts.</p>
 

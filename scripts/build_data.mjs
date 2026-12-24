@@ -466,3 +466,6 @@ fs.writeFileSync(path.join(ROOT, "data", "gen", "version-mo.txt"), moVersion + "
 
 const mb = (f) => (fs.statSync(path.join(ROOT, "data", "gen", f)).size / 1e6).toFixed(1);
 console.log(`cards.json ${mb("cards.json")} MB (${rows.length} problems: ${core.length} core + ${mo.length} MathOverflow) · catalog.sql ${mb("catalog.sql")} MB (${out.length} statements, version ${version}) · catalog-mo.sql ${mb("catalog-mo.sql")} MB (${buckets.size} buckets, largest ${biggest} B, version ${moVersion})`);
+
+// The other languages of the site: one static file each (docs/languages.md).
+if (fs.existsSync("content/i18n")) (await import("./build_i18n.mjs")).build();

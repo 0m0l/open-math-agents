@@ -78,24 +78,30 @@ function terms(q: string): string[] {
 }
 
 /**
+ * Problem ids of an FTS5 expression, best first (BM25), at most `limit` from each index (full: one had more). strict: a failed read of either
+ * index is thrown, so that a list without the MathOverflow questions is never kept as the whole answer (lib/find.ts).
+ */
+export async function catalogMatch(match: string, limit: number, strict = false): Promise<{ ids: string[]; full: boolean }> {
+  const [a, b] = await Promise.all([
+    // ties broken by id, not by rowid: an incremental D1 import (scripts/d1sync.mjs) gives new rows the next rowids
+    db().prepare("SELECT id FROM fts WHERE fts MATCH ? ORDER BY bm25(fts, 0.0, 4.0, 1.0, 2.0, 1.5), id LIMIT ?").bind(match, limit).all<{ id: string }>()
+      .then((r) => r.results.map((x) => x.id)),
+    db().prepare("SELECT rowid AS n FROM mo_fts WHERE mo_fts MATCH ? ORDER BY bm25(mo_fts, 4.0, 1.0, 1.5) LIMIT ?").bind(match, limit).all<{ n: number }>()
+      .then((r) => r.results.map((x) => `mo-${x.n}`)).catch((e) => { if (strict) throw e; return [] as string[]; }),
+  ]);
+  const out: string[] = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) { if (i < a.length) out.push(a[i]); if (i < b.length) out.push(b[i]); }
+  return { ids: out, full: a.length >= limit || b.length >= limit };
+}
+
+/**
  * Problem ids matching a free-text query, best first. Core (BM25; title 4×, Lean name 2×, fields and tags 1.5×) and
  * MathOverflow (BM25 on title 4×, text 1×, tags 1.5×) are queried together and interleaved by rank.
  */
 export async function catalogSearch(q: string, limit = 2000): Promise<string[]> {
   const t = terms(q);
   if (t.length === 0) return [];
-  const run = async (match: string) => {
-    const [a, b] = await Promise.all([
-      // ties broken by id, not by rowid: an incremental D1 import (scripts/d1sync.mjs) gives new rows the next rowids
-      db().prepare("SELECT id FROM fts WHERE fts MATCH ? ORDER BY bm25(fts, 0.0, 4.0, 1.0, 2.0, 1.5), id LIMIT ?").bind(match, limit).all<{ id: string }>()
-        .then((r) => r.results.map((x) => x.id)),
-      db().prepare("SELECT rowid AS n FROM mo_fts WHERE mo_fts MATCH ? ORDER BY bm25(mo_fts, 4.0, 1.0, 1.5) LIMIT ?").bind(match, limit).all<{ n: number }>()
-        .then((r) => r.results.map((x) => `mo-${x.n}`)).catch(() => [] as string[]),
-    ]);
-    const out: string[] = [];
-    for (let i = 0; i < Math.max(a.length, b.length); i++) { if (i < a.length) out.push(a[i]); if (i < b.length) out.push(b[i]); }
-    return out;
-  };
+  const run = async (match: string) => (await catalogMatch(match, limit)).ids;
   try {
     const hits = await run(t.join(" AND "));
     return hits.length || t.length === 1 ? hits : await run(t.join(" OR "));
