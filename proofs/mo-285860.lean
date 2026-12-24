@@ -1,194 +1,105 @@
 import OMAStatements.S_mo_285860
-import Mathlib
+import Mathlib.Tactic
 
 open OMA.S_mo_285860
 
-namespace Sol285860
+namespace Casimir
+variable {n : ℕ} {k : Type} [Field k]
 
-theorem gl_apply (n : ℕ) (k : Type) [Field k] (T : Fin n × Fin n → k) (p : Fin n × Fin n) :
-    glSplitCasimir n k T p = T (p.2, p.1) := by
-  obtain ⟨i, j⟩ := p
-  show ∑ a : Fin n, ∑ b : Fin n, ∑ a' : Fin n, ∑ b' : Fin n,
-      (if i = a ∧ a' = b then (1 : k) else 0) * (if j = b ∧ b' = a then (1 : k) else 0) * T (a', b')
-        = T (j, i)
-  rw [Fintype.sum_eq_single i]
-  · rw [Fintype.sum_eq_single j]
-    · rw [Fintype.sum_eq_single j]
-      · rw [Fintype.sum_eq_single i]
-        · simp
-        · intro b hb
-          simp [hb, hb.symm]
-      · intro a ha
-        simp [ha, ha.symm]
-    · intro b hb
-      simp [hb, hb.symm]
-  · intro a ha
-    simp [ha, ha.symm]
-
-theorem sl_eq (n : ℕ) (k : Type) [Field k] :
-    slSplitCasimir n k = fun T p => T (p.2, p.1) - (n : k)⁻¹ * T p := by
+lemma splitGL (n : ℕ) (k : Type) [Field k] :
+    glSplitCasimir n k = swapOp2 n k := by
   funext T p
-  show glSplitCasimir n k T p - (n : k)⁻¹ * T p = T (p.2, p.1) - (n : k)⁻¹ * T p
-  rw [gl_apply]
+  have term (a b : Fin n) :
+      tensorAct (matUnit k a b) (matUnit k b a) T p =
+        if p.1 = a then (if p.2 = b then T (b, a) else 0) else 0 := by
+    by_cases ha : p.1 = a <;> by_cases hb : p.2 = b <;>
+      simp [tensorAct, matUnit, ha, hb, ite_mul, mul_ite]
+  simp [glSplitCasimir, term, Finset.sum_ite_irrel, swapOp2]
 
-theorem yang_eq (n : ℕ) (k : Type) [Field k] (u : k) :
-    yangR n k u = fun T p => T p + u⁻¹ * T (p.2, p.1) := by
-  funext T p
-  show T p + u⁻¹ * ((glSplitCasimir n k T p - (n : k)⁻¹ * T p) + (n : k)⁻¹ * T p)
-    = T p + u⁻¹ * T (p.2, p.1)
-  rw [gl_apply]
+lemma quad (hn : (n : k) ≠ 0) (i j : Fin n) :
+    slQuadCasimir n k i j = (((n : k) * (n : k) - 1) * (n : k)⁻¹) * matId n k i j := by
+  have term (a b : Fin n) :
+      matMul (matUnit k a b) (matUnit k b a) i j =
+        if i = a then (if j = a then (1 : k) else 0) else 0 := by
+    by_cases ha : i = a <;> by_cases hj : j = a <;>
+      simp [matMul, matUnit, ha, hj]
+  by_cases h : i = j
+  · subst j
+    simp [slQuadCasimir, term, matId, Finset.sum_ite_irrel]
+    field_simp
+  · simp [slQuadCasimir, term, matId, h, Ne.symm h, Finset.sum_ite_irrel]
+
+lemma diag (X : Mat n k) (T : Fin n × Fin n → k) (p : Fin n × Fin n) :
+    diagAct X T p = (∑ a, X p.1 a * T (a, p.2)) + ∑ b, X p.2 b * T (p.1, b) := by
+  simp [diagAct, op2Add, tensorAct, matId, ite_mul, mul_ite, Finset.sum_ite_irrel]
+
+lemma commute (a b : k) (X : Mat n k) (T : Fin n × Fin n → k) (p : Fin n × Fin n) :
+    op2Comm (fun S q => a * S q + b * S (q.2, q.1)) (diagAct X) T p = 0 := by
+  simp only [op2Comm, diag, mul_add, Finset.sum_add_distrib, Finset.mul_sum,
+    mul_left_comm (X _ _) a, mul_left_comm (X _ _) b]
   ring
 
-theorem yangPoly_eq (n : ℕ) (k : Type) [Field k] (u : k) :
-    yangRPoly n k u = fun T p => u * T p + T (p.2, p.1) := by
-  funext T p
-  show (u + (n : k)⁻¹) * T p + (glSplitCasimir n k T p - (n : k)⁻¹ * T p)
-    = u * T p + T (p.2, p.1)
-  rw [gl_apply]
-  ring
+end Casimir
 
-theorem classical_eq (n : ℕ) (k : Type) [Field k] (u : k) :
-    classicalR n k u = fun T p => u⁻¹ * (T (p.2, p.1) - (n : k)⁻¹ * T p) := by
-  funext T p
-  show u⁻¹ * (glSplitCasimir n k T p - (n : k)⁻¹ * T p)
-    = u⁻¹ * (T (p.2, p.1) - (n : k)⁻¹ * T p)
-  rw [gl_apply]
+open Casimir
 
-theorem diag_apply (n : ℕ) (k : Type) [Field k] (X : Fin n → Fin n → k)
-    (T : Fin n × Fin n → k) (p : Fin n × Fin n) :
-    diagAct X T p = ∑ a : Fin n, X p.1 a * T (a, p.2) + ∑ b : Fin n, X p.2 b * T (p.1, b) := by
-  show (∑ a : Fin n, ∑ b : Fin n, X p.1 a * (if p.2 = b then (1 : k) else 0) * T (a, b)) +
-      (∑ a : Fin n, ∑ b : Fin n, (if p.1 = a then (1 : k) else 0) * X p.2 b * T (a, b))
-      = ∑ a : Fin n, X p.1 a * T (a, p.2) + ∑ b : Fin n, X p.2 b * T (p.1, b)
-  congr 1
-  · refine Finset.sum_congr rfl (fun a _ => ?_)
-    rw [Fintype.sum_eq_single p.2]
-    · simp
-    · intro b hb
-      simp [hb, hb.symm]
-  · rw [Fintype.sum_eq_single p.1]
-    · simp
-    · intro a ha
-      simp [ha, ha.symm]
-
-theorem diag_swap (n : ℕ) (k : Type) [Field k] (X : Fin n → Fin n → k)
-    (T : Fin n × Fin n → k) (p : Fin n × Fin n) :
-    diagAct X (fun q => T (q.2, q.1)) p = diagAct X T (p.2, p.1) := by
-  rw [diag_apply, diag_apply]
-  exact add_comm _ _
-
-theorem diag_add (n : ℕ) (k : Type) [Field k] (X : Fin n → Fin n → k)
-    (A B : Fin n × Fin n → k) (p : Fin n × Fin n) :
-    diagAct X (fun q => A q + B q) p = diagAct X A p + diagAct X B p := by
-  rw [diag_apply, diag_apply, diag_apply]
-  simp only [mul_add, Finset.sum_add_distrib]
-  ring
-
-theorem diag_sub (n : ℕ) (k : Type) [Field k] (X : Fin n → Fin n → k)
-    (A B : Fin n × Fin n → k) (p : Fin n × Fin n) :
-    diagAct X (fun q => A q - B q) p = diagAct X A p - diagAct X B p := by
-  rw [diag_apply, diag_apply, diag_apply]
-  simp only [mul_sub, Finset.sum_sub_distrib]
-  ring
-
-theorem diag_smul (n : ℕ) (k : Type) [Field k] (X : Fin n → Fin n → k) (c : k)
-    (A : Fin n × Fin n → k) (p : Fin n × Fin n) :
-    diagAct X (fun q => c * A q) p = c * diagAct X A p := by
-  rw [diag_apply, diag_apply, mul_add, Finset.mul_sum, Finset.mul_sum]
-  congr 1 <;> exact Finset.sum_congr rfl (fun a _ => by first | ring | (simp only []; ring))
-
-theorem quad_sum (n : ℕ) (k : Type) [Field k] (i j : Fin n) :
-    (∑ a : Fin n, ∑ b : Fin n, ∑ l : Fin n,
-      (if i = a ∧ l = b then (1 : k) else 0) * (if l = b ∧ j = a then (1 : k) else 0))
-      = (n : k) * (if i = j then 1 else 0) := by
-  have h1 : ∀ a b : Fin n, (∑ l : Fin n,
-      (if i = a ∧ l = b then (1 : k) else 0) * (if l = b ∧ j = a then (1 : k) else 0))
-      = if i = a ∧ j = a then 1 else 0 := by
-    intro a b
-    rw [Fintype.sum_eq_single b]
-    · by_cases hia : i = a <;> by_cases hja : j = a <;> simp [hia, hja]
-    · intro l hl
-      simp [hl]
-  simp only [h1]
-  rw [Fintype.sum_eq_single i]
-  · by_cases h : i = j
-    · subst h
-      simp
-    · simp [h, Ne.symm h]
-  · intro a ha
-    simp [ha, ha.symm]
-
-end Sol285860
-
-open Sol285860
-
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_285860.main := by
-  refine ⟨?_, ?_⟩
-  · intro n k _
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · funext T p
-      exact gl_apply n k T p
-    · funext T p
-      show glSplitCasimir n k T p - (n : k)⁻¹ * T p = T (p.2, p.1) - (n : k)⁻¹ * T p
-      rw [gl_apply]
-    · intro hn i j
-      show (∑ a : Fin n, ∑ b : Fin n, ∑ l : Fin n,
-        (if i = a ∧ l = b then (1 : k) else 0) * (if l = b ∧ j = a then (1 : k) else 0))
-        - (n : k)⁻¹ * (if i = j then 1 else 0)
-        = ((n : k) * (n : k) - 1) * (n : k)⁻¹ * (if i = j then 1 else 0)
-      rw [quad_sum]
-      have h3 : (n : k) * (n : k)⁻¹ = 1 := mul_inv_cancel₀ hn
-      linear_combination (-((n : k) * (if i = j then (1 : k) else 0))) * h3
+  constructor
+  · intro n k inst
+    have sl : slSplitCasimir n k =
+        op2Sub (swapOp2 n k) (op2Smul ((n : k)⁻¹) (idOp2 n k)) := by
+      rw [slSplitCasimir, splitGL]
+    have rat (u : k) : yangR n k u =
+        op2Add (idOp2 n k) (op2Smul u⁻¹ (swapOp2 n k)) := by
+      funext T p
+      simp [yangR, sl, op2Add, op2Smul, op2Sub]
+    have poly (u : k) : yangRPoly n k u =
+        op2Add (op2Smul u (idOp2 n k)) (swapOp2 n k) := by
+      funext T p
+      simp only [yangRPoly, sl, op2Add, op2Smul, op2Sub]
+      ring
+    refine ⟨splitGL n k, sl, fun hn => quad hn, ?_, ?_, fun u => ⟨rat u, poly u⟩,
+      ?_, ?_, ?_, ?_, ?_⟩
     · intro X T p
-      simp only [op2Comm, sl_eq]
-      first
-        | (rw [diag_sub, diag_smul, diag_swap]; ring)
-        | (simp only [diag_sub, diag_smul, diag_swap]; ring)
-        | simp [diag_sub, diag_smul, diag_swap]
+      rw [sl]
+      unfold op2Sub swapOp2 op2Smul idOp2
+      simpa only [one_mul, neg_mul, sub_eq_add_neg, add_comm] using commute (-(n : k)⁻¹) 1 X T p
     · intro u X T p
-      simp only [op2Comm, yang_eq]
-      first
-        | (rw [diag_add, diag_smul, diag_swap]; ring)
-        | (simp only [diag_add, diag_smul, diag_swap]; ring)
-        | simp [diag_add, diag_smul, diag_swap]
-    · intro u
-      exact ⟨(yang_eq n k u).trans rfl, (yangPoly_eq n k u).trans rfl⟩
+      rw [rat]
+      unfold op2Add swapOp2 op2Smul idOp2
+      simpa only [one_mul] using commute 1 u⁻¹ X T p
     · intro u v T p
-      obtain ⟨a, b, c⟩ := p
-      simp only [yangPoly_eq, embed12, embed13, embed23]
+      simp only [poly, embed12, embed13, embed23, op2Add, op2Smul, idOp2, swapOp2]
       ring
     · intro u v hu hv huv T p
-      obtain ⟨a, b, c⟩ := p
-      have huv' : u - v ≠ 0 := sub_ne_zero.mpr huv
-      simp only [yang_eq, embed12, embed13, embed23]
+      have hd := sub_ne_zero.mpr huv
+      simp only [rat, embed12, embed13, embed23, op2Add, op2Smul, idOp2, swapOp2]
       field_simp
-      ring
+      <;> ring
     · intro u T p
-      obtain ⟨a, b⟩ := p
-      simp only [yang_eq, inv_neg]
+      simp only [rat, op2Add, op2Smul, idOp2, swapOp2, inv_neg]
       ring
     · intro T p
-      obtain ⟨a, b, c⟩ := p
       constructor <;>
-        (simp only [sl_eq, op3Comm, op3Add, embed12, embed13, embed23]; ring)
+        simp only [op3Comm, op3Add, embed12, embed13, embed23, sl, op2Sub,
+          op2Smul, idOp2, swapOp2] <;> ring
     · intro u v hu hv huv T p
-      obtain ⟨a, b, c⟩ := p
-      have huv' : u - v ≠ 0 := sub_ne_zero.mpr huv
-      simp only [classical_eq, op3Comm, embed12, embed13, embed23]
-      generalize (n : k)⁻¹ = d
+      have hd := sub_ne_zero.mpr huv
+      simp only [op3Comm, embed12, embed13, embed23, classicalR, sl, op2Sub,
+        op2Smul, idOp2, swapOp2]
+      generalize (n : k)⁻¹ = c
       field_simp
-      ring
-  · intro k _ h2
-    refine ⟨?_, ?_⟩
-    · rw [sl_eq]
-      funext T p
-      obtain ⟨a, b⟩ := p
-      fin_cases a <;> fin_cases b <;>
-        simp [sl2ChevalleySplitCasimir, op2Add, op2Smul, tensorAct, sl2E, sl2F, sl2H, matUnit,
-          Fin.sum_univ_two] <;>
-        (try field_simp) <;> (try ring)
+      <;> ring
+  · intro k inst h
+    constructor
+    · funext T p
+      obtain ⟨i, j⟩ := p
+      fin_cases i <;> fin_cases j <;>
+        norm_num [sl2ChevalleySplitCasimir, slSplitCasimir, splitGL, op2Add, op2Sub,
+          op2Smul, idOp2, swapOp2, tensorAct, sl2E, sl2F, sl2H, matUnit, Fin.sum_univ_two] <;>
+        field_simp <;> ring
     · intro i j
       fin_cases i <;> fin_cases j <;>
-        simp [sl2ChevalleyQuadCasimir, matMul, sl2E, sl2F, sl2H, matUnit, matId,
-          Fin.sum_univ_two] <;>
-        (try field_simp) <;> (try ring)
+        norm_num [sl2ChevalleyQuadCasimir, matMul, sl2E, sl2F, sl2H, matUnit, matId,
+          Fin.sum_univ_two] <;> field_simp <;> ring

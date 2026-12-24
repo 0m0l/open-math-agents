@@ -1,19 +1,14 @@
 import OMAStatements.S_mo_389711
+import Mathlib
 
-open OMA.S_mo_389711
-
+open MeasureTheory Metric in
 theorem OMA.solution : type_of% @OMA.S_mo_389711.main := by
   intro p ⟨f, _, _, hf⟩
-  have h1 := hf (Metric.ball 0 1) measurableSet_ball subset_rfl
-  have hle : MeasureTheory.volume (f '' Metric.ball 0 1) ≤ 1 := by
-    calc MeasureTheory.volume (f '' Metric.ball 0 1)
-        ≤ MeasureTheory.volume (Set.univ : Set Torus) := MeasureTheory.measure_mono (Set.subset_univ _)
-      _ = 1 := by
-        rw [MeasureTheory.Measure.volume_eq_prod, ← Set.univ_prod_univ,
-          MeasureTheory.Measure.prod_prod, AddCircle.measure_univ]
-        simp
-  rw [h1, EuclideanSpace.volume_ball_fin_two] at hle
-  have hpi : (1 : ENNReal) < ENNReal.ofReal 1 ^ 2 * ENNReal.ofReal Real.pi := by
-    rw [ENNReal.ofReal_one, one_pow, one_mul, ← ENNReal.ofReal_one]
-    exact (ENNReal.ofReal_lt_ofReal_iff Real.pi_pos).2 (by linarith [Real.pi_gt_three])
-  exact absurd hle (not_le.2 hpi)
+  have h1 := hf (ball 0 1) measurableSet_ball subset_rfl
+  have h2 : volume (f '' ball 0 1) ≤ volume (Set.univ : Set (AddCircle (1:ℝ) × AddCircle (1:ℝ))) :=
+    measure_mono (Set.subset_univ _)
+  rw [h1, EuclideanSpace.volume_ball_fin_two, Measure.volume_eq_prod, ← Set.univ_prod_univ, Measure.prod_prod,
+    AddCircle.measure_univ] at h2
+  simp at h2
+  have : (1:ℝ) < Real.pi := by linarith [Real.pi_gt_three]
+  linarith
