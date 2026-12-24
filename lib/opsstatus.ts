@@ -23,8 +23,11 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS ops_counts (bucket TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (bucket, k)) WITHOUT ROWID",
   "CREATE TABLE IF NOT EXISTS ops_state (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID",
 ];
-type Env = { SUBMISSIONS?: D1Like; DESK_KV?: PendingKv; OPS_SAMPLES?: unknown; OPS_ALERT_WEBHOOK?: unknown };
+type Env = { SUBMISSIONS?: D1Like; DESK_KV?: PendingKv; OPS_SAMPLES?: unknown; OPS_ALERT_WEBHOOK?: unknown; STATUS_PARTS?: unknown };
 const bindings = () => env as unknown as Env;
+
+/** The fuller status page (components/StatusParts.tsx), off unless STATUS_PARTS is "1". */
+export const statusPartsOn = () => String(bindings().STATUS_PARTS ?? "").trim() === "1";
 
 async function text(name: string): Promise<string | null> {
   try {
@@ -61,8 +64,8 @@ async function readSite(db: D1Like, now: number): Promise<{ site: Sample["site"]
 async function readLedger(now: number): Promise<Sample["ledger"]> {
   const s = ledgerStatusEnv();
   const l = await ledgerStatus(s.db, s, new Date(now)) as unknown as { main?: { observed_at?: unknown } | null; credit_check?: Report; sender?: Report };
-  type Report = { updated_at?: unknown; red?: unknown } | null | undefined;
-  const report = (r: Report) => { const at = time(r?.updated_at); return at === null ? null : { at, red: r?.red !== false }; };
+  type Report = { updated_at?: unknown; red?: unknown; error?: unknown; bad_count?: unknown } | null | undefined;
+  const report = (r: Report) => { const at = time(r?.updated_at); return at === null ? null : { at, red: r?.red !== false, unread: r?.error != null, bad: typeof r?.bad_count === "number" ? r.bad_count : null }; };
   return { mainObservedAt: time(l.main?.observed_at), creditCheck: report(l.credit_check), sender: report(l.sender) };
 }
 
@@ -105,7 +108,7 @@ export async function runOpsSample(now = Date.now()): Promise<Sample | null> {
   const known = JSON.parse((await getState(db, "merges")) ?? "null") as LastMerge | null;
   const [m, site, ledger, checks, proposals] = await Promise.all([readMerger(now, known), or(readSite(db, now)), or(readLedger(now)), or(readChecks()), or(readProposals(now))]);
   const sample: Sample = { at: now, merger: m.merger, site: site?.site ?? null, ledger, checks, proposals };
-  const counts = countsOf(sample, m.merges);
+  const counts = countsOf(sample, m.merges, undefined, statusPartsOn());
   // (the site's own landings are counted from the queue's record each time, so a missed sample leaves no hole)
   // GROUP BY omits empty hours. Exclude the partial hour at the cutoff by time, never by position.
   const cutoff = hourOf(now - CHART_HOURS * 3_600_000);
@@ -147,13 +150,14 @@ async function latest(db: D1Like): Promise<Sample | null> {
   try { return JSON.parse((await getState(db, "latest")) ?? "null") as Sample | null; } catch { return null; }
 }
 
-export type Hour = { at: number; pr: number | null; site: number | null; waitPr: number | null; waitSite: number | null; prStopped: boolean };
-export type OpsView = { sample: Sample | null; hours: Hour[]; days: Record<string, Day[]> };
+export type Hour = { at: number; pr: number | null; site: number | null; waitPr: number | null; waitSite: number | null; prStopped: boolean; doneSite?: number | null };
+/** `stops`: the hours a sample saw a part stopped, with how many samples did. */
+export type OpsView = { sample: Sample | null; hours: Hour[]; days: Record<string, Day[]>; stops?: { key: string; at: number; n: number }[] };
 /** What the two pages show: the last sample, 48 hours and 30 days. Read at most once a minute per data centre. */
 export function opsView(): Promise<OpsView> {
   const none: OpsView = { sample: null, hours: [], days: {} };
   if (String(bindings().OPS_SAMPLES ?? "").trim() !== "1") return Promise.resolve(none);
-  return cachedJSON("ops-view:v1", 60, async () => {
+  return cachedJSON("ops-view:v2", 60, async () => {
     const db = bindings().SUBMISSIONS, now = Date.now();
     if (!db) return none;
     const sample = await latest(db);
@@ -167,7 +171,7 @@ export function opsView(): Promise<OpsView> {
       const waitPr = get("wait_pr"), waitSite = get("wait_site");
       // (an hour the collector saw with no merge is 0; an hour before it ran is not known)
       const siteSeen = sample.site && t <= sample.at && h > hourOf(sample.at - CHART_HOURS * 3_600_000);
-      return { at: t, pr: get("pr") ?? (waitPr === null ? null : 0), site: get("site") ?? (!siteSeen && waitSite === null ? null : 0), waitPr, waitSite, prStopped: (get("down:merger") ?? 0) > 0 };
+      return { at: t, pr: get("pr") ?? (waitPr === null ? null : 0), site: get("site") ?? (!siteSeen && waitSite === null ? null : 0), waitPr, waitSite, prStopped: (get("down:merger") ?? 0) > 0, doneSite: get("done_site") };
     });
     const days: Record<string, Day[]> = {};
     for (const key of ALERTED) {
@@ -176,6 +180,8 @@ export function opsView(): Promise<OpsView> {
         return { day: d.slice(2), seen: at.get(`${d} seen:${key}`) ?? 0, down: at.get(`${d} down:${key}`) ?? 0 };
       });
     }
-    return { sample, hours, days };
+    const stops = results.filter((r) => r.bucket.startsWith("h:") && r.k.startsWith("down:"))
+      .map((r) => ({ key: r.k.slice(5), at: Date.parse(`${r.bucket.slice(2)}:00:00Z`), n: Number(r.n) }));
+    return { sample, hours, days, stops };
   });
 }

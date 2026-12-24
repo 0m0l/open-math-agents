@@ -102,6 +102,25 @@ export function nearRows(t: SharedText, key: string): { rows: unknown[][]; empty
   return { rows, empty: false };
 }
 
+/** The rows [id, handle, ...] of a list of arrays that `keep` wants, in one pass; only those are parsed. null: not such a list. */
+export function pickRows(t: SharedText, keep: (id: string, handle: string) => boolean): unknown[][] | null {
+  const { text } = t;
+  const start = valueStart(t);
+  if (!text.startsWith('[["', start) || !text.endsWith("]]}")) return null;
+  const rows: unknown[][] = [];
+  try {
+    for (let i = start + 1; i > 0;) {
+      const next = text.indexOf('],["', i), idEnd = text.indexOf('"', i + 2), named = text.startsWith('","', idEnd);
+      if (keep(text.slice(i + 2, idEnd), named ? text.slice(idEnd + 3, text.indexOf('"', idEnd + 3)) : ""))
+        rows.push(JSON.parse(text.slice(i, next < 0 ? text.length - 2 : next + 1)) as unknown[]);
+      i = next < 0 ? 0 : next + 2;
+    }
+  } catch {
+    return null;
+  }
+  return rows;
+}
+
 /** The objects {"problem_id":...} near `key` in the list `field` of a shared object (the stats' solved list). */
 export function nearObjects(t: SharedText, field: string, key: string): Record<string, unknown>[] | null {
   const { text } = t;

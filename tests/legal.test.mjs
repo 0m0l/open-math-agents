@@ -43,6 +43,9 @@ test("what is not switched on is said so, and is off", () => {
   assert.match(privacy, /Built, but not switched on yet/);
   assert.ok(config.includes('AUTH_PASSWORDS: bindings.text("0")'), 'AUTH_PASSWORDS is on: move it out of "not switched on yet" on /privacy');
   const [now, later] = privacy.split("Built, but not switched on yet"), work = config.includes('ACCOUNT_WORK: bindings.text("1")');
+  const follow = config.includes('ACCOUNT_FOLLOW: bindings.text("1")');
+  assert.equal(/What you follow:/.test(now), follow, "what a person follows is described as live only while it is");
+  assert.equal(/Following a problem or a person:/.test(later), !follow, "and as not switched on only while it is not");
   assert.equal(/work page, if you link GitHub: only you see it/.test(now), work, "the page of one's own work is described as live only while it is");
   assert.ok(!/own work/.test(later) || !work);
   assert.equal(/Your email address, only if you add one on your account page/.test(now) && !/Emails:/.test(later), config.includes('MAIL_ENABLED: bindings.text("1")'), "the emails are described as live only while they are");

@@ -17,6 +17,8 @@ import { variantNote, reviewOf, communityCheckOf } from "@/lib/outcome";
 import { reviewReportUrl, reviewIssuesUrl } from "@/lib/reviewlinks";
 import { staticChecks } from "@/lib/auditstatic";
 import Credit from "@/components/Credit";
+import FollowButton from "@/components/FollowButton";
+import { followEnabled } from "@/lib/follow";
 import { Difficulty } from "@/components/ProblemRow";
 import { getProblem, getFull, skeleton, proofPath, statementSkeleton, prizeOf, META, KIND_LABEL, kindLabel, TASK, answerPlaceholder, settledEntry, resolveId, type Problem } from "@/lib/catalog";
 import { getLiveMap, getEvents, getSolvedNear, getSteps, isActive, type Step, type Solved } from "@/lib/db";
@@ -296,6 +298,7 @@ export default async function ProblemPage({ params }: Props) {
         {reductions.length > 0 && <a className="btn" href="#reductions">Reductions</a>}
         {solution && <a className="btn" href="#result">Result</a>}
         {hasUseCases(id) && <a className="btn usecases-jump" href="#usecases">Jump to use cases ↓</a>}
+        {followEnabled() && <FollowButton kind="problem" id={id} name="this problem" />}
       </nav>
 
       {blocked && !solution && <p className="callout">{step?.refuted ? "Lean accepted a disproof of this hypothesis." : "A hypothesis on this reduction branch was disproved."} The parent may still be solved by another approach.</p>}

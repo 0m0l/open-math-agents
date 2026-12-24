@@ -9,5 +9,6 @@ export default function SignedIn({ on }: { on: boolean }) {
     document.cookie = hintCookie(on);
     document.documentElement.toggleAttribute("data-in", on);
   }, [on]);
-  return null;
+  // At the first arrival after logging in the header has no hint yet: said here too, before the page is drawn, or it would show "Log in" until the scripts run.
+  return on ? <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.setAttribute("data-in","")' }} /> : null;
 }

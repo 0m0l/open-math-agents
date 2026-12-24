@@ -17,6 +17,15 @@ take up to two minutes to appear. The displayed time is the sample time.
 |---|---|---|
 | `OPS_SAMPLES` | `cloudflare.config.ts` | `"1"` records samples; anything else reads and stores nothing |
 | `OPS_ALERT_WEBHOOK` | Worker secret, optional | A Discord webhook address. Unset: no messages |
+| `STATUS_PARTS` | `cloudflare.config.ts` | `"1"` shows `/live/status` part by part, with speed, waiting time and recent stops; anything else: the page as before |
+
+**Part by part** (`components/StatusParts.tsx`, `lib/parts-core.ts`). Every part says when what it shows was true. Past its limit a
+part is "Not known": not "Working", and not "Slow" either, since an old report says nothing about speed. The credit check and the
+pull request record both come from one GitHub job planned every 15 minutes (`.github/workflows/credit-check.yml`): when it does not
+report for hours, both are not known, and when it ran but could not read a source, it checked nothing and the page says that.
+Usual speed is the median of the full hours recorded before the last one, from twelve hours on. Within 15% of it an hour is usual, past that slower or faster. The waiting time of website files
+needs three hours of the counter `done_site`, which the collector writes only while the switch is on. Stops come from the
+collector's own counts; an hour without a reading is listed as not known. The page asks again every five minutes, like the collector.
 
 **Alerts** go out for the two routes onto main only: once when one stops, once when it lands work again. "Stopped" means work is
 waiting and nothing has landed for 30 minutes (pull requests) or 60 (website files), or the merger has not reported for 30.
@@ -36,4 +45,4 @@ The pages name nobody and list nobody's place in the queue: `/track` answers tha
 
 Not covered yet: the batch checker, the physics merger, voting, cleanup and deploys.
 
-Tests: `node --experimental-strip-types --no-warnings --test tests/opsstatus.test.mjs`
+Tests: `node --experimental-strip-types --no-warnings --test tests/opsstatus.test.mjs tests/parts.test.mjs`

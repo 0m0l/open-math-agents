@@ -514,6 +514,22 @@ test("the export: the linked handle only, never stored, no parameter names a per
   // The desk is asked as a read, under the spellings of the linked name only.
   assert.deepEqual(T.calls.find((c) => c[0] === "work_desk"), ["work_desk", { names: ["ann"] }]);
 });
+test("the export has what the account follows, once following is on (tests/follow.test.mjs)", async () => {
+  reset();
+  assert.ok(!("following" in await (await get()).json()));
+  process.env.ACCOUNT_FOLLOW = "1";
+  const desk = T.desk;
+  try {
+    T.desk = { ...desk, since: null, items: [{ kind: "person", target: "bigname", shown: "BigName", at: now }] };
+    let x = await (await get()).json();
+    assert.deepEqual([x.following, x.missing], [[{ kind: "person", id: "BigName", since: now }], []]);
+    assert.ok(/^[0-9a-f]{64}$/.test(T.calls.find((c) => c[0] === "follow_list")[1].session));
+    T.desk = desk; // (an answer without a list: not read)
+    x = await (await get()).json();
+    assert.deepEqual([x.following, x.missing], [null, ["following"]]);
+    assert.doesNotMatch(await (await get("?format=csv")).text(), /BigName|following/);
+  } finally { delete process.env.ACCOUNT_FOLLOW; T.desk = desk; }
+});
 test("a name the desk spells otherwise is found: GitHub's names differ only by case", async () => {
   reset({ account: "a", identities: [{ provider: "github", handle: "Ann", name: null, verified_at: now }] });
   T.board = [{ handle: "bob" }, { handle: "ann", points: 7, solved: 1 }];
@@ -575,7 +591,7 @@ test("the header's hint: yes or nothing, readable by the page, as long as a logi
   assert.deepEqual(["lts_in=1", "a=b; lts_in=1; c=d", "", "lts_in=", "xlts_in=1", "lts_in=12"].map(shown), [true, true, false, false, false, false]);
   assert.match(read("app/api/auth/logout/route.ts"), /\[clearCookie\(SESSION_COOKIE\), hintCookie\(false\)\]/);
   // The hint decides what the header shows and nothing else: no server file reads it.
-  for (const f of ["lib/auth.ts", "lib/work.ts", "app/account/page.tsx", "app/account/work/page.tsx", "app/account/export/route.ts", "worker/entry.ts"]) assert.doesNotMatch(read(f), /lts_in|HINT_COOKIE/);
+  for (const f of ["lib/auth.ts", "lib/work.ts", "app/account/page.tsx", "app/account/settings/page.tsx", "app/account/work/page.tsx", "app/account/export/route.ts", "worker/entry.ts"]) assert.doesNotMatch(read(f), /lts_in|HINT_COOKIE/);
   assert.match(read("components/Nav.tsx"), /href="\/login" className="cta nav-out">Log in<.*\n.*href=\{mine\} className="cta nav-in">My page</);
 });
 const user = (id, login) => () => new Response(JSON.stringify({ id, login }));

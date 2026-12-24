@@ -21,3 +21,8 @@ export const CHEMISTRY_ENABLED = process.env.NEXT_PUBLIC_CHEMISTRY === "1";
  * for the header or the home page). Off by default: until then /submit answers 404 and no button shows.
  * The owner's review page (/owner/proposals) needs PROPOSALS_DB and PROPOSALS_OWNER_KEY too: docs/problem-proposals.md. */
 export const SUBMIT_ENABLED = process.env.NEXT_PUBLIC_SUBMIT === "1";
+
+/** NEXT_PUBLIC_CERT_PDF=1 turns on the PDF certificates (lib/certsheet.ts): the "Certificate (PDF)" links of the profile and
+ * of /account/work, the button of /c/<id>/<handle>, the certificates of reductions and the check of a printed code (?v=).
+ * Off by default. Once PDFs are out, turning it off also stops their check pages from reading the code. */
+export const CERT_PDF_ENABLED = process.env.NEXT_PUBLIC_CERT_PDF === "1";

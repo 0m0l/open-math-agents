@@ -3,6 +3,7 @@ import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import fs from "node:fs";
 import path from "node:path";
+import { stableCompatId } from "./scripts/stable_compat_id.mjs";
 
 // content/open_review.json (9 MB, lib/outcome.ts, lib/auditors.ts, lib/writeups.ts) loaded as a Workers Text module and
 // parsed once, instead of a 9 MB JavaScript object literal compiled by every fresh isolate: about 35 ms less CPU per
@@ -37,6 +38,8 @@ export default defineConfig({
     // No Workers Cache adapter: with Workers Cache on, every request (static files and the internal render call included)
     // is billed. Pages are cached by worker/entry.ts in the Cache API instead, which is not billed.
     openReviewAsText(),
+    // On the built files, with NEXT_PUBLIC_FAST_CLICKS=1: a click on a page stored before a deploy is not rendered twice.
+    ...(process.env.NEXT_PUBLIC_FAST_CLICKS === "1" ? [stableCompatId()] : []),
     vinext(),
     cloudflare({
       viteEnvironment: {

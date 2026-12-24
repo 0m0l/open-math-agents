@@ -16,7 +16,7 @@ export default function AutoRefresh({ seconds = 45, at }: { seconds?: number; at
   const hhmm = new Date(at).toISOString().slice(11, 16);
   return (
     <p className="updated" aria-live="polite">
-      Updated {hhmm} UTC · refreshes every {seconds} s ·{" "}
+      Updated {hhmm} UTC · refreshes every {seconds < 120 ? `${seconds} s` : `${seconds / 60} min`} ·{" "}
       <button type="button" className="linkbtn" onClick={() => refresh(() => router.refresh())} disabled={busy}>{busy ? "refreshing…" : "refresh now"}</button>
     </p>
   );

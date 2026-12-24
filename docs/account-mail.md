@@ -1,6 +1,6 @@
 # The emails of accounts
 
-Six messages, all but the last to people who gave their address themselves on `/account` (or while creating an account):
+Six messages, all but the last to people who gave their address themselves on `/account/settings` (or while creating an account):
 
 | Message | When | Limits |
 |---|---|---|
@@ -8,7 +8,7 @@ Six messages, all but the last to people who gave their address themselves on `/
 | Your email address is being changed (or removed) | before a confirmed address is changed or removed, to that address | cannot be turned off |
 | A new way to log in to your account (or: a way was removed) | after a login is linked or unlinked or a password added, to the confirmed address | cannot be turned off |
 | Reset your password | asked for on the login page, only to a **confirmed** address | link: once, 30 minutes (the login's own token) |
-| Your proof (or reduction) is accepted, pull requests included | the box on `/account` is ticked; it is not by default | the first at once, then at most one message every 6 hours with all the others |
+| Your proof (or reduction) is accepted, pull requests included | the box on `/account/settings` is ticked; it is not by default | the first at once, then at most one message every 6 hours with all the others |
 | Most of today's emails are used | 80% of one of the four shares below is used; to `MAIL_REPLY_TO`, if set | once in 24 hours; a line `mail_room_low` in the log in any case |
 
 Code: `lib/mailcore.ts` (rules and texts, no Workers imports), `lib/accountmail.ts` (binding, database, queue),
@@ -26,7 +26,7 @@ Code: `lib/mailcore.ts` (rules and texts, no Workers imports), `lib/accountmail.
 | `MAIL_REPLY_TO` | empty | where answers go |
 | `MAIL_DAILY_MAX` | `500` | messages in 24 hours, all together. Each kind has its own share and uses no other: 30% the messages about a change of address or login, 25% confirmations, 25% resets, 20% accepted emails |
 
-With `MAIL_ENABLED` `0` the pages and routes are 404, `/account` shows no address field, the cron's step returns at once.
+With `MAIL_ENABLED` `0` the pages and routes are 404, `/account/settings` shows no address field, the cron's step returns at once.
 To switch on (done on 24 Dec 2026; again for another domain): apply 030, 038, 041 and 046 in that order, set up the domain and turn its "Email preview" off (below), add `EMAIL: bindings.sendEmail({ allowedSenderAddresses: ["notifications@mail.lefttosolve.com"] })` and set `MAIL_ENABLED` to `1` in one change, with
 `MAIL_ACCEPTED` or after it: nobody gets an accepted email without a confirmed address and the box ticked. To switch off after messages went out use `links`, not `0`: the unsubscribe links must keep working.
 
@@ -48,7 +48,7 @@ refused or closed is not told either: GitHub does that.
 
 ## The box
 
-`/account` has one box, "Email me when my pull requests and proofs are accepted", for an account with a linked GitHub login.
+`/account/settings` has one box, "Email me when my pull requests and proofs are accepted", for an account with a linked GitHub login.
 Ticked and saved, the emails start from that moment; nothing older is told. It can also be ticked while adding the address:
 it is then remembered (`oma_mail_want`) and counts from the confirmation. Not ticked, or a click on "stop" in any of these
 emails, and none is sent.

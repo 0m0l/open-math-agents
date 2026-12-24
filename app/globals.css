@@ -553,6 +553,25 @@ html, body { overflow-x: clip; }
 .verify-ok { margin-top: 14px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--ok); background: var(--ok-tint); color: var(--ok); font-weight: 600; }
 .verify-bad { margin-top: 14px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--live); background: var(--live-tint); color: var(--live); font-weight: 600; }
 @media (max-width: 640px) { .cert { padding: 28px 20px; } .cert-name { font-size: 1.9rem; } }
+/* the check of a PDF certificate (components/CertCheck.tsx) and its button (components/CertPdf.tsx) */
+.cert-check-h { max-width: 860px; margin: 0 auto 14px; font-size: 1.6rem; }
+.cert-verdict { max-width: 860px; margin: 0 auto 18px; padding: 14px 18px; border-radius: 12px; border: 1px solid var(--warn-line); background: var(--warn-tint); }
+.cert-verdict b { color: var(--warn); } .cert-verdict p { margin: 4px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.cert-verdict.ok { border-color: var(--ok); background: var(--ok-tint); } .cert-verdict.ok b { color: var(--ok); }
+.cert-verdict.bad { border-color: var(--live); background: var(--live-tint); } .cert-verdict.bad b { color: var(--live); }
+.cert-sample { margin: 0 0 14px; font-weight: 700; color: var(--live); }
+.cert-state { text-align: left; margin: 14px 0 20px; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--accent-tint); }
+.cert-state p { margin: 4px 0 0; color: var(--muted); font-size: .94rem; }
+.cert-state.ok { border-color: var(--ok); background: var(--ok-tint); } .cert-state.ok b { color: var(--ok); }
+.cert-state.warn { border-color: var(--warn); background: var(--warn-tint); } .cert-state.warn b { color: var(--warn); }
+.cert-rows { margin: 0 0 18px; text-align: left; font-size: .94rem; }
+.cert-rows > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); }
+.cert-rows dt { color: var(--faint); } .cert-rows dd { margin: 0; overflow-wrap: anywhere; }
+.cert-not { text-align: left; font-size: .85rem; color: var(--muted); margin: 0; }
+.cert-asked { max-width: 860px; margin: 0 auto; overflow-wrap: anywhere; }
+.cert-pdf-note { align-self: center; color: var(--muted); font-size: .9rem; }
+.cert-pdf-note:empty { display: none; }
+@media (max-width: 640px) { .cert-rows > div { grid-template-columns: 1fr; gap: 2px; } }
 @media print {
   header.top, footer.foot, .cert-actions, .certpage > .sub { display: none !important; }
   .certpage { padding: 0; } .cert { border-width: 2px; box-shadow: none; }
@@ -1387,6 +1406,23 @@ html:not([data-in]) .top .nav .nav-in, html[data-in] .top .nav .nav-out { displa
 /* no room under 768px: from 641 to 767 the button is at the top of "My page" only, and phones have it in "Menu" */
 @media (max-width: 767px) { .top .nav > .signout { display: none; } }
 @media (min-width: 1101px) and (max-width: 1160px), (min-width: 1001px) and (max-width: 1040px) { html[data-in] .top .nav > a, html[data-in] .top .nav summary, .top .nav > .signout .btn { padding-inline: 7px; } }
+
+/* "Follow" (components/FollowButton.tsx): the link to log in and the button are both in the page, the browser shows one. */
+html:not([data-in]) .follow-in, html[data-in] .follow-out { display: none; }
+.follow { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.follow .btn { line-height: inherit; }
+.follow .btn.on { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
+.follow .btn:disabled { opacity: 0.6; cursor: default; }
+.follow-say { font-size: 0.85rem; color: var(--muted); }
+/* The Following page (components/FollowingView.tsx) */
+.following .btn { text-decoration: none; }
+.follow-row header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.follow-row h3 { margin: 0 0 6px; font-size: 1.05rem; min-width: 0; }
+.follow-row header .btn { padding: 6px 12px; font-size: 0.82rem; white-space: nowrap; }
+.follow-row.fresh { border-color: var(--accent); }
+.follow-row .feed .badge { margin-right: 4px; }
+.follow-none { color: var(--faint); margin: 0; }
+.follow-more { margin: 8px 0 0; }
 
 /* The light/dark button of the header (components/ThemeToggle.tsx): the icon shows what a click switches to. */
 .theme-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin-left: 4px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }

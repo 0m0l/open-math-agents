@@ -130,6 +130,7 @@ export default function Privacy() {
       <h2 id="later">Built, but not switched on yet</h2>
       <ul>
         <li><b>X and LinkedIn:</b> we would keep the same as for Google, plus your X user name, and show your X or LinkedIn name on your public profile.</li>
+        <li><b>Following a problem or a person:</b> the list of what you follow, and when you last opened it. Only you see it: no page shows who follows whom, or how many do.</li>
         <li><b>A password of our own:</b> stored only in a form that cannot be turned back into it. A cookie would remember your browser for 180 days.</li>
       </ul>
       <p>We will update this page before any of them starts.</p>

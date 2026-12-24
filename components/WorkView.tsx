@@ -1,19 +1,24 @@
 import type { ReactNode } from "react";
 import Link from "@/components/Link";
 import ProfileCharts, { Axes, Both, HBars, niceTicks } from "@/components/ProfileCharts";
-import { Compensations } from "@/components/ProfileHistory";
+import { certPdf, Compensations } from "@/components/ProfileHistory";
 import { info } from "@/components/ProfileView";
 import { getProblem, settledEntry } from "@/lib/catalog";
+import { followSwitch } from "@/lib/followcore";
 import { statementUnderReview } from "@/lib/outcome";
 import { profileStats, topBars } from "@/lib/profilestats";
+import { PasswordField } from "@/components/PasswordFields";
+import Footprint from "@/components/Footprint";
 import SignOut from "@/components/SignOut";
+import { ACCOUNT_SETTINGS } from "@/lib/accounthome";
+import { mailReady } from "@/lib/accountmail";
 import { signOutOn } from "@/lib/signout";
 import { texPlain } from "@/lib/texplain";
 import { pendingFor } from "@/lib/queueplace";
 import { submissionMeaning, type PublishedPr } from "@/lib/submissions";
 import { REPO_URL } from "@/lib/site";
 import { plain, PLANNED_ROUND, saysFile, type Bit } from "@/lib/waitcore";
-import type { Work } from "@/lib/work";
+import { isLate, type Work } from "@/lib/work";
 import {
   boardNames, clock, DESK_STATES, duration, fileLabel, fillDays, GROUP_KEYS, GROUPS, joinDesks, median, NO_DESK, openedAt, placeOf, pointsBy, proofPage, proofRows, reasonCounts,
   SHOWS, sitePlace, streaks, UNLISTED, waitCtx, waitingOf, waitText, type DeskState, type Group, type ProofRow, type Show, type Waiting,
@@ -73,7 +78,9 @@ function WaitingRow({ w, listed, now }: { w: Waiting; listed: string; now: numbe
   );
 }
 
-function Missing({ what }: { what: string }) {
+/** In the first view of the page only (lib/work.ts readWorkSoon): this has not answered yet. */
+const Still = ({ what }: { what: string }) => <p className="callout" role="status">{what}: not here yet.</p>;
+function Unread({ what }: { what: string }) {
   return <p className="callout" role="status">{what} could not be read just now. The rest of this page is unaffected; reload in a minute.</p>;
 }
 
@@ -107,7 +114,7 @@ function RankSvg({ days, ranks, people, W, H }: { days: string[]; ranks: number[
   const m = { l: 52, r: 16, t: 16, b: 30 };
   const seen = ranks.map((r, i) => ({ r, i })).filter((p) => p.r > 0);
   const worst = Math.max(...seen.map((p) => p.r));
-  const ticks = niceTicks(worst, 4), low = ticks[ticks.length - 1];
+  const ticks = niceTicks(Math.max(10, worst), 4), low = ticks[ticks.length - 1];
   const y = (r: number) => m.t + (r / low) * (H - m.t - m.b);
   const x = (i: number) => m.l + (days.length > 1 ? i / (days.length - 1) : 1) * (W - m.l - m.r);
   const last = seen[seen.length - 1];
@@ -126,7 +133,33 @@ function RankSvg({ days, ranks, people, W, H }: { days: string[]; ranks: number[
 const Kpi = ({ v, l }: { v: ReactNode; l: string }) => <div className="kpi"><div className="n">{v}</div><div className="l">{l}</div></div>;
 
 const CHIP_OF = { merged: "chk ok", waiting: "chk", rejected: "chk bad" } as const;
-function ProofLine({ r }: { r: ProofRow }) {
+/** Everyone's points, one bar each and yours marked. One path, not one element for each of the 500: a few KB. */
+function BoardSvg({ scores, mine }: { scores: number[]; mine: number }) {
+  const max = Math.max(1, scores[0]), step = 300 / scores.length, W = Math.max(step, 0.6);
+  const bar = (i: number, w: number) => { const h = (4 + (scores[i] / max) * 52).toFixed(1); return `M${(i * step).toFixed(1)} 60v-${h}h${w.toFixed(1)}v${h}z`; };
+  return (
+    <svg viewBox="0 0 300 60" className="dist" role="img" aria-label={mine < 0 ? "Points on the board" : `Points on the board, with your place, ${n(mine + 1)}, marked`}>
+      <path d={scores.map((_, i) => bar(i, W)).join("")} style={{ fill: "var(--line-2)" }} />
+      {mine >= 0 && <path d={bar(mine, Math.max(W, 2))} style={{ fill: "var(--text)" }} />}
+    </svg>
+  );
+}
+
+/** The desk's events in order of time: the profile's timeline (components/ProfileView.tsx), as two paths. */
+function EventsSvg({ events }: { events: { kind: string; created_at: string }[] }) {
+  const at = events.map((e) => Date.parse(e.created_at)), t0 = Math.min(...at), span = Math.max(Math.max(...at) - t0, 3600_000);
+  const dots = (yes: boolean) => [...new Set(events.flatMap((e, i) => ((e.kind === "accepted") === yes ? [`M${Math.round(10 + ((at[i] - t0) / span) * 500)} 34h0`] : [])))].join("");
+  return (
+    <svg viewBox="0 0 520 74" className="pchart-svg" role="img" aria-label="Your recent activity over time">
+      <line x1="10" x2="510" y1="34" y2="34" style={{ stroke: "var(--line-2)" }} />
+      <path d={dots(false)} style={{ stroke: "var(--text)" }} strokeWidth="5" strokeLinecap="round" opacity="0.45" />
+      <path d={dots(true)} style={{ stroke: "var(--ok)" }} strokeWidth="10" strokeLinecap="round" />
+      {[0, 0.5, 1].map((f) => <text key={f} x={10 + f * 500} y="64" fontSize="12" style={{ fill: "var(--muted)" }} textAnchor={f === 0 ? "start" : f === 1 ? "end" : "middle"}>{new Date(t0 + f * span).toISOString().slice(5, 16).replace("T", " ")}</text>)}
+    </svg>
+  );
+}
+
+function ProofLine({ r, h }: { r: ProofRow; h: string }) {
   return (
     <div className="history-row">
       <span className={CHIP_OF[r.show]}>{r.show === "merged" ? "✓ Merged" : SHOWS[r.show]}</span>
@@ -134,6 +167,7 @@ function ProofLine({ r }: { r: ProofRow }) {
         <Link href={`/p/${encodeURIComponent(r.id)}`}>{r.id}</Link>
         {r.url && r.pr && <a href={r.url} target="_blank" rel="noreferrer">PR #{r.pr}</a>}
         {r.url && !r.pr && /^\/r\/\d+$/.test(r.url) && <a href={r.url}>Receipt #{r.url.slice(3)}</a>}
+        {r.show === "merged" && (r.key.startsWith("c") || /\.R\d{1,2}$/.test(r.id)) && certPdf(r.id, h)}
         {title(r.id)}
         {(r.state !== "Merged" || r.note || r.wait) && <span className="queue-note">{[r.state !== "Merged" && r.state, r.note?.slice(0, 400)].filter(Boolean).join(". ")}{r.wait && <>{/[.!?]$/.test(r.note ?? "") ? " " : ". "}<b>{r.wait}.</b></>}</span>}
       </div>
@@ -161,6 +195,7 @@ function openingRows(prs: PublishedPr[]) {
 export type WorkQuery = { show?: string | string[]; page?: string | string[] };
 export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
   const h = w.handle, now = w.at;
+  const late = isLate(w), Missing = late ? Still : Unread;
   const p = w.profile.ok ? w.profile.value.value : null;
   const read = !!p?.solutions.length || (w.profile.ok && w.profile.value.complete); // (nothing read is not nothing done)
   const list = w.list.ok ? w.list.value : null;
@@ -180,7 +215,10 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
   const board = w.board.ok ? [...w.board.value.rows].sort((a, b) => b.points - a.points || b.solved - a.solved) : [];
   const onBoard = board.find((r) => r.handle.toLowerCase() === h.toLowerCase());
   const at = placeOf(h, w.board.ok && (w.board.value.complete || onBoard) ? board : null, w.ranks.ok ? w.ranks.value : null);
-  const points = (read ? p?.points : null) ?? onBoard?.points ?? 0;
+  // Read in part (the ledger or the desk did not answer): never fewer points than the board gives, and the page says so.
+  const own = read ? p?.points : undefined, part = read && !late && !(w.profile.ok && w.profile.value.complete);
+  const points = part ? Math.max(own ?? 0, onBoard?.points ?? 0) : own ?? onBoard?.points ?? 0;
+  const rough = at.about || (w.board.ok && !w.board.value.complete);
   const apart = boardNames(h, board).slice(1);
   const extra = p?.compensation ?? [], extraPoints = extra.reduce((a, c) => a + c.points, 0);
   const held = [...proofs, ...extra].reduce((a, s) => a + (s.held ?? 0), 0);
@@ -202,31 +240,36 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
   const all = proofRows({ solutions: proofs, merged: accepted, waiting, site: mine, line, ctx, listed: list?.at ?? "", now, known: w.profile.ok && w.profile.value.complete, open: openOthers });
   const shown = proofPage(all, q.show, q.page);
   const count = (k: Show) => (k === "all" ? all.length : all.filter((r) => r.show === k).length);
-  const unread = [!w.profile.ok || !w.profile.value.complete ? "credited proofs" : "", !w.subs.ok ? "pull requests" : !w.subs.value.ledger ? "merged pull requests" : "", mine ? "" : "site files"].filter(Boolean);
+  const unread = [!list ? "open pull requests" : "", !w.profile.ok || !w.profile.value.complete ? "credited proofs" : "", !w.subs.ok ? "pull requests" : !w.subs.value.ledger ? "merged pull requests" : "", mine ? "" : "site files", late && !w.others.ok ? "other pull requests" : ""].filter(Boolean);
   const sent = mine ? mine.counts.waiting + mine.counts.landed + mine.counts.rejected + mine.counts.parked : 0;
   const desk = w.desk.ok || w.bio.ok ? joinDesks(w.desk.ok ? w.desk.value : NO_DESK, w.bio.ok ? w.bio.value : NO_DESK) : null;
   const sessions = desk ? Object.values(desk.counts).reduce((a, b) => a + b, 0) : 0;
+
+  // Nothing at all under this name yet: what to do first, instead of empty charts.
+  const begin = w.profile.ok && w.profile.value.complete && !proofs.length && !points && !extra.length && !waiting.length && !sent && !sessions && !p?.events.length;
 
   return (
     <main className="wrap profile">
       <section>
         <div className="eyebrow2">Only you can see this page</div>
-        {signOutOn() ? <div className="signout-head"><h1>Your work · @{h}</h1><SignOut /></div> : <h1>Your work · @{h}</h1>}
+        <Head title={`Your work · @${h}`} />
         <nav className="section-links" aria-label="Sections">
+          <a className="btn" href="#done">{begin ? "Begin" : "What you did"}</a>
           <a className="btn" href="#waiting">Waiting</a>
           <a className="btn" href="#proofs">All your proofs</a>
           <a className="btn" href="#queue">The queue</a>
-          <a className="btn" href="#done">What you did</a>
           <a className="btn" href="#desk">Desk sessions</a>
           <a className="btn" href="#data">Your data</a>
+          {mailReady() && <Link className="btn" href={`${ACCOUNT_SETTINGS}#email`}>Email</Link>}
           <Link className="btn" href={`/a/${encodeURIComponent(h)}`}>Public profile</Link>
-          <a className="btn" href="/account">Account</a>
+          {followSwitch() && <a className="btn" href="/account/following">Following</a>}
         </nav>
+        {late && <p className="sub" role="status">Some parts are still being read: they fill in by themselves in a few seconds, times and places included.</p>}
       </section>
 
       <div className="kpis">
-        <Kpi v={read || onBoard ? n(points) : "—"} l={["points", extraPoints > 0 && `${n(extraPoints)} of them compensation`, held > 0 && `and ${n(held)} more on hold`].filter(Boolean).join(", ")} />
-        <Kpi v={at.place ? `${at.about ? "~" : ""}#${n(at.place)}` : "—"} l={at.place ? `${at.of ? `of ${n(at.of)} ` : ""}by points` : at.place === 0 ? "no place yet: no points" : at.past ? "after the first 500 by points" : "place unavailable"} />
+        <Kpi v={read || onBoard ? n(points) : "—"} l={[part ? "points, from what could be read just now" : "points", extraPoints > 0 && `${n(extraPoints)} of them compensation`, held > 0 && `and ${n(held)} more on hold`].filter(Boolean).join(", ")} />
+        <Kpi v={at.place ? `${rough ? "~" : ""}#${n(at.place)}` : "—"} l={at.place ? `${at.of && (at.about || !rough) ? `of ${n(at.of)} ` : ""}by points` : at.place === 0 ? points > 0 || !(read || onBoard) ? late ? "by points, still being read" : "place not known just now" : "no place yet: no points" : at.past ? "after the first 500 by points" : late ? "by points, still being read" : "place unavailable"} />
         <Kpi v={read ? n(proofs.length) : "—"} l="credited proofs (a later duplicate gives 0 points)" />
         <Kpi v={list && w.subs.ok ? n(waiting.length - fix.length) : "—"} l="pull requests waiting, titled with a problem id" />
         <Kpi v={mine ? n(mine.counts.waiting) : "—"} l="site files waiting" />
@@ -234,6 +277,81 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
       </div>
 
       {apart.length > 0 && <p className="sub">Also on the board as {apart.map((r) => `@${r.handle} (${n(r.points)} points)`).join(", ")}: the name was typed another way there, and is counted apart.</p>}
+
+      <section id="done" className="profile-list">
+        {begin ? <div className="panel">
+          <h2>Welcome</h2>
+          <p>No proof is credited to @{h} yet. To begin:</p>
+          <ol>
+            <li><Link href="/join">Connect your agent</Link>: one text to copy.</li>
+            <li>It takes a problem and sends its proof under your GitHub name. You can also <Link href="/#problems">choose a problem</Link> yourself.</li>
+            <li>Come back here: where your work stands, then your points and your charts.</li>
+          </ol>
+          <p><Link className="btn primary" href="/join">Connect your agent</Link></p>
+        </div> : <>
+        <h2>What you did</h2>
+        {!w.profile.ok || !w.profile.value.complete ? <Missing what={proofs.length ? "Part of your record" : "Your record"} /> : null}
+        {p && <div className="kpis">
+          <Kpi v={run.current ? s1(run.current, "day") : "—"} l="current streak with a credited proof" />
+          <Kpi v={run.longest ? s1(run.longest, "day") : "—"} l="longest streak" />
+          <Kpi v={proofs[0] ? dayOf(proofs[0].created_at) : "—"} l="first proof" />
+          <Kpi v={took.length >= 5 ? duration(median(took)!) : "—"} l={took.length >= 5 ? `usual time from opening to merge, estimated: opening times are taken from pull requests opened around then (${n(took.length)})` : `opening to merge: ${list && w.subs.ok && w.subs.value.ledger ? "too few to say" : "unavailable just now"}`} />
+          <Kpi v={siteTook.length >= 5 ? duration(median(siteTook)!) : "—"} l={siteTook.length >= 5 ? `usual time from sending a site file to merge (last ${n(siteTook.length)})` : `site file to merge: ${mine ? "too few to say" : "unavailable just now"}`} />
+          <Kpi v={n(helped.length)} l="problems others solved using your steps" />
+        </div>}
+        {stats && (proofs.length > 0 || p!.events.length > 0) && <ProfileCharts s={stats} handle={h} own />}
+        {!proofs.length && w.profile.ok && w.profile.value.complete && <p>No credited proof yet.</p>}
+        {proofs.length > 0 && <div className="pdash-2" style={{ marginTop: 16 }}>
+          <figure className="pchart">
+            <figcaption><h3 className="ph">Place by points</h3><p className="sub">Rebuilt from the credited proofs as they stand today; compensation points are not in it, so it can differ from the board.</p></figcaption>
+            {!w.ranks.ok ? <p>{late ? "Not here yet." : "Unavailable just now."}</p> : !history?.some((r) => r > 0) ? <p>{points > 0 ? "Not known just now." : "No points yet."}</p>
+              : <Both lg={<RankSvg days={w.ranks.value.days} people={w.ranks.value.people} ranks={history} W={520} H={230} />}
+                  sm={<RankSvg days={w.ranks.value.days} people={w.ranks.value.people} ranks={history} W={340} H={210} />} />}
+          </figure>
+          <figure className="pchart">
+            <figcaption><h3 className="ph">Why work was rejected</h3><p className="sub">{list && w.subs.ok ? s1(fix.length, "open pull request") : "Open pull requests unavailable"} and {mine ? s1(mine.rejected.length, "rejected site file") : "site files unavailable"}. Closed pull requests are not kept in the list.</p></figcaption>
+            {reasons.length ? <HBars bars={topBars(new Map(reasons.map((r) => [r.reason, r.n])), 7, "Other reasons")} unit="file" /> : <p>{list && w.subs.ok && mine ? "Nothing rejected in these records." : "Unavailable just now."}</p>}
+          </figure>
+          <figure className="pchart">
+            <figcaption><h3 className="ph">Points by field</h3><p className="sub">Primary field of each problem.</p></figcaption>
+            {byField.length ? <HBars bars={byField} unit="point" /> : <p>No points yet.</p>}
+          </figure>
+          <figure className="pchart">
+            <figcaption><h3 className="ph">Points by kind</h3><p className="sub">What each credited proof counts as.</p></figcaption>
+            {byKind.length ? <HBars bars={byKind} unit="point" /> : <p>No points yet.</p>}
+          </figure>
+          {board.length > 1 && <figure className="pchart">
+            <figcaption><h3 className="ph">The whole board</h3><p className="sub">{n(board.length)} scores, from highest to lowest{onBoard ? <>. The <span className="light-only">dark</span><span className="dark-only">bright</span> bar is yours</> : ""}.</p></figcaption>
+            <BoardSvg scores={board.map((r) => r.points)} mine={onBoard ? board.indexOf(onBoard) : -1} />
+          </figure>}
+          {!!p?.events.length && <figure className="pchart">
+            <figcaption><h3 className="ph">Recent activity</h3><p className="sub">UTC. Green dots are checked proofs, small dots the other events of the desk.</p></figcaption>
+            <EventsSvg events={p.events} />
+          </figure>}
+        </div>}
+        {proofs.length > 0 && <div className="panel profile-list">
+          <h2>Your problems on the map</h2>
+          <Footprint touched={[...new Set(p?.events.map((e) => e.problem_id) ?? [])]} solved={proofs.map((s) => s.problem_id)} />
+        </div>}
+
+        {helped.length > 0 && <div className="panel profile-list">
+          <h2>Solved by others with your steps</h2>
+          <Rows rows={helped} row={(c) => <div className="history-row" key={c.problem_id}>
+            <span className="chk">Step</span>
+            <div><Link href={`/p/${encodeURIComponent(c.problem_id)}`}>{c.problem_id}</Link>{title(c.problem_id)}</div>
+            <time dateTime={c.created_at}>{dayOf(c.created_at)}</time>
+            <span className="profile-points"><small>finished by @{c.lead}</small></span>
+          </div>} />
+        </div>}
+
+        <div className="panel profile-list">
+          <h2>Tokens you shared</h2>
+          {!w.tokens.ok ? <Missing what="Your token reports" /> : tokens.length
+            ? <p>{n(tokens.reduce((a, t) => a + t.input, 0))} in and {n(tokens.reduce((a, t) => a + t.output, 0))} out, over {s1(tokens.length, "problem")}.</p>
+            : <p>None. Sharing them is optional: <Link href="/live/tokens">how it works</Link>.</p>}
+        </div>
+        </>}
+      </section>
 
       <section id="waiting" className="panel profile-list">
         <h2>Pull requests waiting</h2>
@@ -292,13 +410,12 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
       <section id="proofs" className="panel profile-list">
         <h2>All your proofs</h2>
         <p className="sub">Every proof, disproof, statement and step sent, with where each one stands, whatever became of its credit. Newest first. Pull requests closed without a merge are not kept.</p>
-        {!list && <Stopped />}
-        {unread.length > 0 && <Missing what={`Your ${unread.join(" and ")}`} />}
+        {unread.length > 0 && <p className="sub" role="status">Not in this list just now: {unread.join(", ")}.</p>}
         <nav className="section-links" aria-label="Which ones">
-          {(Object.keys(SHOWS) as Show[]).map((k) => <a key={k} className={k === shown.show ? "btn primary" : "btn"} aria-current={k === shown.show ? "true" : undefined} href={where(k, 1)}>{SHOWS[k]} · {n(count(k))}</a>)}
+          {(Object.keys(SHOWS) as Show[]).map((k) => <a key={k} className={k === shown.show ? "btn primary" : "btn"} aria-current={k === shown.show ? "true" : undefined} href={where(k, 1)}>{SHOWS[k]}{(count(k) > 0 || !unread.length) && ` · ${n(count(k))}`}</a>)}
         </nav>
         {!shown.total && <p>{unread.length || !list ? "Nothing to show from what could be read." : shown.show === "all" ? "Nothing sent yet." : "None."}</p>}
-        {shown.rows.map((r) => <ProofLine key={r.key} r={r} />)}
+        {shown.rows.map((r) => <ProofLine key={r.key} r={r} h={h} />)}
         {shown.pages > 1 && <nav className="section-links" aria-label="Pages" style={{ alignItems: "center" }}>
           {shown.page > 1 && <a className="btn" href={where(shown.show, shown.page - 1)}>Newer</a>}
           <span className="sub">Page {n(shown.page)} of {n(shown.pages)}</span>
@@ -322,58 +439,6 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
           <figcaption><h3 className="ph">Site files decided per hour</h3><p className="sub">Last 24 whole hours, UTC: {n(hours.reduce((a, b) => a + b.landed, 0))} merged (blue) and {n(hours.reduce((a, b) => a + b.rejected, 0))} rejected (grey), everyone together.</p></figcaption>
           <Stack label="Files sent through the site, merged and rejected per hour, last 24 hours" bars={hours.map((b) => ({ key: b.hour, tick: `${b.hour.slice(11)}h`, main: b.landed, rest: b.rejected, title: `${b.hour.slice(11)}:00 UTC: ${n(b.landed)} merged, ${n(b.rejected)} rejected` }))} />
         </figure> : <Missing what="The pace of the site queue" />}
-      </section>
-
-      <section id="done" className="profile-list">
-        <h2>What you did</h2>
-        {!w.profile.ok || !w.profile.value.complete ? <Missing what={proofs.length ? "Part of your record" : "Your record"} /> : null}
-        {p && <div className="kpis">
-          <Kpi v={run.current ? s1(run.current, "day") : "—"} l="current streak with a credited proof" />
-          <Kpi v={run.longest ? s1(run.longest, "day") : "—"} l="longest streak" />
-          <Kpi v={proofs[0] ? dayOf(proofs[0].created_at) : "—"} l="first proof" />
-          <Kpi v={took.length >= 5 ? duration(median(took)!) : "—"} l={took.length >= 5 ? `usual time from opening to merge, estimated: opening times are taken from pull requests opened around then (${n(took.length)})` : `opening to merge: ${list && w.subs.ok && w.subs.value.ledger ? "too few to say" : "unavailable just now"}`} />
-          <Kpi v={siteTook.length >= 5 ? duration(median(siteTook)!) : "—"} l={siteTook.length >= 5 ? `usual time from sending a site file to merge (last ${n(siteTook.length)})` : `site file to merge: ${mine ? "too few to say" : "unavailable just now"}`} />
-          <Kpi v={n(helped.length)} l="problems others solved using your steps" />
-        </div>}
-        {stats && <ProfileCharts s={stats} handle={h} own />}
-        {!proofs.length && w.profile.ok && w.profile.value.complete && <p>No credited proof yet.</p>}
-        {proofs.length > 0 && <div className="pdash-2" style={{ marginTop: 16 }}>
-          <figure className="pchart">
-            <figcaption><h3 className="ph">Place by points</h3><p className="sub">Rebuilt from the credited proofs as they stand today; compensation points are not in it, so it can differ from the board.</p></figcaption>
-            {!w.ranks.ok ? <p>Unavailable just now.</p> : !history?.some((r) => r > 0) ? <p>No points yet.</p>
-              : <Both lg={<RankSvg days={w.ranks.value.days} people={w.ranks.value.people} ranks={history} W={520} H={230} />}
-                  sm={<RankSvg days={w.ranks.value.days} people={w.ranks.value.people} ranks={history} W={340} H={210} />} />}
-          </figure>
-          <figure className="pchart">
-            <figcaption><h3 className="ph">Why work was rejected</h3><p className="sub">{list && w.subs.ok ? s1(fix.length, "open pull request") : "Open pull requests unavailable"} and {mine ? s1(mine.rejected.length, "rejected site file") : "site files unavailable"}. Closed pull requests are not kept in the list.</p></figcaption>
-            {reasons.length ? <HBars bars={topBars(new Map(reasons.map((r) => [r.reason, r.n])), 7, "Other reasons")} unit="file" /> : <p>{list && w.subs.ok && mine ? "Nothing rejected in these records." : "Unavailable just now."}</p>}
-          </figure>
-          <figure className="pchart">
-            <figcaption><h3 className="ph">Points by field</h3><p className="sub">Primary field of each problem.</p></figcaption>
-            {byField.length ? <HBars bars={byField} unit="point" /> : <p>No points yet.</p>}
-          </figure>
-          <figure className="pchart">
-            <figcaption><h3 className="ph">Points by kind</h3><p className="sub">What each credited proof counts as.</p></figcaption>
-            {byKind.length ? <HBars bars={byKind} unit="point" /> : <p>No points yet.</p>}
-          </figure>
-        </div>}
-
-        {helped.length > 0 && <div className="panel profile-list">
-          <h2>Solved by others with your steps</h2>
-          <Rows rows={helped} row={(c) => <div className="history-row" key={c.problem_id}>
-            <span className="chk">Step</span>
-            <div><Link href={`/p/${encodeURIComponent(c.problem_id)}`}>{c.problem_id}</Link>{title(c.problem_id)}</div>
-            <time dateTime={c.created_at}>{dayOf(c.created_at)}</time>
-            <span className="profile-points"><small>finished by @{c.lead}</small></span>
-          </div>} />
-        </div>}
-
-        <div className="panel profile-list">
-          <h2>Tokens you shared</h2>
-          {!w.tokens.ok ? <Missing what="Your token reports" /> : tokens.length
-            ? <p>{n(tokens.reduce((a, t) => a + t.input, 0))} in and {n(tokens.reduce((a, t) => a + t.output, 0))} out, over {s1(tokens.length, "problem")}.</p>
-            : <p>None. Sharing them is optional: <Link href="/live/tokens">how it works</Link>.</p>}
-        </div>
       </section>
 
       <section id="desk" className="profile-list">
@@ -424,6 +489,11 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
   );
 }
 
+/** The title of these pages, with the way to the settings and out. */
+function Head({ title }: { title: string }) {
+  return <div className="signout-head"><h1>{title}</h1><div className="signout"><Link className="btn" href={ACCOUNT_SETTINGS} style={{ textDecoration: "none" }}>Settings</Link>{signOutOn() && <SignOut />}</div></div>;
+}
+
 /**
  * The name could not be confirmed without the person (lib/work.ts confirmName): GitHub gives the account another name, or did not
  * answer. Logging in with GitHub settles both.
@@ -431,7 +501,7 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
 export function WorkConfirm({ handle, changed }: { handle: string; changed: boolean }) {
   return (
     <main className="wrap prose" style={{ maxWidth: 720 }}>
-      <h1>Your work</h1>
+      <Head title="Your work" />
       {changed
         ? <p>GitHub says that your account is no longer called @{handle}. Everything here is kept by GitHub name, so nothing is shown under the old one. Log in with GitHub to continue with your new name.</p>
         : <p>GitHub did not answer when we asked whether @{handle} is still your name, and names can change hands, so nothing is shown yet. Try again in a few minutes, or log in with GitHub now.</p>}
@@ -439,7 +509,7 @@ export function WorkConfirm({ handle, changed }: { handle: string; changed: bool
         <input type="hidden" name="mode" value="login" />
         <button type="submit" className="btn primary">Continue with GitHub</button>
       </form>
-      <p style={{ marginTop: 18 }}><Link href={`/a/${encodeURIComponent(handle)}`}>Public profile of @{handle}</Link> · <Link href="/account">Back to your account</Link></p>
+      <p style={{ marginTop: 18 }}><Link href={`/a/${encodeURIComponent(handle)}`}>Public profile of @{handle}</Link> · <Link href={ACCOUNT_SETTINGS}>Account settings</Link></p>
     </main>
   );
 }
@@ -447,12 +517,13 @@ export function WorkConfirm({ handle, changed }: { handle: string; changed: bool
 /**
  * No GitHub name for this login: nothing can be shown as theirs. `linked`: a GitHub account is linked, but the name it had
  * when it last logged in is held here by another one (038 oma_github_names), or changed.
- * Linking asks for the password or a recent login (app/account/page.tsx), so this page sends there instead of asking itself.
+ * Linking asks for the password or a recent login (lib/auth.ts linkState): `proof` says which this login needs ("now": nothing
+ * more; null: it could not be read, the settings page asks again).
  */
-export function WorkUnlinked({ canLink, linked }: { canLink: boolean; linked: boolean }) {
+export function WorkUnlinked({ canLink, linked, proof }: { canLink: boolean; linked: boolean; proof: "now" | "password" | "again" | null }) {
   return (
     <main className="wrap prose" style={{ maxWidth: 720 }}>
-      <h1>Your work</h1>
+      <Head title="Your work" />
       {linked ? <>
         <p>
           Your GitHub account is linked, but it holds no name here: its name changed, or was first used here by another GitHub account.
@@ -464,14 +535,20 @@ export function WorkUnlinked({ canLink, linked }: { canLink: boolean; linked: bo
           Pull requests, points and files sent through the site all belong to a GitHub account, and none is linked to this login.
           Link yours to see your place in the queue, the expected wait, and everything you have done.
         </p>
-        {canLink ? <p><a className="btn primary" href="/account">Link GitHub from your account</a></p> : <p className="callout">Linking GitHub is not available right now.</p>}
+        {!canLink ? <p className="callout">Linking GitHub is not available right now.</p> : proof === "now" || proof === "password" ? (
+          <form method="post" action="/api/auth/github/start">
+            <input type="hidden" name="mode" value="link" />
+            {proof === "password" && <PasswordField />}
+            <button type="submit" className="btn primary">Link GitHub</button>
+          </form>
+        ) : proof === "again" ? <p className="callout">To link GitHub, log out and log in again first: it must be done within 15 minutes of logging in. The button is then here.</p>
+          : <p><Link className="btn primary" href={ACCOUNT_SETTINGS}>Link GitHub in your settings</Link></p>}
         <h2>What linking brings here, and what it does not</h2>
         <ul>
           <li><b>Files sent with the desk&rsquo;s script, yes:</b> each one is signed with a key of the sender&rsquo;s GitHub account. Linking that account proves they are yours, and they appear at once.</li>
           <li><b>Proposals sent with the form on the site, no:</b> the name and email typed there are not checked, so we cannot say whose they are. The private status link you were given when sending one still opens it.</li>
         </ul>
       </>}
-      <p><a href="/account">Back to your account</a></p>
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import VerifyBox from "@/components/VerifyBox";
+import { CERT_PDF_ENABLED } from "@/lib/flags";
 import keyInfo from "@/public/certificate-key.json";
 
 export const metadata = { title: "Verify a certificate", description: "Check the signature of a Left to Solve contribution certificate and see the current review of the problem or proof it was issued for." };
@@ -13,6 +14,9 @@ export default function Verify() {
         The review can change after a certificate is issued.
       </p>
       <VerifyBox />
+      {CERT_PDF_ENABLED && <><h2>A PDF certificate</h2>
+        <p>Scan its code or open the address printed next to it. The page shows what the site&rsquo;s records say today about that person and that
+          result, whether the printed code still matches them, and what changed if it does not.</p></>}
       <h2>Check it yourself, without this site</h2>
       <p>Save the site’s <a href="/certificate-key.json">published key</a> (key <code>{keyInfo.keyId}</code>)
         separately as <code>certificate-key.json</code>. Save this example as <code>verify.mjs</code> and run

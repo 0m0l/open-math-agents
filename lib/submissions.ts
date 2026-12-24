@@ -1,5 +1,5 @@
 import "server-only";
-import { edgeCache, inBackground, jsonCacheRequest } from "@/lib/edgecache";
+import { edgeCache, inBackground, joinFlight, jsonCacheRequest, type Flight } from "@/lib/edgecache";
 import { PRS_KEY, readSnapshot } from "@/lib/pending-snapshot";
 import { pendingKv } from "@/lib/pendingprs";
 import { readLedger, type LedgerEntry } from "@/lib/ledger";
@@ -73,6 +73,19 @@ const fresh = (l: PrList | null | undefined): l is PrList => !!l && Date.now() -
  *  isolate read while that is under two hours old, or null. */
 export async function getPrList(): Promise<PrList | null> {
   if (mem && Date.now() - mem.at < 300_000 && fresh(mem.list)) return mem.list;  // 5 min: the parse of ~60k rows dominated CPU
+  // One read for all who ask at once: /account/work asks three times, and a fresh isolate downloaded and parsed the list as often.
+  const running = joinFlight(READING, "list", getPrList);
+  if (running) return running;
+  const flight: Flight = { p: readPrList(), at: Date.now() };
+  READING.set("list", flight);
+  try {
+    return (await flight.p) as PrList | null;
+  } finally {
+    if (READING.get("list") === flight) READING.delete("list");
+  }
+}
+const READING = new Map<string, Flight>();
+async function readPrList(): Promise<PrList | null> {
   let list: PrList | null = null;
   try {
     const kv = pendingKv();

@@ -133,7 +133,25 @@ export async function certificateFor(problemId: string, handle: string) {
   };
   const sig = await crypto.subtle.sign({ name: "Ed25519" }, await signingKey(), new TextEncoder().encode(canonical(certificate)));
   const signed: Signed = { certificate, id: await certificateId(certificate), signature: b64u(sig), algorithm: "Ed25519", publicKey: keyInfo.publicKey, verify: `${SITE}/verify` };
-  return { signed, target };
+  return { signed, target, source: sol.pr_url, split: contrib.some((x) => x.roles.some((r) => r.role === "reduction" || r.role === "step")) };
+}
+
+/** The short code printed on a PDF certificate (lib/certsheet.ts): 16 hex digits of the hash of the site's signature of its
+ * facts. Ed25519 always signs the same facts the same way, and only the site can: nobody else can make a code that the
+ * check page recognises, and nothing has to be stored. */
+export async function sealOf(facts: unknown): Promise<string> {
+  const sig = await crypto.subtle.sign({ name: "Ed25519" }, await signingKey(), new TextEncoder().encode(canonical(facts)));
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", sig));
+  return Array.from(h.slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+let siteKey: boolean | null = null;
+/** Whether this server signs with the published key; a local run or a preview does not, and its PDF says SAMPLE. */
+export async function isSiteKey(): Promise<boolean> {
+  if (siteKey === null) {
+    const sig = await crypto.subtle.sign({ name: "Ed25519" }, await signingKey(), new TextEncoder().encode(canonical({ probe: 1 })));
+    siteKey = await verifySigned({ certificate: { probe: 1 }, signature: b64u(sig) });
+  }
+  return siteKey;
 }
 
 /** Checks a certificate against the published public key. */

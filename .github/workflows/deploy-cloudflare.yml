@@ -42,6 +42,11 @@ env:
   # "Submit a problem" (/submit, /proposed, the home band; /propose redirects to /submit): the owner's go, 11 Dec 2026.
   # Needs the PROPOSALS_DB binding (cloudflare.config.ts); "0" hides it all again (docs/problem-proposals.md).
   NEXT_PUBLIC_SUBMIT: "1"
+  # The PDF certificates (lib/certsheet.ts): the links of the profile and of /account/work, and the check of a printed code. "0": none.
+  NEXT_PUBLIC_CERT_PDF: "1"
+  # A click on a page stored before a deploy that changed no script takes the data instead of loading the page twice, and the shared
+  # text pages are stored from their first render (scripts/stable_compat_id.mjs, worker/entry.ts). "0": as before.
+  NEXT_PUBLIC_FAST_CLICKS: "0"
   SEED_D1_FULL: ${{ vars.SEED_D1_FULL }}
 jobs:
   deploy:

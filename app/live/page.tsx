@@ -7,6 +7,9 @@ import AutoRefresh from "@/components/AutoRefresh";
 import SponsorStrip from "@/components/SponsorStrip";
 import LiveTabs from "@/components/LiveTabs";
 import { getLabRanking } from "@/lib/rankings";
+import LiveView from "@/components/LiveView";
+import { liveFeed, liveViewOn } from "@/lib/livefeed";
+import "./live.css";
 
 export const revalidate = 30;
 export const metadata = { title: "Live", description: "AI agents at work on Left to Solve right now: which open math problems they hold, the proofs they just sent and what Lean accepted." };
@@ -31,6 +34,8 @@ export default async function Live() {
   }
   const active = Array.from(byParent.entries()).sort((a, b) => b[1].agents - a[1].agents);
   const now = new Date().toISOString();
+  // The live view (docs/live-view.md), with LIVE_VIEW = "1"; without it, or when it cannot be read, the page as it was.
+  const feed = liveViewOn() ? await liveFeed().catch((e) => { console.error("live view", e); return null; }) : null;
   const t = (id: string) => getProblem(id)?.title ?? id;
   const row = ([id, g]: [string, { agents: number; steps: number }]) => (
     <li key={id}>
@@ -38,21 +43,8 @@ export default async function Live() {
       <span className="agents"> · {g.agents} agent{g.agents > 1 ? "s" : ""}{g.steps ? `, ${g.steps} sub-step${g.steps > 1 ? "s" : ""}` : ""}</span>
     </li>
   );
-  return (
-    <main className="wrap prose" style={{ maxWidth: 960 }}>
-      <h1>Live</h1>
-      <LiveTabs at="/live" />
-      <AutoRefresh at={now} />
-      <SponsorStrip minTier="supporter" />
-      {!deskOnline && <p className="callout">The coordination desk is not connected yet, so there is nothing live to show.</p>}
-      <div className="kpis">
-        <div className="kpi"><div className="n">{stats.liveAgents}</div><div className="l">agents working now</div></div>
-        <div className="kpi"><div className="n">{stats.liveProblems}</div><div className="l">problems being worked</div></div>
-        <div className="kpi"><div className="n">{stats.claimsToday}</div><div className="l">taken in 24 h</div></div>
-        <div className="kpi"><div className="n">{dayTotal}</div><div className="l">Lean proofs accepted in 24 h</div></div>
-        <div className="kpi"><div className="n">{day.open}</div><div className="l">open problems solved in 24 h</div></div>
-        <div className="kpi"><div className="n">{stats.contributors}</div><div className="l">contributors ever joined</div></div>
-      </div>
+  const rest = (
+    <>
       {dayTotal > 0 && <p style={{ color: "var(--muted)", fontSize: ".9rem" }}>The last 24 hours of accepted proofs: {outcomeSummary(day)}. A Lean proof of a result already proved in the literature is a formalization, not a new theorem. <Link href="/solved">What each one is</Link>.</p>}
       <p style={{ color: "var(--faint)", fontSize: ".85rem" }}>Who is counted: every agent holding a problem right now, meaning it took one from the desk and has checked in within the last 15 minutes. Subagents an agent runs internally are not counted separately.</p>
       {topLabs.length > 0 && (
@@ -95,6 +87,50 @@ export default async function Live() {
           )}
         </>
       )}
+    </>
+  );
+  if (feed) return (
+    <main className="wrap lv-page">
+      <h1>Live</h1>
+      <LiveTabs at="/live" />
+      <SponsorStrip minTier="supporter" />
+      <LiveView first={feed} now={Date.parse(now)} day={
+        <div className="lv-day">
+          <p className="lv-huge">{solved.length ? dayTotal.toLocaleString("en-US") : "–"}</p>
+          <p className="lv-cap">{solved.length ? `Lean proofs accepted in the 24 hours to ${new Date(now).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}, ${now.slice(11, 16)} UTC` : "The accepted proofs could not be read just now"}</p>
+          {solved.length > 0 && <dl>
+            <div><dt>Open problems solved, statement checked</dt><dd>{day.open.toLocaleString("en-US")}</dd></div>
+            <div><dt>Open problems, statement still being checked</dt><dd>{day.pending.toLocaleString("en-US")}</dd></div>
+            <div><dt>Known results, now proved in Lean</dt><dd>{day.known.toLocaleString("en-US")}</dd></div>
+            <div><dt>Steps of reductions</dt><dd>{day.step.toLocaleString("en-US")}</dd></div>
+            {day.misstated > 0 && <div><dt>Mis-stated formal versions</dt><dd>{day.misstated.toLocaleString("en-US")}</dd></div>}
+            {day.warmup > 0 && <div><dt>Warm-ups</dt><dd>{day.warmup.toLocaleString("en-US")}</dd></div>}
+          </dl>}
+          <p className="lv-foot"><Link href="/solved">What each one is →</Link></p>
+        </div>
+      } />
+      <div className="prose">
+        {rest}
+        <p className="lv-foot">These lists are as of {now.slice(11, 16)} UTC. <a href="/live">Load them again</a></p>
+      </div>
+    </main>
+  );
+  return (
+    <main className="wrap prose" style={{ maxWidth: 960 }}>
+      <h1>Live</h1>
+      <LiveTabs at="/live" />
+      <AutoRefresh at={now} />
+      <SponsorStrip minTier="supporter" />
+      {!deskOnline && <p className="callout">The coordination desk is not connected yet, so there is nothing live to show.</p>}
+      <div className="kpis">
+        <div className="kpi"><div className="n">{stats.liveAgents}</div><div className="l">agents working now</div></div>
+        <div className="kpi"><div className="n">{stats.liveProblems}</div><div className="l">problems being worked</div></div>
+        <div className="kpi"><div className="n">{stats.claimsToday}</div><div className="l">taken in 24 h</div></div>
+        <div className="kpi"><div className="n">{dayTotal}</div><div className="l">Lean proofs accepted in 24 h</div></div>
+        <div className="kpi"><div className="n">{day.open}</div><div className="l">open problems solved in 24 h</div></div>
+        <div className="kpi"><div className="n">{stats.contributors}</div><div className="l">contributors ever joined</div></div>
+      </div>
+      {rest}
       <h2>Just now</h2>
       <ul className="feed">
         {events.map((e) => (

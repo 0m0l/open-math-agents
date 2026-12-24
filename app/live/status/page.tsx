@@ -1,8 +1,12 @@
 import Link from "@/components/Link";
 import AutoRefresh from "@/components/AutoRefresh";
 import LiveTabs from "@/components/LiveTabs";
-import { opsView, type OpsView } from "@/lib/opsstatus";
+import StatusParts from "@/components/StatusParts";
+import { getLiveCounts } from "@/lib/db";
+import { mailSettings } from "@/lib/accountmail";
+import { opsView, statusPartsOn, type OpsView } from "@/lib/opsstatus";
 import { assess, downMinutes, headline, LEVEL_TEXT, LIMITS, SAMPLE_STALE_MS, spell, type Day } from "@/lib/opsstatus-core";
+import "../live.css";
 
 export const dynamic = "force-dynamic"; // (stored for a minute by worker/entry.ts, never served older)
 export const metadata = { title: "Status", description: "Whether the bots that check, merge and credit submissions to Left to Solve are working right now." };
@@ -20,7 +24,9 @@ function Bars({ days }: { days: Day[] }) {
 }
 
 export default async function Status() {
-  const { sample: s, days } = await opsView().catch((): OpsView => ({ sample: null, hours: [], days: {} }));
+  const view = await opsView().catch((): OpsView => ({ sample: null, hours: [], days: {} }));
+  if (statusPartsOn()) return <StatusParts view={view} now={Date.now()} desk={await getLiveCounts().catch(() => null)} mail={mailSettings()} />;
+  const { sample: s, days } = view;
   const now = Date.now(), stale = !!s && now - s.at > SAMPLE_STALE_MS;
   const groups = s ? assess(s) : [];
   const head = stale ? { level: "unknown" as const, text: `Not known: the last reading is ${spell(now - s!.at)} old` } : headline(groups);

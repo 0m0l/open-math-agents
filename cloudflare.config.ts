@@ -42,14 +42,21 @@ export default defineConfig({
       // after verifying its oma_api routes. The separate D1 biology desk never uses these flags.
       OMA_SUPABASE_SWARM: bindings.text("0"),
       OMA_SUPABASE_TELEMETRY: bindings.text("0"),
+      // Public profiles read two copies renewed by the minute job (the all-time board and a small badge copy) instead of rebuilding the
+      // ledger or reading the solved list (lib/db.ts, lib/badgeinfo.ts); "0": as before.
+      PROFILE_COPIES: bindings.text("1"),
       // Accounts made of an identifier and a password (docs/auth-setup.md): "1" switches them on, and only while the
       // secret SESSION_SECRET is set and 030 and 038 are applied. "0": no form, and the routes answer 404.
       AUTH_PASSWORDS: bindings.text("0"),
       // A signed-in person's own page (app/account/work and its file, app/account/export): "1" switches it on, and only while
       // login itself is on and 042 is applied. "0": both answer 404 and /account has no link to them.
       ACCOUNT_WORK: bindings.text("1"),
+      // That page starts to arrive before its reads have answered, and fills in as they do (lib/workflag.ts); "0": nothing shows until all are read.
+      ACCOUNT_FAST: bindings.text("1"),
       // "Sign out" in the header, on /account and on /account/work (lib/signout.ts, docs/auth-setup.md); "0": only "Log out" at the end of /account.
       ACCOUNT_SIGNOUT: bindings.text("1"),
+      // Following problems and people (lib/followcore.ts): "1" only while login is on and 048 is applied; move its line on /privacy then.
+      ACCOUNT_FOLLOW: bindings.text("0"),
       SUPABASE_URL: bindings.text("https://fcuptmutkcstnaxmqsmg.supabase.co"),
       // Set with the secrets API, never in this file.
       SUPABASE_PUBLISHABLE_KEY: bindings.secret(),
@@ -124,6 +131,10 @@ export default defineConfig({
       // sample every five minutes for /live/status and /live/queue; "0": nothing is read or stored and both pages say so.
       // Alerts are sent only when the Worker secret OPS_ALERT_WEBHOOK (a Discord webhook address) is set.
       OPS_SAMPLES: bindings.text("1"),
+      // The live view, first screen of /live (lib/livefeed.ts, docs/live-view.md); "0": the ranking and the lists only.
+      LIVE_VIEW: bindings.text("1"),
+      // The state of the system part by part on /live/status (lib/parts-core.ts, docs/ops-status.md); "0": the page as before.
+      STATUS_PARTS: bindings.text("1"),
       // Phase C1b merged-source trust (lib/mergedsource.ts, lib/mergedtrust.ts): "1" lets an authenticated credit copy
       // stand for GitHub's raw read, with a 1% audit. Off ("0") until the owner turns it on here: declared because the
       // hourly deploy (--force) replaces variables set in the dashboard. An audit's trip (DESK_KV

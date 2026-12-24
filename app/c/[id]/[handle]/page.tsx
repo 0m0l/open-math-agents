@@ -4,13 +4,20 @@ import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import PrintButton from "@/components/PrintButton";
 import MathTitle from "@/components/MathTitle";
+import CertCheck, { CertNote } from "@/components/CertCheck";
+import CertPdf from "@/components/CertPdf";
+import { CERT_PDF_ENABLED } from "@/lib/flags";
+import { checkCode, makeSheet, readSheet, REDUCTION_ID } from "@/lib/certsheet";
+import { missingFile, parseCode } from "@/lib/certsheet-core";
+import { getProblem, settledEntry } from "@/lib/catalog";
+import { parseStep } from "@/lib/steps";
 import { certificateFor, certificateTarget, CertificateUnavailable, ROLE_LABEL, type Certificate } from "@/lib/cert";
 import { certificateReviewText } from "@/lib/certificate-format";
 import { variantOf } from "@/lib/outcome";
 import { segment, HANDLE_RE, ID_RE } from "@/lib/params";
 
 export const revalidate = 0;
-type Props = { params: Promise<{ id: string; handle: string }> };
+type Props = { params: Promise<{ id: string; handle: string }>; searchParams: Promise<{ v?: string | string[] }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id, handle } = await params;
@@ -35,10 +42,24 @@ function roleLabel(role: string, refuted: boolean, step: boolean) {
   return `${refuted ? "Refuted" : "Proved"} the ${step ? "reduction step" : "formal statement"}`;
 }
 
-export default async function CertificatePage({ params }: Props) {
+/** The address printed on a PDF certificate (?v=<code>), and the certificate of a reduction, which has no signed file. */
+async function check(id: string, handle: string, v: string | string[] | undefined) {
+  const code = parseCode(v), read = await readSheet(id, handle);
+  if (read.state === "none" && v === undefined) notFound();
+  const sheet = read.state === "ok" ? await makeSheet(read.input) : null;
+  const same = read.state === "ok" && code ? await checkCode(read.input, code) : null;
+  return <CertCheck id={id} handle={handle} read={read} sheet={sheet} code={code} asked={v !== undefined} check={same}
+    title={getProblem(id)?.title ?? settledEntry(id)?.title ?? id} />;
+}
+
+export default async function CertificatePage({ params, searchParams }: Props) {
   const { id: rawId, handle: rawHandle } = await params;
   const id = segment(rawId), handle = segment(rawHandle);
   if (!HANDLE_RE.test(handle) || !ID_RE.test(id)) notFound();
+  if (CERT_PDF_ENABLED) {
+    const { v } = await searchParams;
+    if (v !== undefined || (REDUCTION_ID.test(id) && !parseStep(id) && !getProblem(id))) return check(id, handle, v);
+  }
   let s: Awaited<ReturnType<typeof certificateFor>>;
   try {
     s = await certificateFor(id, handle);
@@ -69,9 +90,13 @@ export default async function CertificatePage({ params }: Props) {
   const step = outcome === "step";
   const refuted = c.result === "disproof";
   const variant = problem && variantOf(id, problem.title);
+  const read = CERT_PDF_ENABLED ? await readSheet(id, handle, s) : null;
+  const missing = read?.state === "ok" && read.gone.length ? missingFile(read.input, read.gone) : null;
+  const sheet = read?.state === "ok" && !missing ? await makeSheet(read.input) : null;
   const json = `/api/certificate?problem=${encodeURIComponent(id)}&handle=${encodeURIComponent(c.holder.handle)}`;
   return (
     <main className="wrap certpage">
+      {missing && <CertNote {...missing} />}
       <article className="cert">
         <div className="cert-top">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -106,7 +131,7 @@ export default async function CertificatePage({ params }: Props) {
         </div>
       </article>
       <div className="cert-actions">
-        <PrintButton />
+        {sheet ? <CertPdf sheet={sheet} /> : !missing && <PrintButton />}
         <a className="btn" href={json + "&download=1"}>Download the signed certificate (JSON)</a>
         <Link className="btn" href={`/p/${encodeURIComponent(id)}`}>Problem page</Link>
       </div>

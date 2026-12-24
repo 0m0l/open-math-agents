@@ -26,7 +26,7 @@ const ORIGIN = "https://lefttosolve.com";
 // day in every data centre that had one. (Inlined at build when set, like every NEXT_PUBLIC_* value.)
 const SECTION_FLAGS = (() => {
   try {
-    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}|chemistry=${process.env.NEXT_PUBLIC_CHEMISTRY ?? ""}`;
+    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}|chemistry=${process.env.NEXT_PUBLIC_CHEMISTRY ?? ""}${process.env.NEXT_PUBLIC_CERT_PDF === "1" ? "|cert=1" : ""}`;
   } catch {
     return "";
   }
@@ -48,6 +48,15 @@ const NO_CACHE_HEADERS = ["rsc", "next-router-state-tree", "next-router-prefetch
 // credits, leaderboard and pull requests 5 minutes).
 const PHYSICS_PAGE = /^\/physics(\/verify|\/p\/[^/]+(\/agent\.txt)?)?$/;
 const OPS_PAGE = /^\/live\/(status|queue)$/;
+// NEXT_PUBLIC_FAST_CLICKS=1 at build (vite.config.ts reads it too): the last lines of ROUTE_TTL, and no
+// double load on a click after a deploy (scripts/stable_compat_id.mjs). Unset or "0": as before.
+const FAST_CLICKS = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_FAST_CLICKS === "1";
+  } catch {
+    return false;
+  }
+})();
 const ROUTE_TTL: [RegExp, number][] = [
   [/^\/$/, 60], [/^\/solved(\/(open|pending|misstated|known|warmup|step))?$/, 60], [/^\/live$/, 30], [/^\/feed$/, 60], [/^\/board$/, 120],
   [/^\/p\/[^/]+\/agent\.txt$/, 300], [/^\/p\/[^/]+$/, 180], [/^\/a\/[^/]+$/, 300],
@@ -66,6 +75,14 @@ const ROUTE_TTL: [RegExp, number][] = [
   [PHYSICS_PAGE, 300],
   // Computer science and chemistry: bundled catalogues; a chemistry page also reads whether its problem is solved.
   [/^\/(cs|chemistry)(\/p\/[^/]+(\/agent\.txt)?)?$/, 300],
+  // The other pages, the same for everybody: written once and bundled, or (/status) read from the solved list. Not listed,
+  // each new isolate's first render was handed out and stored nowhere (vinext marks it no-store), and a click to one was
+  // rendered every time: 24 Dec, /status 2.4 s and /join 0.8 s where a stored page takes 0.1 to 0.4 s.
+  ...(FAST_CLICKS ? [
+    [/^\/status$/, 300],
+    [/^\/(about|faq|impact|join|map|privacy|sponsors|support|terms|verify)$/, 600],
+    [/^\/(letters|news|papers)(\/[^/]+)?$/, 600],
+  ] as [RegExp, number][] : []),
 ];
 const routeTtl = (path: string) => ROUTE_TTL.find(([re]) => re.test(path))?.[1] ?? 0;
 
@@ -463,10 +480,41 @@ async function apiProblem(req: Request, url: URL, env: unknown, ctx: ExecutionCo
   return res;
 }
 
+// GET /api/live (app/api/live, docs/live-view.md): every open /live asks for it once a minute, and the answer is the same
+// for everybody. Kept here, in front of the route, so a watcher costs one read of the data centre's cache and never loads
+// the application. Past LIVE_TTL the copy is still served, for LIVE_STALE seconds more, while one request per isolate makes
+// the next. The query is ignored. Only a 200 is kept: 404 while LIVE_VIEW is off, and never a failure.
+const LIVE_TTL = 45, LIVE_STALE = 120;
+async function apiLive(env: unknown, ctx: ExecutionContext, cache: Cache): Promise<Response> {
+  const key = new Request(`${ORIGIN}/__api_live/${BUILD}`);
+  const make = async () => {
+    const res = await inner.fetch(new Request(`${ORIGIN}/api/live`), env, ctx);
+    if (res.status !== 200 || !(res.headers.get("content-type") ?? "").startsWith("application/json") || res.headers.has("set-cookie")) return res;
+    const copy = new Response(res.clone().body, res);
+    copy.headers.set("cache-control", `public, max-age=${LIVE_TTL + LIVE_STALE}`);
+    copy.headers.set(FRESH_UNTIL, String(Date.now() + LIVE_TTL * 1000));
+    copy.headers.delete("vary");
+    ctx.waitUntil(cache.put(key, copy).catch(() => undefined));
+    return res;
+  };
+  const hit = await cache.match(key).catch(() => undefined);
+  if (!hit) return make();
+  if (expired(hit) && !refreshing.has(key.url)) {
+    refreshing.add(key.url);
+    ctx.waitUntil(make().then((r) => r.body?.cancel()).catch(() => undefined).finally(() => refreshing.delete(key.url)));
+  }
+  const r = new Response(hit.body, hit);
+  r.headers.set("cache-control", "public, max-age=30");
+  r.headers.delete(FRESH_UNTIL);
+  r.headers.set("x-api-cache", "HIT");
+  return r;
+}
+
 async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {
   {
     const url = new URL(req.url);
     const cache = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
+    if (cache && req.method === "GET" && url.pathname === "/api/live") return apiLive(env, ctx, cache);
     if (cache && req.method === "GET" && API_PROBLEM.test(url.pathname) && !NO_CACHE_HEADERS.some((k) => req.headers.has(k))) {
       return apiProblem(req, url, env, ctx, cache);
     }
