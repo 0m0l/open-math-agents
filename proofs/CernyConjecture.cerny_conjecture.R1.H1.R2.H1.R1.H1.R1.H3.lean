@@ -1,10 +1,12 @@
 import OMAReductions.R_CernyConjecture_cerny_conjecture_R1_H1_R2_H1_R1_H1_R1
 
+-- Credit: @pankajarm
+-- Original accepted proof credited above. This version shortens the pair and bound steps.
 theorem OMA.solution : OMA.R_CernyConjecture_cerny_conjecture_R1_H1_R2_H1_R1_H1_R1.H3 := by
   classical
   rintro α σ inst M hn ⟨v,p,hv⟩ grow
   -- Some single letter already merges two different states.
-  have first : ∃ (a : α) (x y : σ), x ≠ y ∧ M.step x a = M.step y a := by
+  obtain ⟨a,x,y,hxy,he⟩ : ∃ (a : α) (x y : σ), x ≠ y ∧ M.step x a = M.step y a := by
     by_contra! h
     have inj (w : List α) : Function.Injective (fun z => M.evalFrom z w) := by
       induction w with
@@ -16,7 +18,6 @@ theorem OMA.solution : OMA.R_CernyConjecture_cerny_conjecture_R1_H1_R2_H1_R1_H1_
     have nt : Nontrivial σ := Fintype.one_lt_card_iff_nontrivial.mp hn
     obtain ⟨x,y,hxy⟩ := exists_pair_ne σ
     exact hxy (inj v ((hv x).trans (hv y).symm))
-  obtain ⟨a,x,y,hxy,he⟩ := first
   let q := M.step x a
   let n := Fintype.card σ
   have iter (k : ℕ) (hk : k + 2 ≤ n) :
@@ -25,11 +26,7 @@ theorem OMA.solution : OMA.R_CernyConjecture_cerny_conjecture_R1_H1_R2_H1_R1_H1_
     induction k with
     | zero =>
       refine ⟨{x,y},[a],by simp [hxy],?_,by simp⟩
-      intro z hz
-      simp only [Finset.mem_insert,Finset.mem_singleton] at hz
-      rcases hz with rfl|rfl
-      · rfl
-      · exact he.symm
+      simp [q,DFA.evalFrom_cons,he]
     | succ k ih =>
       obtain ⟨S,w,hS,hreset,hL⟩ := ih (by omega)
       by_cases hsmall : S.card < n
@@ -42,16 +39,10 @@ theorem OMA.solution : OMA.R_CernyConjecture_cerny_conjecture_R1_H1_R2_H1_R1_H1_
           change u.length ≤ n at hu
           omega
       · exact ⟨S,w,by omega,hreset,by rw [Nat.succ_mul]; omega⟩
-  have hn' : 2 ≤ n := hn
+  change 2 ≤ n at hn
   obtain ⟨S,w,hS,hw,hl⟩ := iter (n - 2) (by omega)
-  have hu : S = Finset.univ := Finset.eq_univ_of_card S (by
-    have hs : S.card ≤ n := Finset.card_le_univ _
-    change S.card = n
-    omega)
-  refine ⟨w,⟨q,fun z => hw z (hu.symm ▸ Finset.mem_univ z)⟩,hl.trans ?_⟩
+  rw [Nat.sub_add_cancel hn] at hS
+  have h := Finset.eq_univ_of_card S (le_antisymm (Finset.card_le_univ _) hS)
+  refine ⟨w,⟨q,fun z => hw z (by simp [h])⟩,hl.trans ?_⟩
   change (n - 2) * n + 1 ≤ (n - 1)^2
-  have eq₁ : n - 1 = n - 2 + 1 := by omega
-  have eq₂ : (n - 2) * n = (n - 2) * (n - 2 + 2) :=
-    congrArg ((n - 2) * ·) (by omega)
-  rw [eq₁,eq₂]
-  exact le_of_eq (by ring)
+  nlinarith [Nat.sub_add_cancel hn, Nat.sub_add_cancel (show 1 ≤ n by omega)]
