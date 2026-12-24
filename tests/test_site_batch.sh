@@ -2002,24 +2002,36 @@ run_without_backoff() (
   sleep() {
     if [[ ${FUNCNAME[1]:-} != queue_api ]]; then command sleep "$@"; return; fi
     (( ++TEST_QUEUE_PAUSES <= 7 )) || { echo "too many queue retries" >&2; exit 1; }
+    case ${act:-} in renew|report) printf '[%s]' "$*" >> "$MOCK_SITE/$act-pauses" ;; esac
   }
   export -f sleep
   run
 )
 setup
 echo "181 statements/rr1.lean alice rr1" | claim; echo 8 > "$MOCK_SITE/renew503n"
+: > "$MOCK_SITE/renew-pauses"
 run_without_backoff || fail "renew 503 then 200: $(tail -5 "$fx/err")"
+# Two pauses after checking, then five in the lease-bound renewal before landing.
+pauses=$(<"$MOCK_SITE/renew-pauses")
+[[ $pauses == '[5][10][5][10][20][40][60]' ]] || fail "renew 503: expected pauses [5][10][5][10][20][40][60], got '$pauses'"
 [[ $(reported 181) == landed* ]] || fail "renew 503 then 200: the claim was not kept: $(reported 181): $(grep -E 'renew|lapse' "$fx/err" | tail -4)"
 grep -qE "the site's queue \(renew\): try [4-9] failed, HTTP 503: desk_unavailable: again in [0-9]+s \(tried until [0-9:]+Z" "$fx/err" &&
   ! grep -q "holds nothing any more" "$fx/err" || fail "renew 503 then 200: no retry past the 3 tries logged: $(grep -E 'renew' "$fx/err" | tail -4)"
 setup
 echo "182 statements/rr2.lean alice rr2" | claim; echo 409 > "$MOCK_SITE/renew_status"
+: > "$MOCK_SITE/renew-pauses"
 run_without_backoff || fail "renew 4xx: $(tail -5 "$fx/err")"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] && grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$fx/err" ||
   fail "renew 4xx: not lapsed: $(reported 182): $(grep -E 'renew|lapse' "$fx/err" | tail -3)"
-# (the renewal after each check phase keeps its 3 tries; the landing's, the last, stops at the 4xx: one request)
+# One check phase gets three tries. The landing renewal stops at its first 409.
 k=$(grep -c "the site's queue answered HTTP 409" "$fx/err"); n=$(jq -r 'select(.action == "renew") | .action' "$MOCK_SITE/requests.log" | grep -c .)
-(( k >= 1 && n == 3 * (k - 1) + 1 )) || fail "renew 4xx: the landing's renewal tried again after a 4xx ($n renewals sent, $k answered 409)"
+(( k == 2 && n == 4 )) || fail "renew 4xx: expected two refused renewals in four requests, got $k in $n"
+pauses=$(<"$MOCK_SITE/renew-pauses")
+# The same totals would also pass if only the landing retried.
+awk '/the site.s queue answered HTTP 409/ {exit (tries != 2)}
+     /\(renew\): try [12] of 3 failed, HTTP 409/ {tries++}' "$fx/err" ||
+  fail "renew 4xx: expected both retries before the first refusal"
+[[ $pauses == '[5][10]' ]] || fail "renew 4xx: expected pauses [5][10], got '$pauses'"
 setup
 echo "183 statements/rr3.lean alice rr3" | claim; echo 503 > "$MOCK_SITE/renew_status"
 t0=$(date +%s)
@@ -2030,10 +2042,13 @@ t1=$(date +%s)
 grep -qE "the site's queue answered HTTP 503, then none \(the bound of its tries" "$fx/err" && grep -qE "\(renew\): try [4-9] failed" "$fx/err" ||
   fail "renew 503 to the margin: $(grep -E 'renew|answered' "$fx/err" | tail -3)"
 (( t1 - t0 < 90 )) || fail "renew 503 to the margin: held $(( t1 - t0 ))s, past the lease's expiry less its margin (60 s)"
-# the report: 503 five times (past the 3 tries), then recorded
+# the report: 503 five times, with growing pauses capped at 60s, then recorded
 setup
 echo "184 statements/rr4.lean alice rr4" | claim; echo 5 > "$MOCK_SITE/report503"
+: > "$MOCK_SITE/report-pauses"
 run_without_backoff || fail "report 503 then 200: $(tail -5 "$fx/err")"
+pauses=$(<"$MOCK_SITE/report-pauses")
+[[ $pauses == '[5][10][20][40][60]' ]] || fail "report 503: expected pauses [5][10][20][40][60], got '$pauses'"
 [[ $(reported 184) == landed* ]] && ! grep -q "could not report the outcomes" "$fx/err" || fail "report 503 then 200: $(reported 184): $(grep -E 'report' "$fx/err" | tail -3)"
 
 # SITE_LAND_WAIT_MAX: a landing that waits (here a push gap) past its bound after the checks stops; the accepted file
@@ -2069,8 +2084,15 @@ rm -f "$MOCK_SITE/report503"
 # a renewal that answered "holds nothing" (lease.gone): the report is not held for the empty claim (3 tries, as before)
 setup
 echo "187 statements/rr5.lean alice rr5" | claim; touch "$MOCK_SITE/lapsed"; echo 20 > "$MOCK_SITE/report503"
-run_without_backoff; grep -q "the claim holds nothing any more" "$fx/err" && (( $(grep -c "(report): try" "$fx/err") <= 2 )) ||
+: > "$MOCK_SITE/report-pauses"
+run_without_backoff; rc=$?
+(( rc == 1 )) && grep -q "could not report the outcomes" "$fx/err" ||
+  fail "empty claim: expected a failed report after retries (exit $rc): $(tail -5 "$fx/err")"
+grep -q "the claim holds nothing any more" "$fx/err" && (( $(grep -c "(report): try" "$fx/err") <= 2 )) ||
   fail "empty claim: the report was held: $(grep -E 'report' "$fx/err" | tail -3)"
+pauses=$(<"$MOCK_SITE/report-pauses")
+jq -se '[.[] | select(.action == "report")] | length == 3' "$MOCK_SITE/requests.log" > /dev/null && [[ $pauses == '[5][10]' ]] ||
+  fail "empty claim: expected three reports with pauses [5][10], got '$pauses'"
 rm -f "$MOCK_SITE/report503"
 
 # The lane's overlap (tools/site_lane.sh SITE_LANE_OVERLAP=1): SITE_CHECKED_FILE written when the checks end;
