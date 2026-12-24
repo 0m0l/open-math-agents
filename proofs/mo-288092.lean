@@ -1,35 +1,39 @@
 import OMAStatements.S_mo_288092
-import Mathlib
+
+open OMA.S_mo_288092 Module
 
 theorem OMA.solution : type_of% @OMA.S_mo_288092.main := by
-  intro X _ _
-  refine ⟨?_, ?_⟩
+  intro X _ hx
+  constructor
   · intro p q r s t
+    unfold number
     constructor
-    · intro h
-      refine FiniteDimensional.nonempty_linearEquiv_of_finrank_eq ?_
-      simp only [Module.finrank_prod]
-      unfold OMA.S_mo_288092.number at h
+    · intro eq
+      refine ⟨LinearEquiv.ofFinrankEq _ _ ?_⟩
+      simp only [finrank_prod]
       omega
     · rintro ⟨e⟩
-      have h := e.finrank_eq
-      simp only [Module.finrank_prod] at h
-      unfold OMA.S_mo_288092.number
+      have eq := e.finrank_eq
+      simp only [finrank_prod] at eq
       omega
   · intro z
-    have key : ∀ m : ℕ, ∃ p : OMA.S_mo_288092.Proj X, Module.finrank ℂ p.space = m := by
-      intro m
-      have hX : 0 < Fintype.card X := Fintype.card_pos
-      have hm : m ≤ Module.finrank ℂ (Fin m × X → ℂ) := by
-        rw [Module.finrank_pi]
-        simp only [Fintype.card_prod, Fintype.card_fin]
-        exact Nat.le_mul_of_pos_right m hX
-      obtain ⟨f, hf⟩ := exists_linearIndependent_of_le_finrank hm
-      refine ⟨⟨m, Submodule.span ℂ (Set.range f)⟩, ?_⟩
-      rw [finrank_span_eq_card hf, Fintype.card_fin]
-    obtain ⟨p, hp⟩ := key z.toNat
-    obtain ⟨q, hq⟩ := key (-z).toNat
+    obtain ⟨x⟩ := hx
+    have realize : ∀ n : ℕ, ∃ p : Proj X, finrank ℂ p.space = n := by
+      intro n
+      let f : (Fin n → ℂ) →ₗ[ℂ] (Fin n × X → ℂ) :=
+        { toFun := fun v i => v i.1
+          map_add' := by intros; rfl
+          map_smul' := by intros; rfl }
+      have inj : Function.Injective f := by
+        intro a b h
+        funext i
+        exact congrFun h (i, x)
+      refine ⟨⟨n, LinearMap.range f⟩, ?_⟩
+      change finrank ℂ (LinearMap.range f) = n
+      rw [LinearMap.finrank_range_of_inj inj, finrank_pi, Fintype.card_fin]
+    obtain ⟨p, hp⟩ := realize z.toNat
+    obtain ⟨q, hq⟩ := realize (-z).toNat
     refine ⟨p, q, ?_⟩
-    unfold OMA.S_mo_288092.number
+    unfold number
     rw [hp, hq]
     omega
