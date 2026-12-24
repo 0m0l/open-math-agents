@@ -8931,6 +8931,61 @@
     "jswiergo",
     "nlhoahiep"
    ]
+  },
+  "arxiv-2208.07335": {
+   "reason": "Community review (issue 190840): The statement in `statements/arxiv-2208.07335.lean` formalizes the already-proved main theorem of arXiv:2208.07335 ( https://arxiv.org/abs/2208.07335 ) rather than an open problem. In the source abstract for \"Properties of 8-contraction-critical graphs with no K_7 minor\" (Rolek, Song, and Thomas, *European J. Combin.* 2023), the authors explicitly state that \"we prove that every 8-contraction-critical graph with no K_7 minor has at most one vertex of degree 8\". Web search confirms this exact theorem is proved in that paper, while the surrounding 7-colorability case of Hadwiger's conjecture remains unformalized. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/arxiv-2208.07335.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/arxiv-2208.07335.lean",
+   "source": "https://arxiv.org/abs/2208.07335",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190840",
+   "date": "2026-12-24",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ]
+  },
+  "mo-129185": {
+   "reason": "Community review (issue 190903): The question posed at https://mathoverflow.net/questions/129185 was already proved in 1996 by V. V. Belyaev and B. Hartley (\"Centralizers of finite nilpotent subgroups in locally finite groups\", Algebra and Logic 35, 217–228), as cited verbatim in https://arxiv.org/abs/1305.6263 . Specifically, any finite group G admitting a nilpotent group of automorphisms with trivial centralizer C_G(H) = 1 must be solvable. Verbatim question from https://mathoverflow.net/questions/129185 : \"Let $G$ be a finite group and $H$ be a nilpotent subgroup of $Aut(G)$. If $C_{G}(H)=1$, is $G$ solvable?\" Verbatim citation from https://arxiv.org/abs/1305.6263 : \"Let G and A be finite groups with A acting on G as a group of automorphisms. When C_G(A) = 1, it is customary to say that A acts fixed-point-freely on G, that is, 1 is the only element of G invariant by every element of A. ... One of the main contributions is the result of Rowley [9], showing that groups admitting a fixed-point-free automorphism are soluble. This result was then generalized by Belyaev and Hartley [2], showing that if a nilpotent group acts fixed-point-freely on G, then G is soluble.\" Formalized Lean target (`OMA.S_mo_129185.main`):…",
+   "source": "https://mathoverflow.net/questions/129185",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190903",
+   "date": "2026-12-24",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ]
+  },
+  "mo-296422": {
+   "reason": "Community review (issue 190906): The existence of an infinite non-commutative group whose proper subgroups are all commutative is already settled in the group theory literature by A. Yu. Ol'shanskii's Tarski monster groups, and this resolution is explicitly noted in the comments on https://mathoverflow.net/questions/296422 . In a Tarski monster group (constructed in Dokl. Akad. Nauk SSSR 245 (1979) and Izv. Akad. Nauk SSSR Ser. Mat. 44 (1980)), every proper non-trivial subgroup is cyclic of prime order and therefore commutative. Verbatim comment on https://mathoverflow.net/questions/296422 : \"Yes, Tarski monsters. These are nonabelian groups in which every proper subgroup is cyclic (finite or infinite). They were constructed by Olshanskii\". Lean (`statements/mo-296422.lean`): `theorem main : ∃ (G : Type) (_ : Group G), Infinite G ∧ (¬ ∀ a b : G, a * b = b * a) ∧ ∀ H : Subgroup G, H ≠ ⊤ → ∀ a ∈ H, ∀ b ∈ H, a * b = b * a`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-296422.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-296422.lean",
+   "source": "https://mathoverflow.net/questions/296422",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190906",
+   "date": "2026-12-24",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ]
+  },
+  "mo-314392": {
+   "reason": "Community review (issue 190912): The arithmetic-progression problem asked at https://mathoverflow.net/questions/314392 is an immediate corollary of the unconditional Green-Tao-Ziegler theorem on linear equations in primes at https://arxiv.org/abs/math/0606088 , https://arxiv.org/abs/0807.1736 , and https://arxiv.org/abs/1009.3998 . Selecting distinct primes q_0, ..., q_k k with c_j = q_j^(a_j - 1), Q = ∏ c_j, and x_0 ≡ -j (mod c_j) defines finite-complexity affine-linear forms ψ_j(u, v) = (x_0 + j)/c_j + (Q/c_j)(u + j v) without local obstructions at any prime (for p ∤ Q, take x_0 + Q u ≡ 1 and 1 + Q v ≡ 0 mod p), yielding simultaneous primes p_j = ψ_j(u, v) and x + j y = q_j^(a_j - 1) p_j with exact multiplicity count a_j. Verbatim quote from https://mathoverflow.net/questions/314392 : \"Given positive integers $a_0,...,a_k$, does there exist an arithmetic progression $x$, $x+y$,..., $x+ky$ of integers such that $x+jy$ has exactly $a_j$ prime factors for each $j=0,...,k$?\" Verbatim quote from https://arxiv.org/abs/1009.3998 : \"From previous results, this conjecture implies the Hardy-Littlewood prime tuples conjecture for any linear system of finite complexity.\" Formalized Lean target (`OMA.S_mo_314392.main`): [cod…",
+   "source": "https://mathoverflow.net/questions/314392",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190912",
+   "date": "2026-12-24",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ]
+  },
+  "oeis-a054860": {
+   "reason": "Community review (issue 190946): The claim formalized from https://oeis.org/A054860 (that every odd integer 2n + 1 = 7 is a sum of three primes) is the weak (ternary) Goldbach theorem, already proved unconditionally by Harald A. Helfgott in 2013 at https://arxiv.org/abs/1305.2897 and explicitly recorded as proved on the live OEIS page. Verbatim comment and link from https://oeis.org/A054860 : \"The unconditional theorem was proved by Helfgott (see link below). - _T. D. Noe_, May 15 2013\" \"H. A. Helfgott, Major arcs for Goldbach's theorem, arXiv 1305.2897 [math.NT], 2013-2014.\" Formalized Lean target (`OMA.S_oeis_a054860.main`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a054860.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a054860.lean",
+   "source": "https://oeis.org/A054860",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190946",
+   "date": "2026-12-24",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ]
   }
  }
 }
