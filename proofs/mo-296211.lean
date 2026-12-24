@@ -1,404 +1,312 @@
 import OMAStatements.S_mo_296211
+import Mathlib
 
-/-!
-# Proof for Problem mo-296211: The Curry–Howard Isomorphism and models for an intuitionistic modal logic and its bimodal translation
+-- Credit: @pankajarm
 
-Purely constructive proof (zero `Classical.choice`) of `OMA.S_mo_296211.main`.
--/
-
-namespace OMA.P_mo_296211
-
+namespace OMA.P296211
 open OMA.S_mo_296211
 
-/-! ### Section 1: Equivalence of `LaxProv` and `BindProv` `(1a)` -/
-
-private theorem bindProv_weak {Γ Δ : List LaxForm} {A : LaxForm}
-    (h : BindProv Γ A) : (∀ x, x ∈ Γ → x ∈ Δ) → BindProv Δ A := by
-  induction h generalizing Δ with
-  | ax hmem => intro hsub; exact BindProv.ax (hsub _ hmem)
-  | botE _ ih => intro hsub; exact BindProv.botE (ih hsub)
-  | andI _ _ ih1 ih2 => intro hsub; exact BindProv.andI (ih1 hsub) (ih2 hsub)
-  | andEL _ ih => intro hsub; exact BindProv.andEL (ih hsub)
-  | andER _ ih => intro hsub; exact BindProv.andER (ih hsub)
-  | orIL _ ih => intro hsub; exact BindProv.orIL (ih hsub)
-  | orIR _ ih => intro hsub; exact BindProv.orIR (ih hsub)
-  | orE _ _ _ ih0 ih1 ih2 =>
-    intro hsub
-    refine BindProv.orE (ih0 hsub) (ih1 ?_) (ih2 ?_)
-    · intro x hx
-      rcases List.mem_cons.mp hx with rfl | htail
-      · exact List.mem_cons_self ..
-      · exact List.mem_cons_of_mem _ (hsub x htail)
-    · intro x hx
-      rcases List.mem_cons.mp hx with rfl | htail
-      · exact List.mem_cons_self ..
-      · exact List.mem_cons_of_mem _ (hsub x htail)
-  | impI _ ih =>
-    intro hsub
-    refine BindProv.impI (ih ?_)
-    intro x hx
-    rcases List.mem_cons.mp hx with rfl | htail
-    · exact List.mem_cons_self ..
-    · exact List.mem_cons_of_mem _ (hsub x htail)
-  | impE _ _ ih1 ih2 => intro hsub; exact BindProv.impE (ih1 hsub) (ih2 hsub)
-  | ret _ ih => intro hsub; exact BindProv.ret (ih hsub)
-  | bind _ _ ih1 ih2 =>
-    intro hsub
-    refine BindProv.bind (ih1 hsub) (ih2 ?_)
-    intro x hx
-    rcases List.mem_cons.mp hx with rfl | htail
-    · exact List.mem_cons_self ..
-    · exact List.mem_cons_of_mem _ (hsub x htail)
-
-private theorem lax_to_bind {Γ : List LaxForm} {A : LaxForm}
-    (h : LaxProv Γ A) : BindProv Γ A := by
+theorem bweak {Γ : List LaxForm} {A : LaxForm} (h : BindProv Γ A) :
+    ∀ Δ : List LaxForm, (∀ x ∈ Γ, x ∈ Δ) → BindProv Δ A := by
   induction h with
-  | ax hmem => exact BindProv.ax hmem
+  | ax hm => intro Δ hΔ; exact BindProv.ax (hΔ _ hm)
+  | botE _ ih => intro Δ hΔ; exact BindProv.botE (ih Δ hΔ)
+  | andI _ _ ih1 ih2 => intro Δ hΔ; exact BindProv.andI (ih1 Δ hΔ) (ih2 Δ hΔ)
+  | andEL _ ih => intro Δ hΔ; exact BindProv.andEL (ih Δ hΔ)
+  | andER _ ih => intro Δ hΔ; exact BindProv.andER (ih Δ hΔ)
+  | orIL _ ih => intro Δ hΔ; exact BindProv.orIL (ih Δ hΔ)
+  | orIR _ ih => intro Δ hΔ; exact BindProv.orIR (ih Δ hΔ)
+  | orE _ _ _ ih1 ih2 ih3 =>
+    intro Δ hΔ
+    refine BindProv.orE (ih1 Δ hΔ) (ih2 _ ?_) (ih3 _ ?_)
+    · intro x hx; rcases List.mem_cons.1 hx with h | h
+      · subst h; exact List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (hΔ x h)
+    · intro x hx; rcases List.mem_cons.1 hx with h | h
+      · subst h; exact List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (hΔ x h)
+  | impI _ ih =>
+    intro Δ hΔ
+    refine BindProv.impI (ih _ ?_)
+    intro x hx; rcases List.mem_cons.1 hx with h | h
+    · subst h; exact List.mem_cons_self
+    · exact List.mem_cons_of_mem _ (hΔ x h)
+  | impE _ _ ih1 ih2 => intro Δ hΔ; exact BindProv.impE (ih1 Δ hΔ) (ih2 Δ hΔ)
+  | ret _ ih => intro Δ hΔ; exact BindProv.ret (ih Δ hΔ)
+  | bind _ _ ih1 ih2 =>
+    intro Δ hΔ
+    refine BindProv.bind (ih1 Δ hΔ) (ih2 _ ?_)
+    intro x hx; rcases List.mem_cons.1 hx with h | h
+    · subst h; exact List.mem_cons_self
+    · exact List.mem_cons_of_mem _ (hΔ x h)
+
+theorem bwk1 {Γ : List LaxForm} {A B : LaxForm} (h : BindProv Γ A) : BindProv (B :: Γ) A :=
+  bweak h _ (fun x hx => List.mem_cons_of_mem _ hx)
+
+theorem lax_to_bind {Γ : List LaxForm} {A : LaxForm} (h : LaxProv Γ A) : BindProv Γ A := by
+  induction h with
+  | ax hm => exact BindProv.ax hm
   | botE _ ih => exact BindProv.botE ih
   | andI _ _ ih1 ih2 => exact BindProv.andI ih1 ih2
   | andEL _ ih => exact BindProv.andEL ih
   | andER _ ih => exact BindProv.andER ih
   | orIL _ ih => exact BindProv.orIL ih
   | orIR _ ih => exact BindProv.orIR ih
-  | orE _ _ _ ih0 ih1 ih2 => exact BindProv.orE ih0 ih1 ih2
+  | orE _ _ _ ih1 ih2 ih3 => exact BindProv.orE ih1 ih2 ih3
   | impI _ ih => exact BindProv.impI ih
   | impE _ _ ih1 ih2 => exact BindProv.impE ih1 ih2
   | laxR _ ih => exact BindProv.ret ih
-  | laxM _ ih => exact BindProv.bind ih (BindProv.ax (List.mem_cons_self ..))
-  | @laxS Γ0 A0 B0 _ ih =>
+  | laxM _ ih => exact BindProv.bind ih (BindProv.ax List.mem_cons_self)
+  | laxS _ ih =>
     refine BindProv.bind (BindProv.andEL ih) ?_
-    have ih' : BindProv (A0 :: Γ0) (LaxForm.and (LaxForm.lax A0) (LaxForm.lax B0)) :=
-      bindProv_weak ih (fun x hx => List.mem_cons_of_mem A0 hx)
-    refine BindProv.bind (BindProv.andER ih') ?_
-    exact BindProv.ret (BindProv.andI
-      (BindProv.ax (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
-      (BindProv.ax (List.mem_cons_self ..)))
-  | laxMono _ _ ihAB ihA =>
-    refine BindProv.bind ihA (BindProv.ret (bindProv_weak ihAB ?_))
-    intro x hx
-    rcases List.mem_singleton.mp hx with rfl
-    exact List.mem_cons_self ..
+    refine BindProv.bind (bwk1 (BindProv.andER ih)) ?_
+    exact BindProv.ret (BindProv.andI (BindProv.ax (List.mem_cons_of_mem _ List.mem_cons_self))
+      (BindProv.ax List.mem_cons_self))
+  | laxMono h1 _ ih1 ih2 =>
+    refine BindProv.bind ih2 (BindProv.ret ?_)
+    exact bweak ih1 _ (fun x hx => by
+      rcases List.mem_cons.1 hx with h | h
+      · subst h; exact List.mem_cons_self
+      · simp at h)
 
-private theorem bind_to_lax {Γ : List LaxForm} {A : LaxForm}
-    (h : BindProv Γ A) : LaxProv Γ A := by
+theorem bind_to_lax {Γ : List LaxForm} {A : LaxForm} (h : BindProv Γ A) : LaxProv Γ A := by
   induction h with
-  | ax hmem => exact LaxProv.ax hmem
+  | ax hm => exact LaxProv.ax hm
   | botE _ ih => exact LaxProv.botE ih
   | andI _ _ ih1 ih2 => exact LaxProv.andI ih1 ih2
   | andEL _ ih => exact LaxProv.andEL ih
   | andER _ ih => exact LaxProv.andER ih
   | orIL _ ih => exact LaxProv.orIL ih
   | orIR _ ih => exact LaxProv.orIR ih
-  | orE _ _ _ ih0 ih1 ih2 => exact LaxProv.orE ih0 ih1 ih2
+  | orE _ _ _ ih1 ih2 ih3 => exact LaxProv.orE ih1 ih2 ih3
   | impI _ ih => exact LaxProv.impI ih
   | impE _ _ ih1 ih2 => exact LaxProv.impE ih1 ih2
   | ret _ ih => exact LaxProv.laxR ih
-  | @bind Γ0 A0 B0 _ _ ihA ihB =>
-    have h1 : LaxProv Γ0 (LaxForm.lax (LaxForm.imp A0 (LaxForm.lax B0))) :=
-      LaxProv.laxR (LaxProv.impI ihB)
-    have h2 := LaxProv.laxS (LaxProv.andI h1 ihA)
-    have hMP : LaxProv [LaxForm.and (LaxForm.imp A0 (LaxForm.lax B0)) A0] (LaxForm.lax B0) :=
-      LaxProv.impE
-        (LaxProv.andEL (LaxProv.ax (List.mem_singleton.mpr rfl)))
-        (LaxProv.andER (LaxProv.ax (List.mem_singleton.mpr rfl)))
-    exact LaxProv.laxM (LaxProv.laxMono hMP h2)
+  | @bind Γ A B _ _ ih1 ih2 =>
+    have h1 : LaxProv Γ (LaxForm.lax (LaxForm.imp A (LaxForm.lax B))) :=
+      LaxProv.laxR (LaxProv.impI ih2)
+    have h2 := LaxProv.laxS (LaxProv.andI ih1 h1)
+    have h3 : LaxProv [LaxForm.and A (LaxForm.imp A (LaxForm.lax B))] (LaxForm.lax B) :=
+      LaxProv.impE (LaxProv.andER (LaxProv.ax List.mem_cons_self))
+        (LaxProv.andEL (LaxProv.ax List.mem_cons_self))
+    exact LaxProv.laxM (LaxProv.laxMono h3 h2)
 
-private theorem part_1a (Γ : List LaxForm) (A : LaxForm) :
-    LaxProv Γ A ↔ BindProv Γ A :=
-  ⟨lax_to_bind, bind_to_lax⟩
+theorem ctx_mem (M : StrongMonad) (ρ : Nat → Type 0) :
+    ∀ (Γ : List LaxForm) (A : LaxForm), A ∈ Γ → Nonempty (evalCtx M ρ Γ → evalForm M ρ A)
+  | [], _, h => by simp at h
+  | B :: Γ, A, h => by
+    rcases List.mem_cons.1 h with h | h
+    · subst h; exact ⟨fun c => c.1⟩
+    · obtain ⟨f⟩ := ctx_mem M ρ Γ A h
+      exact ⟨fun c => f c.2⟩
 
-/-! ### Section 2: Curry–Howard Computational Soundness `(1b)` -/
-
-private def lookupCtx (M : StrongMonad) (ρ : Nat → Type 0) :
-    ∀ {Γ : List LaxForm} {A : LaxForm}, A ∈ Γ → evalCtx M ρ Γ → evalForm M ρ A
-  | [], _, h, _ => False.elim (List.not_mem_nil h)
-  | B :: _, A, h, ⟨a, rest⟩ =>
-    if heq : A = B then heq ▸ a
-    else lookupCtx M ρ
-      (by rcases List.mem_cons.mp h with rfl | htail
-          · exact False.elim (heq rfl)
-          · exact htail) rest
-
-private theorem bind_sound_monad (M : StrongMonad) (ρ : Nat → Type 0)
-    {Γ : List LaxForm} {A : LaxForm} (h : BindProv Γ A) :
-    Nonempty (evalCtx M ρ Γ → evalForm M ρ A) := by
+theorem monad_sound (M : StrongMonad) (ρ : Nat → Type 0) {Γ : List LaxForm} {A : LaxForm}
+    (h : LaxProv Γ A) : Nonempty (evalCtx M ρ Γ → evalForm M ρ A) := by
   induction h with
-  | ax hmem => exact ⟨lookupCtx M ρ hmem⟩
-  | botE _ ih =>
-    rcases ih with ⟨f⟩
-    exact ⟨fun γ => Empty.elim (f γ)⟩
-  | andI _ _ ih1 ih2 =>
-    rcases ih1 with ⟨f1⟩
-    rcases ih2 with ⟨f2⟩
-    exact ⟨fun γ => (f1 γ, f2 γ)⟩
-  | andEL _ ih =>
-    rcases ih with ⟨f⟩
-    exact ⟨fun γ => (f γ).1⟩
-  | andER _ ih =>
-    rcases ih with ⟨f⟩
-    exact ⟨fun γ => (f γ).2⟩
-  | orIL _ ih =>
-    rcases ih with ⟨f⟩
-    exact ⟨fun γ => Sum.inl (f γ)⟩
-  | orIR _ ih =>
-    rcases ih with ⟨f⟩
-    exact ⟨fun γ => Sum.inr (f γ)⟩
-  | orE _ _ _ ih0 ih1 ih2 =>
-    rcases ih0 with ⟨f0⟩
-    rcases ih1 with ⟨f1⟩
-    rcases ih2 with ⟨f2⟩
-    exact ⟨fun γ => match f0 γ with
-      | Sum.inl a => f1 (a, γ)
-      | Sum.inr b => f2 (b, γ)⟩
-  | impI _ ih =>
-    rcases ih with ⟨f⟩
-    exact ⟨fun γ a => f (a, γ)⟩
-  | impE _ _ ih1 ih2 =>
-    rcases ih1 with ⟨f1⟩
-    rcases ih2 with ⟨f2⟩
-    exact ⟨fun γ => f1 γ (f2 γ)⟩
-  | ret _ ih =>
-    rcases ih with ⟨f⟩
-    exact ⟨fun γ => M.ret (f γ)⟩
-  | bind _ _ ih1 ih2 =>
-    rcases ih1 with ⟨f1⟩
-    rcases ih2 with ⟨f2⟩
-    exact ⟨fun γ => M.bind (f1 γ) (fun a => f2 (a, γ))⟩
+  | ax hm => exact ctx_mem M ρ _ _ hm
+  | botE _ ih => obtain ⟨f⟩ := ih; exact ⟨fun c => Empty.elim (f c)⟩
+  | andI _ _ ih1 ih2 => obtain ⟨f⟩ := ih1; obtain ⟨g⟩ := ih2; exact ⟨fun c => (f c, g c)⟩
+  | andEL _ ih => obtain ⟨f⟩ := ih; exact ⟨fun c => (f c).1⟩
+  | andER _ ih => obtain ⟨f⟩ := ih; exact ⟨fun c => (f c).2⟩
+  | orIL _ ih => obtain ⟨f⟩ := ih; exact ⟨fun c => Sum.inl (f c)⟩
+  | orIR _ ih => obtain ⟨f⟩ := ih; exact ⟨fun c => Sum.inr (f c)⟩
+  | orE _ _ _ ih1 ih2 ih3 =>
+    obtain ⟨f⟩ := ih1; obtain ⟨g⟩ := ih2; obtain ⟨k⟩ := ih3
+    exact ⟨fun c => match f c with
+      | Sum.inl a => g (a, c)
+      | Sum.inr b => k (b, c)⟩
+  | impI _ ih => obtain ⟨f⟩ := ih; exact ⟨fun c a => f (a, c)⟩
+  | impE _ _ ih1 ih2 => obtain ⟨f⟩ := ih1; obtain ⟨g⟩ := ih2; exact ⟨fun c => f c (g c)⟩
+  | laxR _ ih => obtain ⟨f⟩ := ih; exact ⟨fun c => M.ret (f c)⟩
+  | laxM _ ih => obtain ⟨f⟩ := ih; exact ⟨fun c => M.bind (f c) id⟩
+  | laxS _ ih =>
+    obtain ⟨f⟩ := ih
+    exact ⟨fun c => M.bind (f c).1 (fun a => M.bind (f c).2 (fun b => M.ret (a, b)))⟩
+  | laxMono _ _ ih1 ih2 =>
+    obtain ⟨f⟩ := ih1; obtain ⟨g⟩ := ih2
+    exact ⟨fun c => M.bind (g c) (fun a => M.ret (f (a, PUnit.unit)))⟩
 
-private theorem part_1b (M : StrongMonad) (ρ : Nat → Type 0)
-    (Γ : List LaxForm) (A : LaxForm) (h : LaxProv Γ A) :
-    Nonempty (evalCtx M ρ Γ → evalForm M ρ A) :=
-  bind_sound_monad M ρ (lax_to_bind h)
+theorem bim_persist (Fr : BimodalFrame) (V : Nat → Fr.W → Prop) :
+    ∀ (A : LaxForm) (w u : Fr.W), Fr.ri w u → bimodalEval Fr V A w → bimodalEval Fr V A u
+  | LaxForm.bot, w, u, hwu, h => fun w' h' => h w' (Fr.ri_trans _ _ _ hwu h')
+  | LaxForm.var _, w, u, hwu, h => fun w' h' => h w' (Fr.ri_trans _ _ _ hwu h')
+  | LaxForm.and A B, w, u, hwu, h =>
+    ⟨bim_persist Fr V A w u hwu h.1, bim_persist Fr V B w u hwu h.2⟩
+  | LaxForm.or A B, w, u, hwu, h => by
+    rcases h with h | h
+    · exact Or.inl (bim_persist Fr V A w u hwu h)
+    · exact Or.inr (bim_persist Fr V B w u hwu h)
+  | LaxForm.imp _ _, w, u, hwu, h => fun w' h' => h w' (Fr.ri_trans _ _ _ hwu h')
+  | LaxForm.lax _, w, u, hwu, h => fun w' h' => h w' (Fr.ri_trans _ _ _ hwu h')
 
-/-! ### Section 3: Bimodal S4 Gödel Translation Soundness `(1c)` -/
+theorem bim_fall (Fr : BimodalFrame) (V : Nat → Fr.W → Prop) :
+    ∀ (A : LaxForm) (w : Fr.W), Fr.fallible w → bimodalEval Fr V A w
+  | LaxForm.bot, w, hw => fun w' h' => Fr.fallible_hered _ _ h' hw
+  | LaxForm.var _, w, hw => fun w' h' => Or.inr (Fr.fallible_hered _ _ h' hw)
+  | LaxForm.and A B, w, hw => ⟨bim_fall Fr V A w hw, bim_fall Fr V B w hw⟩
+  | LaxForm.or A _, w, hw => Or.inl (bim_fall Fr V A w hw)
+  | LaxForm.imp _ B, w, hw => fun w' h' _ => bim_fall Fr V B w' (Fr.fallible_hered _ _ h' hw)
+  | LaxForm.lax A, w, hw => fun w' h' =>
+    ⟨w', Fr.rm_refl w', bim_fall Fr V A w' (Fr.fallible_hered _ _ h' hw)⟩
 
-private theorem bimodal_hered (Fr : BimodalFrame) (V : Nat → Fr.W → Prop) :
-    ∀ (A : LaxForm) {w u : Fr.W}, Fr.ri w u →
-      bimodalEval Fr V A w → bimodalEval Fr V A u
-  | LaxForm.bot, _, _, hwu, hw => fun w' huw' => hw w' (Fr.ri_trans _ _ _ hwu huw')
-  | LaxForm.var _, _, _, hwu, hw => fun w' huw' => hw w' (Fr.ri_trans _ _ _ hwu huw')
-  | LaxForm.and A B, _, _, hwu, ⟨hA, hB⟩ =>
-    ⟨bimodal_hered Fr V A hwu hA, bimodal_hered Fr V B hwu hB⟩
-  | LaxForm.or A B, _, _, hwu, hAB =>
-    match hAB with
-    | Or.inl hA => Or.inl (bimodal_hered Fr V A hwu hA)
-    | Or.inr hB => Or.inr (bimodal_hered Fr V B hwu hB)
-  | LaxForm.imp _ _, _, _, hwu, hw => fun w' huw' => hw w' (Fr.ri_trans _ _ _ hwu huw')
-  | LaxForm.lax _, _, _, hwu, hw => fun w' huw' => hw w' (Fr.ri_trans _ _ _ hwu huw')
-
-private theorem bimodal_fallible (Fr : BimodalFrame) (V : Nat → Fr.W → Prop) :
-    ∀ (A : LaxForm) {w : Fr.W}, Fr.fallible w → bimodalEval Fr V A w
-  | LaxForm.bot, _, hw => fun w' hww' => Fr.fallible_hered _ w' hww' hw
-  | LaxForm.var _, _, hw => fun w' hww' => Or.inr (Fr.fallible_hered _ w' hww' hw)
-  | LaxForm.and A B, _, hw => ⟨bimodal_fallible Fr V A hw, bimodal_fallible Fr V B hw⟩
-  | LaxForm.or A _, _, hw => Or.inl (bimodal_fallible Fr V A hw)
-  | LaxForm.imp _ B, _, hw => fun w' hww' _ =>
-    bimodal_fallible Fr V B (Fr.fallible_hered _ w' hww' hw)
-  | LaxForm.lax A, _, hw => fun w' hww' =>
-    ⟨w', Fr.rm_refl w', bimodal_fallible Fr V A (Fr.fallible_hered _ w' hww' hw)⟩
-
-private theorem part_1c (Fr : BimodalFrame) (V : Nat → Fr.W → Prop)
-    (Γ : List LaxForm) (A : LaxForm) (h : LaxProv Γ A) :
+theorem bim_sound (Fr : BimodalFrame) (V : Nat → Fr.W → Prop) {Γ : List LaxForm} {A : LaxForm}
+    (h : LaxProv Γ A) :
     ∀ w : Fr.W, (∀ B ∈ Γ, bimodalEval Fr V B w) → bimodalEval Fr V A w := by
   induction h with
-  | ax hmem => intro w hΓ; exact hΓ _ hmem
+  | ax hm => intro w hw; exact hw _ hm
   | botE _ ih =>
-    intro w hΓ
-    have hbot := ih w hΓ
-    exact bimodal_fallible Fr V _ (hbot w (Fr.ri_refl w))
-  | andI _ _ ih1 ih2 => intro w hΓ; exact ⟨ih1 w hΓ, ih2 w hΓ⟩
-  | andEL _ ih => intro w hΓ; exact (ih w hΓ).1
-  | andER _ ih => intro w hΓ; exact (ih w hΓ).2
-  | orIL _ ih => intro w hΓ; exact Or.inl (ih w hΓ)
-  | orIR _ ih => intro w hΓ; exact Or.inr (ih w hΓ)
-  | orE _ _ _ ih0 ih1 ih2 =>
-    intro w hΓ
-    rcases ih0 w hΓ with hA | hB
-    · refine ih1 w fun C hC => ?_
-      rcases List.mem_cons.mp hC with rfl | htail
-      · exact hA
-      · exact hΓ C htail
-    · refine ih2 w fun C hC => ?_
-      rcases List.mem_cons.mp hC with rfl | htail
-      · exact hB
-      · exact hΓ C htail
+    intro w hw
+    exact bim_fall Fr V _ w (ih w hw w (Fr.ri_refl w))
+  | andI _ _ ih1 ih2 => intro w hw; exact ⟨ih1 w hw, ih2 w hw⟩
+  | andEL _ ih => intro w hw; exact (ih w hw).1
+  | andER _ ih => intro w hw; exact (ih w hw).2
+  | orIL _ ih => intro w hw; exact Or.inl (ih w hw)
+  | orIR _ ih => intro w hw; exact Or.inr (ih w hw)
+  | orE _ _ _ ih1 ih2 ih3 =>
+    intro w hw
+    rcases ih1 w hw with h | h
+    · refine ih2 w ?_
+      intro B hB; rcases List.mem_cons.1 hB with e | e
+      · subst e; exact h
+      · exact hw B e
+    · refine ih3 w ?_
+      intro B hB; rcases List.mem_cons.1 hB with e | e
+      · subst e; exact h
+      · exact hw B e
   | impI _ ih =>
-    intro w hΓ w' hww' hA
-    refine ih w' fun C hC => ?_
-    rcases List.mem_cons.mp hC with rfl | htail
-    · exact hA
-    · exact bimodal_hered Fr V C hww' (hΓ C htail)
-  | impE _ _ ih1 ih2 =>
-    intro w hΓ
-    exact ih1 w hΓ w (Fr.ri_refl w) (ih2 w hΓ)
+    intro w hw w' hww' ha
+    refine ih w' ?_
+    intro B hB; rcases List.mem_cons.1 hB with e | e
+    · subst e; exact ha
+    · exact bim_persist Fr V B w w' hww' (hw B e)
+  | impE _ _ ih1 ih2 => intro w hw; exact ih1 w hw w (Fr.ri_refl w) (ih2 w hw)
   | laxR _ ih =>
-    intro w hΓ w' hww'
-    exact ⟨w', Fr.rm_refl w', bimodal_hered Fr V _ hww' (ih w hΓ)⟩
+    intro w hw w' hww'
+    exact ⟨w', Fr.rm_refl w', bim_persist Fr V _ w w' hww' (ih w hw)⟩
   | laxM _ ih =>
-    intro w hΓ w' hww'
-    rcases ih w hΓ w' hww' with ⟨u, hw'u, hu⟩
-    rcases hu u (Fr.ri_refl u) with ⟨z, huz, hz⟩
-    exact ⟨z, Fr.rm_trans w' u z hw'u huz, hz⟩
-  | laxS _ ih =>
-    intro w hΓ w' hww'
-    rcases ih w hΓ with ⟨hA, hB⟩
-    rcases hA w' hww' with ⟨u1, hw'u1, hu1A⟩
-    have hwu1 : Fr.ri w u1 := Fr.ri_trans w w' u1 hww' (Fr.rm_sub_ri w' u1 hw'u1)
-    rcases hB u1 hwu1 with ⟨u2, hu1u2, hu2B⟩
-    have hu2A := bimodal_hered Fr V _ (Fr.rm_sub_ri u1 u2 hu1u2) hu1A
-    exact ⟨u2, Fr.rm_trans w' u1 u2 hw'u1 hu1u2, hu2A, hu2B⟩
-  | laxMono _ _ ihAB ihA =>
-    intro w hΓ w' hww'
-    rcases ihA w hΓ w' hww' with ⟨u, hw'u, huA⟩
-    refine ⟨u, hw'u, ihAB u ?_⟩
-    intro C hC
-    rcases List.mem_singleton.mp hC with rfl
-    exact huA
+    intro w hw w' hww'
+    obtain ⟨u, hu, hA⟩ := ih w hw w' hww'
+    obtain ⟨v, hv, hB⟩ := hA u (Fr.ri_refl u)
+    exact ⟨v, Fr.rm_trans _ _ _ hu hv, hB⟩
+  | @laxS Γ A B _ ih =>
+    intro w hw w' hww'
+    obtain ⟨hA, hB⟩ := ih w hw
+    obtain ⟨u, hu, hAu⟩ := hA w' hww'
+    have hwu : Fr.ri w u := Fr.ri_trans _ _ _ hww' (Fr.rm_sub_ri _ _ hu)
+    obtain ⟨v, hv, hBv⟩ := hB u hwu
+    exact ⟨v, Fr.rm_trans _ _ _ hu hv,
+      bim_persist Fr V A u v (Fr.rm_sub_ri _ _ hv) hAu, hBv⟩
+  | laxMono _ _ ih1 ih2 =>
+    intro w hw w' hww'
+    obtain ⟨u, hu, hAu⟩ := ih2 w hw w' hww'
+    refine ⟨u, hu, ih1 u ?_⟩
+    intro B hB; rcases List.mem_cons.1 hB with e | e
+    · subst e; exact hAu
+    · simp at e
 
-/-! ### Section 4: Algebraic Heyting–Nucleus Soundness & Classical Collapse `(1d)` -/
+section heyting
+variable (H : LaxHeyting)
 
-private def ctxMeet (H : LaxHeyting) (ρ : Nat → H.Carrier) : List LaxForm → H.Carrier
-  | [] => H.top
-  | A :: Γ => H.meet (heytingEval H ρ A) (ctxMeet H ρ Γ)
-
-private theorem ctxMeet_mem (H : LaxHeyting) (ρ : Nat → H.Carrier) :
-    ∀ {Γ : List LaxForm} {A : LaxForm}, A ∈ Γ →
-      H.le (ctxMeet H ρ Γ) (heytingEval H ρ A)
-  | [], _, h => False.elim (List.not_mem_nil h)
-  | B :: Γ, A, h => by
-    rcases List.mem_cons.mp h with rfl | htail
-    · exact H.meet_le_left _ _
-    · exact H.le_trans _ _ _ (H.meet_le_right _ _) (ctxMeet_mem H ρ htail)
-
-private theorem meet_comm_le (H : LaxHeyting) (a b : H.Carrier) :
-    H.le (H.meet a b) (H.meet b a) :=
+theorem hmc (a b : H.Carrier) : H.le (H.meet a b) (H.meet b a) :=
   H.le_meet _ _ _ (H.meet_le_right a b) (H.meet_le_left a b)
 
-private theorem meet_mono (H : LaxHeyting) {a1 a2 b1 b2 : H.Carrier}
-    (ha : H.le a1 a2) (hb : H.le b1 b2) :
-    H.le (H.meet a1 b1) (H.meet a2 b2) :=
-  H.le_meet _ _ _
-    (H.le_trans _ _ _ (H.meet_le_left a1 b1) ha)
-    (H.le_trans _ _ _ (H.meet_le_right a1 b1) hb)
+theorem hdist (c a b : H.Carrier) :
+    H.le (H.meet c (H.join a b)) (H.join (H.meet c a) (H.meet c b)) := by
+  have h1 : H.le (H.join a b) (H.imp c (H.join (H.meet c a) (H.meet c b))) := by
+    apply H.join_le
+    · exact (H.imp_adj _ _ _).1
+        (H.le_trans _ _ _ (hmc H a c) (H.le_join_left _ _))
+    · exact (H.imp_adj _ _ _).1
+        (H.le_trans _ _ _ (hmc H b c) (H.le_join_right _ _))
+  exact H.le_trans _ _ _ (hmc H _ _) ((H.imp_adj _ _ _).2 h1)
 
-private theorem heyting_dist (H : LaxHeyting) {c a b d : H.Carrier}
-    (h1 : H.le (H.meet c a) d) (h2 : H.le (H.meet c b) d) :
-    H.le (H.meet c (H.join a b)) d := by
-  have h1' : H.le a (H.imp c d) :=
-    (H.imp_adj a c d).mp (H.le_trans _ _ _ (meet_comm_le H a c) h1)
-  have h2' : H.le b (H.imp c d) :=
-    (H.imp_adj b c d).mp (H.le_trans _ _ _ (meet_comm_le H b c) h2)
-  have hj : H.le (H.join a b) (H.imp c d) := H.join_le a b (H.imp c d) h1' h2'
-  exact H.le_trans _ _ _ (meet_comm_le H c (H.join a b)) ((H.imp_adj (H.join a b) c d).mpr hj)
+def ctxV (ρ : Nat → H.Carrier) : List LaxForm → H.Carrier
+  | [] => H.top
+  | A :: Γ => H.meet (heytingEval H ρ A) (ctxV ρ Γ)
 
-private theorem heyting_sound (H : LaxHeyting) (ρ : Nat → H.Carrier)
-    {Γ : List LaxForm} {A : LaxForm} (h : LaxProv Γ A) :
-    H.le (ctxMeet H ρ Γ) (heytingEval H ρ A) := by
+theorem ctxV_mem (ρ : Nat → H.Carrier) :
+    ∀ (Γ : List LaxForm) (A : LaxForm), A ∈ Γ → H.le (ctxV H ρ Γ) (heytingEval H ρ A)
+  | [], _, h => by simp at h
+  | B :: Γ, A, h => by
+    rcases List.mem_cons.1 h with h | h
+    · subst h; exact H.meet_le_left _ _
+    · exact H.le_trans _ _ _ (H.meet_le_right _ _) (ctxV_mem ρ Γ A h)
+
+theorem heyting_sound (ρ : Nat → H.Carrier) {Γ : List LaxForm} {A : LaxForm}
+    (h : LaxProv Γ A) : H.le (ctxV H ρ Γ) (heytingEval H ρ A) := by
   induction h with
-  | ax hmem => exact ctxMeet_mem H ρ hmem
+  | ax hm => exact ctxV_mem H ρ _ _ hm
   | botE _ ih => exact H.le_trans _ _ _ ih (H.bot_le _)
   | andI _ _ ih1 ih2 => exact H.le_meet _ _ _ ih1 ih2
   | andEL _ ih => exact H.le_trans _ _ _ ih (H.meet_le_left _ _)
   | andER _ ih => exact H.le_trans _ _ _ ih (H.meet_le_right _ _)
   | orIL _ ih => exact H.le_trans _ _ _ ih (H.le_join_left _ _)
   | orIR _ ih => exact H.le_trans _ _ _ ih (H.le_join_right _ _)
-  | orE _ _ _ ih0 ih1 ih2 =>
-    have h1 : H.le (H.meet (ctxMeet H ρ _) (heytingEval H ρ _)) (heytingEval H ρ _) :=
-      H.le_trans _ _ _ (meet_comm_le H _ _) ih1
-    have h2 : H.le (H.meet (ctxMeet H ρ _) (heytingEval H ρ _)) (heytingEval H ρ _) :=
-      H.le_trans _ _ _ (meet_comm_le H _ _) ih2
-    have hdist := heyting_dist H h1 h2
-    exact H.le_trans _ _ _ (H.le_meet _ _ _ (H.le_refl _) ih0) hdist
-  | impI _ ih =>
-    exact (H.imp_adj _ _ _).mp (H.le_trans _ _ _ (meet_comm_le H _ _) ih)
-  | @impE _ A0 B0 _ _ ih1 ih2 =>
-    have hmp : H.le (H.meet (H.imp (heytingEval H ρ A0) (heytingEval H ρ B0))
-        (heytingEval H ρ A0)) (heytingEval H ρ B0) :=
-      (H.imp_adj _ _ _).mpr (H.le_refl _)
-    exact H.le_trans _ _ _ (H.le_meet _ _ _ ih1 ih2) hmp
+  | orE _ _ _ ih1 ih2 ih3 =>
+    refine H.le_trans _ _ _ (H.le_meet _ _ _ (H.le_refl _) ih1) ?_
+    refine H.le_trans _ _ _ (hdist H _ _ _) ?_
+    apply H.join_le
+    · exact H.le_trans _ _ _ (hmc H _ _) ih2
+    · exact H.le_trans _ _ _ (hmc H _ _) ih3
+  | impI _ ih => exact (H.imp_adj _ _ _).1 (H.le_trans _ _ _ (hmc H _ _) ih)
+  | impE _ _ ih1 ih2 =>
+    exact H.le_trans _ _ _ (H.le_meet _ _ _ (H.le_refl _) ih2) ((H.imp_adj _ _ _).2 ih1)
   | laxR _ ih => exact H.le_trans _ _ _ ih (H.nuc_infl _)
   | laxM _ ih => exact H.le_trans _ _ _ ih (H.nuc_idem _)
   | laxS _ ih => exact H.le_trans _ _ _ ih (H.nuc_meet _ _)
-  | laxMono _ _ ihAB ihA =>
-    have hAB : H.le (heytingEval H ρ _) (heytingEval H ρ _) :=
-      H.le_trans _ _ _ (H.le_meet _ _ _ (H.le_refl _) (H.le_top _)) ihAB
-    exact H.le_trans _ _ _ ihA (H.nuc_mono _ _ hAB)
+  | laxMono _ _ ih1 ih2 =>
+    refine H.le_trans _ _ _ ih2 (H.nuc_mono _ _ ?_)
+    exact H.le_trans _ _ _ (H.le_meet _ _ _ (H.le_refl _) (H.le_top _)) ih1
 
-private theorem classical_collapse (H : LaxHeyting) (hB : IsBoolean H)
-    (hbot : H.le (H.nuc H.bot) H.bot) (a : H.Carrier) : H.nuc a = a := by
-  refine H.le_antisymm _ _ ?_ (H.nuc_infl a)
-  have h1 : H.le (H.meet (H.nuc a) a) a := H.meet_le_right _ _
-  have h2 : H.le (H.meet (H.nuc a) (H.imp a H.bot)) a := by
-    have s1 : H.le (H.meet (H.nuc a) (H.imp a H.bot))
-        (H.meet (H.nuc a) (H.nuc (H.imp a H.bot))) :=
-      meet_mono H (H.le_refl _) (H.nuc_infl _)
-    have s2 : H.le (H.meet (H.nuc a) (H.nuc (H.imp a H.bot)))
-        (H.nuc (H.meet a (H.imp a H.bot))) := H.nuc_meet _ _
-    have s3 : H.le (H.meet a (H.imp a H.bot)) H.bot :=
-      H.le_trans _ _ _ (meet_comm_le H a (H.imp a H.bot))
-        ((H.imp_adj (H.imp a H.bot) a H.bot).mpr (H.le_refl _))
-    have s4 : H.le (H.nuc (H.meet a (H.imp a H.bot))) H.bot :=
-      H.le_trans _ _ _ (H.nuc_mono _ _ s3) hbot
-    exact H.le_trans _ _ _ s1 (H.le_trans _ _ _ s2 (H.le_trans _ _ _ s4 (H.bot_le a)))
-  have hdist := heyting_dist H h1 h2
-  have htop : H.le (H.nuc a) (H.meet (H.nuc a) (H.join a (H.imp a H.bot))) :=
-    H.le_meet _ _ _ (H.le_refl _) (H.le_trans _ _ _ (H.le_top _) (hB a))
-  exact H.le_trans _ _ _ htop hdist
+theorem collapse (hB : IsBoolean H) (hb : H.le (H.nuc H.bot) H.bot) (a : H.Carrier) :
+    H.nuc a = a := by
+  apply H.le_antisymm _ _ _ (H.nuc_infl a)
+  have hna : H.le (H.meet a (H.imp a H.bot)) H.bot :=
+    H.le_trans _ _ _ (hmc H _ _) ((H.imp_adj _ _ _).2 (H.le_refl _))
+  have h2 : H.le (H.meet (H.nuc a) (H.imp a H.bot)) H.bot := by
+    refine H.le_trans _ _ _ (H.le_meet _ _ _ (H.meet_le_left _ _)
+      (H.le_trans _ _ _ (H.meet_le_right _ _) (H.nuc_infl _))) ?_
+    refine H.le_trans _ _ _ (H.nuc_meet _ _) ?_
+    exact H.le_trans _ _ _ (H.nuc_mono _ _ hna) hb
+  refine H.le_trans _ _ _ (H.le_meet _ _ _ (H.le_refl _)
+    (H.le_trans _ _ _ (H.le_top _) (hB a))) ?_
+  refine H.le_trans _ _ _ (hdist H _ _ _) ?_
+  apply H.join_le
+  · exact H.meet_le_right _ _
+  · exact H.le_trans _ _ _ h2 (H.bot_le _)
 
-private theorem part_1d :
-    (∀ (H : LaxHeyting) (ρ : Nat → H.Carrier) (A : LaxForm),
-      LaxProv [] A → H.le H.top (heytingEval H ρ A)) ∧
-    (∀ H : LaxHeyting, IsBoolean H → H.le (H.nuc H.bot) H.bot →
-      ∀ a : H.Carrier, H.nuc a = a) :=
-  ⟨fun H ρ _ h => heyting_sound H ρ h, classical_collapse⟩
+end heyting
 
-/-! ### Section 5: Concrete Witnesses `(2a)` and `(2b)` -/
+end OMA.P296211
 
-private theorem part_2a :
-    ¬ LaxProv [] (LaxForm.imp (LaxForm.lax (LaxForm.var 0)) (LaxForm.var 0)) ∧
-    ¬ LaxProv [] (LaxForm.imp (LaxForm.lax LaxForm.bot) LaxForm.bot) := by
-  let V : Nat → twoWorldFrame.W → Prop := fun _ _ => False
-  constructor
+open OMA.S_mo_296211 OMA.P296211 in
+theorem OMA.solution : type_of% @OMA.S_mo_296211.main := by
+  refine ⟨fun Γ A => ⟨lax_to_bind, bind_to_lax⟩, fun M ρ Γ A h => monad_sound M ρ h,
+    fun Fr V Γ A h => bim_sound Fr V h, ⟨?_, fun H hB hb a => collapse H hB hb a⟩, ⟨?_, ?_⟩,
+    ⟨?_, ⟨Three.mid, ?_⟩, ?_⟩⟩
+  · intro H ρ A h
+    have := heyting_sound H ρ h
+    exact H.le_trans _ _ _ (H.le_refl _) this
   · intro h
-    have hev := part_1c twoWorldFrame V [] _ h false (fun _ hmem => False.elim (List.not_mem_nil hmem))
-    have hlax : bimodalEval twoWorldFrame V (LaxForm.lax (LaxForm.var 0)) false := by
-      intro w' _
-      refine ⟨true, Or.inr rfl, ?_⟩
-      intro u hu
-      rcases hu with hfalse | htrue
-      · exact False.elim (Bool.noConfusion hfalse)
-      · exact Or.inr htrue
-    have hvar := hev false (Or.inl rfl) hlax
-    rcases hvar false (Or.inl rfl) with hf | htrue
-    · exact hf
-    · exact Bool.noConfusion htrue
+    have := bim_sound twoWorldFrame (fun _ _ => False) h false (by simp)
+    have h1 := this false (Or.inl rfl) (fun w' _ => ⟨true, Or.inr rfl, fun w'' h'' => by
+      right
+      rcases h'' with h'' | h''
+      · cases h''
+      · exact h''⟩)
+    rcases h1 false (Or.inl rfl) with h | h
+    · exact h
+    · cases h
   · intro h
-    have hev := part_1c twoWorldFrame V [] _ h false (fun _ hmem => False.elim (List.not_mem_nil hmem))
-    have hlax : bimodalEval twoWorldFrame V (LaxForm.lax LaxForm.bot) false := by
-      intro w' _
-      refine ⟨true, Or.inr rfl, ?_⟩
-      intro u hu
-      rcases hu with hfalse | htrue
-      · exact False.elim (Bool.noConfusion hfalse)
-      · exact htrue
-    have hbot := hev false (Or.inl rfl) hlax
-    exact Bool.noConfusion (hbot false (Or.inl rfl))
-
-private theorem part_2b :
-    threeChainHeyting.le (threeChainHeyting.nuc threeChainHeyting.bot) threeChainHeyting.bot ∧
-    (∃ a : threeChainHeyting.Carrier, threeChainHeyting.nuc a ≠ a) ∧
-    ¬ LaxProv [LaxForm.imp (LaxForm.lax LaxForm.bot) LaxForm.bot]
-        (LaxForm.imp (LaxForm.lax (LaxForm.var 0)) (LaxForm.var 0)) := by
-  refine ⟨trivial, ⟨Three.mid, fun h => Three.noConfusion h⟩, ?_⟩
-  intro h
-  have hs := heyting_sound threeChainHeyting (fun _ => Three.mid) h
-  exact hs
-
-theorem main_proof : type_of% @OMA.S_mo_296211.main :=
-  ⟨part_1a, part_1b, part_1c, part_1d, part_2a, part_2b⟩
-
-end OMA.P_mo_296211
-
-/-- Complete constructive proof of `OMA.S_mo_296211.main`. -/
-theorem OMA.solution : type_of% @OMA.S_mo_296211.main :=
-  OMA.P_mo_296211.main_proof
+    have := bim_sound twoWorldFrame (fun _ _ => False) h false (by simp)
+    have h1 := this false (Or.inl rfl) (fun w' _ => ⟨true, Or.inr rfl, fun w'' h'' => by
+      rcases h'' with h'' | h''
+      · cases h''
+      · exact h''⟩)
+    have h2 := h1 false (Or.inl rfl)
+    cases h2
+  · exact trivial
+  · intro h; cases h
+  · intro h
+    have := heyting_sound threeChainHeyting (fun _ => Three.mid) h
+    exact this

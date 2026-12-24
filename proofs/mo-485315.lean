@@ -1,162 +1,154 @@
 import OMAStatements.S_mo_485315
-import Mathlib.Data.Nat.Find
-import Mathlib.Tactic
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_485315
+namespace OMA.S_mo_485315
 
-namespace OMA.P_mo_485315
+theorem finDisj_lem (T : ArithTheory) (ψ : T.Form1) (hDP : DP T) :
+    ∀ n : Nat, 1 ≤ n → T.Prov (T.finDisj ψ n) → ∃ k : Nat, k < n ∧ T.Prov (T.subst1 ψ k)
+  | 0, h, _ => absurd h (by omega)
+  | 1, _, h => ⟨0, by omega, h⟩
+  | n + 2, _, h => by
+      rcases hDP _ _ h with h1 | h1
+      · obtain ⟨k, hk, hk'⟩ := finDisj_lem T ψ hDP (n + 1) (by omega) h1
+        exact ⟨k, by omega, hk'⟩
+      · exact ⟨n + 1, by omega, h1⟩
 
-theorem finite (T : ArithTheory) (ψ : T.Form1) (n : Nat) (d : DP T)
-    (hn : 1 ≤ n) (hp : T.Prov (T.finDisj ψ n)) :
-    ∃ k : Nat, k < n ∧ T.Prov (T.subst1 ψ k) := by
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    cases n with
-    | zero => exact ⟨0, by omega, hp⟩
-    | succ n =>
-      rw [ArithTheory.finDisj] at hp
-      rcases d _ _ hp with h | h
-      · obtain ⟨k, hk, hpk⟩ := ih (by omega) h
-        exact ⟨k, by omega, hpk⟩
-      · exact ⟨n+1, by omega, h⟩
+theorem unpair_surj_aux : ∀ s b a : Nat, a + b = s → ∃ c, unpairStep c = (a, b) := by
+  intro s
+  induction s with
+  | zero =>
+    intro b a h
+    refine ⟨0, ?_⟩
+    have ha : a = 0 := by omega
+    have hb : b = 0 := by omega
+    subst ha hb; rfl
+  | succ s ih =>
+    intro b
+    induction b with
+    | zero =>
+      intro a h
+      obtain ⟨c, hc⟩ := ih s 0 (by omega)
+      refine ⟨c + 1, ?_⟩
+      simp only [unpairStep, hc]
+      have : a = s + 1 := by omega
+      subst this; rfl
+    | succ b ihb =>
+      intro a h
+      obtain ⟨c, hc⟩ := ihb (a + 1) (by omega)
+      refine ⟨c + 1, ?_⟩
+      simp only [unpairStep, hc]
 
-theorem bound (T : ArithTheory) (h : HasFriedmanBound T) (d : DP T) : NEP T := by
-  intro ψ hp
-  obtain ⟨n, hn, hd⟩ := h ψ hp
-  obtain ⟨k, _, hk⟩ := finite T ψ n d hn hd
+theorem unpair_surj (a b : Nat) : ∃ c, unpairStep c = (a, b) :=
+  unpair_surj_aux (a + b) b a rfl
+
+theorem nep_weakcr (T : ArithTheory) (hUI : HasUnivInst T) (hN : NEP T) : WeakCR T := by
+  classical
+  intro φ hall
+  have hex : ∀ m : Nat, ∃ c : Nat,
+      T.prf (unpairStep c).2 (T.subst1 (T.instX φ m) (unpairStep c).1) = true := by
+    intro m
+    obtain ⟨n, p, hp⟩ := hN _ (hUI φ m hall)
+    obtain ⟨c, hc⟩ := unpair_surj n p
+    exact ⟨c, by rw [hc]; exact hp⟩
+  refine ⟨fun m => (unpairStep (Nat.find (hex m))).1, fun m => ?_, fun m => ?_⟩
+  · refine ⟨Nat.find (hex m), rfl, Nat.find_spec (hex m), fun j hj => ?_⟩
+    have := Nat.find_min (hex m) hj
+    simpa using this
+  · exact ⟨_, Nat.find_spec (hex m)⟩
+
+theorem fb_dp_nep (T : ArithTheory) (hF : HasFriedmanBound T) (hDP : DP T) : NEP T := by
+  intro ψ h
+  obtain ⟨n, hn, hp⟩ := hF ψ h
+  obtain ⟨k, _, hk⟩ := finDisj_lem T ψ hDP n hn hp
   exact ⟨k, hk⟩
 
-theorem stepAlong (a b c : Nat) (h : unpairStep c = (a+b, 0)) :
-    unpairStep (c+b) = (a,b) := by
-  induction b generalizing a with
-  | zero => simpa using h
-  | succ b ih =>
-    have h' : unpairStep (c+b) = (a+1,b) := ih (a+1) (by
-      rw [h]
-      congr 1 <;> omega)
-    simpa [unpairStep, h'] 
+theorem refl_icr (T : ArithTheory) (hUI : HasUnivInst T) (hF : HasFriedmanBound T)
+    (hR : HasSearchReflection T) (hDP : DP T) : InternalCR T := by
+  intro φ hall
+  obtain ⟨f, hf, _⟩ := nep_weakcr T hUI (fb_dp_nep T hF hDP) φ hall
+  obtain ⟨c, hc, hp⟩ := hR φ f hf
+  exact ⟨c, fun m => by rw [hc]; exact hf m, hp⟩
 
-theorem diagonal (n : Nat) : ∃ c, unpairStep c = (n,0) := by
-  induction n with
-  | zero => exact ⟨0,rfl⟩
-  | succ n ih =>
-    obtain ⟨c,h⟩ := ih
-    have hz := stepAlong 0 n c (by simpa using h)
-    exact ⟨c+n+1, by simp [unpairStep, hz]⟩
-
-theorem covers (a b : Nat) : ∃ c, unpairStep c = (a,b) := by
-  obtain ⟨c,h⟩ := diagonal (a+b)
-  exact ⟨c+b, stepAlong a b c h⟩
-
-theorem weak (T : ArithTheory) (u : HasUnivInst T) (e : NEP T) : WeakCR T := by
-  intro φ hp
-  let P (m c : Nat) : Prop :=
-    T.prf (unpairStep c).2 (T.subst1 (T.instX φ m) (unpairStep c).1) = true
-  letI (m : Nat) : DecidablePred (P m) := fun c => inferInstanceAs (Decidable (_ = true))
-  have h (m : Nat) : ∃ c, P m c := by
-    obtain ⟨y,p, hy⟩ := e _ (u φ m hp)
-    obtain ⟨c,hc⟩ := covers y p
-    exact ⟨c, by simpa [P,hc] using hy⟩
-  let f (m : Nat) := (unpairStep (Nat.find (h m))).1
-  refine ⟨f, ?_, ?_⟩
-  · intro m
-    refine ⟨Nat.find (h m), rfl, Nat.find_spec (h m), ?_⟩
-    intro j hj
-    have hn := Nat.find_min (h m) hj
-    cases he : T.prf (unpairStep j).2 (T.subst1 (T.instX φ m) (unpairStep j).1) with
-    | false => rfl
-    | true => exact False.elim (hn he)
-  · intro m
-    exact ⟨(unpairStep (Nat.find (h m))).2, Nat.find_spec (h m)⟩
-
-theorem internal (T : ArithTheory) (u : HasUnivInst T) (b : HasFriedmanBound T)
-    (r : HasSearchReflection T) (d : DP T) : InternalCR T := by
-  intro φ hp
-  obtain ⟨f, hf, _⟩ := weak T u (bound T b d) φ hp
-  obtain ⟨c, hc, hg⟩ := r φ f hf
-  exact ⟨c, fun m => hc m ▸ hf m, hg⟩
-
-theorem sound (T : ArithTheory) (s : HasGraphSoundness T) (i : InternalCR T) :
-    WeakCR T := by
-  intro φ hp
-  obtain ⟨c, hc, hg⟩ := i φ hp
-  exact ⟨T.evalFn c, hc, s c φ hg⟩
-
-theorem toyProv (g d : Bool) (φ : ToyForm) :
-    (mkToyTheory g d).Prov φ ↔ toyCheck g d φ = true := by
-  change (∃ p : Nat, toyCheck g d φ = true) ↔ _
-  exact ⟨fun ⟨_,h⟩ => h, fun h => ⟨0,h⟩⟩
-
-theorem toyDP (g : Bool) : DP (mkToyTheory g false) := by
-  intro a b h
-  change (mkToyTheory g false).Prov (ToyForm.orF a b) at h
-  rw [toyProv] at h
-  have hh : toyCheck g false a = true ∨ toyCheck g false b = true := by
-    simpa [toyCheck] using h
-  exact hh.elim (fun ha => Or.inl ((toyProv g false a).mpr ha))
-    (fun hb => Or.inr ((toyProv g false b).mpr hb))
-
-theorem toyU (g : Bool) : HasUnivInst (mkToyTheory g false) := by
-  intro φ m hp
+theorem toy_ui (a d : Bool) : HasUnivInst (mkToyTheory a d) := by
+  intro φ m h
   cases φ with
-  | addK k => exact ⟨0, rfl⟩
-  | false2 => obtain ⟨_,h⟩ := hp; cases h
+  | addK c => exact ⟨0, rfl⟩
+  | false2 =>
+    obtain ⟨p, hp⟩ := h
+    exact absurd hp (by simp [mkToyTheory, toyCheck])
 
-theorem toyB (g : Bool) : HasFriedmanBound (mkToyTheory g false) := by
-  intro ψ hp
+theorem toy_fb (a d : Bool) : HasFriedmanBound (mkToyTheory a d) := by
+  intro ψ h
   cases ψ with
-  | false1 => obtain ⟨_,h⟩ := hp; cases h
   | eqK k =>
-    refine ⟨k+1, by omega, 0, ?_⟩
+    refine ⟨k + 1, by omega, 0, ?_⟩
     cases k with
     | zero => rfl
-    | succ k =>
-      change toyCheck g false (ToyForm.orF _ (if k+1 = k+1 then ToyForm.tt else ToyForm.ff)) = true
-      simp [toyCheck]
+    | succ j =>
+      simp [mkToyTheory, ArithTheory.finDisj, toyCheck]
+  | false1 =>
+    obtain ⟨p, hp⟩ := h
+    exact absurd hp (by simp [mkToyTheory, toyCheck])
 
-theorem toyR : HasSearchReflection thFull := by
+theorem toy_dp (a : Bool) : DP (mkToyTheory a false) := by
+  intro α β h
+  obtain ⟨p, hp⟩ := h
+  have hp' : toyCheck a false (ToyForm.orF α β) = true := hp
+  simp only [toyCheck, Bool.false_and, Bool.false_or, Bool.or_eq_true] at hp'
+  rcases hp' with h1 | h1
+  · exact Or.inl ⟨0, h1⟩
+  · exact Or.inr ⟨0, h1⟩
+
+theorem full_refl : HasSearchReflection thFull := by
   intro φ f hf
   cases φ with
+  | addK c =>
+    refine ⟨c, fun m => ?_, 0, ?_⟩
+    · obtain ⟨c', h1, h2, _⟩ := hf m
+      have h2' : toyCheck true false
+          (if (unpairStep c').1 = m + c then ToyForm.tt else ToyForm.ff) = true := h2
+      by_cases he : (unpairStep c').1 = m + c
+      · show m + c = f m
+        rw [← h1, he]
+      · rw [if_neg he] at h2'
+        exact absurd h2' (by simp [toyCheck])
+    · show (true && decide (c = c)) = true
+      simp
   | false2 =>
-    obtain ⟨c, _, hc, _⟩ := hf 0
-    cases hc
-  | addK k =>
-    refine ⟨k, ?_, ⟨0, by simp [thFull, mkToyTheory, toyCheck]⟩⟩
-    intro m
-    obtain ⟨c, hy, hc, _⟩ := hf m
-    change toyCheck true false (if (unpairStep c).1 = m+k then ToyForm.tt else ToyForm.ff) = true at hc
-    split at hc
-    · rename_i he
-      exact he.symm.trans hy
-    · cases hc
+    obtain ⟨c', _, h2, _⟩ := hf 0
+    exact absurd h2 (by simp [thFull, mkToyTheory, toyCheck])
 
-theorem noDP : ¬ DP thNoDP := by
-  intro h
-  rcases h ToyForm.atomA ToyForm.atomB ⟨0,rfl⟩ with ⟨_,h⟩ | ⟨_,h⟩ <;> cases h
+end OMA.S_mo_485315
 
-theorem noInternal : ¬ InternalCR thDPNotInternalCR := by
-  intro h
-  obtain ⟨c, _, p, hp⟩ := h (ToyForm2.addK 0) ⟨0,rfl⟩
-  change toyCheck false false (ToyForm.allGraphF c (ToyForm2.addK 0)) = true at hp
-  simp [toyCheck] at hp
-
-theorem toyFalse (g d : Bool) : ¬ (mkToyTheory g d).Prov ToyForm.ff := by
-  intro ⟨_,h⟩
-  cases h
-
-end OMA.P_mo_485315
-
-open OMA.P_mo_485315
-
+open OMA.S_mo_485315 in
 theorem OMA.solution : type_of% @OMA.S_mo_485315.main := by
-  refine ⟨⟨finite, bound⟩, ⟨weak, fun T u b d => weak T u (bound T b d)⟩,
-    ⟨internal, sound⟩, ?_, ?_, ?_⟩
-  · exact ⟨⟨0,rfl⟩, toyFalse true false, toyU true, toyB true, toyR,
-      toyDP true, bound _ (toyB true) (toyDP true),
-      weak _ (toyU true) (bound _ (toyB true) (toyDP true)),
-      internal _ (toyU true) (toyB true) toyR (toyDP true)⟩
-  · exact ⟨⟨0,rfl⟩, toyFalse true true, noDP⟩
-  · exact ⟨⟨0,rfl⟩, toyFalse false false, toyU false, toyB false,
-      toyDP false, bound _ (toyB false) (toyDP false),
-      weak _ (toyU false) (bound _ (toyB false) (toyDP false)), noInternal⟩
+  refine ⟨⟨fun T ψ n hDP hn h => finDisj_lem T ψ hDP n hn h, fb_dp_nep⟩,
+    ⟨nep_weakcr, fun T hUI hF hDP => nep_weakcr T hUI (fb_dp_nep T hF hDP)⟩,
+    ⟨refl_icr, ?_⟩, ?_, ?_, ?_⟩
+  · intro T hG hI φ hall
+    obtain ⟨c, hc, hp⟩ := hI φ hall
+    exact ⟨T.evalFn c, hc, hG c φ hp⟩
+  · have hUI := toy_ui true false
+    have hF := toy_fb true false
+    have hDP := toy_dp true
+    refine ⟨⟨0, rfl⟩, ?_, hUI, hF, full_refl, hDP, fb_dp_nep _ hF hDP,
+      nep_weakcr _ hUI (fb_dp_nep _ hF hDP), refl_icr _ hUI hF full_refl hDP⟩
+    rintro ⟨p, hp⟩
+    exact absurd hp (by simp [thFull, mkToyTheory, toyCheck])
+  · refine ⟨⟨0, rfl⟩, ?_, ?_⟩
+    · rintro ⟨p, hp⟩
+      exact absurd hp (by simp [thNoDP, mkToyTheory, toyCheck])
+    · intro h
+      rcases h ToyForm.atomA ToyForm.atomB ⟨0, rfl⟩ with ⟨p, hp⟩ | ⟨p, hp⟩ <;>
+        exact absurd hp (by simp [thNoDP, mkToyTheory, toyCheck])
+  · have hUI := toy_ui false false
+    have hF := toy_fb false false
+    have hDP := toy_dp false
+    refine ⟨⟨0, rfl⟩, ?_, hUI, hF, hDP, fb_dp_nep _ hF hDP,
+      nep_weakcr _ hUI (fb_dp_nep _ hF hDP), ?_⟩
+    · rintro ⟨p, hp⟩
+      exact absurd hp (by simp [thDPNotInternalCR, mkToyTheory, toyCheck])
+    · intro h
+      obtain ⟨c, _, p, hp⟩ := h (ToyForm2.addK 0) ⟨0, rfl⟩
+      exact absurd hp (by simp [thDPNotInternalCR, mkToyTheory, toyCheck])

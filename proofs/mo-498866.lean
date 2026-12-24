@@ -1,332 +1,276 @@
 import OMAStatements.S_mo_498866
+import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.P_mo_498866
+namespace OMA.S_mo_498866
+instance abZero (G : AbGroup) : Zero G.Carrier := ⟨G.zero⟩
+instance abAdd (G : AbGroup) : Add G.Carrier := ⟨G.add⟩
+instance abNeg (G : AbGroup) : Neg G.Carrier := ⟨G.neg⟩
 
-open OMA.S_mo_498866
+instance abACG (G : AbGroup) : AddCommGroup G.Carrier where
+  add_assoc := G.add_assoc
+  zero_add := G.zero_add
+  add_zero := G.add_zero
+  neg_add_cancel := G.add_left_neg
+  add_comm := G.add_comm
+  nsmul := nsmulRec
+  zsmul := zsmulRec
 
-/-! ## Basic Abelian Group Lemmas -/
+theorem ag_add (G : AbGroup) (x y : G.Carrier) : G.add x y = x + y := rfl
+theorem ag_neg (G : AbGroup) (x : G.Carrier) : G.neg x = -x := rfl
+theorem ag_zero (G : AbGroup) : G.zero = 0 := rfl
 
-private theorem ab_neg_zero (G : AbGroup) : G.neg G.zero = G.zero := by
-  have h := G.add_left_neg G.zero
-  rw [G.add_zero] at h
-  exact h
+theorem ah_add {G H : AbGroup} (f : AbHom G H) (x y : G.Carrier) :
+    f.toFun (x + y) = f.toFun x + f.toFun y := f.map_add x y
+theorem ah_neg {G H : AbGroup} (f : AbHom G H) (x : G.Carrier) :
+    f.toFun (-x) = -f.toFun x := f.map_neg x
+theorem ah_zero {G H : AbGroup} (f : AbHom G H) : f.toFun 0 = 0 := f.map_zero
+theorem ah_sub {G H : AbGroup} (f : AbHom G H) (x y : G.Carrier) :
+    f.toFun (x - y) = f.toFun x - f.toFun y := by
+  rw [sub_eq_add_neg, ah_add, ah_neg, ← sub_eq_add_neg]
 
-private theorem ab_sub_self (G : AbGroup) (x : G.Carrier) :
-    G.add x (G.neg x) = G.zero := by
-  rw [G.add_comm]
-  exact G.add_left_neg x
+def trF (F : Int → AbGroup) {a b : Int} (h : a = b) (x : (F a).Carrier) : (F b).Carrier :=
+  @Eq.rec Int a (fun x _ => (F x).Carrier) x b h
 
-private theorem ab_neg_neg (G : AbGroup) (x : G.Carrier) :
-    G.neg (G.neg x) = x := by
-  have h1 := G.add_left_neg (G.neg x)
-  have h2 := congrArg (fun t => G.add t x) h1
-  rw [G.add_assoc, G.add_left_neg, G.add_zero, G.zero_add] at h2
-  exact h2
+theorem trF_add (F : Int → AbGroup) {a b : Int} (h : a = b) (x y : (F a).Carrier) :
+    trF F h (x + y) = trF F h x + trF F h y := by subst h; rfl
+theorem trF_neg (F : Int → AbGroup) {a b : Int} (h : a = b) (x : (F a).Carrier) :
+    trF F h (-x) = -trF F h x := by subst h; rfl
+theorem trF_zero (F : Int → AbGroup) {a b : Int} (h : a = b) :
+    trF F h (0 : (F a).Carrier) = 0 := by subst h; rfl
+theorem trF_sub (F : Int → AbGroup) {a b : Int} (h : a = b) (x y : (F a).Carrier) :
+    trF F h (x - y) = trF F h x - trF F h y := by subst h; rfl
+theorem trF_hom (F G : Int → AbGroup) (φ : ∀ n, AbHom (F n) (G n)) {a b : Int} (h : a = b)
+    (x : (F a).Carrier) : (φ b).toFun (trF F h x) = trF G h ((φ a).toFun x) := by subst h; rfl
+theorem trF_trans (F : Int → AbGroup) {a b c : Int} (h1 : a = b) (h2 : b = c) (x : (F a).Carrier) :
+    trF F h2 (trF F h1 x) = trF F (h1.trans h2) x := by subst h1; subst h2; rfl
+theorem trF_rfl (F : Int → AbGroup) {a : Int} (h : a = a) (x : (F a).Carrier) :
+    trF F h x = x := rfl
+theorem trF_d (A : CochainComplex) {a b : Int} (h : a = b) (x : (A.obj a).Carrier) :
+    (A.d b).toFun (trF A.obj h x) = trF A.obj (congrArg (· + 1) h) ((A.d a).toFun x) := by
+  subst h; rfl
+theorem trF_shift (A : CochainComplex) {a b : Int} (h : a = b) (x : (A.obj (a + 1)).Carrier) :
+    trF (fun n => A.obj (n + 1)) h x = trF A.obj (congrArg (· + 1) h) x := by subst h; rfl
+theorem trF_tot {A B C : CochainComplex} (ses : ShortExactComplex A B C) {a b : Int} (h : a = b)
+    (p : ((totComplex ses).obj a).Carrier) :
+    trF (totComplex ses).obj h p = (trF (fun n => A.obj (n + 1)) h p.1, trF B.obj h p.2) := by
+  subst h; rfl
 
-private theorem ab_neg_add (G : AbGroup) (x y : G.Carrier) :
-    G.neg (G.add x y) = G.add (G.neg x) (G.neg y) := by
-  have h : G.add (G.add x y) (G.add (G.neg x) (G.neg y)) = G.zero := by
-    rw [G.add_assoc, ← G.add_assoc y (G.neg x), G.add_comm y (G.neg x),
-        G.add_assoc (G.neg x), ab_sub_self, G.add_zero, ab_sub_self]
-  have h1 := congrArg (G.add (G.neg (G.add x y))) h
-  rw [← G.add_assoc, G.add_left_neg, G.zero_add, G.add_zero] at h1
-  exact h1.symm
+def Bd (A : CochainComplex) (n : Int) (z : (A.obj n).Carrier) : Prop :=
+  ∃ w, trF A.obj (Int.sub_add_cancel n 1) ((A.d (n - 1)).toFun w) = z
 
-private theorem ab_sub_eq_zero_iff (G : AbGroup) (x y : G.Carrier) :
-    G.add x (G.neg y) = G.zero ↔ x = y := by
+theorem Bd_of (A : CochainComplex) {m n : Int} (h : m + 1 = n) (w : (A.obj m).Carrier) :
+    Bd A n (trF A.obj h ((A.d m).toFun w)) := by
+  have hm : m = n - 1 := by omega
+  refine ⟨trF A.obj hm w, ?_⟩
+  rw [trF_d, trF_trans]
+
+theorem Bd_iff (A : CochainComplex) {m n : Int} (h : m + 1 = n) (z : (A.obj n).Carrier) :
+    Bd A n z ↔ ∃ w : (A.obj m).Carrier, trF A.obj h ((A.d m).toFun w) = z := by
+  constructor
+  · rintro ⟨w, rfl⟩
+    have hm : n - 1 = m := by omega
+    refine ⟨trF A.obj hm w, ?_⟩
+    rw [trF_d, trF_trans]
+  · rintro ⟨w, rfl⟩
+    exact Bd_of A h w
+
+theorem Bd_zero (A : CochainComplex) (n : Int) : Bd A n 0 :=
+  ⟨0, by rw [ah_zero, trF_zero]⟩
+
+theorem Bd_add (A : CochainComplex) (n : Int) (x y : (A.obj n).Carrier) (hx : Bd A n x)
+    (hy : Bd A n y) : Bd A n (x + y) := by
+  obtain ⟨w1, rfl⟩ := hx
+  obtain ⟨w2, rfl⟩ := hy
+  exact ⟨w1 + w2, by rw [ah_add, trF_add]⟩
+
+theorem Bd_neg (A : CochainComplex) (n : Int) (x : (A.obj n).Carrier) (hx : Bd A n x) :
+    Bd A n (-x) := by
+  obtain ⟨w1, rfl⟩ := hx
+  exact ⟨-w1, by rw [ah_neg, trF_neg]⟩
+
+theorem Bd_sub (A : CochainComplex) (n : Int) (x y : (A.obj n).Carrier) (hx : Bd A n x)
+    (hy : Bd A n y) : Bd A n (x - y) := by
+  rw [sub_eq_add_neg]; exact Bd_add A n _ _ hx (Bd_neg A n _ hy)
+
+theorem Bd_map {A B : CochainComplex} (φ : CochainMap A B) (n : Int) (x : (A.obj n).Carrier)
+    (hx : Bd A n x) : Bd B n ((φ.f n).toFun x) := by
+  obtain ⟨w, rfl⟩ := hx
+  refine ⟨(φ.f (n - 1)).toFun w, ?_⟩
+  rw [φ.comm, trF_hom A.obj B.obj φ.f]
+
+theorem rel_iff (A : CochainComplex) (n : Int) (x y : Cocycle A n) :
+    CohomRel A n x y ↔ Bd A n (x.1 - y.1) := Iff.rfl
+
+theorem rel_equiv (A : CochainComplex) (n : Int) : Equivalence (CohomRel A n) where
+  refl x := by rw [rel_iff, sub_self]; exact Bd_zero A n
+  symm := by
+    intro x y h
+    rw [rel_iff] at *
+    have := Bd_neg A n _ h
+    rwa [neg_sub] at this
+  trans := by
+    intro x y z h1 h2
+    rw [rel_iff] at *
+    have := Bd_add A n _ _ h1 h2
+    rwa [sub_add_sub_cancel] at this
+
+theorem cohom_eq (A : CochainComplex) (n : Int) (x y : Cocycle A n) :
+    (Quot.mk _ x : Cohom A n) = Quot.mk _ y ↔ Bd A n (x.1 - y.1) := by
   constructor
   · intro h
-    have h1 := congrArg (fun t => G.add t y) h
-    rw [G.add_assoc, G.add_left_neg, G.add_zero, G.zero_add] at h1
-    exact h1
-  · rintro rfl
-    exact ab_sub_self G x
-
-private theorem ab_sub_add_sub (G : AbGroup) (x y z : G.Carrier) :
-    G.add (G.add x (G.neg y)) (G.add y (G.neg z)) = G.add x (G.neg z) := by
-  rw [G.add_assoc, ← G.add_assoc (G.neg y) y (G.neg z), G.add_left_neg, G.zero_add]
-
-private theorem ab_neg_sub (G : AbGroup) (x y : G.Carrier) :
-    G.neg (G.add x (G.neg y)) = G.add y (G.neg x) := by
-  rw [ab_neg_add, ab_neg_neg, G.add_comm]
-
-private theorem ab_add_eq_zero_iff (G : AbGroup) (x y : G.Carrier) :
-    G.add x y = G.zero ↔ x = G.neg y := by
-  constructor
+    have := Quot.eqvGen_exact h
+    exact ((rel_equiv A n).eqvGen_iff).mp this
   · intro h
-    have h1 := congrArg (fun t => G.add t (G.neg y)) h
-    rw [G.add_assoc, ab_sub_self, G.add_zero, G.zero_add] at h1
-    exact h1
-  · rintro rfl
-    exact G.add_left_neg y
+    exact Quot.sound h
 
-/-! ## Cast Helpers for `dPrev` and Cohomology Quotient -/
+theorem cohom_zero_iff (A : CochainComplex) (n : Int) (x : Cocycle A n) :
+    (Quot.mk _ x : Cohom A n) = cohomZero A n ↔ Bd A n x.1 := by
+  refine (cohom_eq A n x _).trans ?_
+  change Bd A n (x.1 - 0) ↔ _
+  rw [sub_zero]
 
-private theorem cast_zero {F : Int → AbGroup} {k m : Int} (h : k = m) :
-    h ▸ (F k).zero = (F m).zero := by
-  subst h; rfl
+def cohomMap {A B : CochainComplex} (φ : CochainMap A B) (n : Int) : Cohom A n → Cohom B n :=
+  Quot.lift (fun x => Quot.mk _ (cocycleMap φ n x)) (by
+    intro x y h
+    refine (cohom_eq B n _ _).mpr ?_
+    have := Bd_map φ n (x.1 - y.1) h
+    rwa [ah_sub] at this)
 
-private theorem cast_add {F : Int → AbGroup} {k m : Int} (h : k = m)
-    (x y : (F k).Carrier) :
-    h ▸ (F k).add x y = (F m).add (h ▸ x) (h ▸ y) := by
-  subst h; rfl
+theorem cocycle_ext {A : CochainComplex} {n : Int} (x y : Cocycle A n) (h : x.1 = y.1) : x = y :=
+  Subtype.ext h
 
-private theorem cast_neg {F : Int → AbGroup} {k m : Int} (h : k = m)
-    (x : (F k).Carrier) :
-    h ▸ (F k).neg x = (F m).neg (h ▸ x) := by
-  subst h; rfl
+section totsec
+variable {A B C : CochainComplex} (ses : ShortExactComplex A B C)
 
-private theorem cast_hom {F G : Int → AbGroup} (φ : ∀ n, AbHom (F n) (G n))
-    {k m : Int} (h : k = m) (x : (F k).Carrier) :
-    (φ m).toFun (h ▸ x) = h ▸ (φ k).toFun x := by
-  subst h; rfl
+theorem tot_d (n : Int) (p : ((totComplex ses).obj n).Carrier) :
+    ((totComplex ses).d n).toFun p =
+      (-(A.d (n + 1)).toFun p.1, (ses.f.f (n + 1)).toFun p.1 + (B.d n).toFun p.2) := rfl
 
-private theorem cast_d_sq (A : CochainComplex) {k m : Int} (h : k + 1 = m)
-    (x : (A.obj k).Carrier) :
-    (A.d m).toFun (h ▸ (A.d k).toFun x) = (A.obj (m + 1)).zero := by
-  subst h
-  exact A.d_sq k x
+theorem tot_fst_sub (n : Int) (p q : ((totComplex ses).obj n).Carrier) : (p - q).1 = p.1 - q.1 := rfl
+theorem tot_snd_sub (n : Int) (p q : ((totComplex ses).obj n).Carrier) : (p - q).2 = p.2 - q.2 := rfl
+theorem tot_zero (n : Int) : (0 : ((totComplex ses).obj n).Carrier) = (0, 0) := rfl
+theorem tot_ext (n : Int) (p q : ((totComplex ses).obj n).Carrier) (h1 : p.1 = q.1) (h2 : p.2 = q.2) :
+    p = q := Prod.ext h1 h2
 
-private theorem dPrev_zero (A : CochainComplex) (n : Int) :
-    (Int.sub_add_cancel n 1) ▸ (A.d (n - 1)).toFun (A.obj (n - 1)).zero = (A.obj n).zero := by
-  rw [(A.d (n - 1)).map_zero]
-  exact cast_zero (F := A.obj) (Int.sub_add_cancel n 1)
+theorem gf_zero (n : Int) (a : (A.obj n).Carrier) :
+    (ses.g.f n).toFun ((ses.f.f n).toFun a) = 0 := (ses.exact_B n _).mpr ⟨a, rfl⟩
 
-private theorem dPrev_add (A : CochainComplex) (n : Int) (w1 w2 : (A.obj (n - 1)).Carrier) :
-    (Int.sub_add_cancel n 1) ▸ (A.d (n - 1)).toFun ((A.obj (n - 1)).add w1 w2) =
-      (A.obj n).add ((Int.sub_add_cancel n 1) ▸ (A.d (n - 1)).toFun w1)
-                    ((Int.sub_add_cancel n 1) ▸ (A.d (n - 1)).toFun w2) := by
-  rw [(A.d (n - 1)).map_add]
-  exact cast_add (F := A.obj) (Int.sub_add_cancel n 1) _ _
+theorem f_eq_zero (n : Int) (a : (A.obj n).Carrier) (h : (ses.f.f n).toFun a = 0) : a = 0 :=
+  ses.f_inj n (h.trans (ah_zero _).symm)
 
-private theorem dPrev_neg (A : CochainComplex) (n : Int) (w : (A.obj (n - 1)).Carrier) :
-    (Int.sub_add_cancel n 1) ▸ (A.d (n - 1)).toFun ((A.obj (n - 1)).neg w) =
-      (A.obj n).neg ((Int.sub_add_cancel n 1) ▸ (A.d (n - 1)).toFun w) := by
-  rw [(A.d (n - 1)).map_neg]
-  exact cast_neg (F := A.obj) (Int.sub_add_cancel n 1) _
+theorem tot_cocycle (n : Int) (p : ((totComplex ses).obj n).Carrier)
+    (h : ((totComplex ses).d n).toFun p = 0) :
+    (A.d (n + 1)).toFun p.1 = 0 ∧ (ses.f.f (n + 1)).toFun p.1 + (B.d n).toFun p.2 = 0 := by
+  rw [tot_d] at h
+  have h1 := congrArg Prod.fst h
+  have h2 := congrArg Prod.snd h
+  exact ⟨neg_eq_zero.mp h1, h2⟩
 
-private theorem dPrev_comm {A B : CochainComplex} (φ : CochainMap A B) (n : Int)
-    (w : (A.obj (n - 1)).Carrier) :
-    (φ.f n).toFun ((Int.sub_add_cancel n 1) ▸ (A.d (n - 1)).toFun w) =
-      (Int.sub_add_cancel n 1) ▸ (B.d (n - 1)).toFun ((φ.f (n - 1)).toFun w) := by
-  rw [cast_hom φ.f (Int.sub_add_cancel n 1), φ.comm (n - 1) w]
+theorem part1_surj (n : Int) : Function.Surjective (cohomMap (totToC ses) n) := by
+  intro c
+  induction c using Quot.ind with
+  | mk x =>
+  obtain ⟨b, hb⟩ := ses.g_surj n x.1
+  have hdb : (ses.g.f (n + 1)).toFun ((B.d n).toFun b) = 0 := by
+    rw [← ses.g.comm, hb, x.2]; rfl
+  obtain ⟨a', ha'⟩ := (ses.exact_B (n + 1) _).mp hdb
+  have hda' : (A.d (n + 1)).toFun a' = 0 := by
+    apply f_eq_zero ses
+    rw [← ses.f.comm, ha', B.d_sq]; rfl
+  refine ⟨Quot.mk _ ⟨((-a' : (A.obj (n + 1)).Carrier), b), ?_⟩, ?_⟩
+  · apply tot_ext
+    · show -(A.d (n + 1)).toFun (-a') = 0
+      rw [ah_neg, hda', neg_zero, neg_zero]
+    · show (ses.f.f (n + 1)).toFun (-a') + (B.d n).toFun b = 0
+      rw [ah_neg, ha', neg_add_cancel]
+  · show (Quot.mk _ _ : Cohom C n) = Quot.mk _ x
+    congr 1
+    exact Subtype.ext hb
 
-private theorem d_dPrev (A : CochainComplex) (n : Int) (w : (A.obj (n - 1)).Carrier) :
-    (A.d n).toFun ((Int.sub_add_cancel n 1) ▸ (A.d (n - 1)).toFun w) = (A.obj (n + 1)).zero :=
-  cast_d_sq A (Int.sub_add_cancel n 1) w
+theorem part1_inj (n : Int) : Function.Injective (cohomMap (totToC ses) n) := by
+  intro s1 s2
+  induction s1 using Quot.ind with
+  | mk t1 =>
+  induction s2 using Quot.ind with
+  | mk t2 =>
+  intro h
+  have h' := (cohom_eq C n _ _).mp h
+  refine (cohom_eq _ n _ _).mpr ?_
+  change Bd C n ((ses.g.f n).toFun t1.1.2 - (ses.g.f n).toFun t2.1.2) at h'
+  rw [← ah_sub] at h'
+  have hz1 := tot_cocycle ses n t1.1 t1.2
+  have hz2 := tot_cocycle ses n t2.1 t2.2
+  obtain ⟨wc, hwc⟩ := h'
+  obtain ⟨wb, rfl⟩ := ses.g_surj (n - 1) wc
+  have hH : n - 1 + 1 = n := Int.sub_add_cancel n 1
+  have hgam : (ses.g.f n).toFun ((t1.1.2 - t2.1.2) - trF B.obj hH ((B.d (n - 1)).toFun wb)) = 0 := by
+    rw [ah_sub, trF_hom B.obj C.obj ses.g.f, ← ses.g.comm]
+    rw [sub_eq_zero]; exact hwc.symm
+  obtain ⟨γ, hγ⟩ := (ses.exact_B n _).mp hgam
+  refine ⟨((trF A.obj hH.symm γ, wb) : ((totComplex ses).obj (n - 1)).Carrier), ?_⟩
+  rw [trF_tot]
+  apply tot_ext
+  · rw [tot_fst_sub]
+    show trF (fun k => A.obj (k + 1)) hH (-(A.d (n - 1 + 1)).toFun (trF A.obj hH.symm γ)) = t1.1.1 - t2.1.1
+    rw [trF_shift, trF_neg, trF_d, trF_trans, trF_rfl]
+    -- f(α + dγ) = 0
+    have key : (ses.f.f (n + 1)).toFun ((t1.1.1 - t2.1.1) + (A.d n).toFun γ) = 0 := by
+      rw [ah_add, ah_sub, ← ses.f.comm, hγ]
+      rw [ah_sub, ah_sub, trF_d, B.d_sq]
+      have e1 := hz1.2
+      have e2 := hz2.2
+      have : trF B.obj (congrArg (· + 1) hH) (0 : (B.obj (n - 1 + 1 + 1)).Carrier) = 0 := trF_zero _ _
+      change _ + (_ - _ - trF B.obj (congrArg (· + 1) hH) (0 : (B.obj (n - 1 + 1 + 1)).Carrier)) = 0
+      rw [this, sub_zero]
+      rw [eq_neg_of_add_eq_zero_left e1, eq_neg_of_add_eq_zero_left e2]
+      abel
+    have := f_eq_zero ses _ _ key
+    rw [← sub_eq_zero]
+    rw [show -(A.d n).toFun γ - (t1.1.1 - t2.1.1) = -((t1.1.1 - t2.1.1) + (A.d n).toFun γ) by abel,
+      this, neg_zero]
+  · rw [tot_snd_sub]
+    show trF B.obj hH ((ses.f.f (n - 1 + 1)).toFun (trF A.obj hH.symm γ) + (B.d (n - 1)).toFun wb) =
+      t1.1.2 - t2.1.2
+    rw [trF_add, trF_hom A.obj B.obj ses.f.f, trF_trans, trF_rfl, hγ]
+    abel
 
-private theorem cohomRel_refl {A : CochainComplex} {n : Int} (x : Cocycle A n) :
-    CohomRel A n x x :=
-  ⟨(A.obj (n - 1)).zero, by rw [dPrev_zero, ab_sub_self]⟩
+theorem part1 (n : Int) : Function.Bijective (cohomMap (totToC ses) n) :=
+  ⟨part1_inj ses n, part1_surj ses n⟩
 
-private theorem cohomRel_symm {A : CochainComplex} {n : Int} {x y : Cocycle A n}
-    (h : CohomRel A n x y) : CohomRel A n y x := by
-  rcases h with ⟨w, hw⟩
-  refine ⟨(A.obj (n - 1)).neg w, ?_⟩
-  rw [dPrev_neg, hw, ab_neg_sub]
+end totsec
 
-private theorem cohomRel_trans {A : CochainComplex} {n : Int} {x y z : Cocycle A n}
-    (hxy : CohomRel A n x y) (hyz : CohomRel A n y z) : CohomRel A n x z := by
-  rcases hxy with ⟨w1, hw1⟩
-  rcases hyz with ⟨w2, hw2⟩
-  refine ⟨(A.obj (n - 1)).add w1 w2, ?_⟩
-  rw [dPrev_add, hw1, hw2, ab_sub_add_sub]
+section lessec
+variable {A B C : CochainComplex} (ses : ShortExactComplex A B C)
 
-/-- Constructive equivalence-class characterization for `Cohom A n = Quot (CohomRel A n)`. -/
-private theorem cohomRel_of_mk_eq {A : CochainComplex} {n : Int} {x y : Cocycle A n}
-    (h : Quot.mk (CohomRel A n) x = Quot.mk (CohomRel A n) y) :
-    CohomRel A n x y := by
-  let P : Cohom A n → Prop :=
-    Quot.lift (fun z => CohomRel A n x z) (fun a b hab =>
-      propext ⟨fun hxa => cohomRel_trans hxa hab,
-               fun hxb => cohomRel_trans hxb (cohomRel_symm hab)⟩)
-  have hx : P (Quot.mk (CohomRel A n) x) := cohomRel_refl x
-  rw [h] at hx
-  exact hx
-
-/-- Induced map on cohomology `H^n(φ) : H^n(A) → H^n(B)`. -/
-private def cohomMap {A B : CochainComplex} (φ : CochainMap A B) (n : Int) :
-    Cohom A n → Cohom B n :=
-  Quot.lift (fun x => Quot.mk (CohomRel B n) (cocycleMap φ n x)) (fun x y hxy => by
-    apply Quot.sound
-    rcases hxy with ⟨w, hw⟩
-    refine ⟨(φ.f (n - 1)).toFun w, ?_⟩
-    rw [← dPrev_comm φ n w, hw, (φ.f n).map_add, (φ.f n).map_neg]; rfl)
-
-/-! ## Total Complex Cast & Differential Unpacking -/
-
-private theorem cast_prod_fst {F G : Int → AbGroup} {k m : Int} (h : k = m)
-    (p : (prodAbGroup (F (k + 1)) (G k)).Carrier) :
-    ((show prodAbGroup (F (k + 1)) (G k) = prodAbGroup (F (m + 1)) (G m) by subst h; rfl) ▸ p).1 =
-      (show k + 1 = m + 1 by subst h; rfl) ▸ p.1 := by
-  subst h; rfl
-
-private theorem cast_prod_snd {F G : Int → AbGroup} {k m : Int} (h : k = m)
-    (p : (prodAbGroup (F (k + 1)) (G k)).Carrier) :
-    ((show prodAbGroup (F (k + 1)) (G k) = prodAbGroup (F (m + 1)) (G m) by subst h; rfl) ▸ p).2 =
-      h ▸ p.2 := by
-  subst h; rfl
-
-private theorem tot_dPrev_fst {A B C : CochainComplex} (ses : ShortExactComplex A B C)
-    (n : Int) (w : ((totComplex ses).obj (n - 1)).Carrier) :
-    ((Int.sub_add_cancel n 1) ▸ ((totComplex ses).d (n - 1)).toFun w).1 =
-      (A.obj (n + 1)).neg ((A.d n).toFun ((Int.sub_add_cancel n 1) ▸ w.1)) := by
-  have hcast : ∀ {k m : Int} (h : k + 1 = m)
-      (w : (prodAbGroup (A.obj (k + 1)) (B.obj k)).Carrier),
-      (h ▸ ((totComplex ses).d k).toFun w).1 =
-        (A.obj (m + 1)).neg ((A.d m).toFun (h ▸ w.1)) := by
-    intro k m h w
-    subst h
-    rfl
-  exact hcast (Int.sub_add_cancel n 1) w
-
-private theorem tot_dPrev_snd {A B C : CochainComplex} (ses : ShortExactComplex A B C)
-    (n : Int) (w : ((totComplex ses).obj (n - 1)).Carrier) :
-    ((Int.sub_add_cancel n 1) ▸ ((totComplex ses).d (n - 1)).toFun w).2 =
-      (B.obj n).add ((ses.f.f n).toFun ((Int.sub_add_cancel n 1) ▸ w.1))
-                    ((Int.sub_add_cancel n 1) ▸ (B.d (n - 1)).toFun w.2) := by
-  have hcast : ∀ {k m : Int} (h : k + 1 = m)
-      (w : (prodAbGroup (A.obj (k + 1)) (B.obj k)).Carrier),
-      (h ▸ ((totComplex ses).d k).toFun w).2 =
-        (B.obj m).add ((ses.f.f m).toFun (h ▸ w.1)) (h ▸ (B.d k).toFun w.2) := by
-    intro k m h w
-    subst h
-    rfl
-  exact hcast (Int.sub_add_cancel n 1) w
-
-/-! ## Part 1: Horizontal-First Collapse `H^n(Tot•) ≃ H^n(C•)` -/
-
-private theorem totToC_bijective {A B C : CochainComplex}
-    (ses : ShortExactComplex A B C) (n : Int) :
-    Function.Bijective (cohomMap (totToC ses) n) := by
-  constructor
-  · -- Injectivity
-    intro t1 t2
-    refine Quot.inductionOn t1 (fun x => Quot.inductionOn t2 (fun y hxy => ?_))
-    have hrel := cohomRel_of_mk_eq hxy
-    rcases hrel with ⟨c', hc'⟩
-    dsimp [cocycleMap, totToC] at hc'
-    rcases ses.g_surj (n - 1) c' with ⟨b', hb'⟩
-    have hgb : (ses.g.f n).toFun
-        ((B.obj n).add ((B.obj n).add x.1.2 ((B.obj n).neg y.1.2))
-                       ((B.obj n).neg ((Int.sub_add_cancel n 1) ▸ (B.d (n - 1)).toFun b'))) =
-        (C.obj n).zero := by
-      rw [(ses.g.f n).map_add, (ses.g.f n).map_add, (ses.g.f n).map_neg, (ses.g.f n).map_neg,
-          dPrev_comm ses.g n b', hb', hc', ab_sub_self]
-    rcases (ses.exact_B n _).mp hgb with ⟨a', ha'⟩
-    -- Build w = (cast⁻¹ a', b') ∈ Tot^{n-1}
-    let a'prev : (A.obj (n - 1 + 1)).Carrier := (Int.sub_add_cancel n 1).symm ▸ a'
-    have ha'cast : (Int.sub_add_cancel n 1) ▸ a'prev = a' := by
-      dsimp [a'prev]
-      have hcc : ∀ {k m : Int} (h : k = m) (u : (A.obj m).Carrier),
-          h ▸ (h.symm ▸ u) = u := by
-        intro k m h u; subst h; rfl
-      exact hcc (Int.sub_add_cancel n 1) a'
-    apply Quot.sound
-    refine ⟨(a'prev, b'), ?_⟩
-    apply Prod.ext
-    · -- First component: -d_A(a') = x.1 - y.1
-      rw [tot_dPrev_fst ses n (a'prev, b'), ha'cast]
-      have hx2 : (B.obj (n + 1)).add ((ses.f.f (n + 1)).toFun x.1.1) ((B.d n).toFun x.1.2) =
-          (B.obj (n + 1)).zero := congrArg Prod.snd x.2
-      have hy2 : (B.obj (n + 1)).add ((ses.f.f (n + 1)).toFun y.1.1) ((B.d n).toFun y.1.2) =
-          (B.obj (n + 1)).zero := congrArg Prod.snd y.2
-      have hfx : (ses.f.f (n + 1)).toFun x.1.1 = (B.obj (n + 1)).neg ((B.d n).toFun x.1.2) :=
-        (ab_add_eq_zero_iff _ _ _).mp hx2
-      have hfy : (ses.f.f (n + 1)).toFun y.1.1 = (B.obj (n + 1)).neg ((B.d n).toFun y.1.2) :=
-        (ab_add_eq_zero_iff _ _ _).mp hy2
-      have hfa' : (B.d n).toFun ((ses.f.f n).toFun a') =
-          (B.d n).toFun ((B.obj n).add x.1.2 ((B.obj n).neg y.1.2)) := by
-        rw [ha', (B.d n).map_add, (B.d n).map_neg, d_dPrev B n b', ab_neg_zero, (B.obj (n + 1)).add_zero]
-      have hfeq : (ses.f.f (n + 1)).toFun ((A.obj (n + 1)).neg ((A.d n).toFun a')) =
-          (ses.f.f (n + 1)).toFun ((A.obj (n + 1)).add x.1.1 ((A.obj (n + 1)).neg y.1.1)) := by
-        rw [(ses.f.f (n + 1)).map_neg, ← ses.f.comm n a', hfa',
-            (B.d n).map_add, (B.d n).map_neg, ab_neg_add,
-            (ses.f.f (n + 1)).map_add, (ses.f.f (n + 1)).map_neg, hfx, hfy]
-      exact ses.f_inj (n + 1) hfeq
-    · -- Second component: f(a') + dPrev B n b' = x.2 - y.2
-      rw [tot_dPrev_snd ses n (a'prev, b'), ha'cast, ha',
-          (B.obj n).add_assoc, (B.obj n).add_left_neg, (B.obj n).add_zero]
-      rfl
-  · -- Surjectivity
-    intro c
-    refine Quot.inductionOn c ?_
-    intro cz
-    rcases ses.g_surj n cz.1 with ⟨b, hb⟩
-    have hgdb : (ses.g.f (n + 1)).toFun ((B.d n).toFun b) = (C.obj (n + 1)).zero := by
-      rw [← ses.g.comm n b, hb, cz.2]
-    rcases (ses.exact_B (n + 1) _).mp hgdb with ⟨a, ha⟩
-    have hda : (A.d (n + 1)).toFun a = (A.obj (n + 1 + 1)).zero := by
-      apply ses.f_inj (n + 1 + 1)
-      rw [← ses.f.comm (n + 1) a, ha, B.d_sq n b, (ses.f.f (n + 1 + 1)).map_zero]
-    let z : Cocycle (totComplex ses) n :=
-      ⟨((A.obj (n + 1)).neg a, b), by
-        apply Prod.ext
-        · dsimp [totComplex, prodAbGroup]
-          rw [(A.d (n + 1)).map_neg, hda, ab_neg_zero, ab_neg_zero]
-        · dsimp [totComplex, prodAbGroup]
-          rw [(ses.f.f (n + 1)).map_neg, ha, (B.obj (n + 1)).add_left_neg]⟩
-    refine ⟨Quot.mk _ z, ?_⟩
-    dsimp [cohomMap, cocycleMap, totToC]
-    have hcz : (⟨(ses.g.f n).toFun b, by rw [hb, cz.2]⟩ : Cocycle C n) = cz :=
-      Subtype.ext hb
-    rw [hcz]
-
-/-! ## Part 2: Vertical-First Filtration & Mayer–Vietoris Long Exact Sequence -/
-
-/-- Canonical inclusion cochain map `B• → Tot•`, `b ↦ (0, b)`. -/
-private def bToTot {A B C : CochainComplex} (ses : ShortExactComplex A B C) :
-    CochainMap B (totComplex ses) where
+def jMap : CochainMap B (totComplex ses) where
   f n :=
-    { toFun := fun b => ((A.obj (n + 1)).zero, b)
+    { toFun := fun b => ((0 : (A.obj (n + 1)).Carrier), b)
       map_zero := rfl
-      map_add := fun x y => by
-        apply Prod.ext
-        · dsimp [totComplex, prodAbGroup]; exact ((A.obj (n + 1)).zero_add _).symm
-        · rfl
-      map_neg := fun x => by
-        apply Prod.ext
-        · dsimp [totComplex, prodAbGroup]; exact (ab_neg_zero (A.obj (n + 1))).symm
-        · rfl }
-  comm n b := by
+      map_add := fun x y => Prod.ext (zero_add (0 : (A.obj (n + 1)).Carrier)).symm rfl
+      map_neg := fun x => Prod.ext (neg_zero (G := (A.obj (n + 1)).Carrier)).symm rfl }
+  comm n x := by
     apply Prod.ext
-    · dsimp [totComplex, prodAbGroup]
-      rw [(A.d (n + 1)).map_zero, ab_neg_zero]
-    · dsimp [totComplex, prodAbGroup]
-      rw [(ses.f.f (n + 1)).map_zero, (B.obj (n + 1)).zero_add]
+    · show -(A.d (n + 1)).toFun 0 = 0
+      rw [ah_zero, neg_zero]
+    · show (ses.f.f (n + 1)).toFun 0 + (B.d n).toFun x = (B.d n).toFun x
+      rw [ah_zero, zero_add]
 
-/-- Projection from `H^n(Tot•)` to `H^{n+1}(A•)`, sending `[(a, b)] ↦ [a]`. -/
-private def totToAShift {A B C : CochainComplex} (ses : ShortExactComplex A B C) (n : Int) :
-    Cohom (totComplex ses) n → Cohom A (n + 1) :=
-  Quot.lift
-    (fun t => Quot.mk (CohomRel A (n + 1)) ⟨t.1.1, by
-      have h1 : (A.obj (n + 1 + 1)).neg ((A.d (n + 1)).toFun t.1.1) =
-          (A.obj (n + 1 + 1)).zero := congrArg Prod.fst t.2
-      have h2 := congrArg (A.obj (n + 1 + 1)).neg h1
-      rw [ab_neg_neg, ab_neg_zero] at h2
-      exact h2⟩)
-    (fun t1 t2 hrel => by
-      apply Quot.sound
-      rcases hrel with ⟨w, hw⟩
-      have hfst := congrArg Prod.fst hw
-      rw [tot_dPrev_fst ses n w] at hfst
-      -- w1 := (Int.sub_add_cancel n 1) ▸ w.1 : A.obj n = A.obj (n + 1 - 1)
-      let wA : (A.obj (n + 1 - 1)).Carrier :=
-        (show n = n + 1 - 1 by omega) ▸ (A.obj n).neg ((Int.sub_add_cancel n 1) ▸ w.1)
-      refine ⟨wA, ?_⟩
-      have hcastA : ∀ {k m : Int} (h1 : k = m) (h2 : m + 1 = k + 1) (u : (A.obj k).Carrier),
-          h2 ▸ (A.d m).toFun (h1 ▸ u) = (A.d k).toFun u := by
-        intro k m h1 h2 u
-        subst h1
-        rfl
-      have hstep := hcastA (show n = n + 1 - 1 by omega) (Int.sub_add_cancel (n + 1) 1)
-        ((A.obj n).neg ((Int.sub_add_cancel n 1) ▸ w.1))
-      dsimp [wA]
-      rw [hstep, (A.d n).map_neg]
-      exact hfst)
+def qMap (n : Int) : Cohom (totComplex ses) n → Cohom A (n + 1) :=
+  Quot.lift (fun t => (Quot.mk _ ⟨t.1.1, (tot_cocycle ses n t.1 t.2).1⟩ : Cohom A (n + 1))) (by
+    intro t t' h
+    refine (cohom_eq A (n + 1) _ _).mpr ?_
+    obtain ⟨w, hw⟩ := h
+    have hw' : trF (totComplex ses).obj (Int.sub_add_cancel n 1) (((totComplex ses).d (n - 1)).toFun w)
+        = t.1 - t'.1 := hw
+    have h1 := congrArg Prod.fst hw'
+    rw [trF_tot] at h1
+    change trF (fun k => A.obj (k + 1)) _ (-(A.d (n - 1 + 1)).toFun w.1) = t.1.1 - t'.1.1 at h1
+    change Bd A (n + 1) (t.1.1 - t'.1.1)
+    rw [← h1, trF_shift, ← ah_neg]
+    exact Bd_of A _ _)
 
-private theorem part2_exact_seq {A B C : CochainComplex}
-    (ses : ShortExactComplex A B C) :
+theorem part2 :
     ∃ (Hf : ∀ n, Cohom A n → Cohom B n)
       (Hg : ∀ n, Cohom B n → Cohom C n)
       (j : ∀ n, Cohom B n → Cohom (totComplex ses) n)
@@ -339,497 +283,342 @@ private theorem part2_exact_seq {A B C : CochainComplex}
       (∀ n b, j n b = cohomZero (totComplex ses) n ↔ ∃ a, Hf n a = b) ∧
       (∀ n t, q n t = cohomZero A (n + 1) ↔ ∃ b, j n b = t) ∧
       (∀ n a, Hf (n + 1) a = cohomZero B (n + 1) ↔ ∃ t, q n t = a) := by
-  refine ⟨fun n => cohomMap ses.f n,
-          fun n => cohomMap ses.g n,
-          fun n => cohomMap (bToTot ses) n,
-          fun n => totToAShift ses n,
-          fun n => cohomMap (totToC ses) n,
-          fun n => totToC_bijective ses n,
-          fun _ _ => rfl,
-          fun _ _ => rfl,
-          ?_, ?_, ?_, ?_⟩
-  · -- p n (j n b) = Hg n b
-    intro n b
-    refine Quot.inductionOn b ?_
-    intro bz
+  refine ⟨cohomMap ses.f, cohomMap ses.g, cohomMap (jMap ses), qMap ses, cohomMap (totToC ses),
+    part1 ses, fun _ _ => rfl, fun _ _ => rfl, ?_, ?_, ?_, ?_⟩
+  · intro n b
+    induction b using Quot.ind
     rfl
-  · -- Exactness at H^n(B): j n b = 0 ↔ ∃ a, Hf n a = b
-    intro n b
-    refine Quot.inductionOn b ?_
-    intro bz
-    constructor
-    · intro hj
-      have hrel := cohomRel_of_mk_eq hj
-      rcases hrel with ⟨w, hw⟩
-      have hfst := congrArg Prod.fst hw
-      have hsnd := congrArg Prod.snd hw
-      rw [tot_dPrev_fst ses n w] at hfst
-      rw [tot_dPrev_snd ses n w] at hsnd
-      dsimp [cocycleMap, bToTot, totComplex, prodAbGroup] at hfst hsnd
-      rw [ab_neg_zero, (A.obj (n + 1)).zero_add] at hfst
-      rw [ab_neg_zero, (B.obj n).add_zero] at hsnd
-      let a0 : (A.obj n).Carrier := (Int.sub_add_cancel n 1) ▸ w.1
-      have hda0 : (A.d n).toFun a0 = (A.obj (n + 1)).zero := by
-        have h := congrArg (A.obj (n + 1)).neg hfst
-        rw [ab_neg_neg, ab_neg_zero] at h
-        exact h
-      refine ⟨Quot.mk _ ⟨a0, hda0⟩, ?_⟩
-      apply Quot.sound
-      refine ⟨(B.obj (n - 1)).neg w.2, ?_⟩
-      dsimp [cocycleMap]
-      rw [dPrev_neg]
-      have h1 := congrArg (fun t => (B.obj n).add t ((B.obj n).neg bz.1)) hsnd
-      rw [(B.obj n).add_assoc, (B.obj n).add_comm ((Int.sub_add_cancel n 1) ▸ (B.d (n - 1)).toFun w.2),
-          ← (B.obj n).add_assoc, ab_sub_self] at h1
-      exact ((ab_add_eq_zero_iff _ _ _).mp h1).symm
+  · intro n b
+    induction b using Quot.ind with
+    | mk y =>
+    have hH : n - 1 + 1 = n := Int.sub_add_cancel n 1
+    refine (cohom_zero_iff _ n _).trans ⟨?_, ?_⟩
+    · rintro ⟨w, hw⟩
+      have h1 := congrArg Prod.fst hw
+      have h2 := congrArg Prod.snd hw
+      rw [trF_tot] at h1 h2
+      change trF (fun k => A.obj (k + 1)) hH (-(A.d (n - 1 + 1)).toFun w.1) = 0 at h1
+      change trF B.obj hH ((ses.f.f (n - 1 + 1)).toFun w.1 + (B.d (n - 1)).toFun w.2) = y.1 at h2
+      rw [trF_shift, trF_neg, ← trF_d A hH, neg_eq_zero] at h1
+      refine ⟨Quot.mk _ ⟨trF A.obj hH w.1, h1⟩, ?_⟩
+      refine (cohom_eq B n _ _).mpr ?_
+      change Bd B n ((ses.f.f n).toFun (trF A.obj hH w.1) - y.1)
+      rw [← h2, trF_add, trF_hom A.obj B.obj ses.f.f, sub_add_cancel_left, ← trF_neg, ← ah_neg]
+      exact ⟨_, rfl⟩
     · rintro ⟨a, ha⟩
-      refine Quot.inductionOn a (fun az haz => ?_) ha
-      have hrel := cohomRel_of_mk_eq haz
-      rcases hrel with ⟨b', hb'⟩
-      dsimp [cocycleMap] at hb'
-      apply Quot.sound
-      let aprev : (A.obj (n - 1 + 1)).Carrier := (Int.sub_add_cancel n 1).symm ▸ az.1
-      have haprev : (Int.sub_add_cancel n 1) ▸ aprev = az.1 := by
-        dsimp [aprev]
-        have hcc : ∀ {k m : Int} (h : k = m) (u : (A.obj m).Carrier),
-            h ▸ (h.symm ▸ u) = u := by
-          intro k m h u; subst h; rfl
-        exact hcc (Int.sub_add_cancel n 1) az.1
-      let w0 : ((totComplex ses).obj (n - 1)).Carrier := (aprev, (B.obj (n - 1)).neg b')
-      refine ⟨w0, ?_⟩
+      induction a using Quot.ind with
+      | mk x =>
+      have := (cohom_eq B n _ _).mp ha
+      obtain ⟨wb, hwb⟩ := this
+      change _ = (ses.f.f n).toFun x.1 - y.1 at hwb
+      refine ⟨((trF A.obj hH.symm x.1, -wb) : ((totComplex ses).obj (n - 1)).Carrier), ?_⟩
+      rw [trF_tot]
       apply Prod.ext
-      · rw [tot_dPrev_fst ses n w0]
-        dsimp [w0]
-        rw [haprev, az.2, ab_neg_zero]
-        dsimp [cocycleMap, bToTot, totComplex, prodAbGroup]
-        rw [ab_neg_zero, (A.obj (n + 1)).zero_add]
-      · rw [tot_dPrev_snd ses n w0]
-        dsimp [w0]
-        rw [haprev, dPrev_neg, hb']
-        dsimp [cocycleMap, bToTot, totComplex, prodAbGroup]
-        rw [ab_neg_sub, (B.obj n).add_comm ((ses.f.f n).toFun az.1),
-            (B.obj n).add_assoc, (B.obj n).add_left_neg, (B.obj n).add_zero,
-            ab_neg_zero, (B.obj n).add_zero]
-  · -- Exactness at H^n(Tot): q n t = 0 ↔ ∃ b, j n b = t
-    intro n t
-    refine Quot.inductionOn t ?_
-    intro tz
+      · show trF (fun k => A.obj (k + 1)) hH (-(A.d (n - 1 + 1)).toFun (trF A.obj hH.symm x.1)) = 0
+        rw [trF_shift, trF_neg, trF_d, trF_trans, trF_rfl, x.2]
+        exact neg_zero
+      · show trF B.obj hH ((ses.f.f (n - 1 + 1)).toFun (trF A.obj hH.symm x.1) + (B.d (n - 1)).toFun (-wb)) = y.1
+        rw [trF_add, trF_hom A.obj B.obj ses.f.f, trF_trans, trF_rfl, ah_neg, trF_neg, hwb]
+        abel
+  · intro n t
+    induction t using Quot.ind with
+    | mk z =>
+    have hz := tot_cocycle ses n z.1 z.2
+    have hH : n - 1 + 1 = n := Int.sub_add_cancel n 1
     constructor
-    · intro hq
-      have hrel := cohomRel_of_mk_eq hq
-      rcases hrel with ⟨wA, hwA⟩
-      dsimp [totToAShift] at hwA
-      rw [ab_neg_zero, (A.obj (n + 1)).add_zero] at hwA
-      let a' : (A.obj n).Carrier := (show n + 1 - 1 = n by omega) ▸ wA
-      have hda' : (A.d n).toFun a' = tz.1.1 := by
-        have hcastA : ∀ {k m : Int} (h1 : k = m) (h2 : k + 1 = m + 1) (u : (A.obj k).Carrier),
-            h2 ▸ (A.d k).toFun u = (A.d m).toFun (h1 ▸ u) := by
-          intro k m h1 h2 u; subst h1; rfl
-        have hstep := hcastA (show n + 1 - 1 = n by omega) (Int.sub_add_cancel (n + 1) 1) wA
-        rw [← hstep]
-        exact hwA
-      let b1 : (B.obj n).Carrier := (B.obj n).add tz.1.2 ((ses.f.f n).toFun a')
-      have hdb1 : (B.d n).toFun b1 = (B.obj (n + 1)).zero := by
-        dsimp [b1]
-        rw [(B.d n).map_add, ses.f.comm n a', hda', (B.obj (n + 1)).add_comm]
-        exact congrArg Prod.snd tz.2
-      refine ⟨Quot.mk _ ⟨b1, hdb1⟩, ?_⟩
-      apply Quot.sound
-      let a'prev : (A.obj (n - 1 + 1)).Carrier := (Int.sub_add_cancel n 1).symm ▸ a'
-      have ha'prev : (Int.sub_add_cancel n 1) ▸ a'prev = a' := by
-        dsimp [a'prev]
-        have hcc : ∀ {k m : Int} (h : k = m) (u : (A.obj m).Carrier),
-            h ▸ (h.symm ▸ u) = u := by
-          intro k m h u; subst h; rfl
-        exact hcc (Int.sub_add_cancel n 1) a'
-      let w0 : ((totComplex ses).obj (n - 1)).Carrier := (a'prev, (B.obj (n - 1)).zero)
-      refine ⟨w0, ?_⟩
+    · intro h
+      have h' := (cohom_zero_iff A (n + 1) _).mp h
+      obtain ⟨wa, hwa⟩ := (Bd_iff A (m := n) rfl _).mp h'
+      rw [trF_rfl] at hwa
+      change (A.d n).toFun wa = z.1.1 at hwa
+      have hb : (B.d n).toFun (z.1.2 + (ses.f.f n).toFun wa) = 0 := by
+        rw [ah_add, ses.f.comm, hwa]; exact (add_comm _ _).trans hz.2
+      refine ⟨Quot.mk _ ⟨z.1.2 + (ses.f.f n).toFun wa, hb⟩, ?_⟩
+      refine (cohom_eq _ n _ _).mpr ?_
+      refine ⟨((trF A.obj hH.symm wa, 0) : ((totComplex ses).obj (n - 1)).Carrier), ?_⟩
+      rw [trF_tot]
       apply Prod.ext
-      · rw [tot_dPrev_fst ses n w0]
-        dsimp [w0]
-        rw [ha'prev, hda']
-        dsimp [cocycleMap, bToTot, totComplex, prodAbGroup]
-        rw [(A.obj (n + 1)).zero_add]
-      · rw [tot_dPrev_snd ses n w0]
-        dsimp [w0]
-        rw [ha'prev, dPrev_zero, (B.obj n).add_zero]
-        dsimp [cocycleMap, bToTot, totComplex, prodAbGroup, b1]
-        rw [(B.obj n).add_comm tz.1.2, (B.obj n).add_assoc, ab_sub_self, (B.obj n).add_zero]
+      · show trF (fun k => A.obj (k + 1)) hH (-(A.d (n - 1 + 1)).toFun (trF A.obj hH.symm wa)) =
+          0 - z.1.1
+        rw [trF_shift, trF_neg, trF_d, trF_trans, trF_rfl, hwa]
+        abel
+      · show trF B.obj hH ((ses.f.f (n - 1 + 1)).toFun (trF A.obj hH.symm wa) +
+          (B.d (n - 1)).toFun 0) = (z.1.2 + (ses.f.f n).toFun wa) - z.1.2
+        rw [trF_add, trF_hom A.obj B.obj ses.f.f, trF_trans, trF_rfl, ah_zero, trF_zero]
+        abel
     · rintro ⟨b, hb⟩
-      refine Quot.inductionOn b (fun bz hbz => ?_) hb
-      rw [← hbz]
+      rw [← hb]
+      induction b using Quot.ind
       rfl
-  · -- Exactness at H^{n+1}(A): Hf (n+1) a = 0 ↔ ∃ t, q n t = a
-    intro n a
-    refine Quot.inductionOn a ?_
-    intro az
+  · intro n a
+    induction a using Quot.ind with
+    | mk x =>
     constructor
-    · intro hf0
-      have hrel := cohomRel_of_mk_eq hf0
-      rcases hrel with ⟨wB, hwB⟩
-      dsimp [cocycleMap] at hwB
-      rw [ab_neg_zero, (B.obj (n + 1)).add_zero] at hwB
-      let b0 : (B.obj n).Carrier := (show n + 1 - 1 = n by omega) ▸ wB
-      have hdb0 : (B.d n).toFun b0 = (ses.f.f (n + 1)).toFun az.1 := by
-        have hcastB : ∀ {k m : Int} (h1 : k = m) (h2 : k + 1 = m + 1) (u : (B.obj k).Carrier),
-            h2 ▸ (B.d k).toFun u = (B.d m).toFun (h1 ▸ u) := by
-          intro k m h1 h2 u; subst h1; rfl
-        have hstep := hcastB (show n + 1 - 1 = n by omega) (Int.sub_add_cancel (n + 1) 1) wB
-        rw [← hstep]
-        exact hwB
-      let tz : Cocycle (totComplex ses) n :=
-        ⟨(az.1, (B.obj n).neg b0), by
-          apply Prod.ext
-          · dsimp [totComplex, prodAbGroup]; rw [az.2, ab_neg_zero]
-          · dsimp [totComplex, prodAbGroup]
-            rw [(B.d n).map_neg, hdb0, ab_sub_self]⟩
-      refine ⟨Quot.mk _ tz, ?_⟩
-      rfl
+    · intro h
+      have h' := (cohom_zero_iff B (n + 1) _).mp h
+      obtain ⟨wb, hwb⟩ := (Bd_iff B (m := n) rfl _).mp h'
+      rw [trF_rfl] at hwb
+      change (B.d n).toFun wb = (ses.f.f (n + 1)).toFun x.1 at hwb
+      refine ⟨Quot.mk _ ⟨((x.1, -wb) : ((totComplex ses).obj n).Carrier), ?_⟩, rfl⟩
+      apply Prod.ext
+      · show -(A.d (n + 1)).toFun x.1 = 0
+        rw [x.2]; exact neg_zero
+      · show (ses.f.f (n + 1)).toFun x.1 + (B.d n).toFun (-wb) = 0
+        rw [ah_neg, hwb]; abel
     · rintro ⟨t, ht⟩
-      refine Quot.inductionOn t (fun tz htz => ?_) ht
-      have hrel := cohomRel_of_mk_eq htz
-      rcases hrel with ⟨wA, hwA⟩
-      dsimp [totToAShift] at hwA
-      let bprev : (B.obj (n + 1 - 1)).Carrier :=
-        (show n = n + 1 - 1 by omega) ▸ (B.obj n).neg tz.1.2
-      apply Quot.sound
-      refine ⟨(B.obj (n + 1 - 1)).add bprev ((B.obj (n + 1 - 1)).neg ((ses.f.f (n + 1 - 1)).toFun wA)), ?_⟩
-      rw [dPrev_add, dPrev_neg, ← dPrev_comm ses.f (n + 1) wA, hwA,
-          (ses.f.f (n + 1)).map_add, (ses.f.f (n + 1)).map_neg]
-      have hdbprev : (Int.sub_add_cancel (n + 1) 1) ▸ (B.d (n + 1 - 1)).toFun bprev =
-          (ses.f.f (n + 1)).toFun tz.1.1 := by
-        have hcastB : ∀ {k m : Int} (h1 : k = m) (h2 : m + 1 = k + 1) (u : (B.obj k).Carrier),
-            h2 ▸ (B.d m).toFun (h1 ▸ u) = (B.d k).toFun u := by
-          intro k m h1 h2 u; subst h1; rfl
-        dsimp [bprev]
-        rw [hcastB (show n = n + 1 - 1 by omega) (Int.sub_add_cancel (n + 1) 1), (B.d n).map_neg]
-        have ht2 : (B.obj (n + 1)).add ((ses.f.f (n + 1)).toFun tz.1.1) ((B.d n).toFun tz.1.2) =
-            (B.obj (n + 1)).zero := congrArg Prod.snd tz.2
-        exact ((ab_add_eq_zero_iff _ _ _).mp ht2).symm
-      rw [hdbprev]
-      dsimp [cocycleMap]
-      rw [ab_neg_sub, (B.obj (n + 1)).add_comm ((ses.f.f (n + 1)).toFun az.1),
-          ← (B.obj (n + 1)).add_assoc, ab_sub_self, (B.obj (n + 1)).zero_add,
-          ab_neg_zero, (B.obj (n + 1)).add_zero]
+      induction t using Quot.ind with
+      | mk z =>
+      rw [← ht]
+      have hz := tot_cocycle ses n z.1 z.2
+      refine (cohom_zero_iff B (n + 1) _).mpr ?_
+      refine (Bd_iff B (m := n) rfl _).mpr ⟨-z.1.2, ?_⟩
+      rw [trF_rfl, ah_neg]
+      change _ = (ses.f.f (n + 1)).toFun z.1.1
+      rw [eq_neg_of_add_eq_zero_left hz.2]
 
-/-! ## Part 3: Torsion Functor Absorption & Intersection Identities -/
+end lessec
 
-private theorem smul_zero_mod {R : CommRingStruct} (E : RModule R) (r : R.Carrier) :
-    E.smul r E.zero = E.zero := by
+theorem rm_smul_zero {R : CommRingStruct} (E : RModule R) (r : R.Carrier) : E.smul r E.zero = E.zero := by
   have h := E.smul_add r E.zero E.zero
   rw [E.zero_add] at h
   have h' := congrArg (fun t => E.add (E.neg (E.smul r E.zero)) t) h
   rw [E.add_left_neg, ← E.add_assoc, E.add_left_neg, E.zero_add] at h'
   exact h'.symm
 
-private theorem inGamma_sum_helper {R : CommRingStruct} (I₁ I₂ : Ideal R) (E : RModule R) :
-    ∀ (s k₁ k₂ : Nat) (x : E.Carrier),
-      k₁ + k₂ = s →
-      (∀ (f : Fin k₁ → R.Carrier), (∀ j, I₁.mem (f j)) → E.smul (ringFinProd R k₁ f) x = E.zero) →
-      (∀ (g : Fin k₂ → R.Carrier), (∀ j, I₂.mem (g j)) → E.smul (ringFinProd R k₂ g) x = E.zero) →
-      ∀ (h : Fin s → R.Carrier), (∀ j, (idealSum I₁ I₂).mem (h j)) →
-        E.smul (ringFinProd R s h) x = E.zero := by
-  intro s
-  induction s with
+theorem rm_swap {R : CommRingStruct} (E : RModule R) (r s : R.Carrier) (x : E.Carrier) :
+    E.smul r (E.smul s x) = E.smul s (E.smul r x) := by
+  rw [← E.mul_smul, R.mul_comm, E.mul_smul]
+
+theorem prod_cons {R : CommRingStruct} (n : Nat) (u : R.Carrier) (f : Fin n → R.Carrier) :
+    ringFinProd R (n + 1) (Fin.cons u f) = R.mul u (ringFinProd R n f) := rfl
+
+theorem gamma_zero_of {R : CommRingStruct} (I : Ideal R) (E : RModule R) (x : E.Carrier)
+    (h : ∀ f : Fin 0 → R.Carrier, (∀ j, I.mem (f j)) → E.smul (ringFinProd R 0 f) x = E.zero) :
+    x = E.zero := by
+  have := h Fin.elim0 (fun j => Fin.elim0 j)
+  simp only [ringFinProd] at this
+  rwa [E.one_smul] at this
+
+theorem torsion_key {R : CommRingStruct} (I₁ I₂ : Ideal R) (E : RModule R) :
+    ∀ N a b (x : E.Carrier), a + b = N →
+      (∀ f : Fin a → R.Carrier, (∀ j, I₁.mem (f j)) → E.smul (ringFinProd R a f) x = E.zero) →
+      (∀ g : Fin b → R.Carrier, (∀ j, I₂.mem (g j)) → E.smul (ringFinProd R b g) x = E.zero) →
+      ∀ h : Fin N → R.Carrier, (∀ j, (idealSum I₁ I₂).mem (h j)) →
+        E.smul (ringFinProd R N h) x = E.zero := by
+  intro N
+  induction N with
   | zero =>
-    intro k₁ k₂ x hsum hk1 _ h _
-    have hk1z : k₁ = 0 := by omega
-    subst hk1z
-    exact hk1 (fun i => Fin.elim0 i) (fun i => Fin.elim0 i)
-  | succ s ih =>
-    intro k₁ k₂ x hsum hk1 hk2 h hh
-    cases k₁ with
-    | zero =>
-      have hx0 : x = E.zero := by
-        have h0 := hk1 (fun i => Fin.elim0 i) (fun i => Fin.elim0 i)
-        dsimp [ringFinProd] at h0
-        rw [E.one_smul] at h0
-        exact h0
-      rw [hx0, smul_zero_mod]
-    | succ k₁' =>
-      cases k₂ with
-      | zero =>
-        have hx0 : x = E.zero := by
-          have h0 := hk2 (fun i => Fin.elim0 i) (fun i => Fin.elim0 i)
-          dsimp [ringFinProd] at h0
-          rw [E.one_smul] at h0
-          exact h0
-        rw [hx0, smul_zero_mod]
-      | succ k₂' =>
-        rcases hh 0 with ⟨a, b, ha, hb, hab⟩
-        dsimp [ringFinProd]
-        rw [hab, R.mul_comm (R.add a b), R.left_distrib, R.mul_comm _ a, R.mul_comm _ b, E.add_smul]
-        let tail : Fin s → R.Carrier := fun i => h i.succ
-        have htail : ∀ j, (idealSum I₁ I₂).mem (tail j) := fun j => hh j.succ
-        have term1 : E.smul (R.mul (ringFinProd R s tail) a) x = E.zero := by
-          rw [E.mul_smul]
-          apply ih k₁' (k₂' + 1) (E.smul a x) (by omega)
-          · intro f hf
-            rw [← E.mul_smul, R.mul_comm]
-            let f' : Fin (k₁' + 1) → R.Carrier := fun i =>
-              if h0 : i.1 = 0 then a else f ⟨i.1 - 1, by omega⟩
-            have hf' : ∀ j, I₁.mem (f' j) := by
-              intro j; dsimp [f']
-              split
-              · exact ha
-              · exact hf _
-            have hprod : ringFinProd R (k₁' + 1) f' = R.mul a (ringFinProd R k₁' f) := by
-              dsimp [ringFinProd, f']
-            rw [← hprod]
-            exact hk1 f' hf'
-          · intro g hg
-            rw [← E.mul_smul, R.mul_comm, E.mul_smul, hk2 g hg, smul_zero_mod]
-          · exact htail
-        have term2 : E.smul (R.mul (ringFinProd R s tail) b) x = E.zero := by
-          rw [E.mul_smul]
-          apply ih (k₁' + 1) k₂' (E.smul b x) (by omega)
-          · intro f hf
-            rw [← E.mul_smul, R.mul_comm, E.mul_smul, hk1 f hf, smul_zero_mod]
-          · intro g hg
-            rw [← E.mul_smul, R.mul_comm]
-            let g' : Fin (k₂' + 1) → R.Carrier := fun i =>
-              if h0 : i.1 = 0 then b else g ⟨i.1 - 1, by omega⟩
-            have hg' : ∀ j, I₂.mem (g' j) := by
-              intro j; dsimp [g']
-              split
-              · exact hb
-              · exact hg _
-            have hprod : ringFinProd R (k₂' + 1) g' = R.mul b (ringFinProd R k₂' g) := by
-              dsimp [ringFinProd, g']
-            rw [← hprod]
-            exact hk2 g' hg'
-          · exact htail
-        rw [R.mul_comm a, R.mul_comm b, term1, term2, E.zero_add]
-
-private theorem part3_torsion (R : CommRingStruct) (I₁ I₂ : Ideal R) (E : RModule R) :
-    (∀ x : (gammaMod (idealInter I₁ I₂) E).Carrier,
-      InGamma I₁ (gammaMod (idealInter I₁ I₂) E) x ↔ InGamma I₁ E x.1) ∧
-    (∀ x : (gammaMod (idealInter I₁ I₂) E).Carrier,
-      InGamma (idealSum I₁ I₂) (gammaMod (idealInter I₁ I₂) E) x ↔ InGamma (idealSum I₁ I₂) E x.1) ∧
-    (∀ x : E.Carrier, InGamma (idealSum I₁ I₂) E x ↔ InGamma I₁ E x ∧ InGamma I₂ E x) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro x
-    constructor
-    · rintro ⟨k, hk⟩
-      exact ⟨k, fun f hf => congrArg Subtype.val (hk f hf)⟩
-    · rintro ⟨k, hk⟩
-      exact ⟨k, fun f hf => Subtype.ext (hk f hf)⟩
-  · intro x
-    constructor
-    · rintro ⟨k, hk⟩
-      exact ⟨k, fun f hf => congrArg Subtype.val (hk f hf)⟩
-    · rintro ⟨k, hk⟩
-      exact ⟨k, fun f hf => Subtype.ext (hk f hf)⟩
-  · intro x
-    constructor
-    · rintro ⟨k, hk⟩
-      refine ⟨⟨k, fun f hf => hk f (fun j => ⟨f j, R.zero, hf j, I₂.zero_mem, (R.add_zero _).symm⟩)⟩,
-              ⟨k, fun f hf => hk f (fun j => ⟨R.zero, f j, I₁.zero_mem, hf j, (R.zero_add _).symm⟩)⟩⟩
-    · rintro ⟨⟨k₁, hk1⟩, ⟨k₂, hk2⟩⟩
-      exact ⟨k₁ + k₂, inGamma_sum_helper I₁ I₂ E (k₁ + k₂) k₁ k₂ x rfl hk1 hk2⟩
-
-/-! ## Part 4: Non-Degenerate Counterexample Witness (`witA`, `witB`, `witC`) -/
-
-private def witF : CochainMap witA witB where
-  f n :=
-    if h : n = 1 then
-      { toFun := fun x =>
-          have hA : witA.obj n = intAbGroup := if_pos h
-          have hB : witB.obj n = intAbGroup := if_pos (Or.inr h)
-          cast (congrArg AbGroup.Carrier hB.symm) (cast (congrArg AbGroup.Carrier hA) x)
-        map_zero := by subst h; rfl
-        map_add := fun _ _ => by subst h; rfl
-        map_neg := fun _ => by subst h; rfl }
-    else abZeroHom _ _
-  comm n x := by
-    by_cases h0 : n = 0
-    · subst h0; rfl
-    · by_cases h1 : n = 1
-      · subst h1; rfl
-      · dsimp [witA, witB]
-        rw [dif_neg h0, dif_neg h1]
-        by_cases h2 : n + 1 = 1
-        · have hn : n = 0 := by omega
-          exact absurd hn h0
-        · rw [dif_neg h2]; rfl
-
-private def witG : CochainMap witB witC where
-  f n :=
-    if h : n = 0 then
-      { toFun := fun x =>
-          have hB : witB.obj n = intAbGroup := if_pos (Or.inl h)
-          have hC : witC.obj n = intAbGroup := if_pos h
-          cast (congrArg AbGroup.Carrier hC.symm) (cast (congrArg AbGroup.Carrier hB) x)
-        map_zero := by subst h; rfl
-        map_add := fun _ _ => by subst h; rfl
-        map_neg := fun _ => by subst h; rfl }
-    else abZeroHom _ _
-  comm n x := by
-    by_cases h0 : n = 0
-    · subst h0; rfl
-    · dsimp [witB, witC]
-      rw [dif_neg h0]
-      by_cases h1 : n + 1 = 0
-      · have hn : n = -1 := by omega
-        subst hn; rfl
-      · rw [dif_neg h1]; rfl
-
-private theorem zeroAbGroup_eq {G : AbGroup} (h : G = zeroAbGroup) (x y : G.Carrier) : x = y := by
-  subst h
-  cases x; cases y; rfl
-
-private def witSES : ShortExactComplex witA witB witC where
-  f := witF
-  g := witG
-  f_inj n x y hxy := by
-    by_cases h1 : n = 1
-    · subst h1; exact hxy
-    · exact zeroAbGroup_eq (if_neg h1) x y
-  g_surj n c := by
-    by_cases h0 : n = 0
-    · subst h0; exact ⟨c, rfl⟩
-    · exact ⟨(witB.obj n).zero, zeroAbGroup_eq (if_neg h0) _ c⟩
-  exact_B n b := by
-    by_cases h0 : n = 0
+    intro a b x hab ha _ h _
+    have : a = 0 := by omega
+    subst this
+    rw [gamma_zero_of I₁ E x ha, rm_smul_zero]
+  | succ N ih =>
+    intro a b x hab ha hb h hh
+    rcases Nat.eq_zero_or_pos a with h0 | ha0
     · subst h0
-      constructor
-      · intro hb
-        exact ⟨PUnit.unit, hb.symm⟩
-      · rintro ⟨_, rfl⟩; rfl
-    · by_cases h1 : n = 1
-      · subst h1
-        constructor
-        · intro _; exact ⟨b, rfl⟩
-        · intro _; rfl
-      · constructor
-        · intro _
-          have hne : ¬ (n = 0 ∨ n = 1) := fun hc => hc.elim h0 h1
-          exact ⟨(witA.obj n).zero, zeroAbGroup_eq (if_neg hne) _ b⟩
-        · intro _
-          exact zeroAbGroup_eq (if_neg h0) _ _
+      rw [gamma_zero_of I₁ E x ha, rm_smul_zero]
+    rcases Nat.eq_zero_or_pos b with h0 | hb0
+    · subst h0
+      rw [gamma_zero_of I₂ E x hb, rm_smul_zero]
+    obtain ⟨u, v, hu, hv, huv⟩ := hh 0
+    show E.smul (R.mul (h 0) (ringFinProd R N (fun i => h i.succ))) x = E.zero
+    rw [R.mul_comm, E.mul_smul, huv, E.add_smul, E.smul_add]
+    have hth : ∀ j : Fin N, (idealSum I₁ I₂).mem (h j.succ) := fun j => hh j.succ
+    obtain ⟨a', rfl⟩ : ∃ a', a = a' + 1 := ⟨a - 1, by omega⟩
+    obtain ⟨b', rfl⟩ : ∃ b', b = b' + 1 := ⟨b - 1, by omega⟩
+    have e1 : E.smul (ringFinProd R N (fun i => h i.succ)) (E.smul u x) = E.zero := by
+      apply ih a' (b' + 1) (E.smul u x) (by omega) _ _ _ hth
+      · intro f hf
+        rw [← E.mul_smul, R.mul_comm, ← prod_cons]
+        apply ha
+        intro j
+        refine Fin.cases ?_ (fun i => ?_) j
+        · simpa using hu
+        · simpa using hf i
+      · intro g hg
+        rw [rm_swap, hb g hg, rm_smul_zero]
+    have e2 : E.smul (ringFinProd R N (fun i => h i.succ)) (E.smul v x) = E.zero := by
+      apply ih (a' + 1) b' (E.smul v x) (by omega) _ _ _ hth
+      · intro f hf
+        rw [rm_swap, ha f hf, rm_smul_zero]
+      · intro g hg
+        rw [← E.mul_smul, R.mul_comm, ← prod_cons]
+        apply hb
+        intro j
+        refine Fin.cases ?_ (fun i => ?_) j
+        · simpa using hv
+        · simpa using hg i
+    rw [e1, e2, E.zero_add]
 
-private theorem part4_witness :
-    ∃ (_ses : ShortExactComplex witA witB witC) (a : Cohom witA 1) (c : Cohom witC 0),
-      a ≠ cohomZero witA 1 ∧
-      c ≠ cohomZero witC 0 ∧
-      (∀ b : Cohom witB 1, b = cohomZero witB 1) := by
-  let a1 : Cocycle witA 1 := ⟨(1 : Int), rfl⟩
-  let c0 : Cocycle witC 0 := ⟨(1 : Int), rfl⟩
-  refine ⟨witSES, Quot.mk _ a1, Quot.mk _ c0, ?_, ?_, ?_⟩
-  · intro h
-    have hrel := cohomRel_of_mk_eq h
-    rcases hrel with ⟨w, hw⟩
-    change (0 : Int) = (1 : Int) + -(0 : Int) at hw
-    omega
-  · intro h
-    have hrel := cohomRel_of_mk_eq h
-    rcases hrel with ⟨w, hw⟩
-    change (0 : Int) = (1 : Int) + -(0 : Int) at hw
-    omega
-  · intro b
-    refine Quot.inductionOn b ?_
-    intro bz
-    apply Quot.sound
-    let v : Int := bz.1
-    refine ⟨v, ?_⟩
-    change v = v + -(0 : Int)
-    omega
-
-/-! ## Part 5: Non-Degenerate Torsion Witness on `ℤ/6ℤ` -/
-
-private theorem ringFinProd_one_int (k : Nat) :
-    ringFinProd intRing k (fun _ => (1 : Int)) = (1 : Int) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    change Int.mul (1 : Int) (ringFinProd intRing k (fun _ => (1 : Int))) = (1 : Int)
-    rw [ih]
-    rfl
-
-private theorem part5_torsion_witness :
-    InGamma (multIdeal 2) zMod6 ⟨3, by omega⟩ ∧
-    InGamma (multIdeal 3) zMod6 ⟨2, by omega⟩ ∧
-    (∀ x : zMod6.Carrier,
-      InGamma (idealSum (multIdeal 2) (multIdeal 3)) zMod6 x ↔ x = zMod6.zero) := by
-  refine ⟨?_, ?_, ?_⟩
-  · refine ⟨1, fun f hf => ?_⟩
-    rcases hf 0 with ⟨k, hk⟩
-    apply Fin.ext
-    let v : Int := f 0
-    have hk' : v = 2 * k := hk
-    change Int.toNat (((v * 1) * 3) % 6) = 0
-    rw [hk', Int.mul_one]
-    have hmod : (2 * k * 3) % 6 = 0 := by
-      have h6 : 2 * k * 3 = 6 * k := by omega
-      rw [h6, Int.mul_emod_right]
-    rw [hmod]
-    rfl
-  · refine ⟨1, fun f hf => ?_⟩
-    rcases hf 0 with ⟨k, hk⟩
-    apply Fin.ext
-    let v : Int := f 0
-    have hk' : v = 3 * k := hk
-    change Int.toNat (((v * 1) * 2) % 6) = 0
-    rw [hk', Int.mul_one]
-    have hmod : (3 * k * 2) % 6 = 0 := by
-      have h6 : 3 * k * 2 = 6 * k := by omega
-      rw [h6, Int.mul_emod_right]
-    rw [hmod]
-    rfl
-  · intro x
-    constructor
-    · rintro ⟨k, hk⟩
-      have h1mem : (idealSum (multIdeal 2) (multIdeal 3)).mem (1 : Int) :=
-        ⟨(-2 : Int), (3 : Int), ⟨-1, rfl⟩, ⟨1, rfl⟩, rfl⟩
-      have hkill := hk (fun _ => (1 : Int)) (fun _ => h1mem)
-      rw [ringFinProd_one_int k] at hkill
-      change zMod6.smul intRing.one x = zMod6.zero at hkill
-      rw [zMod6.one_smul] at hkill
-      exact hkill
-    · rintro rfl
-      exact ⟨0, fun _ _ => zMod6.one_smul zMod6.zero⟩
-
-/-! ## Assembly -/
-
-private theorem main_proof :
-    (∀ {A B C : CochainComplex} (ses : ShortExactComplex A B C) (n : Int),
-      ∃ (p : Cohom (totComplex ses) n → Cohom C n),
-        (∀ x : Cocycle (totComplex ses) n, p (Quot.mk _ x) = Quot.mk _ (cocycleMap (totToC ses) n x)) ∧
-        Function.Bijective p) ∧
-    (∀ {A B C : CochainComplex} (ses : ShortExactComplex A B C),
-      ∃ (Hf : ∀ n, Cohom A n → Cohom B n)
-        (Hg : ∀ n, Cohom B n → Cohom C n)
-        (j : ∀ n, Cohom B n → Cohom (totComplex ses) n)
-        (q : ∀ n, Cohom (totComplex ses) n → Cohom A (n + 1))
-        (p : ∀ n, Cohom (totComplex ses) n → Cohom C n),
-        (∀ n, Function.Bijective (p n)) ∧
-        (∀ n (x : Cocycle A n), Hf n (Quot.mk _ x) = Quot.mk _ (cocycleMap ses.f n x)) ∧
-        (∀ n (y : Cocycle B n), Hg n (Quot.mk _ y) = Quot.mk _ (cocycleMap ses.g n y)) ∧
-        (∀ n b, p n (j n b) = Hg n b) ∧
-        (∀ n b, j n b = cohomZero (totComplex ses) n ↔ ∃ a, Hf n a = b) ∧
-        (∀ n t, q n t = cohomZero A (n + 1) ↔ ∃ b, j n b = t) ∧
-        (∀ n a, Hf (n + 1) a = cohomZero B (n + 1) ↔ ∃ t, q n t = a)) ∧
-    (∀ (R : CommRingStruct) (I₁ I₂ : Ideal R) (E : RModule R),
+theorem part3 (R : CommRingStruct) (I₁ I₂ : Ideal R) (E : RModule R) :
       (∀ x : (gammaMod (idealInter I₁ I₂) E).Carrier,
         InGamma I₁ (gammaMod (idealInter I₁ I₂) E) x ↔ InGamma I₁ E x.1) ∧
       (∀ x : (gammaMod (idealInter I₁ I₂) E).Carrier,
         InGamma (idealSum I₁ I₂) (gammaMod (idealInter I₁ I₂) E) x ↔ InGamma (idealSum I₁ I₂) E x.1) ∧
-      (∀ x : E.Carrier, InGamma (idealSum I₁ I₂) E x ↔ InGamma I₁ E x ∧ InGamma I₂ E x)) ∧
-    (∃ (_ses : ShortExactComplex witA witB witC) (a : Cohom witA 1) (c : Cohom witC 0),
-      a ≠ cohomZero witA 1 ∧
-      c ≠ cohomZero witC 0 ∧
-      (∀ b : Cohom witB 1, b = cohomZero witB 1)) ∧
+      (∀ x : E.Carrier, InGamma (idealSum I₁ I₂) E x ↔ InGamma I₁ E x ∧ InGamma I₂ E x) := by
+  refine ⟨fun x => ⟨fun ⟨k, hk⟩ => ⟨k, fun f hf => congrArg Subtype.val (hk f hf)⟩,
+      fun ⟨k, hk⟩ => ⟨k, fun f hf => Subtype.ext (hk f hf)⟩⟩,
+    fun x => ⟨fun ⟨k, hk⟩ => ⟨k, fun f hf => congrArg Subtype.val (hk f hf)⟩,
+      fun ⟨k, hk⟩ => ⟨k, fun f hf => Subtype.ext (hk f hf)⟩⟩, fun x => ⟨?_, ?_⟩⟩
+  · rintro ⟨k, hk⟩
+    exact ⟨⟨k, fun f hf => hk f (fun j => ⟨f j, R.zero, hf j, I₂.zero_mem, (R.add_zero _).symm⟩)⟩,
+      ⟨k, fun f hf => hk f (fun j => ⟨R.zero, f j, I₁.zero_mem, hf j, (R.zero_add _).symm⟩)⟩⟩
+  · rintro ⟨⟨k1, h1⟩, ⟨k2, h2⟩⟩
+    exact ⟨k1 + k2, torsion_key I₁ I₂ E (k1 + k2) k1 k2 x rfl h1 h2⟩
+
+theorem prod_ones (k : Nat) : ringFinProd intRing k (fun _ => intRing.one) = intRing.one := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    show intRing.mul intRing.one (ringFinProd intRing k (fun _ => intRing.one)) = intRing.one
+    rw [ih]; rfl
+
+theorem part5 :
     (InGamma (multIdeal 2) zMod6 ⟨3, by omega⟩ ∧
       InGamma (multIdeal 3) zMod6 ⟨2, by omega⟩ ∧
       (∀ x : zMod6.Carrier,
-        InGamma (idealSum (multIdeal 2) (multIdeal 3)) zMod6 x ↔ x = zMod6.zero)) :=
-  ⟨fun ses n => ⟨cohomMap (totToC ses) n, fun _ => rfl, totToC_bijective ses n⟩,
-   fun ses => part2_exact_seq ses,
-   fun R I₁ I₂ E => part3_torsion R I₁ I₂ E,
-   part4_witness,
-   part5_torsion_witness⟩
+        InGamma (idealSum (multIdeal 2) (multIdeal 3)) zMod6 x ↔ x = zMod6.zero)) := by
+  refine ⟨⟨1, fun f hf => ?_⟩, ⟨1, fun f hf => ?_⟩, fun x => ⟨?_, ?_⟩⟩
+  · obtain ⟨m, hm⟩ := hf 0
+    apply Fin.ext
+    show Int.toNat ((Int.mul (f 0) 1 * ((3 : Nat) : Int)) % 6) = 0
+    rw [hm]
+    have : (Int.mul (2 * m) 1 * ((3 : Nat) : Int)) % 6 = 0 := by
+      show ((2 * m) * 1 * 3) % 6 = 0
+      omega
+    rw [this]; rfl
+  · obtain ⟨m, hm⟩ := hf 0
+    apply Fin.ext
+    show Int.toNat ((Int.mul (f 0) 1 * ((2 : Nat) : Int)) % 6) = 0
+    rw [hm]
+    have : (Int.mul (3 * m) 1 * ((2 : Nat) : Int)) % 6 = 0 := by
+      show ((3 * m) * 1 * 2) % 6 = 0
+      omega
+    rw [this]; rfl
+  · rintro ⟨k, hk⟩
+    have := hk (fun _ => intRing.one) (fun _ => ⟨2 * (-1), 3 * 1, ⟨-1, rfl⟩, ⟨1, rfl⟩, rfl⟩)
+    rw [prod_ones, zMod6.one_smul] at this
+    exact this
+  · rintro rfl
+    exact ⟨0, fun f _ => zMod6.one_smul _⟩
 
-end OMA.P_mo_498866
+abbrev GZ (c : Prop) [d : Decidable c] : AbGroup := @ite AbGroup c d intAbGroup zeroAbGroup
+
+def toZ (c : Prop) : [d : Decidable c] → (GZ c).Carrier → Int
+  | isTrue _ => fun x => x
+  | isFalse _ => fun _ => 0
+
+def ofZ (c : Prop) : [d : Decidable c] → Int → (GZ c).Carrier
+  | isTrue _ => fun z => z
+  | isFalse _ => fun _ => ()
+
+def homZ (c c' : Prop) [Decidable c] [Decidable c'] : AbHom (GZ c) (GZ c') where
+  toFun x := ofZ c' (toZ c x)
+  map_zero := by
+    rename_i d d'
+    cases d <;> cases d' <;> rfl
+  map_add x y := by
+    rename_i d d'
+    cases d <;> cases d' <;> first | rfl | exact Int.add_zero 0 |>.symm
+  map_neg x := by
+    rename_i d d'
+    cases d <;> cases d' <;> first | rfl | exact Int.neg_zero.symm
+
+theorem homZ_inj (c c' : Prop) [d : Decidable c] [d' : Decidable c'] (h : c → c') :
+    Function.Injective (homZ c c').toFun := by
+  intro x y hxy
+  cases d with
+  | isTrue hc =>
+    cases d' with
+    | isTrue _ => exact hxy
+    | isFalse hc' => exact absurd (h hc) hc'
+  | isFalse _ => rfl
+
+theorem homZ_surj (c c' : Prop) [d : Decidable c] [d' : Decidable c'] (h : c' → c) :
+    Function.Surjective (homZ c c').toFun := by
+  intro y
+  cases d' with
+  | isTrue hc' =>
+    cases d with
+    | isTrue _ => exact ⟨y, rfl⟩
+    | isFalse hc => exact absurd (h hc') hc
+  | isFalse _ => exact ⟨(GZ c).zero, rfl⟩
+
+theorem homZ_exact (cA cB cC : Prop) [dA : Decidable cA] [dB : Decidable cB] [dC : Decidable cC]
+    (h1 : cA → cB) (h2 : cC → cB) (h3 : cA → ¬ cC) (h4 : cB → cA ∨ cC) (b : (GZ cB).Carrier) :
+    (homZ cB cC).toFun b = (GZ cC).zero ↔ ∃ a : (GZ cA).Carrier, (homZ cA cB).toFun a = b := by
+  cases dB with
+  | isFalse hB =>
+    cases dC with
+    | isTrue hC => exact absurd (h2 hC) hB
+    | isFalse _ => exact ⟨fun _ => ⟨(GZ cA).zero, rfl⟩, fun _ => rfl⟩
+  | isTrue hB =>
+    cases dC with
+    | isTrue hC =>
+      cases dA with
+      | isTrue hA => exact absurd hC (h3 hA)
+      | isFalse _ =>
+        constructor
+        · intro hb; exact ⟨(), hb.symm⟩
+        · rintro ⟨_, hb⟩; exact hb.symm
+    | isFalse hC =>
+      cases dA with
+      | isTrue _ => exact ⟨fun _ => ⟨b, rfl⟩, fun _ => rfl⟩
+      | isFalse hA => exact absurd (h4 hB) (by tauto)
+
+def sesF : CochainMap witA witB where
+  f n := homZ (n = 1) (n = 0 ∨ n = 1)
+  comm n x := by
+    by_cases h : n = 0
+    · subst h; rfl
+    · have hd : witB.d n = abZeroHom _ _ := by
+        simp only [witB, dif_neg h]
+      rw [hd]
+      exact ((homZ (n + 1 = 1) (n + 1 = 0 ∨ n + 1 = 1)).map_zero).symm
+
+def sesG : CochainMap witB witC where
+  f n := homZ (n = 0 ∨ n = 1) (n = 0)
+  comm n x := by
+    by_cases h : n = 0
+    · subst h; rfl
+    · have hd : witB.d n = abZeroHom _ _ := by
+        simp only [witB, dif_neg h]
+      show _ = (homZ (n + 1 = 0 ∨ n + 1 = 1) (n + 1 = 0)).toFun ((witB.d n).toFun x)
+      rw [hd]
+      exact ((homZ (n + 1 = 0 ∨ n + 1 = 1) (n + 1 = 0)).map_zero).symm
+
+def witSes : ShortExactComplex witA witB witC where
+  f := sesF
+  g := sesG
+  f_inj n := homZ_inj _ _ (fun h => Or.inr h)
+  g_surj n := homZ_surj _ _ (fun h => Or.inl h)
+  exact_B n b := homZ_exact (n = 1) (n = 0 ∨ n = 1) (n = 0) (fun h => Or.inr h) (fun h => Or.inl h)
+    (by omega) (by omega) b
+
+theorem part4 : ∃ (ses : ShortExactComplex witA witB witC) (a : Cohom witA 1) (c : Cohom witC 0),
+      a ≠ cohomZero witA 1 ∧
+      c ≠ cohomZero witC 0 ∧
+      (∀ b : Cohom witB 1, b = cohomZero witB 1) := by
+  refine ⟨witSes, Quot.mk _ ⟨(show (witA.obj 1).Carrier from (1 : Int)), rfl⟩,
+    Quot.mk _ ⟨(show (witC.obj 0).Carrier from (1 : Int)), rfl⟩, ?_, ?_, ?_⟩
+  · intro h
+    obtain ⟨w, hw⟩ := (cohom_zero_iff _ _ _).mp h
+    have h0 : trF witA.obj (Int.sub_add_cancel 1 1) ((witA.d (1 - 1)).toFun w) = 0 := trF_zero _ _
+    exact Int.zero_ne_one (h0.symm.trans hw)
+  · intro h
+    obtain ⟨w, hw⟩ := (cohom_zero_iff _ _ _).mp h
+    have h0 : trF witC.obj (Int.sub_add_cancel 0 1) ((witC.d (0 - 1)).toFun w) = 0 := trF_zero _ _
+    exact Int.zero_ne_one (h0.symm.trans hw)
+  · intro b
+    induction b using Quot.ind with
+    | mk y =>
+    refine (cohom_zero_iff _ _ _).mpr ⟨(show (witB.obj (1 - 1)).Carrier from (y.1 : Int)), ?_⟩
+    rfl
+
+end OMA.S_mo_498866
 
 theorem OMA.solution : type_of% @OMA.S_mo_498866.main :=
-  OMA.P_mo_498866.main_proof
+  ⟨fun ses n => ⟨OMA.S_mo_498866.cohomMap (OMA.S_mo_498866.totToC ses) n, fun _ => rfl,
+      OMA.S_mo_498866.part1 ses n⟩,
+    fun ses => OMA.S_mo_498866.part2 ses, OMA.S_mo_498866.part3, OMA.S_mo_498866.part4,
+    OMA.S_mo_498866.part5⟩
