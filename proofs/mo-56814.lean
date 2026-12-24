@@ -1,155 +1,133 @@
 import OMAStatements.S_mo_56814
-import Mathlib
+import Mathlib.Tactic
 
--- (1) sum of real squares. (2) phi lands on the conic (I^2 = -1); phi = 0 forces s^2 = t^2 = 0.
--- (3) with a = x - i y, b = x + i y we have a b = -z^2; if a ≠ 0 take s^2 = a/2, t = z/(2s);
--- if a = 0 then z = 0, take s = 0 and -2 t^2 = b. Then v = phi s t exactly.
--- (4) phi (d s, d t) = d^2 phi (s, t); conversely, with s ≠ 0 put d = s'/s (else d = t'/t).
+open OMA.S_mo_56814
+open Complex
 
-namespace OMA.Proof_mo_56814
+private theorem ph0 (s t : ℂ) : phi s t 0 = s^2-t^2 := rfl
+private theorem ph1 (s t : ℂ) : phi s t 1 = I*(s^2+t^2) := rfl
+private theorem ph2 (s t : ℂ) : phi s t 2 = 2*s*t := rfl
 
-open OMA.S_mo_56814 Complex
+private theorem phsub (s t : ℂ) : phi s t 0 - I * phi s t 1 = 2*s^2 := by
+  rw [ph0, ph1]
+  linear_combination -(s^2+t^2)*Complex.I_sq
 
-lemma phi0 (s t : ℂ) : phi s t 0 = s ^ 2 - t ^ 2 := rfl
-lemma phi1 (s t : ℂ) : phi s t 1 = I * (s ^ 2 + t ^ 2) := rfl
-lemma phi2 (s t : ℂ) : phi s t 2 = 2 * s * t := rfl
+private theorem phadd (s t : ℂ) : phi s t 0 + I * phi s t 1 = -2*t^2 := by
+  rw [ph0, ph1]
+  linear_combination (s^2+t^2)*Complex.I_sq
 
-lemma vec_ext {u w : Fin 3 → ℂ} (h0 : u 0 = w 0) (h1 : u 1 = w 1) (h2 : u 2 = w 2) : u = w := by
-  funext i; fin_cases i
-  · exact h0
-  · exact h1
-  · exact h2
-
-lemma part1 : ∀ x y z : ℝ, x ^ 2 + y ^ 2 + z ^ 2 = 0 → x = 0 ∧ y = 0 ∧ z = 0 := by
-  intro x y z h
-  refine ⟨?_, ?_, ?_⟩ <;> nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]
-
-lemma part2 : ∀ s t : ℂ, (s ≠ 0 ∨ t ≠ 0) →
-    phi s t ≠ 0 ∧ phi s t 0 ^ 2 + phi s t 1 ^ 2 + phi s t 2 ^ 2 = 0 := by
-  intro s t hst
-  refine ⟨?_, ?_⟩
-  · intro h
-    have h0 : phi s t 0 = 0 := by rw [h]; rfl
-    have h1 : phi s t 1 = 0 := by rw [h]; rfl
-    rw [phi0] at h0
-    rw [phi1] at h1
-    have h1' : s ^ 2 + t ^ 2 = 0 := by
-      rcases mul_eq_zero.mp h1 with h | h
-      · exact absurd h I_ne_zero
-      · exact h
-    have hs : s ^ 2 = 0 := by linear_combination (h0 + h1') / 2
-    have ht : t ^ 2 = 0 := by linear_combination (h1' - h0) / 2
-    rcases hst with h | h
-    · exact h (pow_eq_zero_iff two_ne_zero |>.mp hs)
-    · exact h (pow_eq_zero_iff two_ne_zero |>.mp ht)
-  · rw [phi0, phi1, phi2]
-    linear_combination ((s ^ 2 + t ^ 2) ^ 2) * I_sq
-
-lemma part3 : ∀ v : Fin 3 → ℂ, v ≠ 0 → v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 = 0 →
-    ∃ s t : ℂ, (s ≠ 0 ∨ t ≠ 0) ∧ ∃ c : ℂ, c ≠ 0 ∧ v = c • phi s t := by
-  intro v hv hq
-  set a := v 0 - I * v 1 with ha
-  set b := v 0 + I * v 1 with hb
-  have hab : a * b = - v 2 ^ 2 := by
-    rw [ha, hb]; linear_combination hq - v 1 ^ 2 * I_sq
-  -- every v is exactly phi s t once 2 s^2 = a, -2 t^2 = b, 2 s t = v 2
-  have recon : ∀ s t : ℂ, 2 * s ^ 2 = a → -2 * t ^ 2 = b → 2 * s * t = v 2 →
-      v = (1 : ℂ) • phi s t := by
-    intro s t h1 h2 h3
-    rw [one_smul]
-    apply vec_ext
-    · rw [phi0]; linear_combination (-(h1 + h2)) / 2 + (ha + hb) / 2
-    · rw [phi1]
-      linear_combination (I * (-h1 + h2)) / 2 + (I * (ha - hb)) / 2 + v 1 * I_sq
-    · rw [phi2]; exact h3.symm
-  by_cases ha0 : a = 0
-  · have hz : v 2 = 0 := by
-      have : v 2 ^ 2 = 0 := by rw [ha0, zero_mul] at hab; linear_combination hab
-      exact pow_eq_zero_iff two_ne_zero |>.mp this
-    have hb0 : b ≠ 0 := by
-      intro hb0
-      apply hv
-      apply vec_ext
-      · show v 0 = 0; linear_combination (ha0 + hb0) / 2 - (ha + hb) / 2
-      · show v 1 = 0
-        linear_combination (I * (ha0 - hb0)) / 2 - (I * (ha - hb)) / 2 + v 1 * I_sq
-      · exact hz
-    obtain ⟨t, ht⟩ := IsAlgClosed.exists_eq_mul_self (-b / 2)
-    refine ⟨0, t, Or.inr ?_, 1, one_ne_zero, recon 0 t (by rw [ha0]; ring) ?_ (by rw [hz]; ring)⟩
-    · rintro rfl; apply hb0; linear_combination -2 * ht
-    · linear_combination 2 * ht
-  · obtain ⟨s, hs⟩ := IsAlgClosed.exists_eq_mul_self (a / 2)
-    have hs0 : s ≠ 0 := by rintro rfl; apply ha0; linear_combination 2 * hs
-    refine ⟨s, v 2 / (2 * s), Or.inl hs0, 1, one_ne_zero, recon s (v 2 / (2 * s)) ?_ ?_ ?_⟩
-    · linear_combination -2 * hs
-    · have h2s : (2 : ℂ) * s ≠ 0 := mul_ne_zero two_ne_zero hs0
-      have ha' : a = 2 * s ^ 2 := by linear_combination 2 * hs
-      have hc2 : 2 * s * (v 2 / (2 * s)) = v 2 := by field_simp
-      have key : (2 * s) ^ 2 * (-2 * (v 2 / (2 * s)) ^ 2) = (2 * s) ^ 2 * b := by
-        rw [show (2 * s) ^ 2 * (-2 * (v 2 / (2 * s)) ^ 2) =
-          -2 * (2 * s * (v 2 / (2 * s))) ^ 2 by ring, hc2]
-        linear_combination (-2) * hab + 2 * b * ha'
-      exact mul_left_cancel₀ (pow_ne_zero 2 h2s) key
-    · field_simp
-
-lemma part4 : ∀ s t s' t' : ℂ, (s ≠ 0 ∨ t ≠ 0) → (s' ≠ 0 ∨ t' ≠ 0) →
-    ((∃ c : ℂ, c ≠ 0 ∧ phi s' t' = c • phi s t) ↔
-      ∃ d : ℂ, d ≠ 0 ∧ s' = d * s ∧ t' = d * t) := by
-  intro s t s' t' hst hst'
-  constructor
-  · rintro ⟨c, hc, h⟩
-    have h0 := congrFun h 0
-    have h1 := congrFun h 1
-    have h2 := congrFun h 2
-    simp only [Pi.smul_apply, smul_eq_mul, phi0, phi1, phi2] at h0 h1 h2
-    have hs2 : s' ^ 2 = c * s ^ 2 := by
-      linear_combination (h0 + (-I) * h1) / 2 + ((s' ^ 2 + t' ^ 2) - c * (s ^ 2 + t ^ 2)) * I_sq / 2
-    have ht2 : t' ^ 2 = c * t ^ 2 := by
-      linear_combination (-h0 + (-I) * h1) / 2 + ((s' ^ 2 + t' ^ 2) - c * (s ^ 2 + t ^ 2)) * I_sq / 2
-    have hst2 : s' * t' = c * (s * t) := by linear_combination h2 / 2
-    by_cases hs : s = 0
-    · have ht : t ≠ 0 := hst.resolve_left (not_not.mpr hs)
-      have hs' : s' = 0 := by
-        rw [hs] at hs2; exact pow_eq_zero_iff two_ne_zero |>.mp (by rw [hs2]; ring)
-      refine ⟨t' / t, ?_, by rw [hs, hs']; ring, by field_simp⟩
-      intro h0'
-      have : t' = 0 := by
-        have := div_eq_zero_iff.mp h0'; rcases this with h | h
+theorem OMA.solution : type_of% @OMA.S_mo_56814.main := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro x y z h
+    have hx : x^2 = 0 := by nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]
+    have hy : y^2 = 0 := by nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]
+    have hz : z^2 = 0 := by nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]
+    exact ⟨sq_eq_zero_iff.mp hx, sq_eq_zero_iff.mp hy, sq_eq_zero_iff.mp hz⟩
+  · intro s t hn
+    constructor
+    · intro h
+      have h0 := congrFun h (0 : Fin 3)
+      have h1 := congrFun h (1 : Fin 3)
+      simp only [Pi.zero_apply] at h0 h1
+      have hs : s^2 = 0 := by
+        have hh := phsub s t
+        rw [h0, h1] at hh
+        linear_combination -hh / 2
+      have ht : t^2 = 0 := by
+        have hh := phadd s t
+        rw [h0, h1] at hh
+        linear_combination hh / 2
+      exact hn.elim (fun h => h (sq_eq_zero_iff.mp hs)) (fun h => h (sq_eq_zero_iff.mp ht))
+    · rw [ph0, ph1, ph2]
+      linear_combination (s^2+t^2)^2*Complex.I_sq
+  · intro v hn hv
+    let a := v 0 - I*v 1
+    have ha' : a = v 0 - I*v 1 := rfl
+    have hz : v 2 ^ 2 = -(a*(v 0 + I*v 1)) := by
+      dsimp [a]
+      linear_combination hv - (v 1)^2*Complex.I_sq
+    by_cases ha : a = 0
+    · have hz0 : v 2 = 0 := sq_eq_zero_iff.mp (by simpa [ha] using hz)
+      have hy : v 1 = -I*v 0 := by
+        have h : v 0 - I*v 1 = 0 := ha
+        linear_combination I*h + v 1*Complex.I_sq
+      have hx0 : v 0 ≠ 0 := by
+        intro h
+        have hy0 : v 1 = 0 := by simpa [h] using hy
+        apply hn
+        funext i
+        fin_cases i
         · exact h
-        · exact absurd h ht
-      exact hst'.elim (fun h => h hs') (fun h => h this)
-    · have hc' : c = (s' / s) ^ 2 := by field_simp; linear_combination -hs2
-      refine ⟨s' / s, ?_, by field_simp, ?_⟩
-      · intro h0'
-        apply hc; rw [hc', h0']; ring
-      · have hd : s' / s ≠ 0 := by
-          intro h0'; apply hc; rw [hc', h0']; ring
-        have hs'0 : s' ≠ 0 := by
-          intro h; apply hd; rw [h, zero_div]
-        apply mul_left_cancel₀ hs'0
-        have e : s' = (s' / s) * s := by field_simp
-        calc s' * t' = c * (s * t) := hst2
-          _ = (s' / s) ^ 2 * (s * t) := by rw [hc']
-          _ = ((s' / s) * s) * ((s' / s) * t) := by ring
-          _ = s' * ((s' / s) * t) := by rw [← e]
-  · rintro ⟨d, hd, rfl, rfl⟩
-    refine ⟨d ^ 2, pow_ne_zero 2 hd, ?_⟩
-    apply vec_ext
-    · simp only [Pi.smul_apply, smul_eq_mul, phi0]; ring
-    · simp only [Pi.smul_apply, smul_eq_mul, phi1]; ring
-    · simp only [Pi.smul_apply, smul_eq_mul, phi2]; ring
-
-theorem main_proof :
-    (∀ x y z : ℝ, x ^ 2 + y ^ 2 + z ^ 2 = 0 → x = 0 ∧ y = 0 ∧ z = 0) ∧
-    (∀ s t : ℂ, (s ≠ 0 ∨ t ≠ 0) →
-      phi s t ≠ 0 ∧ phi s t 0 ^ 2 + phi s t 1 ^ 2 + phi s t 2 ^ 2 = 0) ∧
-    (∀ v : Fin 3 → ℂ, v ≠ 0 → v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 = 0 →
-      ∃ s t : ℂ, (s ≠ 0 ∨ t ≠ 0) ∧ ∃ c : ℂ, c ≠ 0 ∧ v = c • phi s t) ∧
-    (∀ s t s' t' : ℂ, (s ≠ 0 ∨ t ≠ 0) → (s' ≠ 0 ∨ t' ≠ 0) →
-      ((∃ c : ℂ, c ≠ 0 ∧ phi s' t' = c • phi s t) ↔
-        ∃ d : ℂ, d ≠ 0 ∧ s' = d * s ∧ t' = d * t)) :=
-  ⟨part1, part2, part3, part4⟩
-
-end OMA.Proof_mo_56814
-
-theorem OMA.solution : type_of% @OMA.S_mo_56814.main := OMA.Proof_mo_56814.main_proof
+        · exact hy0
+        · exact hz0
+      refine ⟨0, 1, Or.inr one_ne_zero, -v 0, neg_ne_zero.mpr hx0, ?_⟩
+      funext i
+      fin_cases i
+      · change v 0 = -v 0 * phi 0 1 0
+        rw [ph0]
+        ring
+      · change v 1 = -v 0 * phi 0 1 1
+        rw [ph1, hy]
+        ring
+      · change v 2 = -v 0 * phi 0 1 2
+        rw [ph2, hz0]
+        ring
+    · have hc : 2*a ≠ 0 := mul_ne_zero (by norm_num) ha
+      refine ⟨a, v 2, Or.inl ha, (2*a)⁻¹, inv_ne_zero hc, ?_⟩
+      have hp : phi a (v 2) = (2*a) • v := by
+        funext i
+        fin_cases i
+        · change phi a (v 2) 0 = (2*a)*v 0
+          rw [ph0]
+          linear_combination -hz + a*ha'
+        · change phi a (v 2) 1 = (2*a)*v 1
+          rw [ph1]
+          linear_combination I*hz + I*a*ha' - 2*a*v 1*Complex.I_sq
+        · rfl
+      rw [hp, smul_smul, inv_mul_cancel₀ hc, one_smul]
+  · intro s t s' t' hn hn'
+    constructor
+    · rintro ⟨c, hc, h⟩
+      have h0 : phi s' t' 0 = c * phi s t 0 := congrFun h 0
+      have h1 : phi s' t' 1 = c * phi s t 1 := congrFun h 1
+      have h2 : phi s' t' 2 = c * phi s t 2 := congrFun h 2
+      have hs : s'^2 = c*s^2 := by
+        have hh := phsub s' t'
+        rw [h0, h1] at hh
+        linear_combination (c*phsub s t - hh)/2
+      have ht : t'^2 = c*t^2 := by
+        have hh := phadd s' t'
+        rw [h0, h1] at hh
+        linear_combination (hh - c*phadd s t)/2
+      have hp : s'*t' = c*s*t := by
+        rw [ph2, ph2] at h2
+        linear_combination h2/2
+      by_cases hs0 : s = 0
+      · have hsp : s' = 0 := sq_eq_zero_iff.mp (by simpa [hs0] using hs)
+        have ht0 : t ≠ 0 := hn.resolve_left (not_not_intro hs0)
+        have htp : t' ≠ 0 := hn'.resolve_left (not_not_intro hsp)
+        refine ⟨t'/t, div_ne_zero htp ht0, ?_, ?_⟩
+        · rw [hs0, hsp, mul_zero]
+        · exact (div_mul_cancel₀ t' ht0).symm
+      · have hsp : s' ≠ 0 := by
+          intro h
+          rw [h, zero_pow (by decide)] at hs
+          exact (mul_ne_zero hc (pow_ne_zero _ hs0)) hs.symm
+        refine ⟨s'/s, div_ne_zero hsp hs0, (div_mul_cancel₀ s' hs0).symm, ?_⟩
+        have hh : s'*(t'*s) = s'*(s'*t) := by
+          linear_combination s*hp - t*hs
+        rw [div_mul_eq_mul_div]
+        exact (eq_div_iff hs0).mpr (mul_left_cancel₀ hsp hh)
+    · rintro ⟨d, hd, rfl, rfl⟩
+      refine ⟨d^2, pow_ne_zero _ hd, ?_⟩
+      funext i
+      fin_cases i
+      · change phi (d*s) (d*t) 0 = d^2*phi s t 0
+        rw [ph0, ph0]
+        ring
+      · change phi (d*s) (d*t) 1 = d^2*phi s t 1
+        rw [ph1, ph1]
+        ring
+      · change phi (d*s) (d*t) 2 = d^2*phi s t 2
+        rw [ph2, ph2]
+        ring

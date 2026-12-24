@@ -1,39 +1,31 @@
 import OMAStatements.S_mo_302055
+import Mathlib
 
-open OMA.S_mo_302055
+/-! The first projection maps ℕ × Circle onto the infinite discrete ℕ, so the space is not compact;
+the indicator of the compact component {0} × Circle is a nonzero self-adjoint idempotent with
+compact support. -/
 
 theorem OMA.solution : type_of% @OMA.S_mo_302055.main := by
-  refine ⟨?_, ?_⟩
-  · intro h
-    have h2 : IsCompact (Prod.fst '' (Set.univ : Set (ℕ × Circle))) := h.image continuous_fst
-    have h3 : Prod.fst '' (Set.univ : Set (ℕ × Circle)) = (Set.univ : Set ℕ) := by
-      ext n
-      simp only [Set.mem_image, Set.mem_univ, true_and, iff_true]
+  refine ⟨fun hc => ?_, ?_⟩
+  · have h1 : IsCompact (Prod.fst '' (Set.univ : Set (ℕ × Circle))) := hc.image continuous_fst
+    have h2 : Prod.fst '' (Set.univ : Set (ℕ × Circle)) = Set.univ := by
+      ext n; simp only [Set.image_univ, Set.mem_range, Set.mem_univ, iff_true]
       exact ⟨(n, 1), rfl⟩
-    rw [h3] at h2
-    exact (isCompact_univ_iff.mp h2 : CompactSpace ℕ) |> fun hc =>
-      not_compactSpace_iff.mpr (inferInstance : NoncompactSpace ℕ) hc
-  · let g : C(ℕ, ℂ) := ⟨fun n => if n = 0 then 1 else 0, continuous_of_discreteTopology⟩
-    let p : C(ℕ × Circle, ℂ) := g.comp ⟨Prod.fst, continuous_fst⟩
-    have hp : ∀ x : ℕ × Circle, p x = if x.1 = 0 then 1 else 0 := fun x => rfl
+    rw [h2] at h1
+    exact Set.infinite_univ (h1.finite_of_discrete)
+  · let f : ℕ → ℂ := fun n => if n = 0 then 1 else 0
+    let p : C(ℕ × Circle, ℂ) := ⟨fun x => f x.1, (continuous_of_discreteTopology (f := f)).comp continuous_fst⟩
     refine ⟨p, ?_, ?_, ?_, ?_⟩
-    · refine HasCompactSupport.intro
-        (K := ({0} : Set ℕ) ×ˢ (Set.univ : Set Circle))
-        (isCompact_singleton.prod isCompact_univ) ?_
+    · apply HasCompactSupport.intro ((isCompact_singleton (x := (0 : ℕ))).prod isCompact_univ)
       intro x hx
-      rw [hp]
-      have : x.1 ≠ 0 := by
-        intro h0
-        apply hx
-        exact ⟨h0, Set.mem_univ _⟩
-      simp [this]
-    · intro h0
-      have h1 : p (0, 1) = (0 : C(ℕ × Circle, ℂ)) (0, 1) := by rw [h0]
-      rw [hp] at h1
-      simp at h1
+      have : x.1 ≠ 0 := fun h => hx ⟨h, Set.mem_univ _⟩
+      simp [p, f, this]
+    · intro h
+      have := congrArg (fun q : C(ℕ × Circle, ℂ) => q ((0 : ℕ), (1 : Circle))) h
+      simp [p, f] at this
     · ext x
-      rw [ContinuousMap.mul_apply, hp]
+      simp only [ContinuousMap.mul_apply, p, f, ContinuousMap.coe_mk]
       split_ifs <;> simp
     · ext x
-      rw [ContinuousMap.star_apply, hp]
+      simp only [ContinuousMap.star_apply, p, f, ContinuousMap.coe_mk]
       split_ifs <;> simp
