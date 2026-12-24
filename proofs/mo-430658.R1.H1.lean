@@ -1,11 +1,4 @@
 import OMAReductions.R_mo_430658_R1
-import Mathlib.Topology.GDelta.Basic
-import Mathlib.Topology.Constructions
-import Mathlib.Data.Finset.Max
-import Mathlib.SetTheory.Cardinal.Aleph
-import Mathlib.SetTheory.Cardinal.Arithmetic
-import Mathlib.Topology.Homeomorph.Lemmas
-import Mathlib.Topology.Instances.Nat
 
 
 namespace OMA.MO430658
