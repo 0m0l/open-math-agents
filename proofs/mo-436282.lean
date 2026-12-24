@@ -1,119 +1,86 @@
 import OMAStatements.S_mo_436282
 import Mathlib
 
-open OMA.S_mo_436282
+namespace OMA_H_S
+
+lemma holder2 (m : ℕ) (x y : Fin m → ℝ) (θ : ℝ) (hx : ∀ k, 0 ≤ x k) (hy : ∀ k, 0 ≤ y k)
+    (h0 : 0 < θ) (h1 : θ < 1) :
+    ∑ k, x k ^ (1 - θ) * y k ^ θ ≤ (∑ k, x k) ^ (1 - θ) * (∑ k, y k) ^ θ := by
+  have hp : (1 - θ)⁻¹.HolderConjugate θ⁻¹ := by
+    rw [Real.holderConjugate_iff]
+    constructor
+    · exact one_lt_inv_iff₀.mpr ⟨by linarith, by linarith⟩
+    · field_simp; ring
+  have := Real.inner_le_Lp_mul_Lq_of_nonneg (Finset.univ : Finset (Fin m))
+    (f := fun k => x k ^ (1 - θ)) (g := fun k => y k ^ θ) hp
+    (fun k _ => Real.rpow_nonneg (hx k) _) (fun k _ => Real.rpow_nonneg (hy k) _)
+  have e1 : ∀ k, (x k ^ (1 - θ)) ^ (1 - θ)⁻¹ = x k := by
+    intro k
+    rw [← Real.rpow_mul (hx k)]
+    have : (1 - θ) * (1 - θ)⁻¹ = 1 := by field_simp [show (1 - θ) ≠ 0 by linarith]
+    rw [this, Real.rpow_one]
+  have e2 : ∀ k, (y k ^ θ) ^ θ⁻¹ = y k := by
+    intro k
+    rw [← Real.rpow_mul (hy k)]
+    have : θ * θ⁻¹ = 1 := by field_simp
+    rw [this, Real.rpow_one]
+  simp only [e1, e2, one_div, inv_inv] at this
+  exact this
+
+end OMA_H_S
 
 theorem OMA.solution : type_of% @OMA.S_mo_436282.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · -- (1) Bessel weight interpolation factorization
-    intro n s₀ s₁ θ ξ
-    unfold besselWt
-    have hpos : 0 < 1 + ∑ i : Fin n, (ξ i) ^ 2 := by
-      have : 0 ≤ ∑ i : Fin n, (ξ i) ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-      linarith
-    rw [← Real.rpow_mul hpos.le, ← Real.rpow_mul hpos.le, ← Real.rpow_add hpos]
+  · intro n s₀ s₁ θ ξ
+    unfold OMA.S_mo_436282.besselWt
+    have hb : 0 < 1 + ∑ i : Fin n, (ξ i) ^ 2 := by positivity
+    rw [← Real.rpow_mul hb.le, ← Real.rpow_mul hb.le, ← Real.rpow_add hb]
     congr 1; ring
-  · -- (2) Log-convexity / H_2^s interpolation via weighted Young's inequality
-    intro m w a s₀ s₁ θ hw hθ0 hθ1
-    set A : ℝ := ∑ k : Fin m, w k ^ s₀ * (a k) ^ 2
-    set B : ℝ := ∑ k : Fin m, w k ^ s₁ * (a k) ^ 2
-    have hA_nn : 0 ≤ A := Finset.sum_nonneg fun k _ => mul_nonneg (Real.rpow_pos_of_pos (hw k) _).le (sq_nonneg _)
-    have hB_nn : 0 ≤ B := Finset.sum_nonneg fun k _ => mul_nonneg (Real.rpow_pos_of_pos (hw k) _).le (sq_nonneg _)
-    have h1θ : 0 < 1 - θ := by linarith
-    by_cases hA0 : A = 0
-    · have hall : ∀ k : Fin m, a k = 0 := fun k => by
-        have hle : w k ^ s₀ * (a k) ^ 2 ≤ A :=
-          Finset.single_le_sum (f := fun j : Fin m => w j ^ s₀ * (a j) ^ 2)
-            (fun j _ => mul_nonneg (Real.rpow_pos_of_pos (hw j) _).le (sq_nonneg _)) (Finset.mem_univ k)
-        have hterm0 : w k ^ s₀ * (a k) ^ 2 = 0 :=
-          le_antisymm (hA0 ▸ hle) (mul_nonneg (Real.rpow_pos_of_pos (hw k) _).le (sq_nonneg _))
-        have hsq0 : (a k) ^ 2 = 0 := (mul_eq_zero.mp hterm0).resolve_left (Real.rpow_pos_of_pos (hw k) _).ne'
-        exact sq_eq_zero_iff.mp hsq0
-      simp [hall, hA0, Real.zero_rpow h1θ.ne']
-    · by_cases hB0 : B = 0
-      · have hall : ∀ k : Fin m, a k = 0 := fun k => by
-          have hle : w k ^ s₁ * (a k) ^ 2 ≤ B :=
-            Finset.single_le_sum (f := fun j : Fin m => w j ^ s₁ * (a j) ^ 2)
-              (fun j _ => mul_nonneg (Real.rpow_pos_of_pos (hw j) _).le (sq_nonneg _)) (Finset.mem_univ k)
-          have hterm0 : w k ^ s₁ * (a k) ^ 2 = 0 :=
-            le_antisymm (hB0 ▸ hle) (mul_nonneg (Real.rpow_pos_of_pos (hw k) _).le (sq_nonneg _))
-          have hsq0 : (a k) ^ 2 = 0 := (mul_eq_zero.mp hterm0).resolve_left (Real.rpow_pos_of_pos (hw k) _).ne'
-          exact sq_eq_zero_iff.mp hsq0
-        simp [hall, hB0, Real.zero_rpow hθ0.ne']
-      · have hA_pos : 0 < A := lt_of_le_of_ne hA_nn (Ne.symm hA0)
-        have hB_pos : 0 < B := lt_of_le_of_ne hB_nn (Ne.symm hB0)
-        have hnorm : ∑ k : Fin m, (w k ^ s₀ * (a k) ^ 2 / A) ^ (1 - θ) * (w k ^ s₁ * (a k) ^ 2 / B) ^ θ ≤ 1 := by
-          calc ∑ k : Fin m, (w k ^ s₀ * (a k) ^ 2 / A) ^ (1 - θ) * (w k ^ s₁ * (a k) ^ 2 / B) ^ θ
-              ≤ ∑ k : Fin m, ((1 - θ) * (w k ^ s₀ * (a k) ^ 2 / A) + θ * (w k ^ s₁ * (a k) ^ 2 / B)) :=
-                Finset.sum_le_sum fun k _ => Real.geom_mean_le_arith_mean2_weighted h1θ.le hθ0.le
-                  (div_nonneg (mul_nonneg (Real.rpow_pos_of_pos (hw k) _).le (sq_nonneg _)) hA_pos.le)
-                  (div_nonneg (mul_nonneg (Real.rpow_pos_of_pos (hw k) _).le (sq_nonneg _)) hB_pos.le)
-                  (by ring)
-            _ = (1 - θ) * (∑ k : Fin m, w k ^ s₀ * (a k) ^ 2 / A) + θ * (∑ k : Fin m, w k ^ s₁ * (a k) ^ 2 / B) := by
-                rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
-            _ = (1 - θ) * (A / A) + θ * (B / B) := by
-                rw [← Finset.sum_div, ← Finset.sum_div]
-            _ = 1 := by rw [div_self hA_pos.ne', div_self hB_pos.ne']; ring
-        have hterm_eq : ∀ k : Fin m,
-            w k ^ ((1 - θ) * s₀ + θ * s₁) * (a k) ^ 2 =
-            (A ^ (1 - θ) * B ^ θ) * ((w k ^ s₀ * (a k) ^ 2 / A) ^ (1 - θ) * (w k ^ s₁ * (a k) ^ 2 / B) ^ θ) := by
-          intro k
-          have hnn0 : 0 ≤ w k ^ s₀ * (a k) ^ 2 := mul_nonneg (Real.rpow_pos_of_pos (hw k) _).le (sq_nonneg _)
-          have hnn1 : 0 ≤ w k ^ s₁ * (a k) ^ 2 := mul_nonneg (Real.rpow_pos_of_pos (hw k) _).le (sq_nonneg _)
-          rw [Real.div_rpow hnn0 hA_pos.le, Real.div_rpow hnn1 hB_pos.le]
-          have hcancel : (A ^ (1 - θ) * B ^ θ) *
-              ((w k ^ s₀ * (a k) ^ 2) ^ (1 - θ) / A ^ (1 - θ) * ((w k ^ s₁ * (a k) ^ 2) ^ θ / B ^ θ)) =
-              (w k ^ s₀ * (a k) ^ 2) ^ (1 - θ) * (w k ^ s₁ * (a k) ^ 2) ^ θ := by
-            have hAp : A ^ (1 - θ) ≠ 0 := (Real.rpow_pos_of_pos hA_pos _).ne'
-            have hBp : B ^ θ ≠ 0 := (Real.rpow_pos_of_pos hB_pos _).ne'
-            field_simp
-          rw [hcancel, Real.mul_rpow (Real.rpow_pos_of_pos (hw k) _).le (sq_nonneg _),
-            Real.mul_rpow (Real.rpow_pos_of_pos (hw k) _).le (sq_nonneg _),
-            ← Real.rpow_mul (hw k).le, ← Real.rpow_mul (hw k).le]
-          have ha_comb : ((a k) ^ 2) ^ (1 - θ) * ((a k) ^ 2) ^ θ = (a k) ^ 2 := by
-            by_cases ha : (a k) ^ 2 = 0
-            · rw [ha, Real.zero_rpow h1θ.ne', zero_mul]
-            · have hap : 0 < (a k) ^ 2 := lt_of_le_of_ne (sq_nonneg _) (Ne.symm ha)
-              rw [← Real.rpow_add hap, show (1 - θ) + θ = 1 by ring, Real.rpow_one]
-          calc w k ^ ((1 - θ) * s₀ + θ * s₁) * (a k) ^ 2
-              = (w k ^ (s₀ * (1 - θ)) * w k ^ (s₁ * θ)) * (((a k) ^ 2) ^ (1 - θ) * ((a k) ^ 2) ^ θ) := by
-                rw [← Real.rpow_add (hw k), ha_comb]; congr 2; ring
-            _ = _ := by ring
-        calc ∑ k : Fin m, w k ^ ((1 - θ) * s₀ + θ * s₁) * (a k) ^ 2
-            = (A ^ (1 - θ) * B ^ θ) * ∑ k : Fin m, (w k ^ s₀ * (a k) ^ 2 / A) ^ (1 - θ) * (w k ^ s₁ * (a k) ^ 2 / B) ^ θ := by
-              rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun k _ => hterm_eq k
-          _ ≤ (A ^ (1 - θ) * B ^ θ) * 1 := mul_le_mul_of_nonneg_left hnorm (by positivity)
-          _ = A ^ (1 - θ) * B ^ θ := mul_one _
-  · -- (3) L^1 - L^∞ interpolation at p = 1 / θ
-    intro m a M θ ha hM hM_nn hθ0 hθ1
-    have hp1 : 0 < 1 / θ - 1 := by
-      have : 1 < 1 / θ := (one_lt_div hθ0).mpr hθ1
+  · intro m w a s₀ s₁ θ hw h0 h1
+    have key : ∀ k, w k ^ ((1 - θ) * s₀ + θ * s₁) * (a k) ^ 2
+        = (w k ^ s₀ * (a k) ^ 2) ^ (1 - θ) * (w k ^ s₁ * (a k) ^ 2) ^ θ := by
+      intro k
+      have hwk := hw k
+      have ha : 0 ≤ (a k) ^ 2 := sq_nonneg _
+      rw [Real.mul_rpow (Real.rpow_nonneg hwk.le _) ha, Real.mul_rpow (Real.rpow_nonneg hwk.le _) ha,
+        ← Real.rpow_mul hwk.le, ← Real.rpow_mul hwk.le, Real.rpow_add hwk]
+      have : ((a k) ^ 2) ^ (1 - θ) * ((a k) ^ 2) ^ θ = (a k) ^ 2 := by
+        rw [← Real.rpow_add' ha (by linarith)]; simp
+      calc _ = (w k ^ (s₀ * (1 - θ)) * w k ^ (s₁ * θ)) * (a k) ^ 2 := by
+            rw [mul_comm s₀, mul_comm s₁]
+        _ = (w k ^ (s₀ * (1 - θ)) * w k ^ (s₁ * θ)) * (((a k) ^ 2) ^ (1 - θ) * ((a k) ^ 2) ^ θ) := by
+            rw [this]
+        _ = _ := by ring
+    simp only [key]
+    exact OMA_H_S.holder2 m _ _ θ (fun k => by have := hw k; positivity)
+      (fun k => by have := hw k; positivity) h0 h1
+  · intro m a M θ ha haM hM h0 h1
+    have hθ : 0 < 1 / θ - 1 := by
+      have : 1 < 1 / θ := by rw [lt_div_iff₀ h0]; linarith
       linarith
-    have hsum_le : ∑ k : Fin m, (a k) ^ (1 / θ) ≤ M ^ (1 / θ - 1) * ∑ k : Fin m, a k := by
+    have h1' : ∑ k : Fin m, (a k) ^ (1 / θ) ≤ M ^ (1 / θ - 1) * ∑ k : Fin m, a k := by
       rw [Finset.mul_sum]
-      refine Finset.sum_le_sum fun k _ => ?_
-      by_cases hk : a k = 0
-      · rw [hk, Real.zero_rpow (by positivity), mul_zero]
-      · have hpos : 0 < a k := lt_of_le_of_ne (ha k) (Ne.symm hk)
-        have hsplit : (a k) ^ (1 / θ) = (a k) ^ (1 / θ - 1) * a k := by
-          conv_lhs => rw [show 1 / θ = (1 / θ - 1) + 1 by ring, Real.rpow_add hpos, Real.rpow_one]
-        rw [hsplit]
-        exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (ha k) (hM k) hp1.le) (ha k)
-    refine ⟨hsum_le, ?_⟩
-    have hl_nn : 0 ≤ ∑ k : Fin m, (a k) ^ (1 / θ) := Finset.sum_nonneg fun k _ => Real.rpow_nonneg (ha k) _
-    have hpow := Real.rpow_le_rpow hl_nn hsum_le hθ0.le
-    rw [Real.mul_rpow (Real.rpow_nonneg hM_nn _) (Finset.sum_nonneg fun k _ => ha k),
-      ← Real.rpow_mul hM_nn] at hpow
-    have hexp : (1 / θ - 1) * θ = 1 - θ := by field_simp
-    rw [hexp, mul_comm] at hpow
-    exact hpow
-  · -- (4) Sobolev monotonicity
-    intro n m s₀ s₁ ξ w a hs hw
-    refine ⟨?_, ?_⟩
-    · unfold besselWt
-      have hge1 : 1 ≤ 1 + ∑ i : Fin n, (ξ i) ^ 2 := by
-        have : 0 ≤ ∑ i : Fin n, (ξ i) ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+      apply Finset.sum_le_sum
+      intro k _
+      have : (a k) ^ (1 / θ) = (a k) ^ (1 / θ - 1) * a k := by
+        rw [← Real.rpow_add_one' (ha k) (by linarith)]; ring_nf
+      rw [this]
+      exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (ha k) (haM k) hθ.le) (ha k)
+    refine ⟨h1', ?_⟩
+    have hs : 0 ≤ ∑ k : Fin m, a k := Finset.sum_nonneg (fun k _ => ha k)
+    calc (∑ k : Fin m, (a k) ^ (1 / θ)) ^ θ ≤ (M ^ (1 / θ - 1) * ∑ k : Fin m, a k) ^ θ :=
+          Real.rpow_le_rpow (Finset.sum_nonneg (fun k _ => Real.rpow_nonneg (ha k) _)) h1' h0.le
+      _ = (∑ k : Fin m, a k) ^ θ * M ^ (1 - θ) := by
+          rw [Real.mul_rpow (Real.rpow_nonneg hM _) hs, ← Real.rpow_mul hM]
+          have : (1 / θ - 1) * θ = 1 - θ := by field_simp
+          rw [this, mul_comm]
+  · intro n m s₀ s₁ ξ w a h hw
+    constructor
+    · unfold OMA.S_mo_436282.besselWt
+      apply Real.rpow_le_rpow_of_exponent_le
+      · have : 0 ≤ ∑ i : Fin n, (ξ i) ^ 2 := Finset.sum_nonneg (fun i _ => sq_nonneg _)
         linarith
-      exact Real.rpow_le_rpow_of_exponent_le hge1 (by linarith)
-    · exact Finset.sum_le_sum fun k _ =>
-        mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_exponent_le (hw k) hs) (sq_nonneg _)
+      · linarith
+    · apply Finset.sum_le_sum
+      intro k _
+      exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_exponent_le (hw k) h) (sq_nonneg _)
