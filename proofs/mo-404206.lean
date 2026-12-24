@@ -1,170 +1,93 @@
 import OMAStatements.S_mo_404206
+import Mathlib
 
-open CategoryTheory Opposite
-open OMA.S_mo_404206
+-- Problem: mo-404206
+-- Upstream: https://mathoverflow.net/questions/404206
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-namespace OMA.P_mo_404206
 
+
+namespace OMA.Aux_mo_404206
+open CategoryTheory Opposite PresheafOfModules OMA.S_mo_404206
 universe u v w m
+variable {C : Type v} [Category.{w} C] (J : GrothendieckTopology C)
 
-variable {C : Type v} [Category.{w} C]
-variable {J : GrothendieckTopology C} {R : Cᵒᵖ ⥤ RingCat.{u}}
-
-def diagonal : C ⥤ Arrow C where
-  obj x := Arrow.mk (𝟙 x)
-  map f := Arrow.homMk' f f (by simp)
-  map_id _ := by ext <;> rfl
-  map_comp _ _ := by ext <;> rfl
-
-def diagonalToArrow : (Arrow.leftFunc ⋙ diagonal : Arrow C ⥤ Arrow C) ⟶ 𝟭 _ where
-  app a := Arrow.homMk (𝟙 _) a.hom (by
-    change 𝟙 a.left ≫ a.hom = 𝟙 a.left ≫ a.hom
-    rfl)
-  naturality a b f := by
-    apply Arrow.hom_ext
-    · change f.left ≫ 𝟙 b.left = 𝟙 a.left ≫ f.left
-      simp
-    · change f.left ≫ b.hom = a.hom ≫ f.right
-      exact f.w
-
-/-- The slice presentation used for the module at an object of the stack. -/
-lemma sliceProjectionIsEquivalence {D : Type*} [Category D]
-    (p : C ⥤ D) [p.IsFibered]
-    (hcart : ∀ ⦃a b : C⦄ (f : a ⟶ b), p.IsStronglyCartesian (p.map f) f)
-    (x : C) : (Over.post (X := x) p).IsEquivalence := by
-  let F : Over x ⥤ Over (p.obj x) := Over.post p
-  have hfull : F.Full := ⟨by
-      intro a b f
-      let g : p.obj a.left ⟶ p.obj b.left := f.left
-      have hw : p.map a.hom = g ≫ p.map b.hom := (Over.w f).symm
-      letI : p.IsHomLift (g ≫ p.map b.hom) a.hom := hw ▸ IsHomLift.map p a.hom
-      obtain ⟨lift, ⟨hLift, hfac⟩, _⟩ := (hcart b.hom).universal_property' g a.hom
-      refine ⟨Over.homMk lift hfac, Over.OverMorphism.ext ?_⟩
-      exact (@IsHomLift.eq_of_isHomLift _ _ _ _ p _ _ g lift hLift).symm⟩
-  have hfaithful : F.Faithful := ⟨by
-      intro a b f g h
-      have hl : p.map f.left = p.map g.left := congrArg Over.Hom.left h
-      letI := hcart b.hom
-      letI : p.IsHomLift (p.map f.left) g.left := hl.symm ▸ inferInstance
-      apply Over.OverMorphism.ext
-      exact Functor.IsStronglyCartesian.ext p (p.map b.hom) b.hom (p.map f.left)
-        ((Over.w f).trans (Over.w g).symm)⟩
-  have hsurj : F.EssSurj := ⟨by
-      intro y
-      obtain ⟨b, f, hf⟩ := Functor.IsPreFibered.exists_isCartesian' (p := p) y.hom
-      letI := hf
-      have hb := IsHomLift.domain_eq p y.hom f
-      refine ⟨Over.mk f, ⟨Over.isoMk (eqToIso hb) ?_⟩⟩
-      change eqToHom hb ≫ y.hom = p.map f
-      simpa using (IsHomLift.fac' p y.hom f).symm⟩
-  exact ⟨hfaithful, hfull, hsurj⟩
-
-lemma sheafOfSlices {A : Type*} [Category A] (P : Cᵒᵖ ⥤ A)
-    (h : ∀ x, Presheaf.IsSheaf (J.over x) ((Over.forget x).op ⋙ P)) :
+lemma descend (P : Cᵒᵖ ⥤ Ab.{m})
+    (h : ∀ X, Presheaf.IsSheaf (J.over X) ((Over.forget X).op ⋙ P)) :
     Presheaf.IsSheaf J P := by
-  intro E x S hS z hz
-  let q : Over x := Over.mk (𝟙 x)
-  let U : Sieve q := (Sieve.overEquiv q).symm S
-  have hU : U ∈ (J.over x) q := J.overEquiv_symm_mem_over q S hS
-  let z' := z.functorPullback (Over.forget x) (Z := q)
-  obtain ⟨t, ht, hu⟩ := h x E U hU z' (hz.functorPullback _)
-  refine ⟨t, ?_, ?_⟩
-  · intro Y f hf
-    let ff : Over.mk f ⟶ q := Over.homMk f (by simp [q])
-    exact ht ff hf
-  · intro t' ht'
-    exact hu t' (fun Y f hf => ht' f.left hf)
+  intro E X S hs t ht
+  let A := Over.mk (𝟙 X)
+  let T := (Sieve.overEquiv A).symm S
+  let s : Presieve.FamilyOfElements (((Over.forget X).op ⋙ P) ⋙ coyoneda.obj (op E))
+      T.arrows := fun _ f hf => t f.left hf
+  have hc : s.Compatible := by
+    intro Y Z W a b f g hf hg e
+    exact ht a.left b.left (f₁ := f.left) (f₂ := g.left) hf hg
+      (congrArg (fun k : W ⟶ A => k.left) e)
+  obtain ⟨z,hz,hu⟩ := h X E T (J.overEquiv_symm_mem_over A S hs) s hc
+  refine ⟨z, ?_, fun y hy => hu y (fun _ f hf => hy f.left hf)⟩
+  intro Y f hf
+  exact hz (Over.homMk (U := Over.mk f) (V := A) f (Category.comp_id f)) hf
 
-noncomputable def pullLeft :
-    PresheafOfModules.{m} R ⥤ PresheafOfModules.{m} (Arrow.leftFunc.op ⋙ R) :=
-  PresheafOfModules.pushforward₀ Arrow.leftFunc R
+def diagF : C ⥤ Arrow C where
+  obj X := Arrow.mk (𝟙 X)
+  map f := Arrow.homMk' f f (by simp)
+  map_id _ := by ext <;> simp
+  map_comp _ _ := by ext <;> simp
 
-noncomputable def evalIdentity :
-    PresheafOfModules.{m} (Arrow.leftFunc.op ⋙ R) ⥤ PresheafOfModules.{m} R :=
-  PresheafOfModules.pushforward₀ diagonal (Arrow.leftFunc.op ⋙ R)
+def inc : Arrow.leftFunc (C := C) ⋙ diagF ⟶ 𝟭 _ where
+  app a := Arrow.homMk' (𝟙 a.left) a.hom rfl
+  naturality a b f := by
+    ext
+    · change f.left ≫ 𝟙 _ = 𝟙 _ ≫ f.left
+      simp
+    · exact Arrow.w f
 
-noncomputable def fromModules : Modules.{u, v, w, m} J R ⥤ CartesianFamilies.{u, v, w, m} J R where
-  obj M := ⟨pullLeft.obj M.obj, by
-    constructor
-    · intro x
-      exact (Over.forget x).op_comp_isSheaf_of_isSheaf _ J _ M.property
-    · intro a b f hf
+variable (R : Cᵒᵖ ⥤ RingCat.{u})
+abbrev L := pushforward₀.{m} Arrow.leftFunc R
+abbrev D := pushforward₀.{m} diagF (Arrow.leftFunc.op ⋙ R)
+
+def forward : Modules.{u,v,w,m} J R ⥤ CartesianFamilies J R where
+  obj M := ⟨(L R).obj M.obj, fun x =>
+    (Over.forget x).op_comp_isSheaf_of_isSheaf (J.over x) J _ M.property,
+    fun _ _ f hf => by
       change IsIso (M.obj.presheaf.map f.left.op)
       infer_instance⟩
-  map f := ObjectProperty.homMk (pullLeft.map f.hom)
-  map_id _ := by apply ObjectProperty.hom_ext; rfl
-  map_comp f g := by apply ObjectProperty.hom_ext; rfl
+  map f := ⟨(L R).map f.hom⟩
 
-noncomputable def transition
-    (M : CartesianFamilies.{u, v, w, m} J R) (a : (Arrow C)ᵒᵖ) :
-    M.obj.obj a ⟶ (pullLeft.obj (evalIdentity.obj M.obj)).obj a :=
-  M.obj.map (diagonalToArrow.app a.unop).op ≫
-    (ModuleCat.restrictScalarsId' _ (by
-      change (R.map (𝟙 (Arrow.leftFunc.op.obj a))).hom = _
-      exact congrArg RingCat.Hom.hom (R.map_id _))).hom.app _
+noncomputable def cmp (M : CartesianFamilies.{u,v,w,m} J R) :
+    M.obj ⟶ (L R).obj ((D R).obj M.obj) :=
+  homMk (Functor.whiskerRight (NatTrans.op (inc (C := C))) M.obj.presheaf) (by
+    intro X r z
+    refine (M.obj.map_smul (inc.app X.unop).op r z).trans ?_
+    have e : (Arrow.leftFunc.op ⋙ R).map (inc.app X.unop).op = 𝟙 (R.obj (op X.unop.left)) :=
+      R.map_id _
+    rw [CategoryTheory.congr_fun e r]
+    rfl)
 
-noncomputable def transitionIso
-    (M : CartesianFamilies.{u, v, w, m} J R) :
-    M.obj ≅ pullLeft.obj (evalIdentity.obj M.obj) := by
-  refine PresheafOfModules.isoMk (fun a => ?_) ?_
-  · have hi : IsIso (M.obj.presheaf.map (diagonalToArrow.app a.unop).op) :=
-      M.property.2 _ (by change IsIso (𝟙 a.unop.left); infer_instance)
-    letI : IsIso (transition M a) :=
-      (ConcreteCategory.isIso_iff_bijective _).mpr
-        ((ConcreteCategory.isIso_iff_bijective
-          (M.obj.presheaf.map (diagonalToArrow.app a.unop).op)).mp hi)
-    exact asIso (transition M a)
-  · intro a b f
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
+instance cmpIso (M : CartesianFamilies.{u,v,w,m} J R) : IsIso (cmp J R M) := by
+  refine @isIso_of_reflects_iso _ _ _ _ _ _ _ (toPresheaf _) ?_ _
+  refine @NatIso.isIso_of_isIso_app _ _ _ _ _ _ _ ?_
+  intro X
+  exact M.property.2 (inc.app X.unop) (inferInstanceAs (IsIso (𝟙 X.unop.left)))
+
+def back : CartesianFamilies.{u,v,w,m} J R ⥤ Modules J R where
+  obj M := ⟨(D R).obj M.obj, by
+    apply descend
     intro x
-    change M.obj.map (diagonalToArrow.app b.unop).op (M.obj.map f x) =
-      M.obj.map ((Arrow.leftFunc ⋙ diagonal).op.map f)
-        (M.obj.map (diagonalToArrow.app a.unop).op x)
-    rw [← M.obj.map_comp_apply, ← M.obj.map_comp_apply]
-    apply M.obj.congr_map_apply
-    exact congrArg Quiver.Hom.op (diagonalToArrow.naturality f.unop).symm
+    exact (Presheaf.isSheaf_of_iso_iff (Functor.isoWhiskerLeft (slice x).op
+      ((toPresheaf _).mapIso (@asIso _ _ _ _ (cmp J R M) (cmpIso J R M))))).mp (M.property.1 x)⟩
+  map f := ⟨(D R).map f.hom⟩
 
-noncomputable def toModules : CartesianFamilies.{u, v, w, m} J R ⥤ Modules.{u, v, w, m} J R where
-  obj M := ⟨evalIdentity.obj M.obj, by
-    apply sheafOfSlices
-    intro x
-    let e := Functor.isoWhiskerLeft (slice x).op
-      ((PresheafOfModules.toPresheaf _).mapIso (transitionIso M))
-    exact (Presheaf.isSheaf_of_iso_iff e).mp (M.property.1 x)⟩
-  map f := ObjectProperty.homMk (evalIdentity.map f.hom)
-  map_id _ := by apply ObjectProperty.hom_ext; rfl
-  map_comp f g := by apply ObjectProperty.hom_ext; rfl
+noncomputable def comparison : 𝟭 (CartesianFamilies.{u,v,w,m} J R) ≅ back J R ⋙ forward J R :=
+  NatIso.ofComponents (fun M => ObjectProperty.isoMk _ (@asIso _ _ _ _ (cmp J R M) (cmpIso J R M))) (by
+    intro M N f
+    ext X z
+    exact (naturality_apply f.hom (inc.app X.unop).op z).symm)
 
-noncomputable def unitIso :
-    𝟭 (Modules.{u, v, w, m} J R) ≅ fromModules ⋙ toModules :=
-  NatIso.ofComponents (fun M => ObjectProperty.isoMk _ (Iso.refl M.obj)) (by
-    intro X Y f
-    apply ObjectProperty.hom_ext
-    apply PresheafOfModules.hom_ext
-    intro x
-    change f.hom.app x ≫ 𝟙 _ = 𝟙 _ ≫ f.hom.app x
-    simp)
+end OMA.Aux_mo_404206
 
-noncomputable def inverseCounit :
-    𝟭 (CartesianFamilies.{u, v, w, m} J R) ≅ toModules ⋙ fromModules :=
-  NatIso.ofComponents (fun M => ObjectProperty.isoMk _ (transitionIso M)) (by
-    intro X Y f
-    apply ObjectProperty.hom_ext
-    apply PresheafOfModules.hom_ext
-    intro a
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro t
-    exact (PresheafOfModules.naturality_apply f.hom
-      (diagonalToArrow.app a.unop).op t).symm)
-
-noncomputable def equivalence :
-    Modules.{u, v, w, m} J R ≌ CartesianFamilies.{u, v, w, m} J R :=
-  CategoryTheory.Equivalence.mk fromModules toModules unitIso inverseCounit.symm
-
-end OMA.P_mo_404206
-
+open OMA.Aux_mo_404206 CategoryTheory in
 theorem OMA.solution : type_of% @OMA.S_mo_404206.main := by
-  intros
-  exact ⟨OMA.P_mo_404206.equivalence⟩
+  intro C c S p hp h
+  exact ⟨CategoryTheory.Equivalence.mk (forward _ _) (back _ _) (Iso.refl _) (comparison _ _).symm⟩
