@@ -27,7 +27,7 @@ registerHooks({
   },
 });
 const { labStats } = await import("../lib/labstats.ts");
-const { change, checkedOf, inOrder, labsView, mainModels, readView, share, totalOf, VIEWS } = await import("../lib/labsview.ts");
+const { change, checkedOf, inOrder, labsView, lateSince, mainModels, readView, share, totalOf, VIEWS } = await import("../lib/labsview.ts");
 const { renderToStaticMarkup } = await import("react-dom/server");
 const { createElement } = await import("react");
 const { default: Page, generateMetadata } = await import("../app/live/labs/page.tsx");
@@ -92,6 +92,12 @@ test("the list not read in full: said so, no zeros", async () => {
   globalThis.__report = null;
   const h = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }));
   assert.match(h, /cannot be read just now/); assert.doesNotMatch(h, /lr-row/);
+});
+test("late figures carry their date; fresh ones do not", async () => {
+  const at = Date.parse("2026-12-24T19:02:18Z");
+  assert.equal(lateSince(at, at + 1_700_000), null); assert.equal(lateSince(at, at + 1_800_000), "2026-12-24 19:02");
+  globalThis.__report = { ...report, at }; assert.match(renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) })), Date.now() - at < 1_800_000 ? /lr-row/ : /Last counted: 2026-12-24 19:02 UTC\./);
+  globalThis.__report = { ...report, at: Date.now() }; assert.doesNotMatch(renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) })), /Last counted/);
 });
 test("only the page itself is indexed, not its other orders", async () => {
   assert.equal((await generateMetadata({ searchParams: Promise.resolve({}) })).robots, undefined);

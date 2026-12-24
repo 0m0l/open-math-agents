@@ -5,6 +5,7 @@ import * as cfWorkers from "cloudflare:workers";
 import type { Mate, TeamNote } from "@/lib/collab";
 import { cachedIfOk, inBackground, joinFlight, jsonCacheRequest, kvJsonKey, sharedCopy, sharedText, type Flight, type SharedText } from "@/lib/edgecache";
 import type { BadgeCopy } from "@/lib/badges";
+import type { LabsReport } from "@/lib/labstats";
 import { holdsId, nearKey, nearObjects, nearRows, pickRows } from "@/lib/nearrows";
 import { trimHypothesisTail } from "@/lib/auditstatic";
 import { snapshotTouchesStep, expandStepRow, type StepRow } from "@/lib/steps";
@@ -1075,12 +1076,12 @@ const COPY_MAX_MS = 600_000, COPY_KV_MS = 30_000;
 const COPY_SEEN = new Map<string, { at: number; value: unknown }>();
 const COPY_KV_READ = new Map<string, number>();
 /**
- * A copy the cron makes, or null when the newest is COPY_MAX_MS old or none is readable. Computes nothing. The newest, by
+ * A copy the cron makes, or null when the newest is maxMs old or none is readable. Computes nothing. The newest, by
  * the date in the copy, of this isolate's, the data centre's (looked at on every call: another isolate there may have shown
  * a newer one) and the network's (KV, looked at every COPY_KV_MS, the time KV itself keeps an answer). The data centre is
  * given the newest before anyone is answered with it, so that the next view there, by any isolate, is not of an older copy.
  */
-async function cronCopy<T>(key: string, valid: (v: unknown) => boolean): Promise<T | null> {
+async function cronCopy<T>(key: string, valid: (v: unknown) => boolean, maxMs = COPY_MAX_MS): Promise<T | null> {
   const cache = edgeCache(), req = jsonCacheRequest(key), asked = Date.now();
   const askKV = asked - (COPY_KV_READ.get(key) ?? 0) >= COPY_KV_MS;
   const [near, far] = await Promise.all([
@@ -1103,11 +1104,19 @@ async function cronCopy<T>(key: string, valid: (v: unknown) => boolean): Promise
     const body = far && sharedText(far)?.at === best.at ? far : JSON.stringify({ at: best.at, value: best.value });
     await cache.put(req, new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${300 + LB_STALE_ALL}` } })).catch(() => undefined);
   }
-  return Date.now() - best.at < COPY_MAX_MS ? best.value as T : null;
+  return Date.now() - best.at < maxMs ? best.value as T : null;
 }
 const BADGES_KEY = "badge-copy:v1";
 /** What the badges of every profile are made of, or null when the cron has made none lately: the page then reads the solved list, as before. */
 export const getBadgeCopy = () => cronCopy<BadgeCopy>(BADGES_KEY, (v) => Array.isArray((v as BadgeCopy | null)?.r) && Array.isArray((v as BadgeCopy).f));
+/** The figures of the labs pages (lib/labstats.ts, about 40 KB): made by renewLedgerMerges from the merged list it has in hand, once the last
+ * copy is LABS_EVERY_MS old, and kept 30 days. */
+const LABS_KEY = "labs-report:v2", LABS_TTL = 300, LABS_KEEP = 30 * 86_400 - LABS_TTL, LABS_EVERY_MS = 600_000;
+/** The newest copy at hand whatever its age (its `at` tells), or null when there is none. Computes nothing. */
+export const getLabsCopy = () => cronCopy<LabsReport>(LABS_KEY, (v) => {
+  const r = v as LabsReport | null;
+  return !!r && Number.isFinite(r.at) && !!r.total && Array.isArray(r.labs) && Array.isArray(r.none?.days) && Array.isArray(r.tools?.rows);
+}, Infinity);
 export const getLeaderboard2 = (minutes?: number) => valueOf(getLeaderboardRead(minutes));
 export async function getLeaderboardRead(minutes?: number): Promise<{ value: Leader2[]; ok: boolean }> {
   if (!minutes && profileCopiesOn()) {
@@ -1247,7 +1256,20 @@ export async function renewLedgerMerges(): Promise<string[]> {
     if (ok) done.push(key);
   };
   await renew(ACTIVE_KEY, 0, activeIdsDb, (s) => s.size, (s, b) => new Set([...s, ...b.world.ids]), (s) => [...s]);
-  await renew(SOLVED_KEY, SOLVED_PAGE_STALE, solvedDb, (l) => l.length, (_v, b) => b.L.mergeSolved(b.solved, b.extra, b.world), compactSolvedList);
+  // The labs report is counted while the merged list is in hand (no second read, no second list) and stored once the list is. Whatever
+  // fails in it is logged and the last copy stays. Not one of the ledger's merges: not in the keys answered.
+  let labs = null as LabsReport | null; // (set in the merge below)
+  const labsMod = Date.now() - await globalCopyAt(LABS_KEY) < LABS_EVERY_MS ? null
+    : await import("@/lib/labsmake").catch((e) => { console.error("labs report", e); return null; });
+  const counted = (list: Solved[]) => {
+    try { if (labsMod && list.length) labs = labsMod.labsReportOf(list); } catch (e) { console.error("labs report", e); }
+    return list;
+  };
+  await renew(SOLVED_KEY, SOLVED_PAGE_STALE, solvedDb, (l) => l.length, (_v, b) => counted(b.L.mergeSolved(b.solved, b.extra, b.world)), compactSolvedList);
+  if (labs && done.includes(SOLVED_KEY)) {
+    const value: LabsReport = labs;
+    try { await renewGlobal(LABS_KEY, LABS_TTL, LABS_KEEP, async () => ({ value, ok: true })); } catch (e) { console.error("labs report", e); }
+  }
   await renew(STATS_KEY, STATS_PAGE_STALE, statsDb, (s) => s.solved.length, (s, b) => b.L.mergeStats(s, b.extra, b.world), (s) => s);
   if (profiles) {
     // the same merge as getLeaderboardRead's

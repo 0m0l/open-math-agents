@@ -19,7 +19,7 @@ const RULES: [RegExp, Lab][] = [
   [/tencent|hunyuan/, "Tencent"],
   [/doubao|bytedance/, "ByteDance"],
   [/\bmai code\b/, "Microsoft"],
-  [/thinkingmachines|\binkling-\d/, "Thinking Machines"],
+  [/thinkingmachines|\binkling[- ]\d/, "Thinking Machines"],
 ];
 
 /** What a text says when it gives no model. Shared with lib/modelnames.ts. */

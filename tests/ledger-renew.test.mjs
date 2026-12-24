@@ -14,7 +14,7 @@ const STUBS = {
   "server-only": "",
   "@/lib/biology": "export const biologyProblem = () => null;",
   "@/lib/deskd1": "export const bioLeaseId = () => '', d1Api = null, d1CreditBatch = null, isBioLease = () => false; export class D1Refused extends Error {}",
-  "@/lib/catalog": "export const getProblem = (id) => { if (globalThis.__badgesFail && new Error().stack.includes('badgeinfo')) throw new Error('badges fail'); return got(id); }; const got = (id) => (id.includes('.R') ? undefined : { id, kind: 'open', difficulty: 30 });",
+  "@/lib/catalog": "export const getProblem = (id) => { if (globalThis.__badgesFail && new Error().stack.includes('badgeinfo')) throw new Error('badges fail'); if (globalThis.__labsFail && new Error().stack.includes('labsmake')) throw new Error('labs fail'); return got(id); }; export const SETTLED = []; const got = (id) => (id.includes('.R') ? undefined : { id, kind: 'open', difficulty: 30 });",
   "@/lib/site": "export const REPO = 'example/demo';",
 };
 registerHooks({
@@ -379,6 +379,35 @@ test("PROFILE_COPIES: a board the database cannot give never replaces the copy; 
   assert.equal(kv.has(LB) || kv.has(BADGES), false);
 });
 
+const LABS = "json1:labs-report:v2";
+test("the labs report: made from the whole merged list, at most every 10 minutes, with no more reads of the ledger", async () => {
+  let db = await isolate();
+  assert.equal(await db.getLabsCopy(), null); assert.equal(reads.ledger, 0); // (a page without a copy builds nothing)
+  assert.equal((await cron(db)).length, 3);
+  const once = reads.ledger, first = JSON.parse(kv.get(LABS));
+  assert.equal(first.value.total.total, 4); assert.equal(first.value.unclear.total + first.value.none.total, 4);
+  now += 300_000;
+  await cron(await isolate());
+  assert.equal(JSON.parse(kv.get(LABS)).at, first.at); assert.equal(reads.ledger, 2 * once);
+  now += 300_000; ledger([1, 2, 3, 4], "v2");
+  await cron(await isolate());
+  assert.equal(JSON.parse(kv.get(LABS)).value.total.total, 5);
+  now += 86_400_000 * 3; const before = reads.ledger;
+  db = await isolate();
+  assert.equal((await db.getLabsCopy()).total.total, 5); // whatever its age
+  assert.equal(reads.ledger, before);
+});
+test("the labs report: when it fails or the ledger cannot be read, the last copy stays and the merges go on", async () => {
+  await cron(await isolate());
+  const last = kv.get(LABS);
+  now += 700_000;
+  globalThis.__labsFail = true;
+  try { assert.equal((await cron(await isolate())).length, 3); } finally { globalThis.__labsFail = false; }
+  assert.equal(kv.get(LABS), last);
+  now += 700_000; reads.down = true;
+  assert.equal((await cron(await isolate())).length, 0);
+  assert.equal(kv.get(LABS), last);
+});
 test("the cron calls it, last", () => {
   const src = readFileSync(new URL("../worker/entry.ts", import.meta.url), "utf8");
   const body = src.slice(src.indexOf("async scheduled("), src.indexOf("const DOWN_HTML"));

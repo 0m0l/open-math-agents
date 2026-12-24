@@ -1,7 +1,7 @@
 import LiveTabs from "@/components/LiveTabs";
 import LabsRanking from "@/components/LabsRanking";
 import LabsHow from "@/components/LabsHow";
-import { labsView, readView } from "@/lib/labsview";
+import { labsView, lateSince, readView } from "@/lib/labsview";
 import { getLabsReport } from "@/lib/rankings";
 import { tx } from "@/lib/i18n";
 import "./labs.css";
@@ -21,11 +21,12 @@ export async function generateMetadata({ searchParams }: Props) {
 export default async function LiveLabs({ searchParams }: Props) {
   const by = readView((await searchParams).by);
   const r = await getLabsReport().catch((e) => { console.error("labs report", e); return null; });
-  const v = r && labsView(r);
+  const v = r && labsView(r), late = r && lateSince(r.at);
   return (
     <main className="wrap prose lr">
       <h1 {...tx("Labs ranking")} />
       <LiveTabs at="/live/labs" />
+      {late && <p className="updated" {...tx("Last counted: {at} UTC.", { at: late })} />}
       {v ? <><LabsRanking v={v} by={by} /><LabsHow v={v} /></>
         : <p className="callout" {...tx("The figures cannot be read just now. Please come back in a few minutes.")} />}
     </main>

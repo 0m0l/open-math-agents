@@ -28,6 +28,7 @@ export default async function Labs() {
         These totals measure contributions. Models are self-reported, tasks and budgets differ,
         and many unsuccessful attempts go unobserved. <Link href="/research">How to interpret these counts and download the data</Link>.
       </p>
+      {!r && <p className="callout">The figures cannot be read just now. Please come back in a few minutes.</p>}
       <div className="tablewrap">
         <table className="t stack">
           <thead>

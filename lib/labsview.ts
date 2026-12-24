@@ -24,7 +24,7 @@ export type Line = {
   /** Proofs of each full UTC day, oldest first. */
   days: number[];
 };
-export type LabsView = { from: string; to: string; week: [string, string]; labs: Line[]; tools: [string, number][] };
+export type LabsView = { at: number; from: string; to: string; week: [string, string]; labs: Line[]; tools: [string, number][] };
 export const ROWS = 8;
 const MODELS = 5;
 const DAY = 86_400_000;
@@ -44,10 +44,12 @@ export function labsView(r: LabsReport): LabsView {
     models: parts.map(([name, f]): [string, number] => [name, f.total]), more: 0, fields: [],
     days: r.none.days.map((_, i) => parts.reduce((n, [, f]) => n + f.days[i], 0)) };
   const days = r.none.days.length, to = Date.parse(r.week[1]);
-  return { from: new Date(to - (days - 1) * DAY).toISOString().slice(0, 10), to: r.week[1], week: r.week,
+  return { at: r.at, from: new Date(to - (days - 1) * DAY).toISOString().slice(0, 10), to: r.week[1], week: r.week,
     labs: [...labs, line("none", "", r.none), other], tools: r.tools.rows.map((t): [string, number] => [t.name, t.total]) };
 }
 
+/** "2026-12-24 19:02" (UTC) once the figures are late (they are made about every 10 minutes), else null. */
+export const lateSince = (at: number, now = Date.now()) => (now - at < 1_800_000 ? null : new Date(at).toISOString().slice(0, 16).replace("T", " "));
 /** How far the checking of the statements has got, in all: "28%". */
 export const checkedOf = (labs: Line[]) => share(labs.reduce((n, l) => n + l.checked, 0), labs.reduce((n, l) => n + l.sent, 0));
 export const totalOf = (v: LabsView, by: View) => v.labs.reduce((n, l) => n + l[by], 0);
