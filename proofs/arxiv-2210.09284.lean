@@ -1,147 +1,116 @@
 import OMAStatements.S_arxiv_2210_09284
 import Mathlib
 
+-- Lemma 2.1 of arXiv:2210.09284. E is the union of the intervals [n, n + 1 - ε]. By Dirichlet
+-- approximation some multiple m Δ is within ε of an integer (and not equal to it), so stepping
+-- along the progression in steps of m moves the fractional part by less than ε each time and
+-- must land in a gap (n + 1 - ε, n + 1).
 
-lemma walk_hit (b δ : ℝ) (hδ : δ ≠ 0) : ∃ (m : ℕ) (K : ℤ), |b + m * δ - K| < |δ| := by
-  rcases lt_or_gt_of_ne hδ with h | h
-  · refine ⟨⌈(b - ⌊b⌋) / (-δ)⌉₊, ⌊b⌋, ?_⟩
-    have h1 : 0 ≤ (b - ⌊b⌋) / (-δ) := div_nonneg (by linarith [Int.floor_le b]) (by linarith)
-    have h2 := Nat.le_ceil ((b - ⌊b⌋) / (-δ))
-    have h3 := Nat.ceil_lt_add_one h1
-    have h4 : (b - ⌊b⌋) ≤ (⌈(b - ⌊b⌋) / (-δ)⌉₊ : ℝ) * (-δ) := by
-      have := (div_le_iff₀ (by linarith : (0:ℝ) < -δ)).mp h2
-      linarith
-    have h5 : (⌈(b - ⌊b⌋) / (-δ)⌉₊ : ℝ) * (-δ) < (b - ⌊b⌋) + (-δ) := by
-      have h6 : (⌈(b - ⌊b⌋) / (-δ)⌉₊ : ℝ) - 1 < (b - ⌊b⌋) / (-δ) := by linarith
-      have := (lt_div_iff₀ (by linarith : (0:ℝ) < -δ)).mp h6
+namespace OMA.Proof_arxiv_2210_09284
+
+open MeasureTheory Set
+
+theorem step (x c ε : ℝ) (hc : c ≠ 0) (hcε : |c| < ε) :
+    ∃ i : ℕ, ∃ z : ℤ, 1 - ε < x + i * c - z ∧ x + i * c - z < 1 := by
+  have hf0 : 0 ≤ x - ⌊x⌋ := by linarith [Int.floor_le x]
+  have hf1 : x - ⌊x⌋ < 1 := by linarith [Int.lt_floor_add_one x]
+  rcases lt_or_gt_of_ne hc with hneg | hpos
+  · have hd : 0 < -c := by linarith
+    have habs : -c < ε := by rwa [abs_of_neg hneg] at hcε
+    refine ⟨⌊(x - ⌊x⌋) / (-c)⌋₊ + 1, ⌊x⌋ - 1, ?_, ?_⟩
+    · have h1 : (⌊(x - ⌊x⌋) / (-c)⌋₊ : ℝ) ≤ (x - ⌊x⌋) / (-c) :=
+        Nat.floor_le (div_nonneg hf0 hd.le)
+      rw [le_div_iff₀ hd] at h1
+      push_cast
       nlinarith
-    rw [abs_of_neg h, abs_lt]
-    constructor <;> nlinarith
-  · refine ⟨⌈(⌈b⌉ - b) / δ⌉₊, ⌈b⌉, ?_⟩
-    have h1 : 0 ≤ (⌈b⌉ - b) / δ := div_nonneg (by linarith [Int.le_ceil b]) (by linarith)
-    have h2 := Nat.le_ceil ((⌈b⌉ - b) / δ)
-    have h3 := Nat.ceil_lt_add_one h1
-    have h4 : (⌈b⌉ - b) ≤ (⌈(⌈b⌉ - b) / δ⌉₊ : ℝ) * δ := by
-      have := (div_le_iff₀ h).mp h2
+    · have h2 : (x - ⌊x⌋) / (-c) < (⌊(x - ⌊x⌋) / (-c)⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one _
+      rw [div_lt_iff₀ hd] at h2
+      push_cast
+      nlinarith
+  · have habs : c < ε := by rwa [abs_of_pos hpos] at hcε
+    have hq : 0 < (1 - (x - ⌊x⌋)) / c := div_pos (by linarith) hpos
+    have hN : 0 < ⌈(1 - (x - ⌊x⌋)) / c⌉₊ := Nat.ceil_pos.mpr hq
+    refine ⟨⌈(1 - (x - ⌊x⌋)) / c⌉₊ - 1, ⌊x⌋, ?_, ?_⟩
+    · have h1 : (1 - (x - ⌊x⌋)) / c ≤ (⌈(1 - (x - ⌊x⌋)) / c⌉₊ : ℝ) := Nat.le_ceil _
+      rw [div_le_iff₀ hpos] at h1
+      rw [Nat.cast_sub hN]
+      push_cast
+      nlinarith
+    · have h2 : ((⌈(1 - (x - ⌊x⌋)) / c⌉₊ - 1 : ℕ) : ℝ) < (1 - (x - ⌊x⌋)) / c :=
+        Nat.lt_ceil.mp (by omega)
+      rw [lt_div_iff₀ hpos] at h2
       linarith
-    have h6 : (⌈(⌈b⌉ - b) / δ⌉₊ : ℝ) - 1 < (⌈b⌉ - b) / δ := by linarith
-    have h5 := (lt_div_iff₀ h).mp h6
-    rw [abs_of_pos h, abs_lt]
-    constructor <;> nlinarith
 
-lemma ap_hit (r : ℝ) (hr : 0 < r) (b Δ : ℝ) (hΔ : Irrational Δ) :
-    ∃ (n : ℕ) (k : ℤ), |b + n * Δ - k| < r := by
-  obtain ⟨N, hN⟩ := exists_nat_one_div_lt hr
-  obtain ⟨k, hk0, hkn, hk⟩ := Real.exists_nat_abs_mul_sub_round_le Δ (Nat.succ_pos N)
-  set δ : ℝ := (k : ℝ) * Δ - round ((k : ℝ) * Δ) with hδdef
-  have hδ0 : δ ≠ 0 := by
-    intro h0
-    have : (k : ℝ) * Δ = (round ((k : ℝ) * Δ) : ℤ) := by linarith
-    apply hΔ
-    refine ⟨(round ((k : ℝ) * Δ) : ℚ) / k, ?_⟩
-    have hk' : (k : ℝ) ≠ 0 := by exact_mod_cast hk0.ne'
-    push_cast
-    field_simp
-    linarith
-  have hδr : |δ| < r := by
-    refine lt_of_le_of_lt hk (lt_of_le_of_lt ?_ hN)
-    push_cast
-    apply one_div_le_one_div_of_le (by positivity)
-    linarith
-  obtain ⟨m, K, hmK⟩ := walk_hit b δ hδ0
-  refine ⟨m * k, K + m * round ((k : ℝ) * Δ), ?_⟩
-  have : b + ((m * k : ℕ) : ℝ) * Δ - ((K + m * round ((k : ℝ) * Δ) : ℤ) : ℝ)
-      = b + m * δ - K := by
-    rw [hδdef]; push_cast; ring
-  rw [this]
-  linarith
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2210_09284.main := by
+theorem main_proof : ∀ ε : ℝ, 0 < ε →
+    ∃ E : Set ℝ, MeasurableSet E ∧ E ⊆ Set.Ici 0 ∧
+      (∀ b Δ : ℝ, Irrational Δ → ¬ ∀ n : ℕ, b + n * Δ ∈ E) ∧
+      ∀ t : ℝ, 0 ≤ t →
+        ENNReal.ofReal (1 - ε) ≤ MeasureTheory.volume (E ∩ Set.Icc t (t + 1)) := by
   intro ε hε
   by_cases hε1 : 1 ≤ ε
-  · refine ⟨∅, MeasurableSet.empty, Set.empty_subset _, ?_, ?_⟩
-    · intro b Δ _ h
-      simpa using h 0
-    · intro t _
-      rw [Set.empty_inter, MeasureTheory.measure_empty, ENNReal.ofReal_of_nonpos (by linarith)]
-  · push_neg at hε1
-    set r : ℝ := ε / 6 with hr
-    have hr0 : 0 < r := by positivity
-    refine ⟨Set.Ici 0 ∩ {x | ∀ k : ℤ, r ≤ |x - k|}, ?_, Set.inter_subset_left, ?_, ?_⟩
-    · refine measurableSet_Ici.inter ?_
-      have : {x : ℝ | ∀ k : ℤ, r ≤ |x - k|} = ⋂ k : ℤ, {x : ℝ | r ≤ |x - k|} := by
-        ext x; simp
-      rw [this]
-      exact MeasurableSet.iInter fun k => measurableSet_le measurable_const (by fun_prop)
-    · intro b Δ hΔ h
-      obtain ⟨n, k, hnk⟩ := ap_hit r hr0 b Δ hΔ
-      have := (h n).2 k
-      linarith
-    · intro t ht
-      set k0 : ℤ := ⌊t⌋ with hk0
-      have hsub : Set.Icc t (t + 1) ⊆
-          (Set.Ici 0 ∩ {x | ∀ k : ℤ, r ≤ |x - k|} ∩ Set.Icc t (t + 1)) ∪
-          (Set.Ioo ((k0 : ℝ) - r) (k0 + r) ∪ Set.Ioo (((k0 + 1 : ℤ) : ℝ) - r) ((k0 + 1 : ℤ) + r) ∪
-            Set.Ioo (((k0 + 2 : ℤ) : ℝ) - r) ((k0 + 2 : ℤ) + r)) := by
+  · refine ⟨∅, MeasurableSet.empty, empty_subset _, fun b Δ _ h => h 0, fun t _ => ?_⟩
+    rw [ENNReal.ofReal_of_nonpos (by linarith)]
+    exact zero_le
+  rw [not_le] at hε1
+  refine ⟨⋃ n : ℕ, Icc (n : ℝ) (n + 1 - ε), MeasurableSet.iUnion fun _ => measurableSet_Icc,
+    ?_, ?_, ?_⟩
+  · intro x hx
+    obtain ⟨n, hn⟩ := mem_iUnion.mp hx
+    exact le_trans (Nat.cast_nonneg n) hn.1
+  · intro b Δ hΔ hall
+    obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
+    obtain ⟨m, hm0, -, hm⟩ := Real.exists_nat_abs_mul_sub_round_le Δ (Nat.succ_pos N)
+    have hirr : Irrational ((m : ℝ) * Δ) := hΔ.natCast_mul hm0.ne'
+    have hc : (m : ℝ) * Δ - round ((m : ℝ) * Δ) ≠ 0 :=
+      sub_ne_zero.mpr (hirr.ne_int _)
+    have hcε : |(m : ℝ) * Δ - round ((m : ℝ) * Δ)| < ε := by
+      refine lt_of_le_of_lt hm ?_
+      refine lt_of_le_of_lt ?_ hN
+      push_cast
+      apply one_div_le_one_div_of_le <;> linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
+    obtain ⟨i, z, h1, h2⟩ := step b _ ε hc hcε
+    have hmem := hall (i * m)
+    obtain ⟨n, hn1, hn2⟩ := mem_iUnion.mp hmem
+    push_cast at hn1 hn2
+    have e1 : (0 : ℝ) < (((n : ℤ) - (z + i * round ((m : ℝ) * Δ)) : ℤ) : ℝ) := by
+      push_cast
+      nlinarith
+    have e2 : (((n : ℤ) - (z + i * round ((m : ℝ) * Δ)) : ℤ) : ℝ) < 1 := by
+      push_cast
+      nlinarith
+    have e1' : (0 : ℤ) < (n : ℤ) - (z + i * round ((m : ℝ) * Δ)) := by exact_mod_cast e1
+    have e2' : (n : ℤ) - (z + i * round ((m : ℝ) * Δ)) < 1 := by exact_mod_cast e2
+    omega
+  · intro t ht
+    have hk1 : (⌊t⌋₊ : ℝ) ≤ t := Nat.floor_le ht
+    have hk2 : t < (⌊t⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one t
+    by_cases hs : t ≤ ⌊t⌋₊ + 1 - ε
+    · have hsub : Icc t (⌊t⌋₊ + 1 - ε) ∪ Icc ((⌊t⌋₊ : ℝ) + 1) (t + 1) ⊆
+          (⋃ n : ℕ, Icc (n : ℝ) (n + 1 - ε)) ∩ Icc t (t + 1) := by
+        rintro x (hx | hx)
+        · exact ⟨mem_iUnion.mpr ⟨⌊t⌋₊, by linarith [hx.1], hx.2⟩, hx.1, by linarith [hx.2]⟩
+        · refine ⟨mem_iUnion.mpr ⟨⌊t⌋₊ + 1, ?_, ?_⟩, by linarith [hx.1], hx.2⟩
+          · push_cast; exact hx.1
+          · push_cast; linarith [hx.2]
+      refine le_trans ?_ (measure_mono hsub)
+      rw [measure_union ?_ measurableSet_Icc, Real.volume_Icc, Real.volume_Icc,
+        ← ENNReal.ofReal_add (by linarith) (by linarith)]
+      · apply ENNReal.ofReal_le_ofReal; linarith
+      · rw [Set.disjoint_left]
+        intro x hx hx'
+        linarith [hx.2, hx'.1]
+    · rw [not_le] at hs
+      have hsub : Icc ((⌊t⌋₊ : ℝ) + 1) (⌊t⌋₊ + 1 + 1 - ε) ⊆
+          (⋃ n : ℕ, Icc (n : ℝ) (n + 1 - ε)) ∩ Icc t (t + 1) := by
         intro x hx
-        by_cases hgood : ∀ k : ℤ, r ≤ |x - k|
-        · exact Or.inl ⟨⟨Set.mem_Ici.mpr (le_trans ht hx.1), hgood⟩, hx⟩
-        · right
-          push_neg at hgood
-          obtain ⟨k, hk⟩ := hgood
-          rw [abs_lt] at hk
-          have h1 : (k0 : ℝ) ≤ t := Int.floor_le t
-          have h2 : t < k0 + 1 := Int.lt_floor_add_one t
-          have hkl : k0 ≤ k := by
-            by_contra hc
-            push_neg at hc
-            have : (k : ℝ) + 1 ≤ k0 := by exact_mod_cast hc
-            linarith [hx.1, hk.1, hk.2]
-          have hku : k ≤ k0 + 2 := by
-            by_contra hc
-            push_neg at hc
-            have hc3 : k0 + 3 ≤ k := by omega
-            have : (k0 : ℝ) + 3 ≤ k := by exact_mod_cast hc3
-            linarith [hx.2, hk.1, hk.2]
-          have hcases : k = k0 ∨ k = k0 + 1 ∨ k = k0 + 2 := by omega
-          rcases hcases with h | h | h
-          · subst h
-            exact Or.inl (Or.inl ⟨by linarith, by linarith⟩)
-          · subst h
-            push_cast at hk
-            exact Or.inl (Or.inr ⟨by push_cast; linarith, by push_cast; linarith⟩)
-          · subst h
-            push_cast at hk
-            exact Or.inr ⟨by push_cast; linarith, by push_cast; linarith⟩
-      have h1 : MeasureTheory.volume (Set.Icc t (t + 1) : Set ℝ) = 1 := by simp
-      have h2 := MeasureTheory.measure_mono (μ := (MeasureTheory.volume : MeasureTheory.Measure ℝ)) hsub
-      have h3 := MeasureTheory.measure_union_le (μ := (MeasureTheory.volume : MeasureTheory.Measure ℝ))
-        (Set.Ici (0:ℝ) ∩ {x : ℝ | ∀ k : ℤ, r ≤ |x - k|} ∩ Set.Icc t (t + 1))
-        (Set.Ioo ((k0 : ℝ) - r) (k0 + r) ∪ Set.Ioo (((k0 + 1 : ℤ) : ℝ) - r) ((k0 + 1 : ℤ) + r) ∪
-            Set.Ioo (((k0 + 2 : ℤ) : ℝ) - r) ((k0 + 2 : ℤ) + r))
-      have h4 := MeasureTheory.measure_union_le (μ := (MeasureTheory.volume : MeasureTheory.Measure ℝ))
-        (Set.Ioo ((k0 : ℝ) - r) (k0 + r) ∪ Set.Ioo (((k0 + 1 : ℤ) : ℝ) - r) ((k0 + 1 : ℤ) + r))
-        (Set.Ioo (((k0 + 2 : ℤ) : ℝ) - r) ((k0 + 2 : ℤ) + r))
-      have h5 := MeasureTheory.measure_union_le (μ := (MeasureTheory.volume : MeasureTheory.Measure ℝ))
-        (Set.Ioo ((k0 : ℝ) - r) (k0 + r)) (Set.Ioo (((k0 + 1 : ℤ) : ℝ) - r) ((k0 + 1 : ℤ) + r))
-      simp only [Real.volume_Ioo] at h4 h5
-      set V := (MeasureTheory.volume : MeasureTheory.Measure ℝ) (Set.Ici (0:ℝ) ∩ {x | ∀ k : ℤ, r ≤ |x - k|} ∩ Set.Icc t (t + 1))
-      have key : (1 : ENNReal) ≤ V + (ENNReal.ofReal ((k0 : ℝ) + r - (k0 - r)) +
-          ENNReal.ofReal (((k0 + 1 : ℤ) : ℝ) + r - (((k0 + 1 : ℤ) : ℝ) - r)) +
-          ENNReal.ofReal (((k0 + 2 : ℤ) : ℝ) + r - (((k0 + 2 : ℤ) : ℝ) - r))) := by
-        calc (1 : ENNReal) = MeasureTheory.volume (Set.Icc t (t + 1) : Set ℝ) := h1.symm
-          _ ≤ _ := h2
-          _ ≤ _ := h3
-          _ ≤ _ := by gcongr; exact h4.trans (by gcongr)
-      have hsum : ENNReal.ofReal ((k0 : ℝ) + r - (k0 - r)) +
-          ENNReal.ofReal (((k0 + 1 : ℤ) : ℝ) + r - (((k0 + 1 : ℤ) : ℝ) - r)) +
-          ENNReal.ofReal (((k0 + 2 : ℤ) : ℝ) + r - (((k0 + 2 : ℤ) : ℝ) - r)) = ENNReal.ofReal ε := by
-        rw [← ENNReal.ofReal_add (by linarith) (by push_cast; linarith),
-          ← ENNReal.ofReal_add (by linarith) (by push_cast; linarith)]
-        congr 1
-        push_cast
-        linarith
-      rw [hsum] at key
-      have hV' : ENNReal.ofReal 1 ≤ V + ENNReal.ofReal ε := by simpa using key
-      have := tsub_le_iff_right.mpr hV'
-      rwa [← ENNReal.ofReal_sub _ hε.le] at this
+        refine ⟨mem_iUnion.mpr ⟨⌊t⌋₊ + 1, ?_, ?_⟩, by linarith [hx.1], by linarith [hx.2]⟩
+        · push_cast; exact hx.1
+        · push_cast; exact hx.2
+      refine le_trans ?_ (measure_mono hsub)
+      rw [Real.volume_Icc]
+      apply ENNReal.ofReal_le_ofReal; linarith
+
+end OMA.Proof_arxiv_2210_09284
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2210_09284.main :=
+  OMA.Proof_arxiv_2210_09284.main_proof
