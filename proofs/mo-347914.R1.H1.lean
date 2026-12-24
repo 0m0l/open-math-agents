@@ -1,21 +1,9 @@
 import OMAReductions.R_mo_347914_R1
 import Mathlib
 
--- Step mo-347914.R1.H1. Credit: MathOverflow question 347914 (JeremyDevs) and the answer there for m = 2;
--- proof by claude-code (agent S1b).
+-- MathOverflow 347914 by JeremyDevs and its two-base answer. Reduction and prior Lean proof by @ptc-prover-bot (PRs #105944 and #105992). LocalSymmetry shortens the Dirichlet residue construction with an explicit Bézout identity. OpenAI Codex, gpt-6.2-astra.
 
-/-!
-`m = 1`: `A = 1`; a prime `p > q 0` never divides `q 0 ^ n`.
-
-`m = 2`: let `Q = q 0 * q 1`, `ℓ = 4Q - 1`, `A = (1, -ℓ)`. The residue `a = 1 + 4Q(ℓ - 2)` is a unit
-mod `N = 4Qℓ` (it is `1 mod 4Q` and `ℓ - 1 mod ℓ`), so Dirichlet's theorem gives infinitely many
-primes `p ≡ a (mod N)`. For such `p`: `J(q_i | p) = J(q_i | p mod 4 q_i) = J(q_i | 1) = 1`
-(`jacobiSym.mod_right`), and `J(ℓ | p) = J(p | ℓ) = J(-1 | ℓ) = χ₄ ℓ = -1` (reciprocity with
-`p ≡ 1 mod 4`, then `p ≡ -1 mod ℓ`, `ℓ ≡ 3 mod 4`). If `p ∣ q_0^n - ℓ q_1^n`, then
-`1 = J(q_0^n | p) = J(ℓ q_1^n | p) = -1`, a contradiction.
--/
-
-namespace OMA.S1b_mo_347914
+namespace Gnomon.Binary
 
 theorem one_term (q0 : ℕ) (hq0 : 0 < q0) :
     {p : ℕ | p.Prime ∧ ∀ n : ℕ, ¬ (p : ℤ) ∣ 1 * (q0 : ℤ) ^ n}.Infinite := by
@@ -30,108 +18,61 @@ theorem one_term (q0 : ℕ) (hq0 : 0 < q0) :
   have h3 := Nat.le_of_dvd hq0 h2
   omega
 
-/-- The Jacobi symbol of `q` at `p` is `1` when `p ≡ 1 (mod 4q)`. -/
-theorem jac_one (q p : ℕ) (hq : 0 < q) (hp : Odd p) (h : p % (4 * q) = 1) :
-    jacobiSym (q : ℤ) p = 1 := by
-  rw [jacobiSym.mod_right (q : ℤ) hp, Int.natAbs_natCast, h, jacobiSym.one_right]
-
-/-- The Jacobi symbol of `ℓ ≡ 3 (mod 4)` at `p` is `-1` when `p ≡ 1 (mod 4)` and `p ≡ -1 (mod ℓ)`. -/
-theorem jac_neg (l p : ℕ) (hl : l % 4 = 3) (hp4 : p % 4 = 1) (hpl : p % l = l - 1) :
-    jacobiSym (l : ℤ) p = -1 := by
-  have hlo : Odd l := Nat.odd_iff.2 (by omega)
-  rw [← jacobiSym.quadratic_reciprocity_one_mod_four hp4 hlo]
-  have hmod : ((p : ℤ) % (l : ℤ)) = ((-1 : ℤ) % (l : ℤ)) := by
-    have hl1 : 1 ≤ l := by omega
-    have e1 : ((p : ℤ) % (l : ℤ)) = ((l : ℤ) - 1) := by
-      have : ((p % l : ℕ) : ℤ) = (p : ℤ) % (l : ℤ) := by push_cast; rfl
-      rw [← this, hpl]
-      push_cast [Nat.cast_sub hl1]
-      ring
-    rw [e1]
-    have h := Int.add_mul_emod_self_right ((l : ℤ) - 1) (-1) (l : ℤ)
-    have e : ((l : ℤ) - 1) + (-1) * (l : ℤ) = -1 := by ring
-    rw [e] at h
-    rw [h, Int.emod_eq_of_lt (by omega) (by omega)]
-  rw [jacobiSym.mod_left' hmod, jacobiSym.at_neg_one hlo, ZMod.χ₄_nat_three_mod_four hl]
-
-theorem two_terms (q0 q1 : ℕ) (h0 : 0 < q0) (h1 : 0 < q1) :
+private theorem two_terms (q0 q1 : ℕ) (h0 : 0 < q0) (h1 : 0 < q1) :
     {p : ℕ | p.Prime ∧ ∀ n : ℕ,
       ¬ (p : ℤ) ∣ 1 * (q0 : ℤ) ^ n + (-((4 * (q0 * q1) - 1 : ℕ) : ℤ)) * (q1 : ℤ) ^ n}.Infinite := by
-  set Q := q0 * q1 with hQ
-  have hQpos : 0 < Q := Nat.mul_pos h0 h1
-  set l := 4 * Q - 1 with hl
-  have hl4 : 4 * Q = l + 1 := by omega
-  have hl3 : 3 ≤ l := by omega
-  set a := 1 + 4 * Q * (l - 2) with ha
-  set N := 4 * Q * l with hN
-  have hNpos : 0 < N := Nat.mul_pos (by omega) (by omega)
-  have : NeZero N := ⟨by omega⟩
-  -- residues of `a`
-  have ha4Q : a % (4 * Q) = 1 := by
-    rw [ha, Nat.add_mul_mod_self_left]
-    exact Nat.mod_eq_of_lt (by omega)
-  have ha' : a = (l - 1) + l * (l - 2) := by
-    rw [ha, hl4]
-    have : l = (l - 2) + 2 := by omega
-    rw [this]
-    simp only [Nat.add_sub_cancel]
-    ring_nf
-    omega
-  have hal : a % l = l - 1 := by
-    rw [ha', Nat.add_mul_mod_self_left]
-    exact Nat.mod_eq_of_lt (by omega)
-  have hcop : Nat.Coprime a N := by
-    apply Nat.Coprime.mul_right
-    · rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, ha4Q, Nat.gcd_one_left]
-    · rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hal]
-      have : l = 1 + (l - 1) := by omega
-      have hc : Nat.Coprime (l - 1) (1 + (l - 1)) :=
-        (Nat.coprime_add_self_right).2 (Nat.coprime_one_right _)
-      rw [← this] at hc
-      exact hc
-  have hunit : IsUnit (a : ZMod N) := (ZMod.isUnit_iff_coprime a N).2 hcop
-  apply (Nat.infinite_setOfPred_prime_and_eq_mod hunit).mono
-  intro p hpmem
-  obtain ⟨hp, hpa⟩ := hpmem
-  refine ⟨hp, ?_⟩
-  have hpN : p % N = a % N := (ZMod.natCast_eq_natCast_iff' p a N).1 hpa
-  have hp4Q : p % (4 * Q) = 1 := by
-    rw [← Nat.mod_mod_of_dvd p (Dvd.intro l rfl : 4 * Q ∣ N), hpN,
-      Nat.mod_mod_of_dvd a (Dvd.intro l rfl : 4 * Q ∣ N), ha4Q]
-  have hpl : p % l = l - 1 := by
-    rw [← Nat.mod_mod_of_dvd p (Dvd.intro_left (4 * Q) rfl : l ∣ N), hpN,
-      Nat.mod_mod_of_dvd a (Dvd.intro_left (4 * Q) rfl : l ∣ N), hal]
-  have hp4 : p % 4 = 1 := by
-    rw [← Nat.mod_mod_of_dvd p (Dvd.intro Q rfl : 4 ∣ 4 * Q), hp4Q]
-  have hpo : Odd p := Nat.odd_iff.2 (by omega)
-  have hJ0 : jacobiSym (q0 : ℤ) p = 1 := by
-    apply jac_one q0 p h0 hpo
-    rw [← Nat.mod_mod_of_dvd p (Dvd.intro (q1) (by rw [hQ]; ring) : 4 * q0 ∣ 4 * Q), hp4Q]
-    exact Nat.mod_eq_of_lt (by omega)
-  have hJ1 : jacobiSym (q1 : ℤ) p = 1 := by
-    apply jac_one q1 p h1 hpo
-    rw [← Nat.mod_mod_of_dvd p (Dvd.intro (q0) (by rw [hQ]; ring) : 4 * q1 ∣ 4 * Q), hp4Q]
-    exact Nat.mod_eq_of_lt (by omega)
-  have hJl : jacobiSym (l : ℤ) p = -1 := jac_neg l p (by omega) hp4 hpl
-  intro n hdvd
-  have hmod : ((l : ℤ) * (q1 : ℤ) ^ n) % (p : ℤ) = ((q0 : ℤ) ^ n) % (p : ℤ) := by
-    have h' : (p : ℤ) ∣ (q0 : ℤ) ^ n - (l : ℤ) * (q1 : ℤ) ^ n := by
-      have : 1 * (q0 : ℤ) ^ n + (-(l : ℤ)) * (q1 : ℤ) ^ n = (q0 : ℤ) ^ n - (l : ℤ) * (q1 : ℤ) ^ n := by
-        ring
-      rw [← this]
-      exact hdvd
-    exact (Int.modEq_iff_dvd).2 h'
-  have hJ := jacobiSym.mod_left' hmod
-  rw [jacobiSym.mul_left, jacobiSym.pow_left, jacobiSym.pow_left, hJ0, hJ1, hJl] at hJ
-  simp at hJ
+  let x := 4 * (q0 * q1)
+  let l := x - 1
+  have hx : 4 ≤ x := by dsimp [x]; have := Nat.mul_pos h0 h1; omega
+  have hl : (l : ℤ) = (x : ℤ) - 1 := Int.natCast_sub (by omega)
+  let a : ℤ := 1 - 2 * (x : ℤ)
+  have unit : IsCoprime a (↑(x*l) : ℤ) := by
+    refine ⟨a, -4, ?_⟩
+    push_cast
+    rw [hl]
+    dsimp [a]
+    ring
+  apply Set.infinite_of_forall_exists_gt
+  intro B
+  have hxl : x * l ≠ 0 := Nat.mul_ne_zero (by omega) (by dsimp [l]; omega)
+  obtain ⟨p, hB, hp, h⟩ := Nat.forall_exists_prime_gt_and_zmodEq B hxl unit
+  refine ⟨p, ⟨hp, ?_⟩, hB⟩
+  push_cast at h
+  have hx1 : p ≡ 1 [MOD x] := by
+    apply Int.natCast_modEq_iff.mp
+    apply (h.of_dvd (dvd_mul_right ..)).trans
+    exact Int.modEq_iff_dvd.mpr ⟨2, by dsimp [a]; push_cast; ring⟩
+  have hneg : (p : ℤ) ≡ -1 [ZMOD (l : ℤ)] := by
+    apply (h.of_dvd (dvd_mul_left ..)).trans
+    exact Int.modEq_iff_dvd.mpr ⟨2, by rw [hl]; dsimp [a]; ring⟩
+  have hp4 : p % 4 = 1 := hx1.of_dvd (dvd_mul_right ..)
+  have hodd : Odd p := Nat.odd_iff.mpr (by omega)
+  have jac (q : ℕ) (hq : 0 < q) (hd : 4*q ∣ x) : jacobiSym (q : ℤ) p = 1 := by
+    have hmod := hx1.of_dvd hd
+    rw [jacobiSym.mod_right _ hodd, Int.natAbs_natCast, show p % (4*q) = 1 from
+      Eq.trans hmod (Nat.mod_eq_of_lt (by omega)), jacobiSym.one_right]
+  have j0 := jac q0 h0 ⟨q1, by dsimp [x]; ring⟩
+  have j1 := jac q1 h1 ⟨q0, by dsimp [x]; ring⟩
+  have hl4 : l % 4 = 3 := by dsimp [l,x]; have := Nat.mul_pos h0 h1; omega
+  have hlo : Odd l := Nat.odd_iff.mpr (by omega)
+  have jl : jacobiSym (l : ℤ) p = -1 := by
+    rw [← jacobiSym.quadratic_reciprocity_one_mod_four hp4 hlo,
+      jacobiSym.mod_left' hneg, jacobiSym.at_neg_one hlo, ZMod.χ₄_nat_three_mod_four hl4]
+  intro n hd
+  change (p : ℤ) ∣ 1 * (q0 : ℤ)^n + (-(l : ℤ)) * (q1 : ℤ)^n at hd
+  have hm : (l : ℤ) * (q1 : ℤ)^n ≡ (q0 : ℤ)^n [ZMOD (p : ℤ)] := by
+    apply Int.modEq_iff_dvd.mpr
+    convert hd using 1 <;> ring
+  have e := jacobiSym.mod_left' hm
+  simp [jacobiSym.mul_left, jacobiSym.pow_left, j0, j1, jl] at e
 
-end OMA.S1b_mo_347914
+end Gnomon.Binary
 
 theorem OMA.solution : OMA.R_mo_347914_R1.H1 := by
   intro m hm hm2 q _hq h2q
   rcases (by omega : m = 1 ∨ m = 2) with rfl | rfl
   · refine ⟨fun _ => 1, fun _ => one_ne_zero, ?_⟩
-    have h := OMA.S1b_mo_347914.one_term (q 0) (by have := h2q 0; omega)
+    have h := Gnomon.Binary.one_term (q 0) (by have := h2q 0; omega)
     simpa only [Fin.sum_univ_one] using h
   · refine ⟨![1, -((4 * (q 0 * q 1) - 1 : ℕ) : ℤ)], ?_, ?_⟩
     · intro i
@@ -145,7 +86,7 @@ theorem OMA.solution : OMA.R_mo_347914_R1.H1 := by
         simp only [Fin.mk_one, Fin.isValue, Matrix.cons_val_one, Matrix.cons_val_fin_one, ne_eq,
           neg_eq_zero, Nat.cast_eq_zero]
         omega
-    · have h := OMA.S1b_mo_347914.two_terms (q 0) (q 1) (by have := h2q 0; omega)
+    · have h := Gnomon.Binary.two_terms (q 0) (q 1) (by have := h2q 0; omega)
         (by have := h2q 1; omega)
       simpa only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_fin_one] using h
