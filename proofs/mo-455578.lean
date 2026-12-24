@@ -1,2943 +1,1499 @@
 import OMAStatements.S_mo_455578
-
-namespace OMA.S_mo_455578.Proof
+import Mathlib
+-- Credit: @pankajarm
 
 open scoped TensorProduct TensorPower
 open OMA.S_mo_455578
 
-/-! ### Section 1: Nilpotent exponential and logarithm over a `ℚ`-algebra -/
+namespace OMA.P455
 
-private noncomputable def expPoly (m : ℕ) : Polynomial ℚ :=
-  ∑ j ∈ Finset.range m, Polynomial.C ((j.factorial : ℚ)⁻¹) * Polynomial.X ^ j
+variable {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
 
-private noncomputable def logPoly (m : ℕ) : Polynomial ℚ :=
-  ∑ j ∈ Finset.range (m - 1),
-    Polynomial.C ((-1 : ℚ) ^ j / ((j + 1 : ℕ) : ℚ)) * Polynomial.X ^ (j + 1)
+theorem sum_comp' {ι M N P : Type} [AddCommGroup M] [Module k M] [AddCommGroup N] [Module k N]
+    [AddCommGroup P] [Module k P] (s : Finset ι) (f : ι → M →ₗ[k] N) (g : P →ₗ[k] M) :
+    (∑ i ∈ s, f i) ∘ₗ g = ∑ i ∈ s, f i ∘ₗ g := by
+  ext x; simp
 
-private lemma coeff_expPoly (m j : ℕ) :
-    (expPoly m).coeff j = if j < m then (j.factorial : ℚ)⁻¹ else 0 := by
-  unfold expPoly
-  rw [Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_C_mul_X_pow]
-  rw [Finset.sum_ite_eq (Finset.range m) j]
-  simp
+theorem comp_sum' {ι M N P : Type} [AddCommGroup M] [Module k M] [AddCommGroup N] [Module k N]
+    [AddCommGroup P] [Module k P] (s : Finset ι) (f : ι → M →ₗ[k] N) (g : N →ₗ[k] P) :
+    g ∘ₗ (∑ i ∈ s, f i) = ∑ i ∈ s, g ∘ₗ f i := by
+  ext x; simp
 
-private lemma coeff_logPoly (m j : ℕ) :
-    (logPoly m).coeff j =
-      if 1 ≤ j ∧ j < m then (-1 : ℚ) ^ (j - 1) / (j : ℚ) else 0 := by
-  unfold logPoly
-  rw [Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_C_mul_X_pow]
-  cases j with
-  | zero =>
-    simp
-  | succ k =>
-    have hsum :
-        (∑ x ∈ Finset.range (m - 1),
-          if k + 1 = x + 1 then (-1 : ℚ) ^ x / ((x + 1 : ℕ) : ℚ) else 0) =
-        ∑ x ∈ Finset.range (m - 1),
-          if k = x then (-1 : ℚ) ^ x / ((x + 1 : ℕ) : ℚ) else 0 := by
-      refine Finset.sum_congr rfl fun x _ => ?_
-      simp
-    rw [hsum, Finset.sum_ite_eq (Finset.range (m - 1)) k]
-    by_cases hk : k < m - 1
-    · have h1 : 1 ≤ k + 1 ∧ k + 1 < m := by omega
-      simp [hk, h1]
-    · have h1 : ¬ (k + 1 < m) := by omega
-      simp [hk, h1]
+theorem pi_self (i : Fin n) : proj k V n i ∘ₗ incl k V n i = LinearMap.id := by
+  ext x; simp [proj, incl]
 
-private lemma derivative_expPoly (m : ℕ) :
-    Polynomial.derivative (expPoly m) = expPoly (m - 1) := by
-  ext j
-  rw [Polynomial.coeff_derivative, coeff_expPoly, coeff_expPoly]
-  by_cases hj : j < m - 1
-  · have hj1 : j + 1 < m := by omega
-    simp only [hj, hj1, ↓reduceIte, Nat.factorial_succ, Nat.cast_mul, mul_inv_rev]
-    push_cast
-    rw [mul_assoc, inv_mul_cancel₀ (by positivity : ((j : ℚ) + 1) ≠ 0), mul_one]
-  · have hj1 : ¬ (j + 1 < m) := by omega
-    simp [hj, hj1]
+theorem pi_ne (i j : Fin n) (h : i ≠ j) : proj k V n i ∘ₗ incl k V n j = 0 := by
+  ext x; simp [proj, incl, h]
 
-private lemma one_add_X_mul_derivative_logPoly (m : ℕ) (hm : 1 ≤ m) (j : ℕ) (hj : j < m - 1) :
-    ((1 + Polynomial.X) * Polynomial.derivative (logPoly m)).coeff j =
-      (1 : Polynomial ℚ).coeff j := by
-  have hdl : ∀ k, (Polynomial.derivative (logPoly m)).coeff k =
-      if k < m - 1 then (-1 : ℚ) ^ k else 0 := by
-    intro k
-    rw [Polynomial.coeff_derivative, coeff_logPoly]
-    by_cases hk : k < m - 1
-    · have hk1 : 1 ≤ k + 1 ∧ k + 1 < m := by omega
-      rw [if_pos hk1, if_pos hk, Nat.add_sub_cancel]
-      push_cast
-      rw [div_mul_cancel₀ _ (by positivity : ((k : ℚ) + 1) ≠ 0)]
-    · have hk1 : ¬ (1 ≤ k + 1 ∧ k + 1 < m) := by omega
-      rw [if_neg hk1, if_neg hk, zero_mul]
-  rw [add_mul, one_mul, Polynomial.coeff_add, hdl]
-  cases j with
-  | zero =>
-    rw [Polynomial.coeff_X_mul_zero]
-    simp [hj]
-  | succ k =>
-    rw [Polynomial.coeff_X_mul, hdl]
-    have hk : k < m - 1 := by omega
-    simp [hj, hk, pow_succ, Polynomial.coeff_one]
-
-private lemma coeff_comp_eq_zero_of_lt {P Q : Polynomial ℚ} (hQ0 : Q.coeff 0 = 0)
-    {r : ℕ} (hP : ∀ j < r, P.coeff j = 0) :
-    ∀ j < r, (P.comp Q).coeff j = 0 := by
-  have hQpow : ∀ i j, j < i → (Q ^ i).coeff j = 0 := by
-    intro i
-    induction i with
-    | zero => intro j hj; omega
-    | succ i ih =>
-      intro j hj
-      rw [pow_succ, Polynomial.coeff_mul]
-      refine Finset.sum_eq_zero fun p hp => ?_
-      have hp' := Finset.mem_antidiagonal.mp hp
-      by_cases hp2 : p.2 = 0
-      · rw [hp2, hQ0, mul_zero]
-      · rw [ih p.1 (by omega), zero_mul]
-  intro j hj
-  change (P.eval₂ Polynomial.C Q).coeff j = 0
-  rw [Polynomial.eval₂_eq_sum, Polynomial.sum_def, Polynomial.finsetSum_coeff]
-  refine Finset.sum_eq_zero fun i _ => ?_
-  by_cases hi : i < r
-  · rw [hP i hi, map_zero, zero_mul, Polynomial.coeff_zero]
-  · rw [Polynomial.coeff_C_mul, hQpow i j (by omega), mul_zero]
-
-private lemma coeff_comp_congr_lt {P₁ P₂ Q : Polynomial ℚ} (hQ0 : Q.coeff 0 = 0)
-    {r : ℕ} (hP : ∀ j < r, P₁.coeff j = P₂.coeff j) :
-    ∀ j < r, (P₁.comp Q).coeff j = (P₂.comp Q).coeff j := by
-  intro j hj
-  have hsub : ((P₁ - P₂).comp Q).coeff j = 0 :=
-    coeff_comp_eq_zero_of_lt hQ0 (fun i hi => by rw [Polynomial.coeff_sub, hP i hi, sub_self]) j hj
-  rw [Polynomial.sub_comp, Polynomial.coeff_sub] at hsub
-  exact sub_eq_zero.mp hsub
-
-private lemma coeff_mul_congr_lt {A₁ A₂ B₁ B₂ : Polynomial ℚ} {r : ℕ}
-    (hA : ∀ j < r, A₁.coeff j = A₂.coeff j) (hB : ∀ j < r, B₁.coeff j = B₂.coeff j) :
-    ∀ j < r, (A₁ * B₁).coeff j = (A₂ * B₂).coeff j := by
-  intro j hj
-  rw [Polynomial.coeff_mul, Polynomial.coeff_mul]
-  refine Finset.sum_congr rfl fun p hp => ?_
-  have hp' := Finset.mem_antidiagonal.mp hp
-  rw [hA p.1 (by omega), hB p.2 (by omega)]
-
-private lemma expPoly_comp_logPoly_coeff (m : ℕ) (hm : 1 ≤ m) :
-    ∀ k < m, ((expPoly m).comp (logPoly m)).coeff k = (1 + Polynomial.X).coeff k := by
-  set R : Polynomial ℚ := (expPoly m).comp (logPoly m)
-  have hlog0 : (logPoly m).coeff 0 = 0 := by rw [coeff_logPoly]; simp
-  have hR0 : R.coeff 0 = 1 := by
-    have : R.eval 0 = 1 := by
-      simp only [R, Polynomial.eval_comp, ← Polynomial.coeff_zero_eq_eval_zero, hlog0]
-      rw [coeff_expPoly]
-      simp [show 0 < m by omega]
-    rw [Polynomial.coeff_zero_eq_eval_zero, this]
-  have hdiff : ∀ j < m - 1, ((1 + Polynomial.X) * Polynomial.derivative R).coeff j = R.coeff j := by
-    intro j hj
-    have hder : Polynomial.derivative R =
-        ((Polynomial.derivative (expPoly m)).comp (logPoly m)) *
-          Polynomial.derivative (logPoly m) := by
-      rw [Polynomial.derivative_comp, mul_comm]
-    rw [hder, mul_left_comm]
-    have h1 : ∀ i < m - 1,
-        ((Polynomial.derivative (expPoly m)).comp (logPoly m)).coeff i = R.coeff i := by
-      refine coeff_comp_congr_lt hlog0 (fun i hi => ?_)
-      rw [derivative_expPoly, coeff_expPoly, coeff_expPoly]
-      have hi' : i < m := by omega
-      simp [hi, hi']
-    have h2 := coeff_mul_congr_lt h1 (one_add_X_mul_derivative_logPoly m hm) j hj
-    rw [h2, mul_one]
-  have hrec : ∀ j < m - 1,
-      ((j + 1 : ℕ) : ℚ) * R.coeff (j + 1) = (1 - (j : ℚ)) * R.coeff j := by
-    intro j hj
-    have h := hdiff j hj
-    rw [add_mul, one_mul, Polynomial.coeff_add, Polynomial.coeff_derivative] at h
-    cases j with
-    | zero =>
-      rw [Polynomial.coeff_X_mul_zero] at h
-      simp only [Nat.cast_zero, zero_add, mul_one, add_zero, sub_zero, one_mul, Nat.cast_one] at h ⊢
-      exact h
-    | succ k =>
-      rw [Polynomial.coeff_X_mul, Polynomial.coeff_derivative] at h
-      push_cast at h ⊢
-      linarith
-  have hR1 : ∀ h1 : 1 < m, R.coeff 1 = 1 := by
-    intro h1
-    have h := hrec 0 (by omega)
-    simp only [zero_add, Nat.cast_zero, sub_zero, one_mul, Nat.cast_one, hR0] at h
-    exact h
-  have hRge2 : ∀ k, 2 ≤ k → k < m → R.coeff k = 0 := by
-    intro k
-    induction k with
-    | zero => intro h; omega
-    | succ k ih =>
-      intro hk2 hkm
-      have h := hrec k (by omega)
-      have hne : ((k + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-      by_cases hk1 : k = 1
-      · subst hk1
-        simp only [Nat.cast_one, sub_self, zero_mul] at h
-        exact (mul_eq_zero.mp h).resolve_left hne
-      · have h0 : R.coeff k = 0 := ih (by omega) (by omega)
-        rw [h0, mul_zero] at h
-        exact (mul_eq_zero.mp h).resolve_left hne
-  intro k hkm
-  match k with
-  | 0 => simp [hR0]
-  | 1 => simp [hR1 hkm, Polynomial.coeff_add, Polynomial.coeff_one, Polynomial.coeff_X]
-  | k + 2 =>
-    rw [hRge2 (k + 2) (by omega) hkm]
-    simp [Polynomial.coeff_add, Polynomial.coeff_one, Polynomial.coeff_X]
-
-private lemma logPoly_comp_expPoly_sub_one_coeff (m : ℕ) (hm : 1 ≤ m) :
-    ∀ k < m, ((logPoly m).comp (expPoly m - 1)).coeff k = Polynomial.X.coeff k := by
-  set E : Polynomial ℚ := expPoly m
-  set S : Polynomial ℚ := (logPoly m).comp (E - 1)
-  have hE0 : E.coeff 0 = 1 := by rw [coeff_expPoly]; simp [show 0 < m by omega]
-  have hEsub0 : (E - 1).coeff 0 = 0 := by rw [Polynomial.coeff_sub, hE0, Polynomial.coeff_one_zero, sub_self]
-  have hS0 : S.coeff 0 = 0 := by
-    rw [Polynomial.coeff_zero_eq_eval_zero]
-    simp only [S, Polynomial.eval_comp, ← Polynomial.coeff_zero_eq_eval_zero, hEsub0]
-    rw [coeff_logPoly]
-    simp
-  have hmul : ∀ j < m - 1, (E * (Polynomial.derivative S - 1)).coeff j = 0 := by
-    intro j hj
-    rw [mul_sub, mul_one, Polynomial.coeff_sub]
-    have hderS : Polynomial.derivative S =
-        ((Polynomial.derivative (logPoly m)).comp (E - 1)) * Polynomial.derivative E := by
-      have h := Polynomial.derivative_comp (p := logPoly m) (q := E - 1)
-      rw [mul_comm] at h
-      simpa [S, Polynomial.derivative_sub, Polynomial.derivative_one] using h
-    have hprod : E * Polynomial.derivative S =
-        (((1 + Polynomial.X) * Polynomial.derivative (logPoly m)).comp (E - 1)) *
-          Polynomial.derivative E := by
-      rw [hderS, Polynomial.mul_comp, Polynomial.add_comp, Polynomial.one_comp, Polynomial.X_comp,
-        add_sub_cancel, mul_assoc]
-    rw [hprod]
-    have h1 : ∀ i < m - 1,
-        (((1 + Polynomial.X) * Polynomial.derivative (logPoly m)).comp (E - 1)).coeff i =
-          (1 : Polynomial ℚ).coeff i := by
-      intro i hi
-      rw [coeff_comp_congr_lt hEsub0 (one_add_X_mul_derivative_logPoly m hm) i hi,
-        Polynomial.one_comp]
-    have h2 : ∀ i < m - 1, (Polynomial.derivative E).coeff i = E.coeff i := by
-      intro i hi
-      rw [derivative_expPoly, coeff_expPoly, coeff_expPoly]
-      have hi' : i < m := by omega
-      simp [hi, hi']
-    rw [coeff_mul_congr_lt h1 h2 j hj, one_mul, sub_self]
-  have hderS_eq : ∀ j < m - 1, (Polynomial.derivative S - 1).coeff j = 0 := by
-    intro j
-    induction j using Nat.strong_induction_on with
-    | h j ih =>
-      intro hj
-      have h0 := hmul j hj
-      rw [Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h0
-      rw [Finset.sum_range_succ'] at h0
-      have hrest : ∑ k ∈ Finset.range j, E.coeff (k + 1) * (Polynomial.derivative S - 1).coeff (j - (k + 1)) = 0 := by
-        refine Finset.sum_eq_zero fun k hk => ?_
-        have hlt : j - (k + 1) < j := by
-          have := Finset.mem_range.mp hk
-          omega
-        rw [ih _ hlt (by omega), mul_zero]
-      rw [hrest, zero_add, Nat.sub_zero, hE0, one_mul] at h0
-      exact h0
-  intro k hkm
-  cases k with
-  | zero =>
-    simp [hS0]
-  | succ j =>
-    have h := hderS_eq j (by omega)
-    rw [Polynomial.coeff_sub, Polynomial.coeff_derivative, sub_eq_zero] at h
-    have hne : ((j + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-    cases j with
-    | zero =>
-      simp only [Nat.cast_zero, zero_add, mul_one, Polynomial.coeff_one_zero] at h
-      simp [h]
-    | succ j' =>
-      rw [Polynomial.coeff_one] at h
-      simp only [Nat.succ_ne_zero, ↓reduceIte] at h
-      have hS := (mul_eq_zero.mp h).resolve_right (by positivity : ((j' + 1 : ℕ) : ℚ) + 1 ≠ 0)
-      rw [hS, Polynomial.coeff_X]
-      simp
-
-private lemma eval₂_eq_of_coeff_eq_lt {E : Type} [Ring E] (φ : ℚ →+* E) {x : E} {m : ℕ}
-    (hx : x ^ m = 0) {P Q : Polynomial ℚ} (h : ∀ k < m, P.coeff k = Q.coeff k) :
-    P.eval₂ φ x = Q.eval₂ φ x := by
-  have hsub : (P - Q).eval₂ φ x = 0 := by
-    rw [Polynomial.eval₂_eq_sum, Polynomial.sum_def]
-    refine Finset.sum_eq_zero fun k _ => ?_
-    by_cases hkm : k < m
-    · rw [Polynomial.coeff_sub, h k hkm, sub_self, map_zero, zero_mul]
-    · have hpow : x ^ k = 0 := by
-        have hk : k = m + (k - m) := by omega
-        rw [hk, pow_add, hx, zero_mul]
-      rw [hpow, mul_zero]
-  rw [Polynomial.eval₂_sub] at hsub
-  exact sub_eq_zero.mp hsub
-
-private lemma eval₂_comp_central {E : Type} [Ring E] (φ : ℚ →+* E)
-    (hcomm : ∀ q y, φ q * y = y * φ q) (P Q : Polynomial ℚ) (x : E) :
-    (P.comp Q).eval₂ φ x = P.eval₂ φ (Q.eval₂ φ x) := by
-  induction P using Polynomial.induction_on' with
-  | add p₁ p₂ ih₁ ih₂ =>
-    rw [Polynomial.add_comp, Polynomial.eval₂_add, Polynomial.eval₂_add, ih₁, ih₂]
-  | monomial n a =>
-    rw [Polynomial.monomial_comp, Polynomial.eval₂_monomial]
-    have hmul : ∀ (R S : Polynomial ℚ), (R * S).eval₂ φ x = R.eval₂ φ x * S.eval₂ φ x := by
-      intro R S
-      induction R using Polynomial.induction_on' with
-      | add r₁ r₂ ir₁ ir₂ =>
-        rw [add_mul, Polynomial.eval₂_add, Polynomial.eval₂_add, ir₁, ir₂, add_mul]
-      | monomial k c =>
-        induction S using Polynomial.induction_on' with
-        | add s₁ s₂ is₁ is₂ =>
-          rw [mul_add, Polynomial.eval₂_add, Polynomial.eval₂_add, is₁, is₂, mul_add]
-        | monomial l d =>
-          rw [Polynomial.monomial_mul_monomial, Polynomial.eval₂_monomial,
-            Polynomial.eval₂_monomial, Polynomial.eval₂_monomial, map_mul, pow_add]
-          calc φ c * φ d * (x ^ k * x ^ l)
-              = φ c * (φ d * x ^ k) * x ^ l := by simp [mul_assoc]
-            _ = φ c * (x ^ k * φ d) * x ^ l := by rw [hcomm d (x ^ k)]
-            _ = φ c * x ^ k * (φ d * x ^ l) := by simp [mul_assoc]
-    have hpow : ∀ k, (Q ^ k).eval₂ φ x = (Q.eval₂ φ x) ^ k := by
-      intro k
-      induction k with
-      | zero => simp
-      | succ k ih => rw [pow_succ, pow_succ, hmul, ih]
-    rw [hmul, Polynomial.eval₂_C, hpow]
-
-private noncomputable def nilExp {E : Type} [Ring E] (φ : ℚ →+* E) (m : ℕ) (x : E) : E :=
-  (expPoly m).eval₂ φ x
-
-private noncomputable def nilLog {E : Type} [Ring E] (φ : ℚ →+* E) (m : ℕ) (x : E) : E :=
-  (logPoly m).eval₂ φ x
-
-private lemma nilExp_eq_sum {E : Type} [Ring E] (φ : ℚ →+* E) (m : ℕ) (x : E) :
-    nilExp φ m x = ∑ j ∈ Finset.range m, φ ((j.factorial : ℚ)⁻¹) * x ^ j := by
-  unfold nilExp expPoly
-  rw [Polynomial.eval₂_finsetSum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Polynomial.C_mul_X_pow_eq_monomial, Polynomial.eval₂_monomial]
-
-private lemma nilLog_eq_sum {E : Type} [Ring E] (φ : ℚ →+* E) (m : ℕ) (x : E) :
-    nilLog φ m x =
-      ∑ j ∈ Finset.range (m - 1), φ ((-1 : ℚ) ^ j / ((j + 1 : ℕ) : ℚ)) * x ^ (j + 1) := by
-  unfold nilLog logPoly
-  rw [Polynomial.eval₂_finsetSum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Polynomial.C_mul_X_pow_eq_monomial, Polynomial.eval₂_monomial]
-
-private lemma nilExp_nilLog {E : Type} [Ring E] (φ : ℚ →+* E)
-    (hcomm : ∀ q y, φ q * y = y * φ q) {m : ℕ} (hm : 1 ≤ m) {x : E} (hx : x ^ m = 0) :
-    nilExp φ m (nilLog φ m x) = 1 + x := by
-  unfold nilExp nilLog
-  rw [← eval₂_comp_central φ hcomm]
-  rw [eval₂_eq_of_coeff_eq_lt φ hx (expPoly_comp_logPoly_coeff m hm)]
-  simp
-
-private lemma nilLog_nilExp_sub_one {E : Type} [Ring E] (φ : ℚ →+* E)
-    (hcomm : ∀ q y, φ q * y = y * φ q) {m : ℕ} (hm : 1 ≤ m) {x : E} (hx : x ^ m = 0) :
-    nilLog φ m (nilExp φ m x - 1) = x := by
-  unfold nilExp nilLog
-  have hsub : (expPoly m).eval₂ φ x - 1 = (expPoly m - 1).eval₂ φ x := by
-    rw [Polynomial.eval₂_sub, Polynomial.eval₂_one]
-  rw [hsub, ← eval₂_comp_central φ hcomm]
-  rw [eval₂_eq_of_coeff_eq_lt φ hx (logPoly_comp_expPoly_sub_one_coeff m hm)]
-  simp
-
-private lemma nilExp_congr_deg {E : Type} [Ring E] (φ : ℚ →+* E) {m₁ m₂ : ℕ}
-    (hle : m₁ ≤ m₂) {x : E} (hx : x ^ m₁ = 0) :
-    nilExp φ m₂ x = nilExp φ m₁ x := by
-  unfold nilExp
-  refine eval₂_eq_of_coeff_eq_lt φ hx fun k hk => ?_
-  rw [coeff_expPoly, coeff_expPoly]
-  have hk2 : k < m₂ := by omega
-  simp [hk, hk2]
-
-private lemma nilLog_congr_deg {E : Type} [Ring E] (φ : ℚ →+* E) {m₁ m₂ : ℕ}
-    (hle : m₁ ≤ m₂) {x : E} (hx : x ^ m₁ = 0) :
-    nilLog φ m₂ x = nilLog φ m₁ x := by
-  unfold nilLog
-  refine eval₂_eq_of_coeff_eq_lt φ hx fun k hk => ?_
-  rw [coeff_logPoly, coeff_logPoly]
-  have hk2 : k < m₂ := by omega
-  simp [hk, hk2]
-
-private lemma nilExp_add {E : Type} [Ring E] (φ : ℚ →+* E)
-    (hcomm : ∀ q y, φ q * y = y * φ q) {m : ℕ} {x y : E}
-    (hxy : Commute x y) (hx : x ^ m = 0) (hy : y ^ m = 0) :
-    nilExp φ (2 * m) (x + y) = nilExp φ m x * nilExp φ m y := by
-  rw [nilExp_eq_sum, nilExp_eq_sum, nilExp_eq_sum]
-  rw [Finset.sum_mul]
-  simp_rw [Finset.mul_sum]
-  have hlhs :
-      (∑ r ∈ Finset.range (2 * m), φ ((r.factorial : ℚ)⁻¹) * (x + y) ^ r) =
-      ∑ r ∈ Finset.range (2 * m), ∑ i ∈ Finset.range (r + 1),
-        (φ ((i.factorial : ℚ)⁻¹) * x ^ i) * (φ (((r - i).factorial : ℚ)⁻¹) * y ^ (r - i)) := by
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [hxy.add_pow r, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hir : i ≤ r := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-    have hcoeff : ((r.factorial : ℚ)⁻¹) * ((r.choose i : ℕ) : ℚ) =
-        ((i.factorial : ℚ)⁻¹) * (((r - i).factorial : ℚ)⁻¹) := by
-      have hch : (r.choose i : ℚ) * (i.factorial : ℚ) * ((r - i).factorial : ℚ) =
-          (r.factorial : ℚ) := by
-        exact_mod_cast Nat.choose_mul_factorial_mul_factorial hir
-      have h1 : (r.factorial : ℚ) ≠ 0 := by positivity
-      have h2 : (i.factorial : ℚ) ≠ 0 := by positivity
-      have h3 : ((r - i).factorial : ℚ) ≠ 0 := by positivity
-      have hmul_eq : (r.factorial : ℚ) * ((i.factorial : ℚ)⁻¹ * ((r - i).factorial : ℚ)⁻¹) =
-          (r.choose i : ℚ) := by
-        rw [← hch]
-        calc (r.choose i : ℚ) * (i.factorial : ℚ) * ((r - i).factorial : ℚ) *
-              ((i.factorial : ℚ)⁻¹ * ((r - i).factorial : ℚ)⁻¹)
-            = (r.choose i : ℚ) * ((i.factorial : ℚ) * (i.factorial : ℚ)⁻¹) *
-              (((r - i).factorial : ℚ) * ((r - i).factorial : ℚ)⁻¹) := by ring
-          _ = (r.choose i : ℚ) := by rw [mul_inv_cancel₀ h2, mul_inv_cancel₀ h3, mul_one, mul_one]
-      rw [← hmul_eq, ← mul_assoc, inv_mul_cancel₀ h1, one_mul]
-    have hnat : ((r.choose i : ℕ) : E) = φ ((r.choose i : ℕ) : ℚ) := by simp
-    calc φ ((r.factorial : ℚ)⁻¹) * (x ^ i * y ^ (r - i) * ↑(r.choose i))
-        = φ ((r.factorial : ℚ)⁻¹) * (x ^ i * y ^ (r - i) * φ ((r.choose i : ℕ) : ℚ)) := by rw [hnat]
-      _ = φ ((r.factorial : ℚ)⁻¹) * (φ ((r.choose i : ℕ) : ℚ) * (x ^ i * y ^ (r - i))) := by
-          rw [← hcomm ((r.choose i : ℕ) : ℚ) (x ^ i * y ^ (r - i))]
-      _ = (φ ((r.factorial : ℚ)⁻¹) * φ ((r.choose i : ℕ) : ℚ)) * (x ^ i * y ^ (r - i)) := by
-          rw [mul_assoc]
-      _ = φ (((r.factorial : ℚ)⁻¹) * ((r.choose i : ℕ) : ℚ)) * (x ^ i * y ^ (r - i)) := by
-          rw [map_mul]
-      _ = φ (((i.factorial : ℚ)⁻¹) * (((r - i).factorial : ℚ)⁻¹)) * (x ^ i * y ^ (r - i)) := by
-          rw [hcoeff]
-      _ = φ ((i.factorial : ℚ)⁻¹) * (φ (((r - i).factorial : ℚ)⁻¹) * x ^ i) * y ^ (r - i) := by
-          rw [map_mul]; simp [mul_assoc]
-      _ = φ ((i.factorial : ℚ)⁻¹) * (x ^ i * φ (((r - i).factorial : ℚ)⁻¹)) * y ^ (r - i) := by
-          rw [hcomm (((r - i).factorial : ℚ)⁻¹) (x ^ i)]
-      _ = (φ ((i.factorial : ℚ)⁻¹) * x ^ i) * (φ (((r - i).factorial : ℚ)⁻¹) * y ^ (r - i)) := by
-          simp [mul_assoc]
-  rw [hlhs]
-  have hzero : ∀ i j, ¬ (i < m ∧ j < m) →
-      (φ ((i.factorial : ℚ)⁻¹) * x ^ i) * (φ ((j.factorial : ℚ)⁻¹) * y ^ j) = 0 := by
-    intro i j hij
-    by_cases hi : i < m
-    · have hj : m ≤ j := by omega
-      have hyj : y ^ j = 0 := by rw [show j = m + (j - m) by omega, pow_add, hy, zero_mul]
-      simp [hyj]
-    · have hxi : x ^ i = 0 := by rw [show i = m + (i - m) by omega, pow_add, hx, zero_mul]
-      simp [hxi]
-  rw [Finset.sum_sigma', Finset.sum_sigma']
-  refine Finset.sum_bij_ne_zero
-    (fun p _ _ => ⟨p.2, p.1 - p.2⟩)
-    (fun p hp hne => ?_)
-    (fun p₁ hp₁ _ p₂ hp₂ _ heq => ?_)
-    (fun q hq hqne => ?_)
-    (fun p _ _ => rfl)
-  · simp only [Finset.mem_sigma, Finset.mem_range] at hp ⊢
-    by_contra h
-    exact hne (hzero p.2 (p.1 - p.2) h)
-  · simp only [Finset.mem_sigma, Finset.mem_range] at hp₁ hp₂
-    have h2 : p₁.2 = p₂.2 := congrArg Sigma.fst heq
-    have h1 : p₁.1 - p₁.2 = p₂.1 - p₂.2 := congrArg Sigma.snd heq
-    cases p₁; cases p₂; dsimp at h1 h2 hp₁ hp₂
-    congr 1; omega
-  · simp only [Finset.mem_sigma, Finset.mem_range] at hq
-    refine ⟨⟨q.1 + q.2, q.1⟩, ?_, ?_, ?_⟩
-    · simp only [Finset.mem_sigma, Finset.mem_range]
-      exact ⟨by omega, by omega⟩
-    · intro hz
-      rw [Nat.add_sub_cancel_left] at hz
-      exact hqne hz
-    · cases q; dsimp; congr 1; omega
-
-private lemma nilLog_mul {E : Type} [Ring E] (φ : ℚ →+* E)
-    (hcomm : ∀ q y, φ q * y = y * φ q) {m : ℕ} (hm : 1 ≤ m) {x y : E}
-    (hxy : Commute x y) (hx : x ^ m = 0) (hy : y ^ m = 0) :
-    nilLog φ (2 * m) ((1 + x) * (1 + y) - 1) = nilLog φ m x + nilLog φ m y := by
-  set a : E := nilLog φ m x
-  set b : E := nilLog φ m y
-  have ha_pow : a ^ m = 0 := by
-    have hmul : ∀ z : E, z ^ m = 0 → (nilLog φ m z) ^ m = 0 := by
-      intro z hz
-      have hfactor : ∃ w : E, nilLog φ m z = z * w ∧ Commute z w := by
-        refine ⟨∑ j ∈ Finset.range (m - 1),
-            φ ((-1 : ℚ) ^ j / ((j + 1 : ℕ) : ℚ)) * z ^ j, ?_, ?_⟩
-        · rw [nilLog_eq_sum, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun j _ => ?_
-          rw [pow_succ', ← mul_assoc, hcomm, mul_assoc]
-        · refine Commute.sum_right _ _ _ fun j _ => ?_
-          exact Commute.mul_right (hcomm _ z).symm (Commute.pow_right rfl j)
-      rcases hfactor with ⟨w, hw, hzw⟩
-      rw [hw, hzw.mul_pow, hz, zero_mul]
-    exact hmul x hx
-  have hb_pow : b ^ m = 0 := by
-    have hfactor : ∃ w : E, b = y * w ∧ Commute y w := by
-      refine ⟨∑ j ∈ Finset.range (m - 1),
-          φ ((-1 : ℚ) ^ j / ((j + 1 : ℕ) : ℚ)) * y ^ j, ?_, ?_⟩
-      · rw [show b = nilLog φ m y from rfl, nilLog_eq_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        rw [pow_succ', ← mul_assoc, hcomm, mul_assoc]
-      · refine Commute.sum_right _ _ _ fun j _ => ?_
-        exact Commute.mul_right (hcomm _ y).symm (Commute.pow_right rfl j)
-    rcases hfactor with ⟨w, hw, hyw⟩
-    rw [hw, hyw.mul_pow, hy, zero_mul]
-  have hab : Commute a b := by
-    rw [show a = nilLog φ m x from rfl, show b = nilLog φ m y from rfl, nilLog_eq_sum, nilLog_eq_sum]
-    refine Commute.sum_left _ _ _ fun i _ => Commute.sum_right _ _ _ fun j _ => ?_
-    refine Commute.mul_left ?_ ?_
-    · exact Commute.mul_right (hcomm _ _) (hcomm _ _)
-    · exact Commute.mul_right (hcomm _ _).symm (hxy.pow_pow _ _)
-  have hab_pow : (a + b) ^ (2 * m) = 0 := by
-    rw [hab.add_pow]
-    refine Finset.sum_eq_zero fun i hi => ?_
-    by_cases h : i < m
-    · have hj : m ≤ 2 * m - i := by omega
-      have hbi : b ^ (2 * m - i) = 0 := by
-        rw [show 2 * m - i = m + (2 * m - i - m) by omega, pow_add, hb_pow, zero_mul]
-      simp [hbi]
-    · have hai : a ^ i = 0 := by
-        rw [show i = m + (i - m) by omega, pow_add, ha_pow, zero_mul]
-      simp [hai]
-  have hexp : nilExp φ (2 * m) (a + b) = (1 + x) * (1 + y) := by
-    rw [nilExp_add φ hcomm hab ha_pow hb_pow, nilExp_nilLog φ hcomm hm hx,
-      nilExp_nilLog φ hcomm hm hy]
-  rw [← hexp, nilLog_nilExp_sub_one φ hcomm (by omega) hab_pow]
-
-private def ad {E : Type} [Ring E] (x y : E) : E := x * y - y * x
-
-private lemma ad_iter_eq_sum {E : Type} [Ring E] (x D : E) (r : ℕ) :
-    (ad x)^[r] D =
-      ∑ i ∈ Finset.range (r + 1),
-        (r.choose i : ℤ) • (x ^ i * D * (-x) ^ (r - i)) := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    rw [Function.iterate_succ_apply', ih]
-    unfold ad
-    rw [Finset.mul_sum, Finset.sum_mul, sub_eq_add_neg, ← Finset.sum_neg_distrib]
-    have h1 :
-        (∑ i ∈ Finset.range (r + 1), x * ((r.choose i : ℤ) • (x ^ i * D * (-x) ^ (r - i)))) =
-        ∑ i ∈ Finset.range (r + 1), (r.choose i : ℤ) • (x ^ (i + 1) * D * (-x) ^ (r - i)) := by
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [mul_smul_comm, ← mul_assoc, ← mul_assoc, ← pow_succ']
-    have h2 :
-        (∑ i ∈ Finset.range (r + 1), -(((r.choose i : ℤ) • (x ^ i * D * (-x) ^ (r - i))) * x)) =
-        ∑ i ∈ Finset.range (r + 1), (r.choose i : ℤ) • (x ^ i * D * (-x) ^ (r - i + 1)) := by
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [smul_mul_assoc, ← smul_neg, ← mul_neg, mul_assoc (x ^ i * D), ← pow_succ]
-    rw [h1, h2]
-    have hmid :
-        (∑ k ∈ Finset.range r, (r.choose k : ℤ) • (x ^ (k + 1) * D * (-x) ^ (r - k))) +
-        (∑ k ∈ Finset.range r, (r.choose (k + 1) : ℤ) • (x ^ (k + 1) * D * (-x) ^ (r - (k + 1) + 1))) =
-        ∑ k ∈ Finset.range r, ((r + 1).choose (k + 1) : ℤ) • (x ^ (k + 1) * D * (-x) ^ (r - k)) := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun k hk => ?_
-      have hkr : k < r := Finset.mem_range.mp hk
-      have hsub : r - (k + 1) + 1 = r - k := by omega
-      rw [hsub, ← add_zsmul, Nat.choose_succ_succ, Nat.cast_add]
-    have hre : (∑ i ∈ Finset.range (r + 1), (r.choose i : ℤ) • (x ^ (i + 1) * D * (-x) ^ (r - i))) =
-        (∑ k ∈ Finset.range r, (r.choose k : ℤ) • (x ^ (k + 1) * D * (-x) ^ (r - k))) +
-          x ^ (r + 1) * D := by
-      rw [Finset.sum_range_succ]
-      simp
-    have hre2 : (∑ i ∈ Finset.range (r + 1), (r.choose i : ℤ) • (x ^ i * D * (-x) ^ (r - i + 1))) =
-        D * (-x) ^ (r + 1) +
-        (∑ k ∈ Finset.range r, (r.choose (k + 1) : ℤ) • (x ^ (k + 1) * D * (-x) ^ (r - (k + 1) + 1))) := by
-      rw [Finset.sum_range_succ']
-      simp [add_comm]
-    -- Simpler: use Finset.sum_range_succ directly on the RHS
-    have hgoal :
-        (∑ i ∈ Finset.range (r + 1 + 1), ((r + 1).choose i : ℤ) • (x ^ i * D * (-x) ^ (r + 1 - i))) =
-        D * (-x) ^ (r + 1) +
-        (∑ k ∈ Finset.range r, ((r + 1).choose (k + 1) : ℤ) • (x ^ (k + 1) * D * (-x) ^ (r - k))) +
-        x ^ (r + 1) * D := by
-      rw [Finset.sum_range_succ, Finset.sum_range_succ']
-      simp only [Nat.choose_zero_right, Nat.choose_self, Nat.sub_zero, Nat.sub_self, pow_zero,
-        Nat.cast_one, one_zsmul, one_mul, mul_one, Nat.succ_sub_succ_eq_sub]
-      abel
-    rw [hre, hre2, hgoal, ← hmid]
-    abel
-
-private lemma nilExp_conj {E : Type} [Ring E] (φ : ℚ →+* E)
-    (hcomm : ∀ q y, φ q * y = y * φ q) {m : ℕ} {x : E} (hx : x ^ m = 0) (D : E) :
-    nilExp φ m x * D * nilExp φ m (-x) =
-      ∑ r ∈ Finset.range (2 * m), φ ((r.factorial : ℚ)⁻¹) * (ad x)^[r] D := by
-  have hnx : (-x) ^ m = 0 := by rw [neg_pow, hx, mul_zero]
-  rw [nilExp_eq_sum, nilExp_eq_sum]
-  rw [Finset.sum_mul, Finset.sum_mul]
-  simp_rw [Finset.mul_sum]
-  have hrhs :
-      (∑ r ∈ Finset.range (2 * m), φ ((r.factorial : ℚ)⁻¹) * (ad x)^[r] D) =
-      ∑ r ∈ Finset.range (2 * m), ∑ i ∈ Finset.range (r + 1),
-        φ ((i.factorial : ℚ)⁻¹) * x ^ i * D * (φ (((r - i).factorial : ℚ)⁻¹) * (-x) ^ (r - i)) := by
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [ad_iter_eq_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hir : i ≤ r := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-    have hcoeff : ((r.factorial : ℚ)⁻¹) * ((r.choose i : ℕ) : ℚ) =
-        ((i.factorial : ℚ)⁻¹) * (((r - i).factorial : ℚ)⁻¹) := by
-      have hch : (r.choose i : ℚ) * (i.factorial : ℚ) * ((r - i).factorial : ℚ) =
-          (r.factorial : ℚ) := by
-        exact_mod_cast Nat.choose_mul_factorial_mul_factorial hir
-      have h1 : (r.factorial : ℚ) ≠ 0 := by positivity
-      have h2 : (i.factorial : ℚ) ≠ 0 := by positivity
-      have h3 : ((r - i).factorial : ℚ) ≠ 0 := by positivity
-      have hmul_eq : (r.factorial : ℚ) * ((i.factorial : ℚ)⁻¹ * ((r - i).factorial : ℚ)⁻¹) =
-          (r.choose i : ℚ) := by
-        rw [← hch]
-        calc (r.choose i : ℚ) * (i.factorial : ℚ) * ((r - i).factorial : ℚ) *
-              ((i.factorial : ℚ)⁻¹ * ((r - i).factorial : ℚ)⁻¹)
-            = (r.choose i : ℚ) * ((i.factorial : ℚ) * (i.factorial : ℚ)⁻¹) *
-              (((r - i).factorial : ℚ) * ((r - i).factorial : ℚ)⁻¹) := by ring
-          _ = (r.choose i : ℚ) := by rw [mul_inv_cancel₀ h2, mul_inv_cancel₀ h3, mul_one, mul_one]
-      rw [← hmul_eq, ← mul_assoc, inv_mul_cancel₀ h1, one_mul]
-    have hz : ((r.choose i : ℤ) • (x ^ i * D * (-x) ^ (r - i))) =
-        φ ((r.choose i : ℕ) : ℚ) * (x ^ i * D * (-x) ^ (r - i)) := by
-      rw [natCast_zsmul, nsmul_eq_mul, map_natCast]
-    rw [hz, ← mul_assoc, ← map_mul, hcoeff, map_mul]
-    calc φ ((i.factorial : ℚ)⁻¹) * φ (((r - i).factorial : ℚ)⁻¹) * (x ^ i * D * (-x) ^ (r - i))
-        = φ ((i.factorial : ℚ)⁻¹) * (φ (((r - i).factorial : ℚ)⁻¹) * (x ^ i * D)) * (-x) ^ (r - i) := by
-            simp [mul_assoc]
-      _ = φ ((i.factorial : ℚ)⁻¹) * ((x ^ i * D) * φ (((r - i).factorial : ℚ)⁻¹)) * (-x) ^ (r - i) := by
-            rw [hcomm (((r - i).factorial : ℚ)⁻¹) (x ^ i * D)]
-      _ = φ ((i.factorial : ℚ)⁻¹) * x ^ i * D * (φ (((r - i).factorial : ℚ)⁻¹) * (-x) ^ (r - i)) := by
-            simp [mul_assoc]
-  rw [hrhs]
-  have hzero : ∀ i j, ¬ (i < m ∧ j < m) →
-      φ ((i.factorial : ℚ)⁻¹) * x ^ i * D * (φ ((j.factorial : ℚ)⁻¹) * (-x) ^ j) = 0 := by
-    intro i j hij
-    by_cases hi : i < m
-    · have hj : m ≤ j := by omega
-      have hxj : (-x) ^ j = 0 := by rw [show j = m + (j - m) by omega, pow_add, hnx, zero_mul]
-      simp [hxj]
-    · have hxi : x ^ i = 0 := by rw [show i = m + (i - m) by omega, pow_add, hx, zero_mul]
-      simp [hxi]
-  rw [Finset.sum_sigma', Finset.sum_sigma']
-  symm
-  refine Finset.sum_bij_ne_zero
-    (fun p _ _ => ⟨p.2, p.1 - p.2⟩)
-    (fun p hp hne => ?_)
-    (fun p₁ hp₁ _ p₂ hp₂ _ heq => ?_)
-    (fun q hq hqne => ?_)
-    (fun p _ _ => rfl)
-  · simp only [Finset.mem_sigma, Finset.mem_range] at hp ⊢
-    by_contra h
-    exact hne (hzero p.2 (p.1 - p.2) h)
-  · simp only [Finset.mem_sigma, Finset.mem_range] at hp₁ hp₂
-    have h2 : p₁.2 = p₂.2 := congrArg Sigma.fst heq
-    have h1 : p₁.1 - p₁.2 = p₂.1 - p₂.2 := congrArg Sigma.snd heq
-    cases p₁; cases p₂; dsimp at h1 h2 hp₁ hp₂
-    congr 1; omega
-  · simp only [Finset.mem_sigma, Finset.mem_range] at hq
-    refine ⟨⟨q.1 + q.2, q.1⟩, ?_, ?_, ?_⟩
-    · simp only [Finset.mem_sigma, Finset.mem_range]
-      exact ⟨by omega, by omega⟩
-    · intro hz
-      rw [Nat.add_sub_cancel_left] at hz
-      exact hqne hz
-    · cases q; dsimp; congr 1; omega
-
-/-! ### Section 2: Block matrix calculus and weight induction on `TCoalg k V n` -/
-
-private lemma lm_comp_sum {R M N P ι : Type} [CommRing R]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
-    (f : N →ₗ[R] P) (s : Finset ι) (g : ι → M →ₗ[R] N) :
-    f.comp (∑ i ∈ s, g i) = ∑ i ∈ s, f.comp (g i) := by
-  ext x
-  simp [LinearMap.sum_apply, map_sum]
-
-private lemma lm_sum_comp {R M N P ι : Type} [CommRing R]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
-    (s : Finset ι) (f : ι → N →ₗ[R] P) (g : M →ₗ[R] N) :
-    (∑ i ∈ s, f i).comp g = ∑ i ∈ s, (f i).comp g := by
-  ext x
-  simp [LinearMap.sum_apply]
-
-private noncomputable def block {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (T : Module.End k (TCoalg k V n)) (i j : Fin n) :
-    ⨂[k]^(j.1 + 1) V →ₗ[k] ⨂[k]^(i.1 + 1) V :=
-  (proj k V n i).comp (T.comp (incl k V n j))
-
-private lemma proj_incl_self {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (i : Fin n) : (proj k V n i).comp (incl k V n i) = LinearMap.id := by
-  ext x
+theorem pi_self' (i : Fin n) (x) : proj k V n i (incl k V n i x) = x := by
   simp [proj, incl]
 
-private lemma proj_incl_ne {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    {i j : Fin n} (h : i ≠ j) : (proj k V n i).comp (incl k V n j) = 0 := by
-  ext x
+theorem pi_ne' (i j : Fin n) (h : i ≠ j) (x) : proj k V n i (incl k V n j x) = 0 := by
   simp [proj, incl, h]
 
-private lemma proj_incl_of_eq {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    {i j : Fin n} (h : i = j) :
-    (proj k V n i).comp (incl k V n j) =
-      (TensorPower.cast k V (by subst h; rfl)).toLinearMap := by
-  subst h
-  rw [proj_incl_self, TensorPower.cast_refl]
-  rfl
+theorem ext_src {M : Type} [AddCommGroup M] [Module k M] (f g : TCoalg k V n →ₗ[k] M)
+    (h : ∀ m, f ∘ₗ incl k V n m = g ∘ₗ incl k V n m) : f = g :=
+  LinearMap.pi_ext' h
 
-private abbrev tone (k V : Type) [CommRing k] [AddCommGroup V] [Module k V] : ⨂[k]^0 V :=
-  @GradedMonoid.GOne.one ℕ (fun n => ⨂[k]^n V) _ _
+theorem ext_tgt {M : Type} [AddCommGroup M] [Module k M] (f g : M →ₗ[k] TCoalg k V n)
+    (h : ∀ m, proj k V n m ∘ₗ f = proj k V n m ∘ₗ g) : f = g := by
+  exact LinearMap.ext fun x => funext fun m => LinearMap.congr_fun (h m) x
 
-private abbrev tmul {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {a b : ℕ}
-    (x : ⨂[k]^a V) (y : ⨂[k]^b V) : ⨂[k]^(a + b) V :=
-  @GradedMonoid.GMul.mul ℕ (fun n => ⨂[k]^n V) _ _ a b x y
+theorem sum_incl_proj : ∑ m : Fin n, incl k V n m ∘ₗ proj k V n m = LinearMap.id := by
+  apply ext_src; intro j
+  rw [sum_comp', Finset.sum_eq_single j]
+  · rw [LinearMap.comp_assoc, pi_self]; rfl
+  · intro b _ hb; rw [LinearMap.comp_assoc, pi_ne _ _ hb, LinearMap.comp_zero]
+  · simp
 
-private lemma tmul_tprod {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {a b : ℕ}
-    (f : Fin a → V) (g : Fin b → V) :
-    tmul (PiTensorProduct.tprod k f) (PiTensorProduct.tprod k g) =
-      PiTensorProduct.tprod k (Fin.append f g) :=
-  TensorPower.tprod_mul_tprod k f g
+theorem comp_split {M N : Type} [AddCommGroup M] [Module k M] [AddCommGroup N] [Module k N]
+    (f : TCoalg k V n →ₗ[k] N) (g : M →ₗ[k] TCoalg k V n) :
+    f ∘ₗ g = ∑ m : Fin n, (f ∘ₗ incl k V n m) ∘ₗ (proj k V n m ∘ₗ g) := by
+  conv_lhs => rw [← LinearMap.id_comp g, ← sum_incl_proj]
+  rw [sum_comp', comp_sum']
+  refine Finset.sum_congr rfl fun m _ => ?_
+  simp only [LinearMap.comp_assoc]
 
-private lemma tensorPower_map_cast_mulEquiv_symm {k V : Type} [CommRing k] [AddCommGroup V]
-    [Module k V] {a₁ a₂ b₁ b₂ c : ℕ} (ha : a₁ = a₂) (hb : b₁ = b₂)
-    (hc₁ : c = a₁ + b₁) (hc₂ : c = a₂ + b₂) :
-    (TensorProduct.map (TensorPower.cast k V ha).toLinearMap (TensorPower.cast k V hb).toLinearMap).comp
-      (((TensorPower.mulEquiv (R := k) (M := V) (n := a₁) (m := b₁)).symm.toLinearMap).comp
-        (TensorPower.cast k V hc₁).toLinearMap) =
-    ((TensorPower.mulEquiv (R := k) (M := V) (n := a₂) (m := b₂)).symm.toLinearMap).comp
-      (TensorPower.cast k V hc₂).toLinearMap := by
-  subst ha; subst hb; subst hc₁
-  simp [TensorPower.cast_refl]
+/-- lowering tensor length by at least `r` -/
+def Low (k V : Type) [CommRing k] [AddCommGroup V] [Module k V] (n : ℕ) (r : ℕ)
+    (X : TCoalg k V n →ₗ[k] TCoalg k V n) : Prop :=
+  ∀ i j : Fin n, j.1 < i.1 + r → proj k V n i ∘ₗ X ∘ₗ incl k V n j = 0
 
-private lemma sum_incl_proj {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] (n : ℕ) :
-    ∑ i : Fin n, (incl k V n i).comp (proj k V n i) = LinearMap.id := by
-  ext x j
-  simp [proj, incl]
+theorem Low.comp {r s : ℕ} {X Y : TCoalg k V n →ₗ[k] TCoalg k V n}
+    (hX : Low k V n r X) (hY : Low k V n s Y) : Low k V n (r + s) (X ∘ₗ Y) := by
+  intro i j hij
+  have := comp_split (proj k V n i ∘ₗ X) (Y ∘ₗ incl k V n j)
+  rw [show proj k V n i ∘ₗ (X ∘ₗ Y) ∘ₗ incl k V n j = (proj k V n i ∘ₗ X) ∘ₗ (Y ∘ₗ incl k V n j)
+    by simp only [LinearMap.comp_assoc], this]
+  refine Finset.sum_eq_zero fun m _ => ?_
+  by_cases hm : m.1 < i.1 + r
+  · have h1 : (proj k V n i ∘ₗ X) ∘ₗ incl k V n m = 0 := by
+      rw [LinearMap.comp_assoc]; exact hX i m hm
+    rw [h1, LinearMap.zero_comp]
+  · have h1 : proj k V n m ∘ₗ (Y ∘ₗ incl k V n j) = 0 := hY m j (by omega)
+    rw [h1, LinearMap.comp_zero]
 
-private lemma end_ext {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    {T₁ T₂ : Module.End k (TCoalg k V n)} (h : ∀ i j, block T₁ i j = block T₂ i j) :
-    T₁ = T₂ := by
-  have h1 : T₁ = T₁.comp (∑ j : Fin n, (incl k V n j).comp (proj k V n j)) := by
-    rw [sum_incl_proj, LinearMap.comp_id]
-  have h2 : T₂ = T₂.comp (∑ j : Fin n, (incl k V n j).comp (proj k V n j)) := by
-    rw [sum_incl_proj, LinearMap.comp_id]
-  apply LinearMap.ext; intro x; funext i
-  have hi : ∀ T : Module.End k (TCoalg k V n),
-      T x i = ∑ j : Fin n, block T i j (proj k V n j x) := by
-    intro T
-    have hx : x = ∑ j : Fin n, incl k V n j (proj k V n j x) := by
-      have := congrArg (fun f : Module.End k (TCoalg k V n) => f x) (sum_incl_proj (k := k) (V := V) n)
-      simpa [LinearMap.sum_apply] using this.symm
-    conv_lhs => rw [hx]
-    rw [map_sum]
-    simp [block, proj]
-  rw [hi T₁, hi T₂]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [h i j]
+theorem Low.add {r : ℕ} {X Y : TCoalg k V n →ₗ[k] TCoalg k V n}
+    (hX : Low k V n r X) (hY : Low k V n r Y) : Low k V n r (X + Y) := by
+  intro i j hij
+  rw [LinearMap.add_comp, LinearMap.comp_add, hX i j hij, hY i j hij, add_zero]
 
-private lemma block_zero {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (i j : Fin n) : block (0 : Module.End k (TCoalg k V n)) i j = 0 := by
-  simp [block]
+theorem Low.sub {r : ℕ} {X Y : TCoalg k V n →ₗ[k] TCoalg k V n}
+    (hX : Low k V n r X) (hY : Low k V n r Y) : Low k V n r (X - Y) := by
+  intro i j hij
+  rw [LinearMap.sub_comp, LinearMap.comp_sub, hX i j hij, hY i j hij, sub_zero]
 
-private lemma block_one {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (i j : Fin n) :
-    block (1 : Module.End k (TCoalg k V n)) i j =
-      if h : i = j then by subst h; exact LinearMap.id else 0 := by
-  by_cases h : i = j
-  · subst h
-    simpa [block, Module.End.one_eq_id] using proj_incl_self (k := k) (V := V) i
-  · simpa [block, Module.End.one_eq_id, h] using proj_incl_ne (k := k) (V := V) h
+theorem Low.smul {r : ℕ} {X : TCoalg k V n →ₗ[k] TCoalg k V n} (c : k)
+    (hX : Low k V n r X) : Low k V n r (c • X) := by
+  intro i j hij
+  rw [LinearMap.smul_comp, LinearMap.comp_smul, hX i j hij, smul_zero]
 
-private lemma block_add {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (T₁ T₂ : Module.End k (TCoalg k V n)) (i j : Fin n) :
-    block (T₁ + T₂) i j = block T₁ i j + block T₂ i j := by
-  simp [block, LinearMap.add_comp, LinearMap.comp_add]
+theorem Low.mono {r s : ℕ} {X : TCoalg k V n →ₗ[k] TCoalg k V n}
+    (hX : Low k V n r X) (h : s ≤ r) : Low k V n s X :=
+  fun i j hij => hX i j (by omega)
 
-private lemma block_sub {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (T₁ T₂ : Module.End k (TCoalg k V n)) (i j : Fin n) :
-    block (T₁ - T₂) i j = block T₁ i j - block T₂ i j := by
-  simp [block, LinearMap.sub_comp, LinearMap.comp_sub]
+theorem Low.eq_zero {X : TCoalg k V n →ₗ[k] TCoalg k V n} (hX : Low k V n n X) : X = 0 := by
+  apply ext_src; intro j; apply ext_tgt; intro i
+  rw [hX i j (by omega)]; rfl
 
-private lemma block_sum {k V ι : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (s : Finset ι) (f : ι → Module.End k (TCoalg k V n)) (i j : Fin n) :
-    block (∑ a ∈ s, f a) i j = ∑ a ∈ s, block (f a) i j := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [block_zero]
-  | insert a s ha ih => rw [Finset.sum_insert ha, block_add, ih, Finset.sum_insert ha]
-
-private lemma block_comp {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (T₁ T₂ : Module.End k (TCoalg k V n)) (i j : Fin n) :
-    block (T₁ * T₂) i j = ∑ r : Fin n, (block T₁ i r).comp (block T₂ r j) := by
-  unfold block
-  change (proj k V n i).comp ((T₁.comp T₂).comp (incl k V n j)) = _
-  have hmid : T₁.comp T₂ = T₁.comp ((∑ r : Fin n, (incl k V n r).comp (proj k V n r)).comp T₂) := by
-    rw [sum_incl_proj, LinearMap.id_comp]
-  rw [hmid]
-  simp only [lm_sum_comp, lm_comp_sum, LinearMap.comp_assoc]
-
-private lemma block_single {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (a b : Fin n) (g : ⨂[k]^(b.1 + 1) V →ₗ[k] ⨂[k]^(a.1 + 1) V) (i j : Fin n) :
-    block ((incl k V n a).comp (g.comp (proj k V n b))) i j =
-      if hi : i = a then
-        if hj : j = b then by subst hi; subst hj; exact g else 0
-      else 0 := by
-  unfold block
-  by_cases hi : i = a
-  · subst hi
-    rw [← LinearMap.comp_assoc, ← LinearMap.comp_assoc, proj_incl_self, LinearMap.id_comp]
-    by_cases hj : j = b
-    · subst hj
-      rw [LinearMap.comp_assoc, proj_incl_self, LinearMap.comp_id]
-      simp
-    · rw [LinearMap.comp_assoc, proj_incl_ne (Ne.symm hj), LinearMap.comp_zero]
-      simp [hj]
-  · rw [← LinearMap.comp_assoc, ← LinearMap.comp_assoc, proj_incl_ne hi, LinearMap.zero_comp,
-      LinearMap.zero_comp]
-    simp [hi]
-
-private lemma block_incl_left {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (a : Fin n) (h : TCoalg k V n →ₗ[k] ⨂[k]^(a.1 + 1) V) (i j : Fin n) :
-    block ((incl k V n a).comp h) i j =
-      if hi : i = a then by subst hi; exact h.comp (incl k V n j) else 0 := by
-  unfold block
-  by_cases hi : i = a
-  · subst hi
-    rw [← LinearMap.comp_assoc, ← LinearMap.comp_assoc, proj_incl_self, LinearMap.id_comp]
-    simp
-  · rw [← LinearMap.comp_assoc, ← LinearMap.comp_assoc, proj_incl_ne hi, LinearMap.zero_comp,
-      LinearMap.zero_comp]
-    simp [hi]
-
-private def IsStrictlyDecreasing {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (T : Module.End k (TCoalg k V n)) : Prop :=
-  ∀ i j : Fin n, j.1 ≤ i.1 → block T i j = 0
-
-private lemma strictlyDecreasing_pow {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} {T : Module.End k (TCoalg k V n)} (hT : IsStrictlyDecreasing T) :
-    ∀ r : ℕ, ∀ i j : Fin n, j.1 < i.1 + r → block (T ^ r) i j = 0 := by
-  intro r
-  induction r with
+theorem Low.pow {r : ℕ} {X : TCoalg k V n →ₗ[k] TCoalg k V n} (hX : Low k V n r X) (m : ℕ) :
+    Low k V n (r * m) (X ^ m) := by
+  induction m with
   | zero =>
-    intro i j hij
-    rw [pow_zero, block_one, dif_neg (by intro h; subst h; omega)]
-  | succ r ih =>
-    intro i j hij
-    rw [pow_succ', block_comp]
-    refine Finset.sum_eq_zero fun t _ => ?_
-    by_cases ht : t.1 ≤ i.1
-    · rw [hT i t ht, LinearMap.zero_comp]
-    · rw [ih t j (by omega), LinearMap.comp_zero]
+    intro i j h
+    rw [pow_zero, Module.End.one_eq_id, LinearMap.id_comp]
+    exact pi_ne i j (fun e => by subst e; omega)
+  | succ m ih =>
+    rw [pow_succ, Module.End.mul_eq_comp]
+    have := ih.comp hX
+    rwa [← Nat.mul_succ] at this
 
-private lemma strictlyDecreasing_pow_n {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} {T : Module.End k (TCoalg k V n)} (hT : IsStrictlyDecreasing T) :
-    T ^ n = 0 := by
-  apply end_ext
-  intro i j
-  rw [block_zero]
-  exact strictlyDecreasing_pow hT n i j (by omega)
+theorem Low.zero_left {r : ℕ} {X : TCoalg k V n →ₗ[k] TCoalg k V n} (hX : Low k V n r X)
+    (j : Fin n) (hj : j.1 < r) : X ∘ₗ incl k V n j = 0 := by
+  apply ext_tgt; intro i
+  simp only [LinearMap.comp_zero, LinearMap.comp_assoc]; exact hX i j (by omega)
 
-private def IsPureWeight {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (T : Module.End k (TCoalg k V n)) (w : ℕ) : Prop :=
-  ∀ i j : Fin n, j.1 ≠ i.1 + w → block T i j = 0
+theorem Low.zero_right {r : ℕ} {X : TCoalg k V n →ₗ[k] TCoalg k V n} (hX : Low k V n r X)
+    (i : Fin n) (hi : n ≤ i.1 + r) : proj k V n i ∘ₗ X = 0 := by
+  apply ext_src; intro j
+  rw [LinearMap.comp_assoc, hX i j (by omega)]; rfl
 
-private lemma pureWeight_comp {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    {A B : Module.End k (TCoalg k V n)} {w₁ w₂ : ℕ}
-    (hA : IsPureWeight A w₁) (hB : IsPureWeight B w₂) :
-    IsPureWeight (A * B) (w₁ + w₂) := by
-  intro i j hij
-  rw [block_comp]
-  refine Finset.sum_eq_zero fun r _ => ?_
-  by_cases hr : r.1 = i.1 + w₁
-  · rw [hB r j (by omega), LinearMap.comp_zero]
-  · rw [hA i r hr, LinearMap.zero_comp]
 
-private lemma pureWeight_ad {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    {A B : Module.End k (TCoalg k V n)} {w₁ w₂ : ℕ}
-    (hA : IsPureWeight A w₁) (hB : IsPureWeight B w₂) :
-    IsPureWeight (ad A B) (w₁ + w₂) := by
-  intro i j hij
-  unfold ad
-  rw [block_sub, pureWeight_comp hA hB i j hij]
-  have h2 : IsPureWeight (B * A) (w₂ + w₁) := pureWeight_comp hB hA
-  rw [h2 i j (by omega), sub_zero]
+open PiTensorProduct in
+theorem mulEquiv_symm_tprod (a b : ℕ) (f : Fin (a + b) → V) :
+    (TensorPower.mulEquiv (R := k) (M := V) (n := a) (m := b)).symm (tprod k f) =
+      tprod k (fun i => f (Fin.castAdd b i)) ⊗ₜ tprod k (fun i => f (Fin.natAdd a i)) := by
+  rw [LinearEquiv.symm_apply_eq]
+  have := TensorPower.tprod_mul_tprod k (fun i => f (Fin.castAdd b i)) (fun i => f (Fin.natAdd a i))
+  rw [TensorPower.gMul_def] at this
+  rw [this, Fin.append_castAdd_natAdd]
 
-private noncomputable def weightPart {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} (T : Module.End k (TCoalg k V n)) (w : ℕ) : Module.End k (TCoalg k V n) :=
-  ∑ i : Fin n, ∑ j : Fin n,
-    if j.1 = i.1 + w then (incl k V n i).comp ((block T i j).comp (proj k V n j)) else 0
-
-private lemma block_weightPart {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (T : Module.End k (TCoalg k V n)) (w : ℕ) (i j : Fin n) :
-    block (weightPart T w) i j = if j.1 = i.1 + w then block T i j else 0 := by
-  unfold weightPart
-  rw [block_sum]
-  simp_rw [block_sum]
-  rw [Finset.sum_eq_single i]
-  · rw [Finset.sum_eq_single j]
-    · by_cases h : j.1 = i.1 + w
-      · simp [h, block_single]
-      · simp [h, block_zero]
-    · intro b _ hb
-      by_cases h : b.1 = i.1 + w
-      · simp [h, block_single, Ne.symm hb]
-      · simp [h, block_zero]
-    · intro hj; exact absurd (Finset.mem_univ j) hj
-  · intro a _ ha
-    refine Finset.sum_eq_zero fun b _ => ?_
-    by_cases h : b.1 = a.1 + w
-    · simp [h, block_single, Ne.symm ha]
-    · simp [h, block_zero]
-  · intro hi; exact absurd (Finset.mem_univ i) hi
-
-private lemma weightPart_isPureWeight {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} (T : Module.End k (TCoalg k V n)) (w : ℕ) :
-    IsPureWeight (weightPart T w) w := by
-  intro i j hij
-  rw [block_weightPart, if_neg hij]
-
-private lemma weightPart_add {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (A B : Module.End k (TCoalg k V n)) (w : ℕ) :
-    weightPart (A + B) w = weightPart A w + weightPart B w := by
-  apply end_ext
-  intro i j
-  rw [block_add, block_weightPart, block_weightPart, block_weightPart, block_add]
-  split_ifs <;> simp
-
-private lemma weightPart_sum {k V ι : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (s : Finset ι) (f : ι → Module.End k (TCoalg k V n)) (w : ℕ) :
-    weightPart (∑ a ∈ s, f a) w = ∑ a ∈ s, weightPart (f a) w := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    apply end_ext; intro i j
-    simp [block_weightPart, block_zero]
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, weightPart_add, ih, Finset.sum_insert ha]
-
-private lemma weightPart_of_pureWeight {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} {A : Module.End k (TCoalg k V n)} {w : ℕ} (hA : IsPureWeight A w) :
-    weightPart A w = A := by
-  apply end_ext
-  intro i j
-  rw [block_weightPart]
-  by_cases h : j.1 = i.1 + w
-  · simp [h]
-  · simp [h, hA i j h]
-
-private lemma weightPart_eq_zero_of_pureWeight_ne {k V : Type} [CommRing k] [AddCommGroup V]
-    [Module k V] {n : ℕ} {A : Module.End k (TCoalg k V n)} {w w' : ℕ}
-    (hA : IsPureWeight A w') (hne : w ≠ w') :
-    weightPart A w = 0 := by
-  apply end_ext
-  intro i j
-  rw [block_weightPart, block_zero]
-  by_cases h : j.1 = i.1 + w
-  · simp [h, hA i j (by omega)]
-  · simp [h]
-
-private lemma sum_weightPart {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    {T : Module.End k (TCoalg k V n)} (hT : IsStrictlyDecreasing T) :
-    T = ∑ w ∈ Finset.Ico 1 n, weightPart T w := by
-  apply end_ext
-  intro i j
-  rw [block_sum]
-  simp_rw [block_weightPart]
-  by_cases hij : j.1 ≤ i.1
-  · rw [hT i j hij]
-    symm
-    refine Finset.sum_eq_zero fun w hw => ?_
-    have hw' := Finset.mem_Ico.mp hw
-    simp [show j.1 ≠ i.1 + w by omega]
-  · rw [Finset.sum_eq_single (j.1 - i.1)]
-    · rw [if_pos (by omega)]
-    · intro w _ hne
-      simp [show j.1 ≠ i.1 + w by omega]
-    · intro hmem
-      exfalso
-      apply hmem
-      exact Finset.mem_Ico.mpr ⟨by omega, by omega⟩
-
-private noncomputable def ratToEnd {k M : Type} [CommRing k] [Algebra ℚ k]
-    [AddCommGroup M] [Module k M] : ℚ →+* Module.End k M :=
-  (algebraMap k (Module.End k M)).comp (algebraMap ℚ k)
-
-private lemma ratToEnd_comm {k M : Type} [CommRing k] [Algebra ℚ k]
-    [AddCommGroup M] [Module k M] (q : ℚ) (f : Module.End k M) :
-    ratToEnd q * f = f * ratToEnd q := by
-  ext x
-  simp [ratToEnd, Algebra.algebraMap_eq_smul_one]
-
-private lemma block_ratToEnd_mul {k V : Type} [CommRing k] [Algebra ℚ k]
-    [AddCommGroup V] [Module k V] {n : ℕ} (q : ℚ) (T : Module.End k (TCoalg k V n)) (i j : Fin n) :
-    block (ratToEnd q * T) i j = (algebraMap ℚ k q) • block T i j := by
-  ext x
-  simp [block, ratToEnd, Algebra.algebraMap_eq_smul_one, proj]
-
-private lemma weightPart_ratToEnd_mul {k V : Type} [CommRing k] [Algebra ℚ k]
-    [AddCommGroup V] [Module k V] {n : ℕ} (q : ℚ) (T : Module.End k (TCoalg k V n)) (w : ℕ) :
-    weightPart (ratToEnd q * T) w = ratToEnd q * weightPart T w := by
-  apply end_ext
-  intro i j
-  rw [block_weightPart, block_ratToEnd_mul, block_ratToEnd_mul, block_weightPart]
-  split_ifs <;> simp
-
-private lemma ad_sum_left {E ι : Type} [Ring E] (s : Finset ι) (f : ι → E) (y : E) :
-    ad (∑ a ∈ s, f a) y = ∑ a ∈ s, ad (f a) y := by
-  unfold ad
-  rw [Finset.sum_mul, Finset.mul_sum, Finset.sum_sub_distrib]
-
-private lemma ad_add_right {E : Type} [Ring E] (x y z : E) :
-    ad x (y + z) = ad x y + ad x z := by
-  unfold ad; rw [mul_add, add_mul]; abel
-
-private lemma ad_iter_add {E : Type} [Ring E] (x y z : E) (r : ℕ) :
-    (ad x)^[r] (y + z) = (ad x)^[r] y + (ad x)^[r] z := by
-  induction r with
-  | zero => rfl
-  | succ r ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
-      Function.iterate_succ_apply', ih, ad_add_right]
-
-private lemma ad_iter_pureWeight_of_vanish {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} (ξ D₂ : Module.End k (TCoalg k V n))
-    (hξ : IsStrictlyDecreasing ξ) (hD₂ : IsPureWeight D₂ 1)
-    (K : ℕ) (hvan : ∀ w, 1 ≤ w → w < K → ad (weightPart ξ w) D₂ = 0) :
-    ∀ r : ℕ, 1 ≤ r → ∀ i j : Fin n, j.1 < i.1 + K + r → block ((ad ξ)^[r] D₂) i j = 0 := by
-  intro r hr
-  induction r with
-  | zero => omega
-  | succ r ih =>
-    cases r with
-    | zero =>
-      intro i j hij
-      change block (ad ξ D₂) i j = 0
-      rw [sum_weightPart hξ, ad_sum_left, block_sum]
-      refine Finset.sum_eq_zero fun w hw => ?_
-      have hw' := Finset.mem_Ico.mp hw
-      by_cases hwK : w < K
-      · rw [hvan w hw'.1 hwK, block_zero]
-      · exact pureWeight_ad (weightPart_isPureWeight ξ w) hD₂ i j (by omega)
-    | succ r' =>
-      intro i j hij
-      rw [Function.iterate_succ_apply']
-      change block (ξ * (ad ξ)^[r' + 1] D₂ - (ad ξ)^[r' + 1] D₂ * ξ) i j = 0
-      rw [block_sub, block_comp, block_comp]
-      have h1 : ∑ t : Fin n, (block ξ i t).comp (block ((ad ξ)^[r' + 1] D₂) t j) = 0 := by
-        refine Finset.sum_eq_zero fun t _ => ?_
-        by_cases ht : t.1 ≤ i.1
-        · rw [hξ i t ht, LinearMap.zero_comp]
-        · rw [ih (by omega) t j (by omega), LinearMap.comp_zero]
-      have h2 : ∑ t : Fin n, (block ((ad ξ)^[r' + 1] D₂) i t).comp (block ξ t j) = 0 := by
-        refine Finset.sum_eq_zero fun t _ => ?_
-        by_cases ht : j.1 ≤ t.1
-        · rw [hξ t j ht, LinearMap.comp_zero]
-        · rw [ih (by omega) i t (by omega), LinearMap.zero_comp]
-      rw [h1, h2, sub_self]
-
-private lemma ad_iter_strictlyDecreasing_dn {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} (ξ Dₙ : Module.End k (TCoalg k V n))
-    (hξ : IsStrictlyDecreasing ξ) (hDₙ : IsPureWeight Dₙ (n - 1)) :
-    ∀ r : ℕ, 1 ≤ r → (ad ξ)^[r] Dₙ = 0 := by
-  have h1 : ad ξ Dₙ = 0 := by
-    apply end_ext
-    intro i j
-    unfold ad
-    rw [block_zero, block_sub, block_comp, block_comp]
-    have ha : ∑ t : Fin n, (block ξ i t).comp (block Dₙ t j) = 0 := by
-      refine Finset.sum_eq_zero fun t _ => ?_
-      by_cases ht : t.1 ≤ i.1
-      · rw [hξ i t ht, LinearMap.zero_comp]
-      · rw [hDₙ t j (by omega), LinearMap.comp_zero]
-    have hb : ∑ t : Fin n, (block Dₙ i t).comp (block ξ t j) = 0 := by
-      refine Finset.sum_eq_zero fun t _ => ?_
-      by_cases ht : j.1 ≤ t.1
-      · rw [hξ t j ht, LinearMap.comp_zero]
-      · rw [hDₙ i t (by omega), LinearMap.zero_comp]
-    rw [ha, hb, sub_zero]
-  intro r hr
-  cases r with
-  | zero => omega
-  | succ r' =>
-    induction r' with
-    | zero => exact h1
-    | succ r'' ih =>
-      rw [Function.iterate_succ_apply', ih (by omega)]
-      simp [ad]
-
-private lemma kaledin_weight_induction {k V : Type} [CommRing k] [Algebra ℚ k]
-    [AddCommGroup V] [Module k V] {n : ℕ} (hn : 3 ≤ n)
-    (ξ D₂ Dₙ Dₙ' : Module.End k (TCoalg k V n))
-    (hξ : IsStrictlyDecreasing ξ)
-    (hD₂ : IsPureWeight D₂ 1)
-    (hDₙ : IsPureWeight Dₙ (n - 1)) (hDₙ' : IsPureWeight Dₙ' (n - 1))
-    (hconj : D₂ + Dₙ' =
-      ∑ r ∈ Finset.range (2 * n), ratToEnd ((r.factorial : ℚ)⁻¹) * (ad ξ)^[r] (D₂ + Dₙ)) :
-    Dₙ' - Dₙ = ad (weightPart ξ (n - 2)) D₂ := by
-  have hsplit : Dₙ' - Dₙ =
-      ∑ r ∈ Finset.Ico 1 (2 * n), ratToEnd ((r.factorial : ℚ)⁻¹) * (ad ξ)^[r] D₂ := by
-    have h0 : ∑ r ∈ Finset.range (2 * n), ratToEnd ((r.factorial : ℚ)⁻¹) * (ad ξ)^[r] (D₂ + Dₙ) =
-        (D₂ + Dₙ) + ∑ r ∈ Finset.Ico 1 (2 * n),
-          ratToEnd ((r.factorial : ℚ)⁻¹) * (ad ξ)^[r] (D₂ + Dₙ) := by
-      have hico : Finset.range (2 * n) = insert 0 (Finset.Ico 1 (2 * n)) := by
-        ext x; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
-      rw [hico, Finset.sum_insert (by simp)]
-      simp
-    rw [h0] at hconj
-    have hkill : ∑ r ∈ Finset.Ico 1 (2 * n),
-        ratToEnd ((r.factorial : ℚ)⁻¹) * (ad ξ)^[r] (D₂ + Dₙ) =
-        ∑ r ∈ Finset.Ico 1 (2 * n), ratToEnd ((r.factorial : ℚ)⁻¹) * (ad ξ)^[r] D₂ := by
-      refine Finset.sum_congr rfl fun r hr => ?_
-      have hr1 : 1 ≤ r := (Finset.mem_Ico.mp hr).1
-      rw [ad_iter_add, ad_iter_strictlyDecreasing_dn ξ Dₙ hξ hDₙ r hr1, add_zero]
-    rw [hkill] at hconj
-    have hsub : D₂ + Dₙ' - (D₂ + Dₙ) = Dₙ' - Dₙ := by abel
-    rw [← hsub, hconj, add_sub_cancel_left]
-  have hvan : ∀ K, K ≤ n - 2 → ∀ w, 1 ≤ w → w < K → ad (weightPart ξ w) D₂ = 0 := by
-    intro K
-    induction K with
-    | zero => intro _ w hw1 hw0; omega
-    | succ K ih =>
-      intro hK w hw1 hwK
-      by_cases hwlt : w < K
-      · exact ih (by omega) w hw1 hwlt
-      · have hweq : w = K := by omega
-        subst hweq
-        have hih := ih (by omega)
-        have hwp := congrArg (fun T => weightPart T (w + 1)) hsplit
-        have hlhs : weightPart (Dₙ' - Dₙ) (w + 1) = 0 := by
-          have hp : IsPureWeight (Dₙ' - Dₙ) (n - 1) := by
-            intro i j hij; rw [block_sub, hDₙ' i j hij, hDₙ i j hij, sub_self]
-          exact weightPart_eq_zero_of_pureWeight_ne hp (by omega)
-        rw [hlhs, weightPart_sum] at hwp
-        have hico1 : Finset.Ico 1 (2 * n) = insert 1 (Finset.Ico 2 (2 * n)) := by
-          ext x; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
-        rw [hico1, Finset.sum_insert (by simp)] at hwp
-        have hrest : ∑ r ∈ Finset.Ico 2 (2 * n),
-            weightPart (ratToEnd ((r.factorial : ℚ)⁻¹) * (ad ξ)^[r] D₂) (w + 1) = 0 := by
-          refine Finset.sum_eq_zero fun r hr => ?_
-          have hr2 : 2 ≤ r := (Finset.mem_Ico.mp hr).1
-          rw [weightPart_ratToEnd_mul]
-          have hzero : weightPart ((ad ξ)^[r] D₂) (w + 1) = 0 := by
-            apply end_ext; intro i j
-            rw [block_weightPart, block_zero]
-            split_ifs with h
-            · exact ad_iter_pureWeight_of_vanish ξ D₂ hξ hD₂ w hih r (by omega) i j (by omega)
-            · rfl
-          rw [hzero, mul_zero]
-        rw [hrest, add_zero] at hwp
-        simp only [Nat.factorial_one, Nat.cast_one, inv_one, map_one, one_mul,
-          Function.iterate_one] at hwp
-        have hfirst : weightPart (ad ξ D₂) (w + 1) = ad (weightPart ξ w) D₂ := by
-          conv_lhs => rw [sum_weightPart hξ]
-          rw [ad_sum_left, weightPart_sum]
-          rw [Finset.sum_eq_single w]
-          · exact weightPart_of_pureWeight (pureWeight_ad (weightPart_isPureWeight ξ w) hD₂)
-          · intro u _ hne
-            exact weightPart_eq_zero_of_pureWeight_ne
-              (pureWeight_ad (weightPart_isPureWeight ξ u) hD₂) (by omega)
-          · intro hmem; exact absurd (Finset.mem_Ico.mpr ⟨hw1, by omega⟩) hmem
-        rw [hfirst] at hwp
-        exact hwp.symm
-  have hvan_all := hvan (n - 2) (le_refl _)
-  have hwp := congrArg (fun T => weightPart T (n - 1)) hsplit
-  have hlhs : weightPart (Dₙ' - Dₙ) (n - 1) = Dₙ' - Dₙ := by
-    refine weightPart_of_pureWeight fun i j hij => ?_
-    rw [block_sub, hDₙ' i j hij, hDₙ i j hij, sub_self]
-  rw [hlhs, weightPart_sum] at hwp
-  have hico1 : Finset.Ico 1 (2 * n) = insert 1 (Finset.Ico 2 (2 * n)) := by
-    ext x; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
-  rw [hico1, Finset.sum_insert (by simp)] at hwp
-  have hrest : ∑ r ∈ Finset.Ico 2 (2 * n),
-      weightPart (ratToEnd ((r.factorial : ℚ)⁻¹) * (ad ξ)^[r] D₂) (n - 1) = 0 := by
-    refine Finset.sum_eq_zero fun r hr => ?_
-    have hr2 : 2 ≤ r := (Finset.mem_Ico.mp hr).1
-    rw [weightPart_ratToEnd_mul]
-    have hzero : weightPart ((ad ξ)^[r] D₂) (n - 1) = 0 := by
-      apply end_ext; intro i j
-      rw [block_weightPart, block_zero]
-      split_ifs with h
-      · exact ad_iter_pureWeight_of_vanish ξ D₂ hξ hD₂ (n - 2) hvan_all r (by omega) i j (by omega)
-      · rfl
-    rw [hzero, mul_zero]
-  rw [hrest, add_zero] at hwp
-  simp only [Nat.factorial_one, Nat.cast_one, inv_one, map_one, one_mul,
-    Function.iterate_one] at hwp
-  have hfirst : weightPart (ad ξ D₂) (n - 1) = ad (weightPart ξ (n - 2)) D₂ := by
-    conv_lhs => rw [sum_weightPart hξ]
-    rw [ad_sum_left, weightPart_sum]
-    rw [Finset.sum_eq_single (n - 2)]
-    · have hadd : n - 2 + 1 = n - 1 := by omega
-      rw [← hadd]
-      exact weightPart_of_pureWeight (pureWeight_ad (weightPart_isPureWeight ξ (n - 2)) hD₂)
-    · intro u _ hne
-      exact weightPart_eq_zero_of_pureWeight_ne
-        (pureWeight_ad (weightPart_isPureWeight ξ u) hD₂) (by omega)
-    · intro hmem; exact absurd (Finset.mem_Ico.mpr ⟨by omega, by omega⟩) hmem
-  rw [hfirst] at hwp
-  exact hwp
-
-/-! ### Section 3: Bar coderivations, logarithm of `F`, and equivalence for `n ≥ 3` -/
-
-private lemma barDiff2Step_zero {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V) :
-    barDiff2Step k V σ b₂ 0 = b₂ := by
-  unfold barDiff2Step
-  rw [Fin.sum_univ_one]
-  apply PiTensorProduct.ext
-  ext f
-  simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    Fin.val_zero, Nat.sub_zero]
-  have h1 : (TensorPower.mulEquiv (R := k) (M := V) (n := 2) (m := 0)).symm
-      (TensorPower.cast k V (show 0 + 2 = (0 + 2) + (0 - 0) by omega) (PiTensorProduct.tprod k f)) =
-      PiTensorProduct.tprod k f ⊗ₜ[k] tone k V := by
-    apply (TensorPower.mulEquiv (R := k) (M := V) (n := 2) (m := 0)).injective
-    rw [LinearEquiv.apply_symm_apply]
-    symm
-    change tmul (PiTensorProduct.tprod k f) (tone k V) = _
-    have hmul := TensorPower.mul_one (R := k) (M := V) (PiTensorProduct.tprod k f)
-    simpa [tone, tmul, TensorPower.cast_refl] using hmul
-  rw [h1, TensorProduct.map_tmul]
-  have h2 : (TensorPower.mulEquiv (R := k) (M := V) (n := 0) (m := 2)).symm
-      (PiTensorProduct.tprod k f) =
-      tone k V ⊗ₜ[k] PiTensorProduct.tprod k f := by
-    apply (TensorPower.mulEquiv (R := k) (M := V) (n := 0) (m := 2)).injective
-    rw [LinearEquiv.apply_symm_apply]
-    symm
-    change tmul (tone k V) (PiTensorProduct.tprod k f) = _
-    have hmul := TensorPower.one_mul (R := k) (M := V) (PiTensorProduct.tprod k f)
-    simpa [tone, tmul, TensorPower.cast_refl] using hmul
-  simp only [LinearEquiv.coe_coe, h2, LinearMap.id_apply, TensorProduct.map_tmul]
-  have hσ0 : tensorPowMap k V σ 0 (tone k V) = tone k V := by
-    unfold tensorPowMap
-    dsimp only [tone]
-    rw [TensorPower.gOne_def, PiTensorProduct.map_tprod]
-    congr 1; ext i; exact Fin.elim0 i
-  rw [hσ0]
-  change TensorPower.cast k V (show (0 + 1) + 0 = 1 by omega)
-    (tmul (tmul (tone k V) (b₂ (PiTensorProduct.tprod k f))) (tone k V)) = _
-  rw [TensorPower.mul_one]
-  have h := TensorPower.one_mul (R := k) (M := V) (b₂ (PiTensorProduct.tprod k f))
-  simpa [tone, tmul, TensorPower.cast_refl] using h
-
-private lemma block_barDiff2 {k V : Type} [CommRing k] [AddCommGroup V] [Module k V] {n : ℕ}
-    (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V) (i j : Fin n) :
-    block (barDiff2 k V n σ b₂) i j =
-      if h : j.1 = i.1 + 1 then
-        (barDiff2Step k V σ b₂ i.1).comp
-          ((TensorPower.cast k V (show j.1 + 1 = i.1 + 2 by omega)).toLinearMap)
-      else 0 := by
-  unfold barDiff2
-  rw [block_sum]
-  by_cases h : j.1 = i.1 + 1
-  · have hi : i.1 < n - 1 := by omega
-    rw [Finset.sum_eq_single ⟨i.1, hi⟩]
-    · rw [block_incl_left, dif_pos rfl, dif_pos h]
-      simp only [LinearMap.comp_assoc]
-      rw [proj_incl_of_eq (Fin.ext (by change i.1 + 1 = j.1; omega))]
-      apply LinearMap.ext; intro x; simp
-    · intro m _ hne
-      rw [block_incl_left]
-      have hne' : i ≠ ⟨m.1, by omega⟩ := by
-        intro heq; apply hne; exact Fin.ext (congrArg Fin.val heq).symm
-      simp [hne']
-    · intro hmem; exact absurd (Finset.mem_univ _) hmem
-  · simp only [h, ↓reduceDIte]
-    refine Finset.sum_eq_zero fun m _ => ?_
-    rw [block_incl_left]
-    split_ifs with h1
-    · subst h1
-      have hne : (⟨m.1 + 1, by omega⟩ : Fin n) ≠ j := by
-        intro heq; apply h; exact (congrArg Fin.val heq).symm
-      simp only [LinearMap.comp_assoc, proj_incl_ne hne, LinearMap.comp_zero]
-    · rfl
-
-private lemma barDiff2_isPureWeight {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V) :
-    IsPureWeight (barDiff2 k V n σ b₂) 1 := by
-  intro i j hij
-  rw [block_barDiff2, dif_neg hij]
-
-private lemma barDiffN_isPureWeight {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} (hn : 3 ≤ n) (bₙ : ⨂[k]^n V →ₗ[k] ⨂[k]^1 V) :
-    IsPureWeight (barDiffN k V n hn bₙ) (n - 1) := by
-  intro i j hij
-  unfold barDiffN
-  rw [block_incl_left]
-  split_ifs with h1
-  · subst h1
-    have hne : (⟨n - 1, by omega⟩ : Fin n) ≠ j := by
-      intro heq; apply hij; have := congrArg Fin.val heq; dsimp at this ⊢; omega
-    simp only [LinearMap.comp_assoc, proj_incl_ne hne, LinearMap.comp_zero]
-  · rfl
-
-private lemma block_barDiffN_top {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} (hn : 3 ≤ n) (bₙ : ⨂[k]^n V →ₗ[k] ⨂[k]^1 V) :
-    block (barDiffN k V n hn bₙ) ⟨0, by omega⟩ ⟨n - 1, by omega⟩ =
-      bₙ.comp (TensorPower.cast k V (show n - 1 + 1 = n by omega)).toLinearMap := by
-  unfold barDiffN
-  rw [block_incl_left, dif_pos rfl]
-  simp only [LinearMap.comp_assoc, proj_incl_self, LinearMap.comp_id]
-
-private lemma isBarCoalgAuto_nilLog_coderiv {k V : Type} [CommRing k] [Algebra ℚ k]
-    [AddCommGroup V] [Module k V] {n : ℕ} (hn : 1 ≤ n)
-    {F : Module.End k (TCoalg k V n)} (hF : IsBarCoalgAuto k V n F) :
-    let N : Module.End k (TCoalg k V n) := F - 1
-    let ξ : Module.End k (TCoalg k V n) := nilLog ratToEnd n N
-    IsStrictlyDecreasing N ∧ IsStrictlyDecreasing ξ ∧
-      nilExp ratToEnd n ξ = F ∧
-      (deconcat k V n).comp ξ =
-        (TensorProduct.map ξ LinearMap.id + TensorProduct.map LinearMap.id ξ).comp (deconcat k V n) := by
-  set N : Module.End k (TCoalg k V n) := F - 1
-  set ξ : Module.End k (TCoalg k V n) := nilLog ratToEnd n N
-  have hNdec : IsStrictlyDecreasing N := by
-    intro i j hij
-    rw [block_sub, block_one]
-    by_cases h : i = j
-    · subst h; simp [block, hF.2.2 i]
-    · simp [block, h, hF.2.1 i j (by omega)]
-  have hNpow : N ^ n = 0 := strictlyDecreasing_pow_n hNdec
-  have hξdec : IsStrictlyDecreasing ξ := by
-    intro i j hij
-    rw [show ξ = nilLog ratToEnd n N from rfl, nilLog_eq_sum, block_sum]
-    refine Finset.sum_eq_zero fun r _ => ?_
-    rw [block_ratToEnd_mul, strictlyDecreasing_pow hNdec (r + 1) i j (by omega), smul_zero]
-  have hexp : nilExp ratToEnd n ξ = F := by
-    rw [show ξ = nilLog ratToEnd n N from rfl, nilExp_nilLog ratToEnd ratToEnd_comm hn hNpow]
-    simp [N]
-  have hNL_pow : (TensorProduct.map N (1 : Module.End k (TCoalg k V n))) ^ n = 0 := by
-    have hp : ∀ r, (TensorProduct.map N (1 : Module.End k (TCoalg k V n))) ^ r =
-        TensorProduct.map (N ^ r) (1 : Module.End k (TCoalg k V n)) := by
-      intro r; induction r with
-      | zero => simp [Module.End.one_eq_id]
-      | succ r ih =>
-        rw [pow_succ, pow_succ, ih]
-        change (TensorProduct.map (N ^ r) 1).comp (TensorProduct.map N 1) = _
-        rw [← TensorProduct.map_comp, Module.End.one_eq_id, LinearMap.comp_id]
-        rfl
-    rw [hp n, hNpow]
-    apply TensorProduct.ext'; intro x y; simp
-  have hNR_pow : (TensorProduct.map (1 : Module.End k (TCoalg k V n)) N) ^ n = 0 := by
-    have hp : ∀ r, (TensorProduct.map (1 : Module.End k (TCoalg k V n)) N) ^ r =
-        TensorProduct.map (1 : Module.End k (TCoalg k V n)) (N ^ r) := by
-      intro r; induction r with
-      | zero => simp [Module.End.one_eq_id]
-      | succ r ih =>
-        rw [pow_succ, pow_succ, ih]
-        change (TensorProduct.map 1 (N ^ r)).comp (TensorProduct.map 1 N) = _
-        rw [← TensorProduct.map_comp, Module.End.one_eq_id, LinearMap.comp_id]
-        rfl
-    rw [hp n, hNpow]
-    apply TensorProduct.ext'; intro x y; simp
-  have hcommLR : Commute
-      (TensorProduct.map N (1 : Module.End k (TCoalg k V n)))
-      (TensorProduct.map (1 : Module.End k (TCoalg k V n)) N) := by
-    change (TensorProduct.map N 1).comp (TensorProduct.map 1 N) =
-      (TensorProduct.map 1 N).comp (TensorProduct.map N 1)
-    rw [← TensorProduct.map_comp, ← TensorProduct.map_comp]
-    simp [Module.End.one_eq_id]
-  have hFF : TensorProduct.map F F =
-      (1 + TensorProduct.map N (1 : Module.End k (TCoalg k V n))) *
-      (1 + TensorProduct.map (1 : Module.End k (TCoalg k V n)) N) := by
-    have hF1 : F = 1 + N := by simp [N]
-    rw [hF1]
-    change TensorProduct.map (1 + N) (1 + N) =
-      (1 + TensorProduct.map N 1).comp (1 + TensorProduct.map 1 N)
-    apply TensorProduct.ext'; intro x y
-    simp [Module.End.one_eq_id, TensorProduct.tmul_add, TensorProduct.add_tmul]
-    abel
-  have hlogL : nilLog ratToEnd n (TensorProduct.map N (1 : Module.End k (TCoalg k V n))) =
-      TensorProduct.map ξ LinearMap.id := by
-    rw [nilLog_eq_sum, show ξ = nilLog ratToEnd n N from rfl, nilLog_eq_sum]
-    apply TensorProduct.ext'; intro x y
-    simp only [LinearMap.sum_apply, TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.sum_tmul]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    have hp : (TensorProduct.map N (1 : Module.End k (TCoalg k V n))) ^ (r + 1) =
-        TensorProduct.map (N ^ (r + 1)) (1 : Module.End k (TCoalg k V n)) := by
-      clear hFF hNL_pow hNR_pow hcommLR
-      induction (r + 1) with
-      | zero => simp [Module.End.one_eq_id]
-      | succ s ih =>
-        rw [pow_succ, pow_succ, ih]
-        change (TensorProduct.map (N ^ s) 1).comp (TensorProduct.map N 1) = _
-        rw [← TensorProduct.map_comp, Module.End.one_eq_id, LinearMap.comp_id]; rfl
-    rw [hp]
-    simp [ratToEnd, Algebra.algebraMap_eq_smul_one, Module.End.one_eq_id, TensorProduct.smul_tmul']
-  have hlogR : nilLog ratToEnd n (TensorProduct.map (1 : Module.End k (TCoalg k V n)) N) =
-      TensorProduct.map LinearMap.id ξ := by
-    rw [nilLog_eq_sum, show ξ = nilLog ratToEnd n N from rfl, nilLog_eq_sum]
-    apply TensorProduct.ext'; intro x y
-    simp only [LinearMap.sum_apply, TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.tmul_sum]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    have hp : (TensorProduct.map (1 : Module.End k (TCoalg k V n)) N) ^ (r + 1) =
-        TensorProduct.map (1 : Module.End k (TCoalg k V n)) (N ^ (r + 1)) := by
-      clear hFF hNL_pow hNR_pow hcommLR
-      induction (r + 1) with
-      | zero => simp [Module.End.one_eq_id]
-      | succ s ih =>
-        rw [pow_succ, pow_succ, ih]
-        change (TensorProduct.map 1 (N ^ s)).comp (TensorProduct.map 1 N) = _
-        rw [← TensorProduct.map_comp, Module.End.one_eq_id, LinearMap.comp_id]; rfl
-    rw [hp]
-    simp [ratToEnd, Algebra.algebraMap_eq_smul_one, Module.End.one_eq_id, TensorProduct.tmul_smul]
-  have hdeconcat_pow : ∀ r : ℕ,
-      (deconcat k V n).comp (N ^ r) = ((TensorProduct.map F F - 1) ^ r).comp (deconcat k V n) := by
-    intro r
-    induction r with
-    | zero => simp [Module.End.one_eq_id]
-    | succ r ih =>
-      rw [pow_succ', pow_succ']
-      change (deconcat k V n).comp (N.comp (N ^ r)) =
-        ((TensorProduct.map F F - 1).comp ((TensorProduct.map F F - 1) ^ r)).comp (deconcat k V n)
-      have hstep : (deconcat k V n).comp N = (TensorProduct.map F F - 1).comp (deconcat k V n) := by
-        simp only [N, LinearMap.comp_sub, LinearMap.sub_comp, Module.End.one_eq_id,
-          LinearMap.comp_id, LinearMap.id_comp, hF.1]
-      rw [← LinearMap.comp_assoc, hstep, LinearMap.comp_assoc, ih, ← LinearMap.comp_assoc]
-  have hcoderiv : (deconcat k V n).comp ξ =
-      (TensorProduct.map ξ LinearMap.id + TensorProduct.map LinearMap.id ξ).comp (deconcat k V n) := by
-    have h1 : (deconcat k V n).comp (nilLog ratToEnd (2 * n) N) =
-        (nilLog ratToEnd (2 * n) (TensorProduct.map F F - 1)).comp (deconcat k V n) := by
-      rw [nilLog_eq_sum, nilLog_eq_sum, lm_comp_sum, lm_sum_comp]
-      refine Finset.sum_congr rfl fun r _ => ?_
-      change (deconcat k V n).comp ((ratToEnd _).comp (N ^ (r + 1))) =
-        ((ratToEnd _).comp ((TensorProduct.map F F - 1) ^ (r + 1))).comp (deconcat k V n)
-      apply LinearMap.ext; intro x
-      have hrat : ∀ {M : Type} [AddCommGroup M] [Module k M] (q : ℚ) (y : M),
-          ratToEnd q y = (algebraMap ℚ k q) • y := fun {M} _ _ q y => by
-        change (algebraMap k (Module.End k M) (algebraMap ℚ k q)) y = _
-        rw [Algebra.algebraMap_eq_smul_one]
-        rfl
-      simp only [LinearMap.comp_apply, hrat, map_smul]
-      exact congrArg (fun z => (algebraMap ℚ k _) • z) (congrArg (fun f => f x) (hdeconcat_pow (r + 1)))
-    rw [nilLog_congr_deg ratToEnd (by omega : n ≤ 2 * n) hNpow] at h1
-    rw [hFF, nilLog_mul ratToEnd ratToEnd_comm hn hcommLR hNL_pow hNR_pow, hlogL, hlogR] at h1
-    exact h1
-  exact ⟨hNdec, hξdec, hexp, hcoderiv⟩
-
-private lemma coderiv_block_1_top {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} (hn : 3 ≤ n) (ξ : Module.End k (TCoalg k V n))
-    (hcoderiv : (deconcat k V n).comp ξ =
-      (TensorProduct.map ξ LinearMap.id + TensorProduct.map LinearMap.id ξ).comp (deconcat k V n)) :
-    let φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V :=
-      (block ξ ⟨0, by omega⟩ ⟨n - 2, by omega⟩).comp
-        (TensorPower.cast k V (show n - 1 = n - 2 + 1 by omega)).toLinearMap
-    block ξ ⟨1, by omega⟩ ⟨n - 1, by omega⟩ =
-      ((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).toLinearMap).comp
-        (((TensorProduct.map φ LinearMap.id).comp
-            (((TensorPower.mulEquiv (R := k) (M := V) (n := n - 1) (m := 1)).symm.toLinearMap).comp
-              ((TensorPower.cast k V (show n - 1 + 1 = (n - 1) + 1 by omega)).toLinearMap))) +
-         ((TensorProduct.map LinearMap.id φ).comp
-            (((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := n - 1)).symm.toLinearMap).comp
-              ((TensorPower.cast k V (show n - 1 + 1 = 1 + (n - 1) by omega)).toLinearMap)))) := by
-  intro φ
-  set P00 : TCoalg k V n ⊗[k] TCoalg k V n →ₗ[k] ⨂[k]^1 V ⊗[k] ⨂[k]^1 V :=
-    TensorProduct.map (proj k V n ⟨0, by omega⟩) (proj k V n ⟨0, by omega⟩)
-  have heq := congrArg (fun f => P00.comp (f.comp (incl k V n ⟨n - 1, by omega⟩))) hcoderiv
-  have hlhs : P00.comp (((deconcat k V n).comp ξ).comp (incl k V n ⟨n - 1, by omega⟩)) =
-      ((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).symm.toLinearMap).comp
-        (block ξ ⟨1, by omega⟩ ⟨n - 1, by omega⟩) := by
-    unfold deconcat P00
-    simp only [lm_sum_comp, lm_comp_sum, LinearMap.comp_assoc]
-    rw [Finset.sum_eq_single ⟨1, by omega⟩]
-    · rw [Fin.sum_univ_one]
-      rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp,
-        proj_incl_of_eq (Fin.ext rfl : (⟨0, by omega⟩ : Fin n) = ⟨(0 : Fin 1).1, by omega⟩),
-        proj_incl_of_eq (Fin.ext rfl : (⟨0, by omega⟩ : Fin n) = ⟨(⟨1, by omega⟩ : Fin n).1 - 1 - (0 : Fin 1).1, by omega⟩)]
-      simp only [TensorPower.cast_refl, LinearEquiv.refl_toLinearMap, TensorProduct.map_id,
-        LinearMap.id_comp]
-      rfl
-    · intro m _ hm
-      refine Finset.sum_eq_zero fun i _ => ?_
-      rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp]
-      by_cases hi0 : i.1 = 0
-      · have hne : (⟨0, by omega⟩ : Fin n) ≠ ⟨m.1 - 1 - i.1, by omega⟩ := by
-          intro heq; apply hm; apply Fin.ext
-          have := congrArg Fin.val heq; dsimp at this; change m.1 = 1; omega
-        rw [proj_incl_ne hne]
-        ext x; simp
-      · have hne : (⟨0, by omega⟩ : Fin n) ≠ ⟨i.1, Nat.lt_trans i.2 m.2⟩ := by
-          intro heq; apply hi0; exact (congrArg Fin.val heq).symm
-        rw [proj_incl_ne hne]
-        ext x; simp
-    · intro hmem; exact absurd (Finset.mem_univ _) hmem
-  have hrhs :
-      P00.comp (((TensorProduct.map ξ LinearMap.id + TensorProduct.map LinearMap.id ξ).comp
-        (deconcat k V n)).comp (incl k V n ⟨n - 1, by omega⟩)) =
-      (TensorProduct.map φ LinearMap.id).comp
-          (((TensorPower.mulEquiv (R := k) (M := V) (n := n - 1) (m := 1)).symm.toLinearMap).comp
-            ((TensorPower.cast k V (show n - 1 + 1 = (n - 1) + 1 by omega)).toLinearMap)) +
-      (TensorProduct.map LinearMap.id φ).comp
-          (((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := n - 1)).symm.toLinearMap).comp
-            ((TensorPower.cast k V (show n - 1 + 1 = 1 + (n - 1) by omega)).toLinearMap)) := by
-    have hde : (deconcat k V n).comp (incl k V n ⟨n - 1, by omega⟩) =
-        ∑ i : Fin (n - 1),
-          (TensorProduct.map
-              (incl k V n ⟨i.1, by omega⟩)
-              (incl k V n ⟨n - 1 - 1 - i.1, by omega⟩)).comp
-            (((TensorPower.mulEquiv (R := k) (M := V)
-                (n := i.1 + 1) (m := n - 1 - 1 - i.1 + 1)).symm.toLinearMap).comp
-              ((TensorPower.cast k V (show n - 1 + 1 = (i.1 + 1) + (n - 1 - 1 - i.1 + 1) by omega)).toLinearMap)) := by
-      unfold deconcat
-      rw [lm_sum_comp]
-      rw [Finset.sum_eq_single ⟨n - 1, by omega⟩]
-      · rw [lm_sum_comp]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [LinearMap.comp_assoc, proj_incl_self, LinearMap.comp_id]
-      · intro m _ hm
-        rw [lm_sum_comp]
-        refine Finset.sum_eq_zero fun i _ => ?_
-        simp only [LinearMap.comp_assoc, proj_incl_ne hm, LinearMap.comp_zero]
-      · intro hmem; exact absurd (Finset.mem_univ _) hmem
-    rw [LinearMap.comp_assoc, hde, LinearMap.add_comp, LinearMap.comp_add,
-      lm_comp_sum, lm_comp_sum, lm_comp_sum, lm_comp_sum]
-    dsimp only [P00]
-    congr 1
-    · rw [Finset.sum_eq_single ⟨n - 2, by omega⟩]
-      · rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp,
-          ← LinearMap.comp_assoc, ← TensorProduct.map_comp, LinearMap.comp_id]
-        rw [proj_incl_of_eq (Fin.ext (by dsimp; omega))]
-        have hcomp : ((proj k V n ⟨0, by omega⟩).comp ξ).comp (incl k V n ⟨n - 2, by omega⟩) =
-            block ξ ⟨0, by omega⟩ ⟨n - 2, by omega⟩ := by
-          rw [LinearMap.comp_assoc]; rfl
-        rw [hcomp]
-        have hmc := tensorPower_map_cast_mulEquiv_symm (k := k) (V := V)
-          (show n - 1 = n - 2 + 1 by omega) (show 1 = n - 1 - 1 - (n - 2) + 1 by omega)
-          (show n - 1 + 1 = (n - 1) + 1 by omega)
-          (show n - 1 + 1 = (n - 2 + 1) + (n - 1 - 1 - (n - 2) + 1) by omega)
-        rw [← hmc, ← LinearMap.comp_assoc, ← TensorProduct.map_comp]
-        have hid : (TensorPower.cast k V (show n - 1 - 1 - (n - 2) + 1 = 0 + 1 by omega)).toLinearMap.comp
-            (TensorPower.cast k V (show 1 = n - 1 - 1 - (n - 2) + 1 by omega)).toLinearMap =
-            LinearMap.id := by
-          apply LinearMap.ext; intro x; simp
-        rw [hid]
-      · intro i _ hi
-        rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp,
-          ← LinearMap.comp_assoc, ← TensorProduct.map_comp, LinearMap.comp_id]
-        have hne : (⟨0, by omega⟩ : Fin n) ≠ ⟨n - 1 - 1 - i.1, by omega⟩ := by
-          intro heq; apply hi; apply Fin.ext
-          have := congrArg Fin.val heq; dsimp at this; change i.1 = n - 2; omega
-        rw [proj_incl_ne hne]
-        ext x; simp
-      · intro hmem; exact absurd (Finset.mem_univ _) hmem
-    · rw [Finset.sum_eq_single ⟨0, by omega⟩]
-      · rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp,
-          ← LinearMap.comp_assoc, ← TensorProduct.map_comp, LinearMap.comp_id, proj_incl_self]
-        have hcomp : ((proj k V n ⟨0, by omega⟩).comp ξ).comp (incl k V n ⟨n - 1 - 1 - 0, by omega⟩) =
-            block ξ ⟨0, by omega⟩ ⟨n - 2, by omega⟩ := by
-          rw [LinearMap.comp_assoc]; rfl
-        rw [hcomp]
-        have hmc := tensorPower_map_cast_mulEquiv_symm (k := k) (V := V)
-          (show 1 = 0 + 1 by omega) (show n - 1 = n - 1 - 1 - 0 + 1 by omega)
-          (show n - 1 + 1 = 1 + (n - 1) by omega)
-          (show n - 1 + 1 = (0 + 1) + (n - 1 - 1 - 0 + 1) by omega)
-        rw [← hmc, ← LinearMap.comp_assoc, ← TensorProduct.map_comp]
-        have hid : (LinearMap.id (R := k) (M := ⨂[k]^1 V)).comp
-            (TensorPower.cast k V (show 1 = 0 + 1 by omega)).toLinearMap = LinearMap.id := by
-          rw [TensorPower.cast_refl]; rfl
-        rw [hid]
-      · intro i _ hi
-        rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp,
-          ← LinearMap.comp_assoc, ← TensorProduct.map_comp, LinearMap.comp_id]
-        have hne : (⟨0, by omega⟩ : Fin n) ≠ ⟨i.1, by omega⟩ := by
-          intro heq; apply hi; apply Fin.ext
-          have := congrArg Fin.val heq; dsimp at this; change i.1 = 0; omega
-        rw [proj_incl_ne hne]
-        ext x; simp
-      · intro hmem; exact absurd (Finset.mem_univ _) hmem
-  rw [hlhs, hrhs] at heq
-  have hfinal := congrArg
-    (fun f => (TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).toLinearMap.comp f) heq
-  simpa only [← LinearMap.comp_assoc, LinearEquiv.comp_coe, LinearEquiv.symm_trans_self,
-    LinearEquiv.refl_toLinearMap, LinearMap.id_comp] using hfinal
-
-private lemma block_ad_pureWeight_hochDiff {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} (hn : 3 ≤ n) (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V)
-    (ξ' : Module.End k (TCoalg k V n))
-    (hξ' : IsPureWeight ξ' (n - 2))
-    (φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V)
-    (h0 : block ξ' ⟨0, by omega⟩ ⟨n - 2, by omega⟩ =
-      φ.comp (TensorPower.cast k V (show n - 2 + 1 = n - 1 by omega)).toLinearMap)
-    (h1 : block ξ' ⟨1, by omega⟩ ⟨n - 1, by omega⟩ =
-      ((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).toLinearMap).comp
-        (((TensorProduct.map φ LinearMap.id).comp
-            (((TensorPower.mulEquiv (R := k) (M := V) (n := n - 1) (m := 1)).symm.toLinearMap).comp
-              ((TensorPower.cast k V (show n - 1 + 1 = (n - 1) + 1 by omega)).toLinearMap))) +
-         ((TensorProduct.map LinearMap.id φ).comp
-            (((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := n - 1)).symm.toLinearMap).comp
-              ((TensorPower.cast k V (show n - 1 + 1 = 1 + (n - 1) by omega)).toLinearMap))))) :
-    block (ad ξ' (barDiff2 k V n σ b₂)) ⟨0, by omega⟩ ⟨n - 1, by omega⟩ =
-      (hochDiff k V n hn σ b₂ φ).comp
-        (TensorPower.cast k V (show n - 1 + 1 = n by omega)).toLinearMap := by
-  unfold ad
-  rw [block_sub, block_comp, block_comp]
-  have ha : ∑ r : Fin n,
-      (block ξ' ⟨0, by omega⟩ r).comp (block (barDiff2 k V n σ b₂) r ⟨n - 1, by omega⟩) =
-      (block ξ' ⟨0, by omega⟩ ⟨n - 2, by omega⟩).comp
-        (block (barDiff2 k V n σ b₂) ⟨n - 2, by omega⟩ ⟨n - 1, by omega⟩) := by
-    rw [Finset.sum_eq_single ⟨n - 2, by omega⟩]
-    · intro r _ hr
-      rw [hξ' ⟨0, by omega⟩ r (by intro heq; apply hr; apply Fin.ext; change r.1 = n - 2; dsimp at heq; omega),
-        LinearMap.zero_comp]
-    · intro hmem; exact absurd (Finset.mem_univ _) hmem
-  have hb : ∑ r : Fin n,
-      (block (barDiff2 k V n σ b₂) ⟨0, by omega⟩ r).comp (block ξ' r ⟨n - 1, by omega⟩) =
-      (block (barDiff2 k V n σ b₂) ⟨0, by omega⟩ ⟨1, by omega⟩).comp
-        (block ξ' ⟨1, by omega⟩ ⟨n - 1, by omega⟩) := by
-    rw [Finset.sum_eq_single ⟨1, by omega⟩]
-    · intro r _ hr
-      rw [barDiff2_isPureWeight σ b₂ ⟨0, by omega⟩ r
-        (by intro heq; apply hr; apply Fin.ext; dsimp at heq; omega), LinearMap.zero_comp]
-    · intro hmem; exact absurd (Finset.mem_univ _) hmem
-  rw [ha, hb, h0, h1, block_barDiff2, block_barDiff2]
-  rw [dif_pos (show n - 1 = n - 2 + 1 by omega), dif_pos (show (1 : ℕ) = 0 + 1 by omega),
-    barDiff2Step_zero]
-  have hcast0 : TensorPower.cast k V (show 1 + 1 = 0 + 2 by omega) = LinearEquiv.refl k _ :=
-    TensorPower.cast_refl k V rfl
-  rw [hcast0, LinearEquiv.refl_toLinearMap, LinearMap.comp_id]
-  unfold hochDiff
-  rw [LinearMap.sub_comp]
-  congr 1
-  · simp only [LinearMap.comp_assoc]
-    congr 2
-    apply LinearMap.ext; intro x
-    simp
-  · simp only [LinearMap.comp_assoc, LinearMap.add_comp, LinearMap.comp_add]
-    congr 2
-    · congr 2
-      apply LinearMap.ext; intro x
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorPower.cast_cast]
-    · congr 2
-      apply LinearMap.ext; intro x
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorPower.cast_cast]
-
-private lemma specCoderiv_isPureWeight {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} (hn : 3 ≤ n) (φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V) :
-    IsPureWeight (specCoderiv k V n hn φ) (n - 2) := by
-  intro i j hij
-  unfold specCoderiv
-  rw [block_add, block_incl_left, block_incl_left]
-  by_cases hi0 : i = ⟨0, by omega⟩
-  · have hi1 : i ≠ ⟨1, by omega⟩ := by
-      intro h; have h1 := congrArg Fin.val hi0; have h2 := congrArg Fin.val h; dsimp at h1 h2; omega
-    rw [dif_pos hi0, dif_neg hi1, add_zero]
-    subst hi0
-    have hne : (⟨n - 2, by omega⟩ : Fin n) ≠ j := by
-      intro heq; apply hij; have := congrArg Fin.val heq; dsimp at this ⊢; omega
-    simp only [LinearMap.comp_assoc, proj_incl_ne hne, LinearMap.comp_zero]
-  · rw [dif_neg hi0, zero_add]
-    by_cases hi1 : i = ⟨1, by omega⟩
-    · rw [dif_pos hi1]
-      subst hi1
-      have hne : (⟨n - 1, by omega⟩ : Fin n) ≠ j := by
-        intro heq; apply hij; have := congrArg Fin.val heq; dsimp at this ⊢; omega
-      simp only [LinearMap.comp_assoc, proj_incl_ne hne, LinearMap.comp_zero]
-    · rw [dif_neg hi1]
-
-private lemma specCoderiv_blocks {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} (hn : 3 ≤ n) (φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V) :
-    block (specCoderiv k V n hn φ) ⟨0, by omega⟩ ⟨n - 2, by omega⟩ =
-      φ.comp (TensorPower.cast k V (show n - 2 + 1 = n - 1 by omega)).toLinearMap ∧
-    block (specCoderiv k V n hn φ) ⟨1, by omega⟩ ⟨n - 1, by omega⟩ =
-      ((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).toLinearMap).comp
-        (((TensorProduct.map φ LinearMap.id).comp
-            (((TensorPower.mulEquiv (R := k) (M := V) (n := n - 1) (m := 1)).symm.toLinearMap).comp
-              ((TensorPower.cast k V (show n - 1 + 1 = (n - 1) + 1 by omega)).toLinearMap))) +
-         ((TensorProduct.map LinearMap.id φ).comp
-            (((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := n - 1)).symm.toLinearMap).comp
-              ((TensorPower.cast k V (show n - 1 + 1 = 1 + (n - 1) by omega)).toLinearMap)))) := by
-  have hne01 : (⟨0, by omega⟩ : Fin n) ≠ ⟨1, by omega⟩ := by
-    intro h; have := congrArg Fin.val h; dsimp at this; omega
-  constructor
-  · unfold specCoderiv
-    rw [block_add, block_incl_left, block_incl_left, dif_pos rfl, dif_neg hne01, add_zero]
-    simp only [LinearMap.comp_assoc, proj_incl_self, LinearMap.comp_id]
-  · unfold specCoderiv
-    rw [block_add, block_incl_left, block_incl_left, dif_neg (Ne.symm hne01), dif_pos rfl, zero_add]
-    simp only [LinearMap.comp_assoc, proj_incl_self, LinearMap.comp_id]
-
-private lemma incl_comp_cast {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} {a b : Fin n} (h : a = b) (hc : a.1 + 1 = b.1 + 1) :
-    (incl k V n b).comp (TensorPower.cast k V hc).toLinearMap = incl k V n a := by
-  subst h; simp [TensorPower.cast_refl]
-
-private lemma specCoderiv_isCoderiv {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} (hn : 3 ≤ n) (φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V) :
-    (deconcat k V n).comp (specCoderiv k V n hn φ) =
-      (TensorProduct.map (specCoderiv k V n hn φ) LinearMap.id +
-        TensorProduct.map LinearMap.id (specCoderiv k V n hn φ)).comp (deconcat k V n) := by
-  set ξ : Module.End k (TCoalg k V n) := specCoderiv k V n hn φ
-  have hξw : IsPureWeight ξ (n - 2) := specCoderiv_isPureWeight hn φ
-
-  have hdecomp : ∀ m : Fin n,
-      ((deconcat k V n).comp ξ).comp (incl k V n m) =
-      ((TensorProduct.map ξ LinearMap.id + TensorProduct.map LinearMap.id ξ).comp
-        (deconcat k V n)).comp (incl k V n m) := by
-    intro m
-    have hde_m : (deconcat k V n).comp (incl k V n m) =
-        ∑ i : Fin m.1,
-          (TensorProduct.map
-              (incl k V n ⟨i.1, Nat.lt_trans i.2 m.2⟩)
-              (incl k V n ⟨m.1 - 1 - i.1, by omega⟩)).comp
-            (((TensorPower.mulEquiv (R := k) (M := V)
-                (n := i.1 + 1) (m := m.1 - 1 - i.1 + 1)).symm.toLinearMap).comp
-              ((TensorPower.cast k V (show m.1 + 1 = (i.1 + 1) + (m.1 - 1 - i.1 + 1) by omega)).toLinearMap)) := by
-      unfold deconcat
-      rw [lm_sum_comp, Finset.sum_eq_single m]
-      · rw [lm_sum_comp]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [LinearMap.comp_assoc, proj_incl_self, LinearMap.comp_id]
-      · intro m' _ hm'
-        rw [lm_sum_comp]
-        refine Finset.sum_eq_zero fun i _ => ?_
-        simp only [LinearMap.comp_assoc, proj_incl_ne hm', LinearMap.comp_zero]
-      · intro hmem; exact absurd (Finset.mem_univ _) hmem
-    have hξ_incl : ∀ a : Fin n, ξ.comp (incl k V n a) =
-        ∑ b : Fin n, (incl k V n b).comp (block ξ b a) := by
-      intro a
-      have hid := sum_incl_proj (k := k) (V := V) n
-      calc ξ.comp (incl k V n a)
-          = (LinearMap.id.comp ξ).comp (incl k V n a) := by rw [LinearMap.id_comp]
-        _ = ((∑ b : Fin n, (incl k V n b).comp (proj k V n b)).comp ξ).comp (incl k V n a) := by
-            rw [hid]
-        _ = ∑ b : Fin n, (incl k V n b).comp (block ξ b a) := by
-            simp only [lm_sum_comp, LinearMap.comp_assoc]; rfl
-    by_cases hm : m.1 = n - 1
-    · have hmeq : m = ⟨n - 1, by omega⟩ := Fin.ext hm
-      rw [hmeq] at hde_m ⊢
-      rw [LinearMap.comp_assoc, hξ_incl, lm_comp_sum,
-        Finset.sum_eq_single ⟨1, by omega⟩]
-      · rw [← LinearMap.comp_assoc]
-        have hde1 : (deconcat k V n).comp (incl k V n ⟨1, by omega⟩) =
-            (TensorProduct.map (incl k V n ⟨0, by omega⟩) (incl k V n ⟨0, by omega⟩)).comp
-              ((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).symm.toLinearMap) := by
-          unfold deconcat
-          rw [lm_sum_comp, Finset.sum_eq_single ⟨1, by omega⟩]
-          · rw [lm_sum_comp, Fin.sum_univ_one]
-            simp only [LinearMap.comp_assoc, proj_incl_self, LinearMap.comp_id, Fin.val_zero,
-              Nat.sub_zero]
-            have hc : TensorPower.cast k V (show 1 + 1 = (0 + 1) + (1 - 1 - 0 + 1) by omega) =
-                LinearEquiv.refl k _ := TensorPower.cast_refl k V rfl
-            rw [hc, LinearEquiv.refl_toLinearMap, LinearMap.comp_id]
-          · intro m' _ hm'
-            rw [lm_sum_comp]
-            refine Finset.sum_eq_zero fun i _ => ?_
-            simp only [LinearMap.comp_assoc, proj_incl_ne hm', LinearMap.comp_zero]
-          · intro hmem; exact absurd (Finset.mem_univ _) hmem
-        rw [hde1, LinearMap.comp_assoc, (specCoderiv_blocks hn φ).2]
-        have hinv : ((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).symm.toLinearMap).comp
-            ((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).toLinearMap) = LinearMap.id := by
-          apply LinearMap.ext; intro x; simp
-        rw [← LinearMap.comp_assoc _ _ ((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).symm.toLinearMap),
-          hinv, LinearMap.id_comp]
-        rw [LinearMap.comp_assoc _ _ (TensorProduct.map ξ LinearMap.id + TensorProduct.map LinearMap.id ξ),
-          hde_m, LinearMap.add_comp, lm_comp_sum, lm_comp_sum, LinearMap.comp_add]
-        congr 1
-        · rw [Finset.sum_eq_single ⟨n - 2, by omega⟩]
-          · rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp, LinearMap.comp_id]
-            conv_rhs => rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp, LinearMap.id_comp]
-            rw [hξ_incl, Finset.sum_eq_single ⟨0, by omega⟩]
-            · rw [(specCoderiv_blocks hn φ).1]
-              have hmc := tensorPower_map_cast_mulEquiv_symm (k := k) (V := V)
-                (show n - 1 = n - 2 + 1 by omega) (show 1 = n - 1 - 1 - (n - 2) + 1 by omega)
-                (show n - 1 + 1 = (n - 1) + 1 by omega)
-                (show n - 1 + 1 = (n - 2 + 1) + (n - 1 - 1 - (n - 2) + 1) by omega)
-              conv_rhs => rw [← hmc, ← LinearMap.comp_assoc, ← TensorProduct.map_comp]
-              have hright :
-                  (incl k V n ⟨(⟨n - 1, by omega⟩ : Fin n).1 - 1 - (⟨n - 2, by omega⟩ : Fin (n - 1)).1, by omega⟩).comp
-                    (TensorPower.cast k V (show 1 = n - 1 - 1 - (n - 2) + 1 by omega)).toLinearMap =
-                  incl k V n ⟨0, by omega⟩ :=
-                incl_comp_cast
-                  (a := ⟨0, by omega⟩)
-                  (b := ⟨(⟨n - 1, by omega⟩ : Fin n).1 - 1 - (⟨n - 2, by omega⟩ : Fin (n - 1)).1, by omega⟩)
-                  (Fin.ext (by dsimp; omega)) _
-              have hcast2 :
-                  (TensorPower.cast k V (show n - 2 + 1 = n - 1 by omega)).toLinearMap.comp
-                    (TensorPower.cast k V (show n - 1 = n - 2 + 1 by omega)).toLinearMap =
-                  LinearMap.id := by
-                ext x; simp
-              rw [hright, LinearMap.comp_assoc, LinearMap.comp_assoc, hcast2, LinearMap.comp_id]
-            · intro b _ hb
-              rw [hξw b ⟨n - 2, by omega⟩ (by intro h; apply hb; apply Fin.ext; change b.1 = 0; dsimp at h; omega),
-                LinearMap.comp_zero]
-            · intro hmem; exact absurd (Finset.mem_univ _) hmem
-          · intro i _ hi
-            rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp, hξ_incl]
-            have hzero : ∑ b : Fin n, (incl k V n b).comp (block ξ b ⟨i.1, Nat.lt_trans i.2 (by omega)⟩) = 0 := by
-              refine Finset.sum_eq_zero fun b _ => ?_
-              rw [hξw b ⟨i.1, _⟩ (by intro h; apply hi; apply Fin.ext; change i.1 = n - 2; dsimp at h; omega),
-                LinearMap.comp_zero]
-            rw [hzero]; ext x; simp
-          · intro hmem; exact absurd (Finset.mem_univ _) hmem
-        · rw [Finset.sum_eq_single ⟨0, by omega⟩]
-          · rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp, LinearMap.comp_id]
-            conv_rhs => rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp, LinearMap.id_comp]
-            rw [hξ_incl, Finset.sum_eq_single ⟨0, by omega⟩]
-            · have hblk : block ξ ⟨0, by omega⟩ ⟨(⟨n - 1, by omega⟩ : Fin n).1 - 1 - (⟨0, by omega⟩ : Fin (n - 1)).1, by omega⟩ =
-                  block ξ ⟨0, by omega⟩ ⟨n - 2, by omega⟩ := rfl
-              rw [hblk, (specCoderiv_blocks hn φ).1]
-              have hmc := tensorPower_map_cast_mulEquiv_symm (k := k) (V := V)
-                (show 1 = 0 + 1 by omega) (show n - 1 = n - 1 - 1 - 0 + 1 by omega)
-                (show n - 1 + 1 = 1 + (n - 1) by omega)
-                (show n - 1 + 1 = (0 + 1) + (n - 1 - 1 - 0 + 1) by omega)
-              conv_rhs => rw [← hmc, ← LinearMap.comp_assoc, ← TensorProduct.map_comp]
-              have hcast1 : TensorPower.cast k V (show 1 = 0 + 1 by omega) =
-                  LinearEquiv.refl k _ := TensorPower.cast_refl k V rfl
-              have hcast2 :
-                  (TensorPower.cast k V (show n - 2 + 1 = n - 1 by omega)).toLinearMap.comp
-                    (TensorPower.cast k V (show n - 1 = n - 1 - 1 - 0 + 1 by omega)).toLinearMap =
-                  LinearMap.id := by
-                ext x; simp
-              rw [hcast1, LinearEquiv.refl_toLinearMap, LinearMap.comp_id,
-                LinearMap.comp_assoc, LinearMap.comp_assoc, hcast2, LinearMap.comp_id]
-            · intro b _ hb
-              have hb0 : block ξ b ⟨(⟨n - 1, by omega⟩ : Fin n).1 - 1 - (⟨0, by omega⟩ : Fin (n - 1)).1, by omega⟩ = 0 :=
-                hξw b _ (by intro h; apply hb; apply Fin.ext; change b.1 = 0; dsimp at h; omega)
-              rw [hb0, LinearMap.comp_zero]
-            · intro hmem; exact absurd (Finset.mem_univ _) hmem
-          · intro i _ hi
-            rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp, hξ_incl]
-            have hzero : ∑ b : Fin n, (incl k V n b).comp (block ξ b ⟨n - 1 - 1 - i.1, by omega⟩) = 0 := by
-              refine Finset.sum_eq_zero fun b _ => ?_
-              rw [hξw b ⟨n - 1 - 1 - i.1, by omega⟩ (by intro h; apply hi; apply Fin.ext; change i.1 = 0; dsimp at h; omega),
-                LinearMap.comp_zero]
-            rw [hzero]; ext x; simp
-          · intro hmem; exact absurd (Finset.mem_univ _) hmem
-      · intro b _ hb
-        rw [hξw b ⟨n - 1, by omega⟩ (by intro h; apply hb; apply Fin.ext; change b.1 = 1; dsimp at h; omega),
-          LinearMap.comp_zero, LinearMap.comp_zero]
-      · intro hmem; exact absurd (Finset.mem_univ _) hmem
-    · have hlhs0 : ((deconcat k V n).comp ξ).comp (incl k V n m) = 0 := by
-        rw [LinearMap.comp_assoc, hξ_incl, lm_comp_sum]
-        refine Finset.sum_eq_zero fun b _ => ?_
-        by_cases hb : b.1 = 0
-        · have hbeq : b = ⟨0, by omega⟩ := Fin.ext hb
-          rw [hbeq, ← LinearMap.comp_assoc]
-          have hde0 : (deconcat k V n).comp (incl k V n ⟨0, by omega⟩) = 0 := by
-            unfold deconcat
-            rw [lm_sum_comp, Finset.sum_eq_single ⟨0, by omega⟩]
-            · simp
-            · intro m' _ hm'
-              rw [lm_sum_comp]
-              refine Finset.sum_eq_zero fun i _ => ?_
-              simp only [LinearMap.comp_assoc, proj_incl_ne hm', LinearMap.comp_zero]
-            · intro hmem; exact absurd (Finset.mem_univ _) hmem
-          rw [hde0, LinearMap.zero_comp]
-        · rw [hξw b m (by omega), LinearMap.comp_zero, LinearMap.comp_zero]
-      have hrhs0 : ((TensorProduct.map ξ LinearMap.id + TensorProduct.map LinearMap.id ξ).comp
-          (deconcat k V n)).comp (incl k V n m) = 0 := by
-        rw [LinearMap.comp_assoc, hde_m, LinearMap.add_comp, lm_comp_sum, lm_comp_sum]
-        have h1 : ∀ i : Fin m.1, ξ.comp (incl k V n ⟨i.1, Nat.lt_trans i.2 m.2⟩) = 0 := by
-          intro i; rw [hξ_incl]
-          refine Finset.sum_eq_zero fun b _ => ?_
-          rw [hξw b ⟨i.1, _⟩ (by dsimp; have := i.2; have := m.2; omega), LinearMap.comp_zero]
-        have h2 : ∀ i : Fin m.1, ξ.comp (incl k V n ⟨m.1 - 1 - i.1, by omega⟩) = 0 := by
-          intro i; rw [hξ_incl]
-          refine Finset.sum_eq_zero fun b _ => ?_
-          rw [hξw b ⟨m.1 - 1 - i.1, _⟩ (by dsimp; have := i.2; have := m.2; omega), LinearMap.comp_zero]
-        rw [Finset.sum_eq_zero, Finset.sum_eq_zero, add_zero]
-        · intro i _
-          rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp, h2 i]; ext x; simp
-        · intro i _
-          rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp, h1 i]; ext x; simp
-      rw [hlhs0, hrhs0]
-  have hid := sum_incl_proj (k := k) (V := V) n
-  have : (deconcat k V n).comp ξ =
-      (TensorProduct.map ξ LinearMap.id + TensorProduct.map LinearMap.id ξ).comp (deconcat k V n) :=
-    calc (deconcat k V n).comp ξ
-      = ((deconcat k V n).comp ξ).comp LinearMap.id := (LinearMap.comp_id _).symm
-    _ = ((deconcat k V n).comp ξ).comp (∑ m : Fin n, (incl k V n m).comp (proj k V n m)) := by
-        rw [hid]
-    _ = ∑ m : Fin n, (((deconcat k V n).comp ξ).comp (incl k V n m)).comp (proj k V n m) := by
-        simp only [lm_comp_sum, LinearMap.comp_assoc]
-    _ = ∑ m : Fin n,
-          (((TensorProduct.map ξ LinearMap.id + TensorProduct.map LinearMap.id ξ).comp
-            (deconcat k V n)).comp (incl k V n m)).comp (proj k V n m) := by
-        refine Finset.sum_congr rfl fun m _ => by rw [hdecomp m]
-    _ = ((TensorProduct.map ξ LinearMap.id + TensorProduct.map LinearMap.id ξ).comp
-          (deconcat k V n)).comp (∑ m : Fin n, (incl k V n m).comp (proj k V n m)) := by
-        simp only [lm_comp_sum, LinearMap.comp_assoc]
-    _ = (TensorProduct.map ξ LinearMap.id + TensorProduct.map LinearMap.id ξ).comp (deconcat k V n) := by
-        rw [hid, LinearMap.comp_id]
+open PiTensorProduct in
+theorem mulEquiv_tprod (a b : ℕ) (f : Fin a → V) (g : Fin b → V) :
+    (TensorPower.mulEquiv (R := k) (M := V) (n := a) (m := b)) (tprod k f ⊗ₜ tprod k g) =
+      tprod k (Fin.append f g) := by
+  have := TensorPower.tprod_mul_tprod k f g
+  rw [TensorPower.gMul_def] at this
   exact this
 
-private lemma specBarAuto_isBarCoalgAuto {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} (hn : 3 ≤ n) (φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V) :
-    IsBarCoalgAuto k V n (specBarAuto k V n hn φ) := by
-  set ξ : Module.End k (TCoalg k V n) := specCoderiv k V n hn φ
-  have hξw : IsPureWeight ξ (n - 2) := specCoderiv_isPureWeight hn φ
-  have hξdec : IsStrictlyDecreasing ξ := fun i j hij => hξw i j (by omega)
-  refine ⟨?_, ?_, ?_⟩
-  · have hde_ξ : (deconcat k V n).comp ξ =
-        (TensorProduct.map ξ LinearMap.id + TensorProduct.map LinearMap.id ξ).comp (deconcat k V n) :=
-      specCoderiv_isCoderiv hn φ
-    have hξξ : (TensorProduct.map ξ ξ).comp (deconcat k V n) = 0 := by
-      unfold deconcat
-      rw [lm_comp_sum]
-      refine Finset.sum_eq_zero fun m _ => ?_
-      rw [lm_comp_sum]
-      refine Finset.sum_eq_zero fun i _ => ?_
-      rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp]
-      have hkill : ξ.comp (incl k V n ⟨i.1, Nat.lt_trans i.2 m.2⟩) = 0 ∨
-          ξ.comp (incl k V n ⟨m.1 - 1 - i.1, by omega⟩) = 0 := by
-        have hξ_incl : ∀ a : Fin n, a.1 < n - 2 → ξ.comp (incl k V n a) = 0 := by
-          intro a ha
-          have hid := sum_incl_proj (k := k) (V := V) n
-          calc ξ.comp (incl k V n a)
-              = (LinearMap.id.comp ξ).comp (incl k V n a) := by rw [LinearMap.id_comp]
-            _ = (∑ b : Fin n, (incl k V n b).comp (proj k V n b)).comp (ξ.comp (incl k V n a)) := by
-                rw [hid, LinearMap.comp_assoc]
-            _ = ∑ b : Fin n, (incl k V n b).comp (block ξ b a) := by
-                simp only [lm_sum_comp, LinearMap.comp_assoc]; rfl
-            _ = 0 := Finset.sum_eq_zero fun b _ => by rw [hξw b a (by omega), LinearMap.comp_zero]
-        by_cases hi : i.1 < n - 2
-        · exact Or.inl (hξ_incl _ hi)
-        · exact Or.inr (hξ_incl _ (by dsimp; have := i.2; have := m.2; omega))
-      rcases hkill with h | h <;> (rw [h]; ext x; simp)
-    change (deconcat k V n).comp (LinearMap.id + ξ) =
-      (TensorProduct.map (LinearMap.id + ξ) (LinearMap.id + ξ)).comp (deconcat k V n)
-    have hexp : TensorProduct.map (LinearMap.id + ξ) (LinearMap.id + ξ) =
-        LinearMap.id + (TensorProduct.map ξ LinearMap.id + TensorProduct.map LinearMap.id ξ) +
-          TensorProduct.map ξ ξ := by
-      apply TensorProduct.ext'; intro x y
-      simp [TensorProduct.add_tmul, TensorProduct.tmul_add]
-      abel
-    rw [hexp, LinearMap.comp_add, LinearMap.comp_id, hde_ξ]
-    simp only [LinearMap.add_comp, LinearMap.id_comp, hξξ, add_zero]
-  · intro i j hij
-    change block (1 + ξ) i j = 0
-    rw [block_add, block_one, dif_neg (by intro h; subst h; omega), zero_add]
-    exact hξdec i j (by omega)
-  · intro i
-    change block (1 + ξ) i i = LinearMap.id
-    rw [block_add, block_one, dif_pos rfl, hξdec i i (le_refl _), add_zero]
+theorem incl_congr (a b : ℕ) (h : a = b) (ha : a < n) (hb : b < n) (x : ⨂[k]^(a + 1) V) :
+    incl k V n ⟨a, ha⟩ x = incl k V n ⟨b, hb⟩ (TensorPower.cast k V (by rw [h]) x) := by
+  subst h; simp
 
-private lemma specBarAuto_intertwine_iff {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {n : ℕ} (hn : 3 ≤ n) (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V)
-    (bₙ bₙ' : ⨂[k]^n V →ₗ[k] ⨂[k]^1 V) (φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V) :
-    let D := barDiff2 k V n σ b₂ + barDiffN k V n hn bₙ
-    let D' := barDiff2 k V n σ b₂ + barDiffN k V n hn bₙ'
-    (specBarAuto k V n hn φ).comp D = D'.comp (specBarAuto k V n hn φ) ↔
-      bₙ' - bₙ = hochDiff k V n hn σ b₂ φ := by
-  intro D D'
-  set ξ : Module.End k (TCoalg k V n) := specCoderiv k V n hn φ
-  have hξw : IsPureWeight ξ (n - 2) := specCoderiv_isPureWeight hn φ
-  have hξDₙ : ξ * barDiffN k V n hn bₙ = 0 := by
-    apply end_ext; intro i j; rw [block_zero]
-    exact pureWeight_comp hξw (barDiffN_isPureWeight hn bₙ) i j (by omega)
-  have hDₙ'ξ : barDiffN k V n hn bₙ' * ξ = 0 := by
-    apply end_ext; intro i j; rw [block_zero]
-    exact pureWeight_comp (barDiffN_isPureWeight hn bₙ') hξw i j (by omega)
-  have hequiv : (specBarAuto k V n hn φ).comp D = D'.comp (specBarAuto k V n hn φ) ↔
-      barDiffN k V n hn bₙ' - barDiffN k V n hn bₙ = ad ξ (barDiff2 k V n σ b₂) := by
-    change (1 + ξ) * (barDiff2 k V n σ b₂ + barDiffN k V n hn bₙ) =
-      (barDiff2 k V n σ b₂ + barDiffN k V n hn bₙ') * (1 + ξ) ↔ _
-    simp only [add_mul, mul_add, one_mul, mul_one, hξDₙ, hDₙ'ξ, add_zero]
-    unfold ad
-    constructor
-    · intro h
-      have hsub := sub_eq_zero.mpr h
-      rw [← sub_eq_zero]
-      calc barDiffN k V n hn bₙ' - barDiffN k V n hn bₙ -
-            (ξ * barDiff2 k V n σ b₂ - barDiff2 k V n σ b₂ * ξ)
-          = -(barDiff2 k V n σ b₂ + ξ * barDiff2 k V n σ b₂ + barDiffN k V n hn bₙ -
-              (barDiff2 k V n σ b₂ + barDiffN k V n hn bₙ' + barDiff2 k V n σ b₂ * ξ)) := by abel
-        _ = 0 := by rw [hsub, neg_zero]
-    · intro h
-      have hsub := sub_eq_zero.mpr h
-      rw [← sub_eq_zero]
-      calc barDiff2 k V n σ b₂ + ξ * barDiff2 k V n σ b₂ + barDiffN k V n hn bₙ -
-            (barDiff2 k V n σ b₂ + barDiffN k V n hn bₙ' + barDiff2 k V n σ b₂ * ξ)
-          = -(barDiffN k V n hn bₙ' - barDiffN k V n hn bₙ -
-              (ξ * barDiff2 k V n σ b₂ - barDiff2 k V n σ b₂ * ξ)) := by abel
-        _ = 0 := by rw [hsub, neg_zero]
-  rw [hequiv]
-  have hblocks := specCoderiv_blocks hn φ
-  have htop := block_ad_pureWeight_hochDiff hn σ b₂ ξ hξw φ hblocks.1 hblocks.2
+theorem pi_cast (a b : ℕ) (h : a = b) (ha : a < n) (hb : b < n) :
+    proj k V n ⟨a, ha⟩ ∘ₗ incl k V n ⟨b, hb⟩ =
+      (TensorPower.cast k V (show b + 1 = a + 1 by rw [h])).toLinearMap := by
+  subst h; rw [pi_self, TensorPower.cast_refl]; rfl
+
+theorem dec_incl (m : Fin n) : deconcat k V n ∘ₗ incl k V n m =
+    ∑ i : Fin m.1, (TensorProduct.map
+        (incl k V n ⟨i.1, Nat.lt_trans i.2 m.2⟩)
+        (incl k V n ⟨m.1 - 1 - i.1, by omega⟩)) ∘ₗ
+      ((TensorPower.mulEquiv (R := k) (M := V)
+          (n := i.1 + 1) (m := m.1 - 1 - i.1 + 1)).symm.toLinearMap ∘ₗ
+        (TensorPower.cast k V (show m.1 + 1 = (i.1 + 1) + (m.1 - 1 - i.1 + 1) by omega)).toLinearMap) := by
+  unfold deconcat
+  rw [sum_comp', Finset.sum_eq_single m]
+  · rw [sum_comp']
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [LinearMap.comp_assoc, pi_self, LinearMap.comp_id]
+  · intro b _ hb
+    rw [sum_comp']
+    refine Finset.sum_eq_zero fun i _ => ?_
+    simp only [LinearMap.comp_assoc, pi_ne _ _ hb, LinearMap.comp_zero]
+  · simp
+
+/-- general shape of D2 -/
+theorem d2_exact (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V) (i j : Fin n)
+    (h : j.1 ≠ i.1 + 1) : proj k V n i ∘ₗ barDiff2 k V n σ b₂ ∘ₗ incl k V n j = 0 := by
+  unfold barDiff2
+  rw [sum_comp', comp_sum']
+  refine Finset.sum_eq_zero fun m _ => ?_
+  by_cases hi : i = ⟨m.1, by omega⟩
+  · have hj : (⟨m.1 + 1, by omega⟩ : Fin n) ≠ j := by
+      intro e; subst hi; rw [← e] at h; exact h rfl
+    simp only [LinearMap.comp_assoc, pi_ne _ _ hj, LinearMap.comp_zero]
+  · rw [← LinearMap.comp_assoc, ← LinearMap.comp_assoc, pi_ne _ _ hi]; simp
+
+theorem d2_low (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V) :
+    Low k V n 1 (barDiff2 k V n σ b₂) :=
+  fun i j hij => d2_exact σ b₂ i j (by omega)
+
+theorem d2_incl (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V) (b : ℕ) (hb : b + 1 < n) :
+    barDiff2 k V n σ b₂ ∘ₗ incl k V n ⟨b + 1, hb⟩ =
+      incl k V n ⟨b, by omega⟩ ∘ₗ (barDiff2Step k V σ b₂ b ∘ₗ
+        (TensorPower.cast k V (show b + 1 + 1 = b + 2 by omega)).toLinearMap) := by
+  unfold barDiff2
+  rw [sum_comp', Finset.sum_eq_single ⟨b, by omega⟩]
+  · simp only [LinearMap.comp_assoc, pi_self, LinearMap.comp_id]
+  · intro m _ hm
+    have : (⟨m.1 + 1, by omega⟩ : Fin n) ≠ ⟨b + 1, hb⟩ := by
+      intro e; apply hm; ext; simp [Fin.ext_iff] at e; exact e
+    simp only [LinearMap.comp_assoc, pi_ne _ _ this, LinearMap.comp_zero]
+  · simp
+
+theorem proj0_d2 (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V) (hn : 1 < n) :
+    proj k V n ⟨0, by omega⟩ ∘ₗ barDiff2 k V n σ b₂ =
+      barDiff2Step k V σ b₂ 0 ∘ₗ ((TensorPower.cast k V (show 0 + 1 + 1 = 0 + 2 by omega)).toLinearMap
+        ∘ₗ proj k V n ⟨1, hn⟩) := by
+  unfold barDiff2
+  rw [comp_sum', Finset.sum_eq_single ⟨0, by omega⟩]
+  · simp only [← LinearMap.comp_assoc, pi_self, LinearMap.id_comp]
+  · intro m _ hm
+    have : (⟨0, by omega⟩ : Fin n) ≠ ⟨m.1, by omega⟩ := by
+      intro e; apply hm; ext; simp [Fin.ext_iff] at e ⊢; omega
+    simp only [← LinearMap.comp_assoc, pi_ne _ _ this, LinearMap.zero_comp]
+  · simp
+
+
+theorem sandwich (a b i j : Fin n) (f : ⨂[k]^(b.1 + 1) V →ₗ[k] ⨂[k]^(a.1 + 1) V) (h : i ≠ a ∨ j ≠ b) :
+    proj k V n i ∘ₗ (incl k V n a ∘ₗ (f ∘ₗ proj k V n b)) ∘ₗ incl k V n j = 0 := by
+  rcases h with h | h
+  · rw [← LinearMap.comp_assoc, ← LinearMap.comp_assoc, pi_ne _ _ h]; simp
+  · simp only [LinearMap.comp_assoc, pi_ne _ _ (Ne.symm h), LinearMap.comp_zero]
+
+section theta
+variable (hn : 3 ≤ n) (φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V)
+include hn
+
+theorem theta_eq : specCoderiv k V n hn φ =
+    incl k V n ⟨0, by omega⟩ ∘ₗ ((φ ∘ₗ (TensorPower.cast k V (show n - 2 + 1 = n - 1 by omega)).toLinearMap)
+      ∘ₗ proj k V n ⟨n - 2, by omega⟩) +
+    incl k V n ⟨1, by omega⟩ ∘ₗ ((((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).toLinearMap).comp
+      (((TensorProduct.map φ LinearMap.id).comp
+          (((TensorPower.mulEquiv (R := k) (M := V) (n := n - 1) (m := 1)).symm.toLinearMap).comp
+            ((TensorPower.cast k V (show n - 1 + 1 = (n - 1) + 1 by omega)).toLinearMap)) +
+        (TensorProduct.map LinearMap.id φ).comp
+          (((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := n - 1)).symm.toLinearMap).comp
+            ((TensorPower.cast k V (show n - 1 + 1 = 1 + (n - 1) by omega)).toLinearMap))))) ∘ₗ
+        proj k V n ⟨n - 1, by omega⟩) := rfl
+
+theorem theta_low : Low k V n (n - 2) (specCoderiv k V n hn φ) := by
+  intro i j hij
+  rw [theta_eq, LinearMap.add_comp, LinearMap.comp_add]
+  have hA : proj k V n i ∘ₗ (incl k V n ⟨0, by omega⟩ ∘ₗ
+      ((φ ∘ₗ (TensorPower.cast k V (show n - 2 + 1 = n - 1 by omega)).toLinearMap)
+      ∘ₗ proj k V n ⟨n - 2, by omega⟩)) ∘ₗ incl k V n j = 0 := by
+    by_cases hj : (⟨n - 2, by omega⟩ : Fin n) = j
+    · have hi : i ≠ ⟨0, by omega⟩ := by
+        intro e; rw [Fin.ext_iff] at hj e; simp at hj e; omega
+      simp only [← LinearMap.comp_assoc, pi_ne _ _ hi, LinearMap.zero_comp]
+    · simp only [LinearMap.comp_assoc, pi_ne _ _ hj, LinearMap.comp_zero]
+  have hB : ∀ (f : ⨂[k]^(n - 1 + 1) V →ₗ[k] ⨂[k]^(1 + 1) V),
+      proj k V n i ∘ₗ (incl k V n ⟨1, by omega⟩ ∘ₗ (f ∘ₗ proj k V n ⟨n - 1, by omega⟩)) ∘ₗ
+        incl k V n j = 0 := by
+    intro f
+    by_cases hj : (⟨n - 1, by omega⟩ : Fin n) = j
+    · have hi : i ≠ ⟨1, by omega⟩ := by
+        intro e; rw [Fin.ext_iff] at hj e; simp at hj e; omega
+      simp only [← LinearMap.comp_assoc, pi_ne _ _ hi, LinearMap.zero_comp]
+    · simp only [LinearMap.comp_assoc, pi_ne _ _ hj, LinearMap.comp_zero]
+  rw [hA, hB, add_zero]
+
+theorem theta_incl_a (m : Fin n) (hm : m.1 = n - 2) :
+    specCoderiv k V n hn φ ∘ₗ incl k V n m = incl k V n ⟨0, by omega⟩ ∘ₗ
+      (φ ∘ₗ (TensorPower.cast k V (show m.1 + 1 = n - 1 by omega)).toLinearMap) := by
+  obtain ⟨m, hm'⟩ := m; simp only at hm; subst hm
+  rw [theta_eq, LinearMap.add_comp]
+  have h1 : (⟨n - 1, by omega⟩ : Fin n) ≠ ⟨n - 2, by omega⟩ := by
+    intro e; simp [Fin.ext_iff] at e; omega
+  simp only [LinearMap.comp_assoc, pi_self, pi_ne _ _ h1, LinearMap.comp_zero, LinearMap.comp_id,
+    add_zero]
+
+theorem theta_incl_z (m : Fin n) (hm : m.1 < n - 2) :
+    specCoderiv k V n hn φ ∘ₗ incl k V n m = 0 := by
+  rw [theta_eq, LinearMap.add_comp]
+  have h1 : (⟨n - 1, by omega⟩ : Fin n) ≠ m := by
+    intro e; rw [Fin.ext_iff] at e; simp at e; omega
+  have h2 : (⟨n - 2, by omega⟩ : Fin n) ≠ m := by
+    intro e; rw [Fin.ext_iff] at e; simp at e; omega
+  simp only [LinearMap.comp_assoc, pi_ne _ _ h1, pi_ne _ _ h2, LinearMap.comp_zero, add_zero]
+
+theorem theta_incl_top (m : Fin n) (hm : m.1 = n - 1) :
+    specCoderiv k V n hn φ ∘ₗ incl k V n m = incl k V n ⟨1, by omega⟩ ∘ₗ
+    (((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).toLinearMap).comp
+      (((TensorProduct.map φ LinearMap.id).comp
+          (((TensorPower.mulEquiv (R := k) (M := V) (n := n - 1) (m := 1)).symm.toLinearMap).comp
+            ((TensorPower.cast k V (show m.1 + 1 = (n - 1) + 1 by omega)).toLinearMap)) +
+        (TensorProduct.map LinearMap.id φ).comp
+          (((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := n - 1)).symm.toLinearMap).comp
+            ((TensorPower.cast k V (show m.1 + 1 = 1 + (n - 1) by omega)).toLinearMap))))) := by
+  obtain ⟨m, hm'⟩ := m; simp only at hm; subst hm
+  rw [theta_eq, LinearMap.add_comp]
+  have h1 : (⟨n - 2, by omega⟩ : Fin n) ≠ ⟨n - 1, by omega⟩ := by
+    intro e; simp [Fin.ext_iff] at e; omega
+  simp only [LinearMap.comp_assoc, pi_self, pi_ne _ _ h1, LinearMap.comp_zero, LinearMap.comp_id,
+    zero_add]
+
+theorem theta_p0 : proj k V n ⟨0, (by omega)⟩ ∘ₗ specCoderiv k V n hn φ ∘ₗ
+    incl k V n ⟨n - 2, (by omega)⟩ =
+    φ ∘ₗ (TensorPower.cast k V (show n - 2 + 1 = n - 1 by omega)).toLinearMap := by
+  rw [theta_incl_a hn φ _ rfl, ← LinearMap.comp_assoc, pi_self, LinearMap.id_comp]
+
+end theta
+
+
+theorem incl_cast (a b : ℕ) (h : a + 1 = b + 1) (ha : a < n) (hb : b < n) (x : ⨂[k]^(a + 1) V) :
+    incl k V n ⟨b, hb⟩ (TensorPower.cast k V h x) = incl k V n ⟨a, ha⟩ x := by
+  obtain rfl : a = b := by omega
+  simp
+
+theorem incl_eq_cast (a b : ℕ) (hab : a = b) (ha : a < n) (hb : b < n) (x : ⨂[k]^(a + 1) V)
+    (y : ⨂[k]^(b + 1) V) (h : TensorPower.cast k V (by rw [hab]) x = y) :
+    incl k V n ⟨a, ha⟩ x = incl k V n ⟨b, hb⟩ y := by
+  subst hab; subst h; simp
+
+theorem cast_self' (a : ℕ) (h : a = a) (x : ⨂[k]^a V) : TensorPower.cast k V h x = x := by simp
+
+theorem tprod_congr' {a b : ℕ} (h : a = b) (g : Fin a → V) (g' : Fin b → V)
+    (hg : ∀ i, g i = g' (Fin.cast h i)) :
+    TensorPower.cast k V h (PiTensorProduct.tprod k g) = PiTensorProduct.tprod k g' := by
+  subst h; simp only [TensorPower.cast_refl, LinearEquiv.refl_apply]; congr 1; funext i
+  simpa using hg i
+
+theorem spl_mul (a b c d : ℕ) (h1 : a = c) (h2 : b = d) (h : a + b = c + d)
+    (Y : ⨂[k]^a V ⊗[k] ⨂[k]^b V) :
+    (TensorPower.mulEquiv (R := k) (M := V) (n := c) (m := d)).symm
+      (TensorPower.cast k V h (TensorPower.mulEquiv Y)) =
+      TensorProduct.map (TensorPower.cast k V h1).toLinearMap (TensorPower.cast k V h2).toLinearMap Y := by
+  subst h1 h2
+  simp
+
+theorem dec_incl0 (h : 0 < n) : deconcat k V n ∘ₗ incl k V n ⟨0, h⟩ = 0 := by
+  rw [dec_incl]; simp
+
+theorem rl_map {M : Type} [AddCommGroup M] [Module k M] (X : TCoalg k V n →ₗ[k] TCoalg k V n)
+    (f : M →ₗ[k] TCoalg k V n) {M' : Type} [AddCommGroup M'] [Module k M'] (f' : M' →ₗ[k] TCoalg k V n) :
+    (X.rTensor (TCoalg k V n) + X.lTensor (TCoalg k V n)) ∘ₗ TensorProduct.map f f' =
+      TensorProduct.map (X ∘ₗ f) f' + TensorProduct.map f (X ∘ₗ f') := by
+  rw [LinearMap.add_comp, LinearMap.rTensor, LinearMap.lTensor, ← TensorProduct.map_comp,
+    ← TensorProduct.map_comp, LinearMap.id_comp, LinearMap.id_comp]
+
+theorem rl_map' {M : Type} [AddCommGroup M] [Module k M] (X : TCoalg k V n →ₗ[k] TCoalg k V n)
+    (f : M →ₗ[k] TCoalg k V n) {M' : Type} [AddCommGroup M'] [Module k M']
+    (f' : M' →ₗ[k] TCoalg k V n) {P : Type} [AddCommGroup P] [Module k P] (S : P →ₗ[k] M ⊗[k] M') :
+    (X.rTensor (TCoalg k V n) + X.lTensor (TCoalg k V n)) ∘ₗ (TensorProduct.map f f' ∘ₗ S) =
+      (TensorProduct.map (X ∘ₗ f) f' + TensorProduct.map f (X ∘ₗ f')) ∘ₗ S := by
+  rw [← LinearMap.comp_assoc, rl_map]
+
+theorem theta_coder (hn : 3 ≤ n) (φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V) :
+    deconcat k V n ∘ₗ specCoderiv k V n hn φ =
+      ((specCoderiv k V n hn φ).rTensor (TCoalg k V n) +
+        (specCoderiv k V n hn φ).lTensor (TCoalg k V n)) ∘ₗ deconcat k V n := by
+  apply ext_src; intro j
+  rw [LinearMap.comp_assoc, LinearMap.comp_assoc, dec_incl, comp_sum']
+  simp only [LinearMap.add_comp, ← LinearMap.comp_assoc, LinearMap.rTensor_comp_map,
+    LinearMap.lTensor_comp_map]
+  by_cases hj : j.1 = n - 1
+  · obtain ⟨j, hj'⟩ := j; simp only at hj; subst hj
+    rw [LinearMap.comp_assoc, theta_incl_top hn φ ⟨n - 1, hj'⟩ rfl, ← LinearMap.comp_assoc]
+    rw [dec_incl ⟨1, by omega⟩, Fin.sum_univ_one]
+    rw [Finset.sum_add_distrib]
+    rw [Finset.sum_eq_single ⟨n - 2, (by show n - 2 < n - 1; omega)⟩ (fun b _ hb => by
+        rw [theta_incl_z hn φ _ (by
+          have : b.1 ≠ n - 2 := fun e => hb (Fin.ext e)
+          simp; omega)]
+        simp) (fun h => absurd (Finset.mem_univ _) h)]
+    rw [Finset.sum_eq_single ⟨0, (by show 0 < n - 1; omega)⟩ (fun b _ hb => by
+        rw [theta_incl_z hn φ _ (by
+          have : b.1 ≠ 0 := fun e => hb (Fin.ext e)
+          simp; omega)]
+        simp) (fun h => absurd (Finset.mem_univ _) h)]
+    rw [theta_incl_a hn φ _ (by simp), theta_incl_a hn φ _ (by simp; omega)]
+    apply PiTensorProduct.ext; apply MultilinearMap.ext; intro f
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearMap.add_apply,
+      LinearEquiv.coe_coe, TensorPower.cast_tprod, mulEquiv_symm_tprod, map_add,
+      TensorProduct.map_tmul, LinearMap.id_apply]
+    rw [spl_mul 1 1 _ _ rfl rfl, spl_mul 1 1 _ _ rfl rfl]
+    simp only [TensorProduct.map_tmul, LinearEquiv.coe_coe, TensorPower.cast_tprod]
+    congr 1 <;> congr 1
+    · apply incl_eq_cast _ _ (by simp)
+      rw [TensorPower.cast_cast]; erw [cast_self']
+      congr 2
+      try (funext i; simp only [Function.comp_apply]; congr 1; ext; simp <;> omega)
+    · apply incl_eq_cast _ _ (by simp; omega)
+      apply tprod_congr'; intro i; simp only [Function.comp_apply]; congr 1; ext; simp <;> omega
+    · apply incl_eq_cast _ _ (by simp)
+      rw [TensorPower.cast_cast]; erw [cast_self']
+      congr 2
+      try (funext i; simp only [Function.comp_apply]; congr 1; ext; simp <;> omega)
+  · have hL : (deconcat k V n ∘ₗ specCoderiv k V n hn φ) ∘ₗ incl k V n j = 0 := by
+      rw [LinearMap.comp_assoc]
+      by_cases h2 : j.1 = n - 2
+      · rw [theta_incl_a hn φ j h2, ← LinearMap.comp_assoc, dec_incl0, LinearMap.zero_comp]
+      · have := j.2
+        rw [theta_incl_z hn φ j (by omega), LinearMap.comp_zero]
+    rw [hL]; symm; apply Finset.sum_eq_zero; intro i _
+    have := i.2; have := j.2
+    rw [theta_incl_z hn φ _ (by simp; omega), theta_incl_z hn φ _ (by simp; omega)]; simp
+
+theorem theta_sq (hn : 3 ≤ n) (φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V) :
+    TensorProduct.map (specCoderiv k V n hn φ) (specCoderiv k V n hn φ) ∘ₗ deconcat k V n = 0 := by
+  apply ext_src; intro j
+  rw [LinearMap.comp_assoc, dec_incl, comp_sum']
+  apply Finset.sum_eq_zero; intro i _
+  have := i.2; have := j.2
+  rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp]
+  by_cases hi : i.1 < n - 2
+  · rw [theta_incl_z hn φ _ (by simp; omega)]; simp
+  · rw [theta_incl_z hn φ ⟨j.1 - 1 - i.1, by omega⟩ (by simp; omega)]; simp
+
+theorem spec_auto (hn : 3 ≤ n) (φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V) :
+    IsBarCoalgAuto k V n (specBarAuto k V n hn φ) := by
+  refine ⟨?_, ?_, ?_⟩
+  · unfold specBarAuto
+    rw [TensorProduct.map_add_left, TensorProduct.map_add_right, TensorProduct.map_add_right,
+      LinearMap.comp_add, theta_coder]
+    simp only [LinearMap.add_comp, theta_sq, TensorProduct.map_id, LinearMap.id_comp,
+      LinearMap.comp_id, add_zero]
+    rw [LinearMap.rTensor, LinearMap.lTensor]; abel
+  · intro i j hij
+    unfold specBarAuto
+    rw [LinearMap.add_comp, LinearMap.comp_add, LinearMap.id_comp,
+      pi_ne _ _ (fun e => by rw [e] at hij; exact lt_irrefl _ hij),
+      theta_low hn φ i j (by omega), add_zero]
+  · intro i
+    unfold specBarAuto
+    rw [LinearMap.add_comp, LinearMap.comp_add, LinearMap.id_comp, pi_self,
+      theta_low hn φ i i (by omega), add_zero]
+
+noncomputable def lg {R : Type} [Ring R] [Module ℚ R] (M : ℕ) (x : R) : R :=
+  ∑ i ∈ Finset.range M, ((-1 : ℚ) ^ i / (i + 1)) • x ^ (i + 1)
+
+theorem lg_map {R S : Type} [Ring R] [Module ℚ R] [Ring S] [Module ℚ S] (f : R →+* S) (M : ℕ)
+    (x : R) : f (lg M x) = lg M (f x) := by
+  simp [lg, map_sum, map_rat_smul, map_pow]
+
+theorem lg_zero {R : Type} [Ring R] [Module ℚ R] (M : ℕ) : lg M (0 : R) = 0 := by
+  simp [lg]
+
+open Polynomial in
+theorem deriv_lg {R : Type} [CommRing R] [Algebra ℚ R] (M : ℕ) (u : R[X]) :
+    derivative (lg M u) = (∑ i ∈ Finset.range M, (-u) ^ i) * derivative u := by
+  unfold lg
+  rw [map_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [map_rat_smul, derivative_pow]
+  simp only [add_tsub_cancel_right, Polynomial.C_eq_natCast]
+  rw [mul_assoc, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul]
+  have h1 : (-1 : ℚ) ^ i / (i + 1) * ((i + 1 : ℕ) : ℚ) = (-1) ^ i := by
+    push_cast; field_simp
+  rw [h1]
+  rcases Nat.even_or_odd i with h | h
+  · simp [h.neg_one_pow, h.neg_pow]
+  · simp [h.neg_one_pow, h.neg_pow]
+
+open Polynomial in
+theorem eq_zero_of_deriv {R : Type} [CommRing R] [Algebra ℚ R] (H : R[X])
+    (hd : derivative H = 0) (h0 : H.eval 0 = 0) : H = 0 := by
+  ext m
+  cases m with
+  | zero => simpa [Polynomial.coeff_zero_eq_eval_zero] using h0
+  | succ m =>
+    have := congrArg (fun p => p.coeff m) hd
+    simp only [coeff_derivative, coeff_zero] at this
+    have hu : IsUnit ((m : R) + 1) := by
+      have : ((m : R) + 1) = algebraMap ℚ R ((m : ℚ) + 1) := by simp
+      rw [this]; exact (IsUnit.mk0 _ (by positivity)).map _
+    simpa using (hu.mul_left_eq_zero).mp this
+
+open Polynomial in
+theorem lg_id {R : Type} [CommRing R] [Algebra ℚ R] (N : ℕ) (a b : R) (ha : a ^ N = 0)
+    (hb : b ^ N = 0) : lg (2 * N) (a + b + a * b) = lg (2 * N) a + lg (2 * N) b := by
+  set α : R[X] := C a * X with hαdef
+  set β : R[X] := C b * X with hβdef
+  have hα : α ^ N = 0 := by rw [hαdef, mul_pow, ← C_pow, ha, C_0, zero_mul]
+  have hβ : β ^ N = 0 := by rw [hβdef, mul_pow, ← C_pow, hb, C_0, zero_mul]
+  have hα2 : α ^ (2 * N) = 0 := pow_eq_zero_of_le (by omega) hα
+  have hβ2 : β ^ (2 * N) = 0 := pow_eq_zero_of_le (by omega) hβ
+  have hγ : (α + β + α * β) ^ (2 * N) = 0 := by
+    rw [show α + β + α * β = α * (1 + β) + β by ring]
+    refine (Commute.all _ _).add_pow_eq_zero_of_add_le_succ_of_pow_eq_zero (m := N) (n := N)
+      ?_ hβ (by omega)
+    rw [mul_pow, hα, zero_mul]
+  have key : ∀ u : R[X], u ^ (2 * N) = 0 →
+      (1 + u) * derivative (lg (2 * N) u) = derivative u := by
+    intro u hu
+    rw [deriv_lg, ← mul_assoc, mul_comm (1 + u), show (1 + u) = 1 - (-u) by ring,
+      geom_sum_mul_neg, neg_pow, hu, mul_zero, sub_zero, one_mul]
+  set H := lg (2 * N) (α + β + α * β) - lg (2 * N) α - lg (2 * N) β with hH
+  have hd : derivative H = 0 := by
+    have e1 := key _ hγ
+    have e2 := key _ hα2
+    have e3 := key _ hβ2
+    have hu : IsUnit ((1 + α) * (1 + β)) :=
+      (IsNilpotent.isUnit_one_add ⟨N, hα⟩).mul (IsNilpotent.isUnit_one_add ⟨N, hβ⟩)
+    apply hu.mul_right_eq_zero.mp
+    rw [hH, map_sub, map_sub]
+    have : (1 + α) * (1 + β) = 1 + (α + β + α * β) := by ring
+    rw [mul_sub, mul_sub, this, e1, ← this,
+      show (1 + α) * (1 + β) * derivative (lg (2 * N) α) =
+        (1 + β) * ((1 + α) * derivative (lg (2 * N) α)) by ring, e2,
+      show (1 + α) * (1 + β) * derivative (lg (2 * N) β) =
+        (1 + α) * ((1 + β) * derivative (lg (2 * N) β)) by ring, e3]
+    simp only [derivative_add, derivative_mul]
+    ring
+  have h0 : H.eval 0 = 0 := by
+    have := lg_map (Polynomial.evalRingHom (0 : R)) (2 * N)
+    simp only [coe_evalRingHom] at this
+    rw [hH, eval_sub, eval_sub, this, this, this]
+    simp [hαdef, hβdef, lg_zero]
+  have hz := eq_zero_of_deriv H hd h0
+  have := congrArg (Polynomial.eval (1 : R)) hz
+  have hm := lg_map (Polynomial.evalRingHom (1 : R)) (2 * N)
+  simp only [coe_evalRingHom] at hm
+  rw [hH, eval_sub, eval_sub, hm, hm, hm, eval_zero] at this
+  simp only [hαdef, hβdef, eval_add, eval_mul, eval_C, eval_X, mul_one] at this
+  rw [sub_sub, sub_eq_zero] at this
+  exact this
+
+
+theorem pi_cast' (a b : ℕ) (h : a = b) (ha : a < n) (hb : b < n) (x : ⨂[k]^(b + 1) V) :
+    proj k V n ⟨a, ha⟩ (incl k V n ⟨b, hb⟩ x) = TensorPower.cast k V (by simp [h]) x := by
+  subst h; simp [pi_self']
+
+theorem p00 (h1 : 1 < n) : ∃ S : ⨂[k]^(1 + 1) V →ₗ[k] ⨂[k]^1 V ⊗[k] ⨂[k]^1 V,
+    Function.Injective S ∧
+    TensorProduct.map (proj k V n ⟨0, by omega⟩) (proj k V n ⟨0, by omega⟩) ∘ₗ deconcat k V n =
+      S ∘ₗ proj k V n ⟨1, h1⟩ := by
+  refine ⟨(TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).symm.toLinearMap,
+    LinearEquiv.injective _, ?_⟩
+  apply ext_src; intro j
+  rw [LinearMap.comp_assoc, LinearMap.comp_assoc, dec_incl, comp_sum']
+  by_cases hj : j.1 = 1
+  · obtain ⟨j, hj'⟩ := j; simp only at hj; subst hj
+    rw [Fin.sum_univ_one, pi_self, LinearMap.comp_id]
+    apply PiTensorProduct.ext; apply MultilinearMap.ext; intro f
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      TensorPower.cast_tprod, mulEquiv_symm_tprod, TensorProduct.map_tmul]
+    rw [pi_cast' 0 _ (by simp), pi_cast' 0 _ (by simp)]
+    simp only [TensorPower.cast_tprod]
+    congr 1 <;> congr 1 <;> funext i <;> simp only [Function.comp_apply] <;> congr 1 <;> ext <;>
+      simp <;> omega
+  · have : proj k V n ⟨1, h1⟩ ∘ₗ incl k V n j = 0 := pi_ne _ _ (fun e => hj (by rw [← e]))
+    rw [this, LinearMap.comp_zero]
+    apply Finset.sum_eq_zero; intro i _
+    rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp]
+    have := i.2; have := j.2
+    by_cases hi : i.1 = 0
+    · rw [pi_ne ⟨0, by omega⟩ ⟨j.1 - 1 - i.1, by omega⟩ (by
+        intro e; rw [Fin.ext_iff] at e; simp at e; omega)]
+      simp
+    · rw [pi_ne ⟨0, by omega⟩ ⟨i.1, by omega⟩ (by
+        intro e; rw [Fin.ext_iff] at e; simp at e; omega)]
+      simp
+
+section ops
+variable (hn : 3 ≤ n) (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V)
+
+theorem dn_low (b : ⨂[k]^n V →ₗ[k] ⨂[k]^1 V) : Low k V n (n - 1) (barDiffN k V n hn b) := by
+  intro i j hij
+  unfold barDiffN
+  by_cases hj : (⟨n - 1, by omega⟩ : Fin n) = j
+  · have hi : i ≠ ⟨0, by omega⟩ := by
+      intro e; rw [Fin.ext_iff] at hj e; simp at hj e; omega
+    simp only [← LinearMap.comp_assoc, pi_ne _ _ hi, LinearMap.zero_comp]
+  · simp only [LinearMap.comp_assoc, pi_ne _ _ hj, LinearMap.comp_zero]
+
+theorem dn_comp (G : TCoalg k V n →ₗ[k] TCoalg k V n) (hG : Low k V n 1 G)
+    (b : ⨂[k]^n V →ₗ[k] ⨂[k]^1 V) : G ∘ₗ barDiffN k V n hn b = 0 := by
+  unfold barDiffN
+  rw [← LinearMap.comp_assoc, hG.zero_left ⟨0, by omega⟩ (by simp), LinearMap.zero_comp]
+
+theorem comp_dn (G : TCoalg k V n →ₗ[k] TCoalg k V n) (hG : Low k V n 1 G)
+    (b : ⨂[k]^n V →ₗ[k] ⨂[k]^1 V) : barDiffN k V n hn b ∘ₗ G = 0 := by
+  unfold barDiffN
+  simp only [LinearMap.comp_assoc, hG.zero_right ⟨n - 1, by omega⟩ (by simp; omega),
+    LinearMap.comp_zero]
+
+theorem comm_iff (G : TCoalg k V n →ₗ[k] TCoalg k V n) (hG : Low k V n 1 G)
+    (b b' : ⨂[k]^n V →ₗ[k] ⨂[k]^1 V) :
+    (LinearMap.id + G) ∘ₗ (barDiff2 k V n σ b₂ + barDiffN k V n hn b) =
+      (barDiff2 k V n σ b₂ + barDiffN k V n hn b') ∘ₗ (LinearMap.id + G) ↔
+    G ∘ₗ barDiff2 k V n σ b₂ - barDiff2 k V n σ b₂ ∘ₗ G =
+      barDiffN k V n hn b' - barDiffN k V n hn b := by
+  simp only [LinearMap.add_comp, LinearMap.comp_add, dn_comp hn G hG, comp_dn hn G hG,
+    LinearMap.id_comp, LinearMap.comp_id, add_zero]
+  constructor <;> intro h
+  · rw [← sub_eq_zero] at h ⊢; rw [← h]; abel
+  · rw [← sub_eq_zero] at h ⊢; rw [← h]; abel
+
+theorem low_eq (X Y : TCoalg k V n →ₗ[k] TCoalg k V n) (hX : Low k V n (n - 1) X)
+    (hY : Low k V n (n - 1) Y)
+    (h : proj k V n ⟨0, by omega⟩ ∘ₗ X ∘ₗ incl k V n ⟨n - 2 + 1, by omega⟩ =
+      proj k V n ⟨0, by omega⟩ ∘ₗ Y ∘ₗ incl k V n ⟨n - 2 + 1, by omega⟩) : X = Y := by
+  apply ext_src; intro j; apply ext_tgt; intro i
+  rw [← LinearMap.comp_assoc, ← LinearMap.comp_assoc]
+  by_cases hij : j.1 < i.1 + (n - 1)
+  · simp only [LinearMap.comp_assoc]; rw [hX i j hij, hY i j hij]
+  · obtain ⟨i, hi⟩ := i; obtain ⟨j, hj⟩ := j
+    simp only at hij
+    obtain rfl : i = 0 := by omega
+    obtain rfl : j = n - 2 + 1 := by omega
+    simp only [LinearMap.comp_assoc]; exact h
+
+theorem p0_dn (b : ⨂[k]^n V →ₗ[k] ⨂[k]^1 V) :
+    proj k V n ⟨0, by omega⟩ ∘ₗ barDiffN k V n hn b ∘ₗ incl k V n ⟨n - 2 + 1, by omega⟩ =
+      b ∘ₗ (TensorPower.cast k V (show n - 2 + 1 + 1 = n by omega)).toLinearMap := by
+  unfold barDiffN
+  simp only [LinearMap.comp_assoc]
+  rw [pi_cast (n - 1) (n - 2 + 1) (by omega), ← LinearMap.comp_assoc, pi_self, LinearMap.id_comp]
+  congr 1; ext x; simp [TensorPower.cast_cast]
+
+/-- comparison of the top component of commutators with D2 -/
+theorem cmp_top (X Y : TCoalg k V n →ₗ[k] TCoalg k V n)
+    (h0 : proj k V n ⟨0, by omega⟩ ∘ₗ X ∘ₗ incl k V n ⟨n - 2, by omega⟩ =
+      proj k V n ⟨0, by omega⟩ ∘ₗ Y ∘ₗ incl k V n ⟨n - 2, by omega⟩)
+    (h1 : proj k V n ⟨1, by omega⟩ ∘ₗ X ∘ₗ incl k V n ⟨n - 2 + 1, by omega⟩ =
+      proj k V n ⟨1, by omega⟩ ∘ₗ Y ∘ₗ incl k V n ⟨n - 2 + 1, by omega⟩) :
+    proj k V n ⟨0, by omega⟩ ∘ₗ (X ∘ₗ barDiff2 k V n σ b₂ - barDiff2 k V n σ b₂ ∘ₗ X) ∘ₗ
+        incl k V n ⟨n - 2 + 1, by omega⟩ =
+      proj k V n ⟨0, by omega⟩ ∘ₗ (Y ∘ₗ barDiff2 k V n σ b₂ - barDiff2 k V n σ b₂ ∘ₗ Y) ∘ₗ
+        incl k V n ⟨n - 2 + 1, by omega⟩ := by
+  simp only [LinearMap.sub_comp, LinearMap.comp_sub, LinearMap.comp_assoc]
+  rw [d2_incl σ b₂ (n - 2) (by omega)]
+  simp only [← LinearMap.comp_assoc, proj0_d2 σ b₂ (show 1 < n by omega)]
+  simp only [LinearMap.comp_assoc]
+  have e : ∀ Z : TCoalg k V n →ₗ[k] TCoalg k V n,
+      proj k V n ⟨0, by omega⟩ ∘ₗ Z ∘ₗ incl k V n ⟨n - 2, by omega⟩ ∘ₗ barDiff2Step k V σ b₂ (n - 2)
+        ∘ₗ (TensorPower.cast k V (show n - 2 + 1 + 1 = n - 2 + 2 by omega)).toLinearMap =
+      (proj k V n ⟨0, by omega⟩ ∘ₗ Z ∘ₗ incl k V n ⟨n - 2, by omega⟩) ∘ₗ
+        barDiff2Step k V σ b₂ (n - 2) ∘ₗ
+          (TensorPower.cast k V (show n - 2 + 1 + 1 = n - 2 + 2 by omega)).toLinearMap := by
+    intro Z; simp only [LinearMap.comp_assoc]
+  rw [e X, e Y, h0, h1]
+
+omit σ b₂ in
+theorem cdz (R : TCoalg k V n →ₗ[k] TCoalg k V n)
+    (hR : deconcat k V n ∘ₗ R = (R.rTensor (TCoalg k V n) + R.lTensor (TCoalg k V n)) ∘ₗ deconcat k V n)
+    (h0 : ∀ m : Fin n, m.1 = n - 2 → proj k V n ⟨0, by omega⟩ ∘ₗ R ∘ₗ incl k V n m = 0) :
+    proj k V n ⟨1, by omega⟩ ∘ₗ R ∘ₗ incl k V n ⟨n - 2 + 1, by omega⟩ = 0 := by
+  obtain ⟨S, hS, hP⟩ := p00 (k := k) (V := V) (n := n) (show 1 < n by omega)
+  have key : S ∘ₗ (proj k V n ⟨1, by omega⟩ ∘ₗ R ∘ₗ incl k V n ⟨n - 2 + 1, by omega⟩) = 0 := by
+    rw [← LinearMap.comp_assoc, ← hP, LinearMap.comp_assoc,
+      ← LinearMap.comp_assoc (incl k V n _) R (deconcat k V n), hR, LinearMap.comp_assoc, dec_incl,
+      comp_sum', comp_sum']
+    apply Finset.sum_eq_zero; intro i _
+    rw [rl_map', ← LinearMap.comp_assoc, LinearMap.comp_add, ← TensorProduct.map_comp,
+      ← TensorProduct.map_comp]
+    have := i.2
+    simp only at this
+    have t1 : TensorProduct.map (proj k V n ⟨0, by omega⟩ ∘ₗ R ∘ₗ incl k V n ⟨i.1, by omega⟩)
+        (proj k V n ⟨0, by omega⟩ ∘ₗ incl k V n ⟨n - 2 + 1 - 1 - i.1, by omega⟩) = 0 := by
+      by_cases hi : i.1 = n - 2
+      · rw [h0 _ hi]; simp
+      · rw [pi_ne ⟨0, by omega⟩ ⟨n - 2 + 1 - 1 - i.1, by omega⟩ (by
+          intro e; rw [Fin.ext_iff] at e; simp at e; omega)]
+        simp
+    have t2 : TensorProduct.map (proj k V n ⟨0, by omega⟩ ∘ₗ incl k V n ⟨i.1, by omega⟩)
+        (proj k V n ⟨0, by omega⟩ ∘ₗ R ∘ₗ incl k V n ⟨n - 2 + 1 - 1 - i.1, by omega⟩) = 0 := by
+      by_cases hi : i.1 = 0
+      · rw [h0 _ (by simp; omega)]; simp
+      · rw [pi_ne ⟨0, by omega⟩ ⟨i.1, by omega⟩ (by
+          intro e; rw [Fin.ext_iff] at e; simp at e; omega)]
+        simp
+    simp only [LinearMap.comp_assoc] at t1 t2
+    rw [t1, t2]; simp
+  apply LinearMap.ext; intro x
+  apply hS
+  have := LinearMap.congr_fun key x
+  simp only [LinearMap.comp_apply, LinearMap.zero_apply] at this ⊢
+  rw [this, map_zero]
+
+end ops
+
+
+open scoped IsMulCommutative in
+theorem lg_comm {A : Type} [Ring A] [Algebra k A] [Algebra ℚ k] (x y : A) (hxy : Commute x y)
+    (N : ℕ) (hx : x ^ N = 0) (hy : y ^ N = 0) :
+    ∑ i ∈ Finset.range (2 * N), algebraMap ℚ k ((-1) ^ i / (i + 1)) • (x + y + x * y) ^ (i + 1) =
+      ∑ i ∈ Finset.range (2 * N), algebraMap ℚ k ((-1) ^ i / (i + 1)) • x ^ (i + 1) +
+      ∑ i ∈ Finset.range (2 * N), algebraMap ℚ k ((-1) ^ i / (i + 1)) • y ^ (i + 1) := by
+  have hcomm : ∀ a ∈ ({x, y} : Set A), ∀ b ∈ ({x, y} : Set A), a * b = b * a := by
+    rintro a (rfl | rfl) b (rfl | rfl)
+    all_goals first | rfl | exact hxy.eq | exact hxy.eq.symm
+  have := Algebra.isMulCommutative_adjoin k hcomm
+  let S := Algebra.adjoin k ({x, y} : Set A)
+  letI : CommRing S := inferInstance
+  letI : Algebra ℚ S := ((algebraMap k S).comp (algebraMap ℚ k)).toAlgebra
+  have hsm : ∀ (q : ℚ) (z : S), ((q • z : S) : A) = algebraMap ℚ k q • (z : A) := by
+    intro q z; rw [Algebra.smul_def, Algebra.smul_def (algebraMap ℚ k q)]; rfl
+  let x' : S := ⟨x, Algebra.subset_adjoin (by simp)⟩
+  let y' : S := ⟨y, Algebra.subset_adjoin (by simp)⟩
+  have hx' : x' ^ N = 0 := Subtype.ext (by simp [x', hx])
+  have hy' : y' ^ N = 0 := Subtype.ext (by simp [y', hy])
+  have h := lg_id N x' y' hx' hy'
+  have h2 := congrArg (fun z : S => (z : A)) h
+  simp only [lg, Subalgebra.coe_add, AddSubmonoidClass.coe_finset_sum, hsm,
+    SubmonoidClass.coe_pow, Subalgebra.coe_mul] at h2
+  exact h2
+
+theorem Low.sum {r : ℕ} {ι : Type} (s : Finset ι) (f : ι → TCoalg k V n →ₗ[k] TCoalg k V n)
+    (hf : ∀ i ∈ s, Low k V n r (f i)) : Low k V n r (∑ i ∈ s, f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => intro i j _; simp
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha]
+    exact (hf a (Finset.mem_insert_self a s)).add (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
+
+theorem log_coder [Algebra ℚ k] (F : TCoalg k V n →ₗ[k] TCoalg k V n)
+    (hF : deconcat k V n ∘ₗ F = TensorProduct.map F F ∘ₗ deconcat k V n)
+    (hG : Low k V n 1 (F - LinearMap.id)) :
+    let L := ∑ i ∈ Finset.range n, algebraMap ℚ k ((-1) ^ i / (i + 1)) • (F - LinearMap.id) ^ (i + 1)
+    deconcat k V n ∘ₗ L = (L.rTensor (TCoalg k V n) + L.lTensor (TCoalg k V n)) ∘ₗ deconcat k V n := by
+  intro L
+  set G := F - LinearMap.id with hGdef
+  have hF' : F = LinearMap.id + G := by rw [hGdef]; abel
+  set C : Module.End k (TCoalg k V n ⊗[k] TCoalg k V n) := G.rTensor (TCoalg k V n)
+  set B : Module.End k (TCoalg k V n ⊗[k] TCoalg k V n) := G.lTensor (TCoalg k V n)
+  have hCB : Commute C B := by
+    show C * B = B * C
+    simp only [Module.End.mul_eq_comp, C, B, LinearMap.rTensor_comp_lTensor,
+      LinearMap.lTensor_comp_rTensor]
+  have hmap : TensorProduct.map F F = 1 + (C + B + C * B) := by
+    rw [hF', ← LinearMap.rTensor_comp_lTensor, LinearMap.rTensor_add, LinearMap.lTensor_add,
+      LinearMap.rTensor_id, LinearMap.lTensor_id, ← Module.End.mul_eq_comp]
+    simp only [C, B, ← Module.End.one_eq_id]
+    noncomm_ring
+  have hG1 : deconcat k V n ∘ₗ G = (C + B + C * B) ∘ₗ deconcat k V n := by
+    have : deconcat k V n ∘ₗ G = deconcat k V n ∘ₗ F - deconcat k V n := by
+      rw [hGdef, LinearMap.comp_sub, LinearMap.comp_id]
+    rw [this, hF, hmap, LinearMap.add_comp, Module.End.one_eq_id, LinearMap.id_comp]; abel
+  have hGm : ∀ m : ℕ, deconcat k V n ∘ₗ (G ^ m) = ((C + B + C * B) ^ m) ∘ₗ deconcat k V n := by
+    intro m
+    induction m with
+    | zero => simp [Module.End.one_eq_id]
+    | succ m ih =>
+      rw [pow_succ, Module.End.mul_eq_comp, ← LinearMap.comp_assoc, ih, LinearMap.comp_assoc, hG1,
+        ← LinearMap.comp_assoc, ← Module.End.mul_eq_comp, ← pow_succ]
+  have hGn : G ^ n = 0 := by
+    have := hG.pow n; rw [one_mul] at this; exact this.eq_zero
+  have hCn : C ^ n = 0 := by
+    simp only [C, LinearMap.rTensor_pow, hGn, LinearMap.rTensor_zero]
+  have hBn : B ^ n = 0 := by
+    simp only [B, LinearMap.lTensor_pow, hGn, LinearMap.lTensor_zero]
+  have key := lg_comm (k := k) C B hCB n hCn hBn
+  -- extend the sum defining L to range (2 n)
+  have hW : ∀ i, n ≤ i + 1 → ((C + B + C * B) ^ (i + 1)) ∘ₗ deconcat k V n = 0 := by
+    intro i hi
+    rw [← hGm, pow_eq_zero_of_le hi hGn, LinearMap.comp_zero]
+  have hL2 : deconcat k V n ∘ₗ L = (∑ i ∈ Finset.range (2 * n),
+      algebraMap ℚ k ((-1) ^ i / (i + 1)) • (C + B + C * B) ^ (i + 1)) ∘ₗ deconcat k V n := by
+    simp only [L, comp_sum', sum_comp', LinearMap.comp_smul, LinearMap.smul_comp]
+    rw [← hGdef]; simp only [hGm]
+    rw [← Finset.sum_range_add_sum_Ico _ (show n ≤ 2 * n by omega)]
+    rw [Finset.sum_eq_zero (s := Finset.Ico n (2 * n)) (fun i hi => by
+      rw [hW i (by simp at hi; omega), smul_zero]), add_zero]
+  rw [hL2, key]
+  have e1 : ∀ X : Module.End k (TCoalg k V n ⊗[k] TCoalg k V n), X ^ n = 0 →
+      ∑ i ∈ Finset.range (2 * n), algebraMap ℚ k ((-1) ^ i / (i + 1)) • X ^ (i + 1) =
+      ∑ i ∈ Finset.range n, algebraMap ℚ k ((-1) ^ i / (i + 1)) • X ^ (i + 1) := by
+    intro X hX
+    rw [← Finset.sum_range_add_sum_Ico _ (show n ≤ 2 * n by omega)]
+    rw [Finset.sum_eq_zero (s := Finset.Ico n (2 * n)) (fun i hi => by
+      rw [pow_eq_zero_of_le (by simp at hi; omega) hX, smul_zero]), add_zero]
+  rw [e1 C hCn, e1 B hBn]
+  simp only [L, LinearMap.rTensor_pow, LinearMap.lTensor_pow, C, B]
+  rw [← hGdef]
+  have hr : ∀ (s : Finset ℕ) (f : ℕ → Module.End k (TCoalg k V n)),
+      (∑ i ∈ s, f i).rTensor (TCoalg k V n) = ∑ i ∈ s, (f i).rTensor (TCoalg k V n) :=
+    fun s f => map_sum (LinearMap.rTensorHom (TCoalg k V n)) f s
+  have hl : ∀ (s : Finset ℕ) (f : ℕ → Module.End k (TCoalg k V n)),
+      (∑ i ∈ s, f i).lTensor (TCoalg k V n) = ∑ i ∈ s, (f i).lTensor (TCoalg k V n) :=
+    fun s f => map_sum (LinearMap.lTensorHom (TCoalg k V n)) f s
+  simp only [hr, hl, LinearMap.rTensor_smul, LinearMap.lTensor_smul]
+
+
+theorem low1_of_auto (F : TCoalg k V n →ₗ[k] TCoalg k V n) (hF : IsBarCoalgAuto k V n F) :
+    Low k V n 1 (F - LinearMap.id) := by
+  intro i j hij
+  rw [LinearMap.sub_comp, LinearMap.comp_sub, LinearMap.id_comp]
+  by_cases h : j.1 < i.1
+  · rw [hF.2.1 i j h, pi_ne i j (fun e => by rw [e] at h; exact lt_irrefl _ h), sub_zero]
+  · obtain rfl : j = i := Fin.ext (by omega)
+    rw [hF.2.2 j, pi_self, sub_self]
+
+theorem gen_to_spec [Algebra ℚ k] (hn : 3 ≤ n) (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V)
+    (b b' : ⨂[k]^n V →ₗ[k] ⨂[k]^1 V) (F : TCoalg k V n →ₗ[k] TCoalg k V n)
+    (hF : IsBarCoalgAuto k V n F)
+    (hFD : F ∘ₗ (barDiff2 k V n σ b₂ + barDiffN k V n hn b) =
+      (barDiff2 k V n σ b₂ + barDiffN k V n hn b') ∘ₗ F) :
+    ∃ φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V,
+      specCoderiv k V n hn φ ∘ₗ barDiff2 k V n σ b₂ - barDiff2 k V n σ b₂ ∘ₗ specCoderiv k V n hn φ =
+        barDiffN k V n hn b' - barDiffN k V n hn b := by
+  have hG := low1_of_auto F hF
+  set G := F - LinearMap.id with hGdef
+  have hF' : F = LinearMap.id + G := by rw [hGdef]; abel
+  set D2 := barDiff2 k V n σ b₂ with hD2
+  set Db := barDiffN k V n hn b' - barDiffN k V n hn b with hDb
+  have hc : G ∘ₗ D2 - D2 ∘ₗ G = Db := (comm_iff hn σ b₂ G hG b b').mp (by rw [← hF']; exact hFD)
+  have hGDb : G * Db = 0 := by
+    rw [Module.End.mul_eq_comp, hDb, LinearMap.comp_sub, dn_comp hn G hG, dn_comp hn G hG, sub_zero]
+  have hDbG : Db * G = 0 := by
+    rw [Module.End.mul_eq_comp, hDb, LinearMap.sub_comp, comp_dn hn G hG, comp_dn hn G hG, sub_zero]
+  have hc' : G * D2 - D2 * G = Db := by simpa [Module.End.mul_eq_comp] using hc
+  have hpow : ∀ m : ℕ, G ^ (m + 2) * D2 - D2 * G ^ (m + 2) = 0 := by
+    intro m
+    induction m with
+    | zero =>
+      have : G ^ (0 + 2) * D2 - D2 * G ^ (0 + 2) = G * (G * D2 - D2 * G) + (G * D2 - D2 * G) * G := by
+        rw [show 0 + 2 = 1 + 1 from rfl, pow_succ', pow_one]
+        simp only [mul_sub, sub_mul, mul_assoc]; abel
+      rw [this, hc', hGDb, hDbG, add_zero]
+    | succ m ih =>
+      have e1 : G ^ (m + 2) = G * G ^ (m + 1) := by rw [show m + 2 = m + 1 + 1 from rfl, pow_succ']
+      have e2 : G ^ (m + 1 + 2) = G * (G * G ^ (m + 1)) := by
+        rw [show m + 1 + 2 = m + 1 + 1 + 1 from rfl, pow_succ', pow_succ']
+      have : G ^ (m + 1 + 2) * D2 - D2 * G ^ (m + 1 + 2) =
+          G * (G ^ (m + 2) * D2 - D2 * G ^ (m + 2)) + (G * D2 - D2 * G) * G * G ^ (m + 1) := by
+        rw [e2, e1]
+        simp only [mul_sub, sub_mul, mul_assoc]; abel
+      rw [this, ih, hc', hDbG]; simp
+  set L := ∑ i ∈ Finset.range n, algebraMap ℚ k ((-1) ^ i / (i + 1)) • G ^ (i + 1) with hLdef
+  have hLc : L * D2 - D2 * L = Db := by
+    rw [hLdef, Finset.sum_mul, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    rw [Finset.sum_eq_single 0]
+    · simp [hc']
+    · intro i _ hi
+      obtain ⟨m, rfl⟩ : ∃ m, i = m + 1 := ⟨i - 1, by omega⟩
+      rw [smul_mul_assoc, mul_smul_comm, sub_eq_zero, show m + 1 + 1 = m + 2 by ring,
+        sub_eq_zero.mp (hpow m)]
+    · intro h; simp at h; omega
+  have hLlow : Low k V n 1 L := by
+    apply Low.sum; intro i _
+    apply Low.smul
+    have := hG.pow (i + 1); rw [one_mul] at this
+    exact this.mono (by omega)
+  have hLcod := log_coder F hF.1 hG
+  simp only at hLcod
+  rw [← hGdef, ← hLdef] at hLcod
+  set φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V := proj k V n ⟨0, by omega⟩ ∘ₗ L ∘ₗ incl k V n ⟨n - 2, by omega⟩
+    ∘ₗ (TensorPower.cast k V (show n - 1 = n - 2 + 1 by omega)).toLinearMap with hφ
+  refine ⟨φ, ?_⟩
+  have h0 : proj k V n ⟨0, by omega⟩ ∘ₗ specCoderiv k V n hn φ ∘ₗ incl k V n ⟨n - 2, by omega⟩ =
+      proj k V n ⟨0, by omega⟩ ∘ₗ L ∘ₗ incl k V n ⟨n - 2, by omega⟩ := by
+    rw [theta_p0, hφ]
+    apply LinearMap.ext; intro x
+    simp [TensorPower.cast_cast]
+  have hR : deconcat k V n ∘ₗ (L - specCoderiv k V n hn φ) =
+      ((L - specCoderiv k V n hn φ).rTensor (TCoalg k V n) +
+        (L - specCoderiv k V n hn φ).lTensor (TCoalg k V n)) ∘ₗ deconcat k V n := by
+    rw [LinearMap.comp_sub, hLcod, theta_coder, LinearMap.rTensor_sub, LinearMap.lTensor_sub]
+    simp only [LinearMap.add_comp, LinearMap.sub_comp]; abel
+  have h1 := cdz hn (L - specCoderiv k V n hn φ) hR (by
+    intro m hm
+    obtain ⟨m, hm'⟩ := m; simp only at hm; subst hm
+    rw [LinearMap.sub_comp, LinearMap.comp_sub, h0, sub_self])
+  rw [LinearMap.sub_comp, LinearMap.comp_sub, sub_eq_zero] at h1
+  have htop := cmp_top hn σ b₂ (specCoderiv k V n hn φ) L h0 h1.symm
+  apply low_eq hn
+  · have a1 := (theta_low hn φ).comp (d2_low σ b₂ (n := n))
+    have a2 := (d2_low σ b₂ (n := n)).comp (theta_low hn φ)
+    exact (a1.mono (by omega)).sub (a2.mono (by omega))
+  · exact (dn_low hn b').sub (dn_low hn b)
+  · rw [htop]
+    have : L ∘ₗ D2 - D2 ∘ₗ L = Db := by simpa [Module.End.mul_eq_comp] using hLc
+    rw [this]
+
+
+theorem mul_left0 (a b : ℕ) (ha : a = 0) (e : Fin a → V) (y : ⨂[k]^b V) :
+    (TensorPower.mulEquiv (R := k) (M := V) (n := a) (m := b)) (PiTensorProduct.tprod k e ⊗ₜ y) =
+      TensorPower.cast k V (by omega) y := by
+  subst ha
+  have := TensorPower.one_mul (R := k) (M := V) y
+  rw [TensorPower.gMul_def, TensorPower.gOne_def] at this
+  rw [Subsingleton.elim e Fin.elim0]; conv_rhs => rw [← this]
+  rw [TensorPower.cast_cast, cast_self']
+
+theorem mul_right0 (a b : ℕ) (hb : b = 0) (e : Fin b → V) (y : ⨂[k]^a V) :
+    (TensorPower.mulEquiv (R := k) (M := V) (n := a) (m := b)) (y ⊗ₜ PiTensorProduct.tprod k e) =
+      TensorPower.cast k V (by omega) y := by
+  subst hb
+  have := TensorPower.mul_one (R := k) (M := V) y
+  rw [TensorPower.gMul_def, TensorPower.gOne_def] at this
+  rw [Subsingleton.elim e Fin.elim0]; conv_rhs => rw [← this]
+  rw [TensorPower.cast_cast, cast_self']
+
+theorem step0 (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V) (h : 1 + 1 = 0 + 2)
+    (y : ⨂[k]^(1 + 1) V) : barDiff2Step k V σ b₂ 0 (TensorPower.cast k V h y) = b₂ y := by
+  have : barDiff2Step k V σ b₂ 0 ∘ₗ (TensorPower.cast k V h).toLinearMap = b₂ := by
+    apply PiTensorProduct.ext; apply MultilinearMap.ext; intro f
+    unfold barDiff2Step tensorPowMap
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.sum_apply,
+      Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, LinearMap.comp_apply,
+      LinearEquiv.coe_coe, TensorPower.cast_tprod, mulEquiv_symm_tprod, TensorProduct.map_tmul,
+      LinearMap.id_apply, PiTensorProduct.map_tprod]
+    rw [mul_left0 _ _ (by simp), mul_right0 _ _ (by simp)]
+    simp only [TensorPower.cast_cast]
+    erw [cast_self']
+    congr 2; funext i; simp only [Function.comp_apply]; congr 1; ext; simp <;> omega
+  exact LinearMap.congr_fun this y
+
+
+theorem hoch_top (hn : 3 ≤ n) (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V)
+    (φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V) :
+    proj k V n ⟨0, by omega⟩ ∘ₗ (specCoderiv k V n hn φ ∘ₗ barDiff2 k V n σ b₂ -
+        barDiff2 k V n σ b₂ ∘ₗ specCoderiv k V n hn φ) ∘ₗ incl k V n ⟨n - 2 + 1, by omega⟩ =
+      hochDiff k V n hn σ b₂ φ ∘ₗ
+        (TensorPower.cast k V (show n - 2 + 1 + 1 = n by omega)).toLinearMap := by
+  simp only [LinearMap.sub_comp, LinearMap.comp_sub, LinearMap.comp_assoc]
+  rw [d2_incl σ b₂ (n - 2) (by omega), theta_incl_top hn φ ⟨n - 2 + 1, by omega⟩ (by simp; omega)]
+  rw [← LinearMap.comp_assoc _ (incl k V n ⟨n - 2, by omega⟩) (specCoderiv k V n hn φ),
+    theta_incl_a hn φ _ rfl]
+  apply LinearMap.ext; intro x
+  have hp := fun z => LinearMap.congr_fun (proj0_d2 σ b₂ (n := n) (by omega)) z
+  simp only [LinearMap.comp_apply] at hp
+  unfold hochDiff
+  simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearEquiv.coe_coe, LinearMap.add_apply,
+    map_add, hp, pi_self', step0]
+  simp only [TensorPower.cast_cast]
+
+
+theorem cancel_cast {a b : ℕ} (h : a = b) {W : Type} [AddCommGroup W] [Module k W]
+    (f g : ⨂[k]^b V →ₗ[k] W) (H : f ∘ₗ (TensorPower.cast k V h).toLinearMap =
+      g ∘ₗ (TensorPower.cast k V h).toLinearMap) : f = g := by
+  apply LinearMap.ext; intro x
+  have := LinearMap.congr_fun H ((TensorPower.cast k V h).symm x)
+  simpa using this
+
+theorem spec_iff_hoch (hn : 3 ≤ n) (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V)
+    (b b' : ⨂[k]^n V →ₗ[k] ⨂[k]^1 V) (φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V) :
+    (specBarAuto k V n hn φ).comp (barDiff2 k V n σ b₂ + barDiffN k V n hn b) =
+      (barDiff2 k V n σ b₂ + barDiffN k V n hn b').comp (specBarAuto k V n hn φ) ↔
+    b' - b = hochDiff k V n hn σ b₂ φ := by
+  have hT : Low k V n 1 (specCoderiv k V n hn φ) := (theta_low hn φ).mono (by omega)
+  have e := comm_iff hn σ b₂ (specCoderiv k V n hn φ) hT b b'
+  unfold specBarAuto
+  rw [e]
+  have hdb : proj k V n ⟨0, by omega⟩ ∘ₗ (barDiffN k V n hn b' - barDiffN k V n hn b) ∘ₗ
+      incl k V n ⟨n - 2 + 1, by omega⟩ = (b' - b) ∘ₗ
+        (TensorPower.cast k V (show n - 2 + 1 + 1 = n by omega)).toLinearMap := by
+    rw [LinearMap.sub_comp, LinearMap.comp_sub, p0_dn, p0_dn, LinearMap.sub_comp]
   constructor
   · intro h
-    have hb := congrArg (fun T => block T ⟨0, by omega⟩ ⟨n - 1, by omega⟩) h
-    rw [block_sub, block_barDiffN_top, block_barDiffN_top, htop, ← LinearMap.sub_comp] at hb
-    apply LinearMap.ext; intro x
-    have hx := congrArg (fun f => f ((TensorPower.cast k V (show n - 1 + 1 = n by omega)).symm x)) hb
-    simpa [LinearMap.comp_apply] using hx
+    apply cancel_cast (show n - 2 + 1 + 1 = n by omega)
+    rw [← hdb, ← hoch_top hn σ b₂ φ, h]
   · intro h
-    apply end_ext
-    intro i j
-    by_cases hij : j.1 = i.1 + (n - 1)
-    · have hi0 : i = ⟨0, by omega⟩ := Fin.ext (by change i.1 = 0; omega)
-      have hj1 : j = ⟨n - 1, by omega⟩ := Fin.ext (by change j.1 = n - 1; omega)
-      rw [hi0, hj1]
-      rw [block_sub, block_barDiffN_top, block_barDiffN_top, htop, ← LinearMap.sub_comp, h]
-    · rw [block_sub, barDiffN_isPureWeight hn bₙ' i j hij, barDiffN_isPureWeight hn bₙ i j hij,
-        sub_self]
-      have hpw : IsPureWeight (ad ξ (barDiff2 k V n σ b₂)) (n - 1) := by
-        have h' := pureWeight_ad hξw (barDiff2_isPureWeight σ b₂)
-        rwa [show n - 2 + 1 = n - 1 by omega] at h'
-      rw [hpw i j hij]
+    apply low_eq hn
+    · have a1 := (theta_low hn φ).comp (d2_low σ b₂ (n := n))
+      have a2 := (d2_low σ b₂ (n := n)).comp (theta_low hn φ)
+      exact (a1.mono (by omega)).sub (a2.mono (by omega))
+    · exact (dn_low hn b').sub (dn_low hn b)
+    · rw [hoch_top, hdb, h]
 
-private lemma part1_main (k V : Type) [CommRing k] [Algebra ℚ k] [AddCommGroup V] [Module k V]
+theorem part_one (k V : Type) [CommRing k] [Algebra ℚ k] [AddCommGroup V] [Module k V]
     (n : ℕ) (hn : 3 ≤ n) (σ : V →ₗ[k] V)
-    (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V) (bₙ bₙ' : ⨂[k]^n V →ₗ[k] ⨂[k]^1 V) :
-    let D := barDiff2 k V n σ b₂ + barDiffN k V n hn bₙ
-    let D' := barDiff2 k V n σ b₂ + barDiffN k V n hn bₙ'
-    ((∃ F : TCoalg k V n →ₗ[k] TCoalg k V n,
-        IsBarCoalgAuto k V n F ∧ F.comp D = D'.comp F) ↔
-     (∃ φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V,
-        IsBarCoalgAuto k V n (specBarAuto k V n hn φ) ∧
-        (specBarAuto k V n hn φ).comp D = D'.comp (specBarAuto k V n hn φ))) ∧
-    ((∃ F : TCoalg k V n →ₗ[k] TCoalg k V n,
-        IsBarCoalgAuto k V n F ∧ F.comp D = D'.comp F) ↔
-     (∃ φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V,
-        bₙ' - bₙ = hochDiff k V n hn σ b₂ φ)) := by
+    (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V)
+    (bₙ bₙ' : ⨂[k]^n V →ₗ[k] ⨂[k]^1 V) :
+      let D := barDiff2 k V n σ b₂ + barDiffN k V n hn bₙ
+      let D' := barDiff2 k V n σ b₂ + barDiffN k V n hn bₙ'
+      ((∃ F : TCoalg k V n →ₗ[k] TCoalg k V n,
+          IsBarCoalgAuto k V n F ∧ F.comp D = D'.comp F) ↔
+       (∃ φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V,
+          IsBarCoalgAuto k V n (specBarAuto k V n hn φ) ∧
+          (specBarAuto k V n hn φ).comp D = D'.comp (specBarAuto k V n hn φ))) ∧
+      ((∃ F : TCoalg k V n →ₗ[k] TCoalg k V n,
+          IsBarCoalgAuto k V n F ∧ F.comp D = D'.comp F) ↔
+       (∃ φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V,
+          bₙ' - bₙ = hochDiff k V n hn σ b₂ φ)) := by
   intro D D'
-  have hgen_to_hoch :
-      (∃ F : TCoalg k V n →ₗ[k] TCoalg k V n,
-        IsBarCoalgAuto k V n F ∧ F.comp D = D'.comp F) →
-      (∃ φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V,
-        bₙ' - bₙ = hochDiff k V n hn σ b₂ φ) := by
+  have gs : (∃ F : TCoalg k V n →ₗ[k] TCoalg k V n,
+          IsBarCoalgAuto k V n F ∧ F.comp D = D'.comp F) →
+       (∃ φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V,
+          IsBarCoalgAuto k V n (specBarAuto k V n hn φ) ∧
+          (specBarAuto k V n hn φ).comp D = D'.comp (specBarAuto k V n hn φ)) := by
     rintro ⟨F, hF, hFD⟩
-    rcases isBarCoalgAuto_nilLog_coderiv (by omega : 1 ≤ n) hF with ⟨_, hξdec, hexp, hcoderiv⟩
-    set ξ : Module.End k (TCoalg k V n) := nilLog ratToEnd n (F - 1)
-    have hξpow : ξ ^ n = 0 := strictlyDecreasing_pow_n hξdec
-    have hneg_pow : (-ξ) ^ n = 0 := by
-      rw [show -ξ = (-1 : Module.End k (TCoalg k V n)) * ξ from (neg_one_mul ξ).symm,
-        (Commute.neg_one_left ξ).mul_pow, hξpow, mul_zero]
-    have hFinv : F * nilExp ratToEnd n (-ξ) = 1 := by
-      rw [← hexp, ← nilExp_add ratToEnd ratToEnd_comm (Commute.neg_right rfl) hξpow hneg_pow,
-        add_neg_cancel, nilExp_eq_sum]
-      rw [Finset.sum_eq_single 0]
-      · simp
-      · intro j _ hj; simp [zero_pow hj]
-      · intro hmem; exact absurd (Finset.mem_range.mpr (by omega)) hmem
-    have hconj : barDiff2 k V n σ b₂ + barDiffN k V n hn bₙ' =
-        ∑ r ∈ Finset.range (2 * n),
-          ratToEnd ((r.factorial : ℚ)⁻¹) * (ad ξ)^[r] (barDiff2 k V n σ b₂ + barDiffN k V n hn bₙ) := by
-      rw [← nilExp_conj ratToEnd ratToEnd_comm hξpow, hexp]
-      change D' = F * D * nilExp ratToEnd n (-ξ)
-      have hFD' : F * D = D' * F := hFD
-      rw [hFD', mul_assoc, hFinv, mul_one]
-    have hind := kaledin_weight_induction hn ξ (barDiff2 k V n σ b₂) (barDiffN k V n hn bₙ)
-      (barDiffN k V n hn bₙ') hξdec (barDiff2_isPureWeight σ b₂)
-      (barDiffN_isPureWeight hn bₙ) (barDiffN_isPureWeight hn bₙ') hconj
-    set φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V :=
-      (block ξ ⟨0, by omega⟩ ⟨n - 2, by omega⟩).comp
-        (TensorPower.cast k V (show n - 1 = n - 2 + 1 by omega)).toLinearMap
-    refine ⟨φ, ?_⟩
-    have h0 : block (weightPart ξ (n - 2)) ⟨0, by omega⟩ ⟨n - 2, by omega⟩ =
-        φ.comp (TensorPower.cast k V (show n - 2 + 1 = n - 1 by omega)).toLinearMap := by
-      rw [block_weightPart, if_pos (by change n - 2 = 0 + (n - 2); omega)]
-      simp only [φ, LinearMap.comp_assoc]
-      apply LinearMap.ext; intro x; simp
-    have h1 : block (weightPart ξ (n - 2)) ⟨1, by omega⟩ ⟨n - 1, by omega⟩ =
-        ((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).toLinearMap).comp
-          (((TensorProduct.map φ LinearMap.id).comp
-              (((TensorPower.mulEquiv (R := k) (M := V) (n := n - 1) (m := 1)).symm.toLinearMap).comp
-                ((TensorPower.cast k V (show n - 1 + 1 = (n - 1) + 1 by omega)).toLinearMap))) +
-           ((TensorProduct.map LinearMap.id φ).comp
-              (((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := n - 1)).symm.toLinearMap).comp
-                ((TensorPower.cast k V (show n - 1 + 1 = 1 + (n - 1) by omega)).toLinearMap)))) := by
-      rw [block_weightPart, if_pos (by change n - 1 = 1 + (n - 2); omega)]
-      exact coderiv_block_1_top hn ξ hcoderiv
-    have htop := block_ad_pureWeight_hochDiff hn σ b₂ (weightPart ξ (n - 2))
-      (weightPart_isPureWeight ξ (n - 2)) φ h0 h1
-    have hb := congrArg (fun T => block T ⟨0, by omega⟩ ⟨n - 1, by omega⟩) hind
-    rw [block_sub, block_barDiffN_top, block_barDiffN_top, htop, ← LinearMap.sub_comp] at hb
-    apply LinearMap.ext; intro x
-    have hx := congrArg (fun f => f ((TensorPower.cast k V (show n - 1 + 1 = n by omega)).symm x)) hb
-    simpa [LinearMap.comp_apply] using hx
-  have hhoch_to_spec :
-      (∃ φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V, bₙ' - bₙ = hochDiff k V n hn σ b₂ φ) →
-      (∃ φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V,
-        IsBarCoalgAuto k V n (specBarAuto k V n hn φ) ∧
-        (specBarAuto k V n hn φ).comp D = D'.comp (specBarAuto k V n hn φ)) := by
-    rintro ⟨φ, hφ⟩
-    exact ⟨φ, specBarAuto_isBarCoalgAuto hn φ, (specBarAuto_intertwine_iff hn σ b₂ bₙ bₙ' φ).mpr hφ⟩
-  have hspec_to_gen :
-      (∃ φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V,
-        IsBarCoalgAuto k V n (specBarAuto k V n hn φ) ∧
-        (specBarAuto k V n hn φ).comp D = D'.comp (specBarAuto k V n hn φ)) →
+    obtain ⟨φ, hφ⟩ := gen_to_spec hn σ b₂ bₙ bₙ' F hF hFD
+    refine ⟨φ, spec_auto hn φ, ?_⟩
+    exact (comm_iff hn σ b₂ (specCoderiv k V n hn φ) ((theta_low hn φ).mono (by omega)) bₙ bₙ').mpr hφ
+  have sg : (∃ φ : ⨂[k]^(n - 1) V →ₗ[k] ⨂[k]^1 V,
+          IsBarCoalgAuto k V n (specBarAuto k V n hn φ) ∧
+          (specBarAuto k V n hn φ).comp D = D'.comp (specBarAuto k V n hn φ)) →
       (∃ F : TCoalg k V n →ₗ[k] TCoalg k V n,
-        IsBarCoalgAuto k V n F ∧ F.comp D = D'.comp F) := by
-    rintro ⟨φ, h1, h2⟩
-    exact ⟨specBarAuto k V n hn φ, h1, h2⟩
-  exact ⟨⟨fun h => hhoch_to_spec (hgen_to_hoch h), hspec_to_gen⟩,
-    ⟨hgen_to_hoch, fun h => hspec_to_gen (hhoch_to_spec h)⟩⟩
+          IsBarCoalgAuto k V n F ∧ F.comp D = D'.comp F) := by
+    rintro ⟨φ, h1, h2⟩; exact ⟨_, h1, h2⟩
+  refine ⟨⟨gs, sg⟩, ⟨fun h => ?_, fun h => ?_⟩⟩
+  · obtain ⟨φ, _, h2⟩ := gs h
+    exact ⟨φ, (spec_iff_hoch hn σ b₂ bₙ bₙ' φ).mp h2⟩
+  · obtain ⟨φ, hφ⟩ := h
+    exact sg ⟨φ, spec_auto hn φ, (spec_iff_hoch hn σ b₂ bₙ bₙ' φ).mpr hφ⟩
 
-/-! ### Section 4: Characteristic 2 counterexample on `k[x]/(x²)` at `n = 4` -/
 
-private noncomputable def dualNumPsi (k : Type) [CommRing k] :
-    ⨂[k]^2 (k × k) →ₗ[k] ⨂[k]^1 (k × k) :=
-  let e1 : ⨂[k]^1 (k × k) ≃ₗ[k] (k × k) := PiTensorProduct.subsingletonEquiv (0 : Fin 1)
-  let psiBil : (k × k) →ₗ[k] (k × k) →ₗ[k] (k × k) :=
-    LinearMap.mk₂ k (fun x y => (x.2 * y.2, 0))
-      (fun x₁ x₂ y => by ext <;> dsimp <;> ring)
-      (fun c x y => by ext <;> dsimp <;> ring)
-      (fun x y₁ y₂ => by ext <;> dsimp <;> ring)
-      (fun c x y => by ext <;> dsimp <;> ring)
-  e1.symm.toLinearMap.comp
-    ((TensorProduct.lift psiBil).comp
-      ((TensorProduct.map e1.toLinearMap e1.toLinearMap).comp
-        (TensorPower.mulEquiv (R := k) (M := k × k) (n := 1) (m := 1)).symm.toLinearMap))
+/-- the binary operation induced by a bilinear map -/
+noncomputable def mk2 (B : V →ₗ[k] V →ₗ[k] V) : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V :=
+  (PiTensorProduct.subsingletonEquiv (R := k) (s := fun _ : Fin 1 => V) (0 : Fin 1)).symm.toLinearMap.comp
+    ((TensorProduct.lift B).comp
+      ((TensorProduct.map (PiTensorProduct.subsingletonEquiv (R := k) (s := fun _ : Fin 1 => V)
+          (0 : Fin 1)).toLinearMap
+        (PiTensorProduct.subsingletonEquiv (R := k) (s := fun _ : Fin 1 => V) (0 : Fin 1)).toLinearMap).comp
+        (TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).symm.toLinearMap))
 
-private lemma dualNumMul_tprod {k : Type} [CommRing k] (f : Fin 2 → k × k) :
-    dualNumMul k (PiTensorProduct.tprod k f) =
-      PiTensorProduct.tprod k (fun _ : Fin 1 =>
-        ((f 0).1 * (f 1).1, (f 0).1 * (f 1).2 + (f 0).2 * (f 1).1)) := by
+theorem mk2_tprod (B : V →ₗ[k] V →ₗ[k] V) (g : Fin 2 → V) :
+    mk2 B (PiTensorProduct.tprod k g) = PiTensorProduct.tprod k (fun _ => B (g 0) (g 1)) := by
+  unfold mk2
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [mulEquiv_symm_tprod 1 1 g]
+  simp [PiTensorProduct.subsingletonEquiv_apply_tprod, PiTensorProduct.subsingletonEquiv_symm_apply']
+
+theorem dualNumMul_tprod (g : Fin 2 → k × k) :
+    dualNumMul k (PiTensorProduct.tprod k g) = PiTensorProduct.tprod k
+      (fun _ => ((g 0).1 * (g 1).1, (g 0).1 * (g 1).2 + (g 0).2 * (g 1).1)) := by
   unfold dualNumMul
-  have hsplit : (TensorPower.mulEquiv (R := k) (M := k × k) (n := 1) (m := 1)).symm
-      (PiTensorProduct.tprod k f) =
-      PiTensorProduct.tprod k (fun _ : Fin 1 => f 0) ⊗ₜ[k]
-        PiTensorProduct.tprod k (fun _ : Fin 1 => f 1) := by
-    apply (TensorPower.mulEquiv (R := k) (M := k × k) (n := 1) (m := 1)).injective
-    rw [LinearEquiv.apply_symm_apply]
-    symm
-    change tmul (PiTensorProduct.tprod k (fun _ : Fin 1 => f 0))
-      (PiTensorProduct.tprod k (fun _ : Fin 1 => f 1)) = _
-    rw [tmul_tprod]
-    congr 1; funext i; fin_cases i <;> rfl
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hsplit, TensorProduct.map_tmul,
-    PiTensorProduct.subsingletonEquiv_apply_tprod, TensorProduct.lift.tmul, LinearMap.mk₂_apply]
-  exact (PiTensorProduct.subsingletonEquiv (R := k) (0 : Fin 1)).injective
-    (by rw [LinearEquiv.apply_symm_apply, PiTensorProduct.subsingletonEquiv_apply_tprod])
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [mulEquiv_symm_tprod 1 1 g]
+  simp [PiTensorProduct.subsingletonEquiv_apply_tprod, PiTensorProduct.subsingletonEquiv_symm_apply']
 
-private lemma dualNumPsi_tprod {k : Type} [CommRing k] (f : Fin 2 → k × k) :
-    dualNumPsi k (PiTensorProduct.tprod k f) =
-      PiTensorProduct.tprod k (fun _ : Fin 1 => ((f 0).2 * (f 1).2, 0)) := by
-  unfold dualNumPsi
-  have hsplit : (TensorPower.mulEquiv (R := k) (M := k × k) (n := 1) (m := 1)).symm
-      (PiTensorProduct.tprod k f) =
-      PiTensorProduct.tprod k (fun _ : Fin 1 => f 0) ⊗ₜ[k]
-        PiTensorProduct.tprod k (fun _ : Fin 1 => f 1) := by
-    apply (TensorPower.mulEquiv (R := k) (M := k × k) (n := 1) (m := 1)).injective
-    rw [LinearEquiv.apply_symm_apply]
-    symm
-    change tmul (PiTensorProduct.tprod k (fun _ : Fin 1 => f 0))
-      (PiTensorProduct.tprod k (fun _ : Fin 1 => f 1)) = _
-    rw [tmul_tprod]
-    congr 1; funext i; fin_cases i <;> rfl
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hsplit, TensorProduct.map_tmul,
-    PiTensorProduct.subsingletonEquiv_apply_tprod, TensorProduct.lift.tmul, LinearMap.mk₂_apply]
-  exact (PiTensorProduct.subsingletonEquiv (R := k) (0 : Fin 1)).injective
-    (by rw [LinearEquiv.apply_symm_apply, PiTensorProduct.subsingletonEquiv_apply_tprod])
 
-private lemma mulEquiv_symm_tprod {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    {a b : ℕ} (f : Fin (a + b) → V) :
-    (TensorPower.mulEquiv (R := k) (M := V) (n := a) (m := b)).symm
-      (PiTensorProduct.tprod k f) =
-      PiTensorProduct.tprod k (fun i : Fin a => f (Fin.castAdd b i)) ⊗ₜ[k]
-        PiTensorProduct.tprod k (fun j : Fin b => f (Fin.natAdd a j)) := by
-  apply (TensorPower.mulEquiv (R := k) (M := V) (n := a) (m := b)).injective
-  rw [LinearEquiv.apply_symm_apply]
-  symm
-  change tmul (PiTensorProduct.tprod k (fun i : Fin a => f (Fin.castAdd b i)))
-    (PiTensorProduct.tprod k (fun j : Fin b => f (Fin.natAdd a j))) = _
-  rw [tmul_tprod]
-  congr 1; ext i
-  change Fin.append (fun j : Fin a => f (Fin.castAdd b j)) (fun j : Fin b => f (Fin.natAdd a j)) i = f i
-  refine Fin.addCases (fun j => ?_) (fun j => ?_) i
-  · simp [Fin.append_left]
-  · simp [Fin.append_right]
+section comps
+variable (Ψ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V)
 
-private lemma barDiff2Step_id_tprod {k V : Type} [CommRing k] [AddCommGroup V] [Module k V]
-    (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V) {m : ℕ} (f : Fin (m + 2) → V) :
-    barDiff2Step k V LinearMap.id b₂ m (PiTensorProduct.tprod k f) =
-      ∑ r : Fin (m + 1),
-        TensorPower.cast k V (show (r.1 + 1) + (m - r.1) = m + 1 by omega)
-          (tmul
-            (tmul
-              (PiTensorProduct.tprod k (fun i : Fin r.1 => f ⟨i.1, by omega⟩))
-              (b₂ (PiTensorProduct.tprod k (fun j : Fin 2 => f ⟨r.1 + j.1, by omega⟩))))
-            (PiTensorProduct.tprod k (fun l : Fin (m - r.1) => f ⟨r.1 + 2 + l.1, by omega⟩))) := by
-  unfold barDiff2Step
-  rw [LinearMap.sum_apply]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorPower.cast_tprod,
-    mulEquiv_symm_tprod, TensorProduct.map_tmul]
-  have hid : tensorPowMap k V LinearMap.id r.1 = LinearMap.id := by
-    unfold tensorPowMap
-    apply PiTensorProduct.ext; ext g
-    simp
-  rw [hid, LinearMap.id_apply]
-  change TensorPower.cast k V _
-    (tmul (tmul (PiTensorProduct.tprod k _) (b₂ (PiTensorProduct.tprod k _))) (PiTensorProduct.tprod k _)) = _
-  congr 1
+noncomputable def c12 : ⨂[k]^3 V →ₗ[k] ⨂[k]^2 V :=
+  (TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).toLinearMap ∘ₗ
+    (TensorProduct.map Ψ LinearMap.id ∘ₗ
+      (TensorPower.mulEquiv (R := k) (M := V) (n := 2) (m := 1)).symm.toLinearMap +
+     TensorProduct.map LinearMap.id Ψ ∘ₗ
+      (TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 2)).symm.toLinearMap)
 
-private lemma char2_add_self {k M : Type} [CommRing k] [CharP k 2] [AddCommGroup M] [Module k M]
-    (x : M) : x + x = 0 := by
-  have h2 : (2 : k) = 0 := CharP.cast_eq_zero k 2
-  calc x + x = (1 : k) • x + (1 : k) • x := by simp
-    _ = ((1 : k) + (1 : k)) • x := (add_smul 1 1 x).symm
-    _ = (2 : k) • x := by norm_num
-    _ = 0 := by rw [h2, zero_smul]
+noncomputable def c23 : ⨂[k]^4 V →ₗ[k] ⨂[k]^3 V :=
+  (TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 2)).toLinearMap ∘ₗ
+    (TensorProduct.map Ψ LinearMap.id ∘ₗ
+      (TensorPower.mulEquiv (R := k) (M := V) (n := 2) (m := 2)).symm.toLinearMap +
+     TensorProduct.map LinearMap.id
+        ((TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).toLinearMap ∘ₗ
+          TensorProduct.map Ψ LinearMap.id ∘ₗ
+          (TensorPower.mulEquiv (R := k) (M := V) (n := 2) (m := 1)).symm.toLinearMap) ∘ₗ
+      (TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 3)).symm.toLinearMap) +
+  (TensorPower.mulEquiv (R := k) (M := V) (n := 2) (m := 1)).toLinearMap ∘ₗ
+    TensorProduct.map LinearMap.id Ψ ∘ₗ
+      (TensorPower.mulEquiv (R := k) (M := V) (n := 2) (m := 2)).symm.toLinearMap
 
-private noncomputable def dualNumPsiSq (k : Type) [CommRing k] :
-    ⨂[k]^4 (k × k) →ₗ[k] ⨂[k]^2 (k × k) :=
-  ((TensorPower.mulEquiv (R := k) (M := k × k) (n := 1) (m := 1)).toLinearMap).comp
-    ((TensorProduct.map (dualNumPsi k) (dualNumPsi k)).comp
-      (TensorPower.mulEquiv (R := k) (M := k × k) (n := 2) (m := 2)).symm.toLinearMap)
+noncomputable def q13 : ⨂[k]^4 V →ₗ[k] ⨂[k]^2 V :=
+  (TensorPower.mulEquiv (R := k) (M := V) (n := 1) (m := 1)).toLinearMap ∘ₗ
+    TensorProduct.map Ψ Ψ ∘ₗ
+      (TensorPower.mulEquiv (R := k) (M := V) (n := 2) (m := 2)).symm.toLinearMap
 
-private noncomputable def dualNumB4 (k : Type) [CommRing k] :
-    ⨂[k]^4 (k × k) →ₗ[k] ⨂[k]^1 (k × k) :=
-  (dualNumMul k).comp (dualNumPsiSq k)
+/-- the non-identity part of the automorphism `(id, Ψ, 0)` on the length-4 truncation -/
+noncomputable def GG : TCoalg k V 4 →ₗ[k] TCoalg k V 4 :=
+  incl k V 4 ⟨0, by omega⟩ ∘ₗ (Ψ ∘ₗ proj k V 4 ⟨1, by omega⟩) +
+  incl k V 4 ⟨1, by omega⟩ ∘ₗ (c12 Ψ ∘ₗ proj k V 4 ⟨2, by omega⟩) +
+  incl k V 4 ⟨2, by omega⟩ ∘ₗ (c23 Ψ ∘ₗ proj k V 4 ⟨3, by omega⟩) +
+  incl k V 4 ⟨1, by omega⟩ ∘ₗ (q13 Ψ ∘ₗ proj k V 4 ⟨3, by omega⟩)
 
-private noncomputable def dualNumN1 (k : Type) [CommRing k] :
-    Module.End k (TCoalg k (k × k) 4) :=
-  barDiff2 k (k × k) 4 LinearMap.id (dualNumPsi k)
+end comps
 
-private noncomputable def dualNumN2 (k : Type) [CommRing k] :
-    Module.End k (TCoalg k (k × k) 4) :=
-  (incl k (k × k) 4 ⟨1, by omega⟩).comp ((dualNumPsiSq k).comp (proj k (k × k) 4 ⟨3, by omega⟩))
 
-private noncomputable def dualNumF (k : Type) [CommRing k] :
-    Module.End k (TCoalg k (k × k) 4) :=
-  1 + dualNumN1 k + dualNumN2 k
+section p2
+variable (Ψ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V)
 
-private lemma dualNumPsiSq_tprod (k : Type) [CommRing k] (f : Fin 4 → k × k) :
-    dualNumPsiSq k (PiTensorProduct.tprod k f) =
-      PiTensorProduct.tprod k ![( (f 0).2 * (f 1).2, (0 : k) ), ( (f 2).2 * (f 3).2, (0 : k) )] := by
-  simp only [dualNumPsiSq, LinearMap.comp_apply, LinearEquiv.coe_coe]
-  rw [mulEquiv_symm_tprod, TensorProduct.map_tmul]
-  simp only [dualNumPsi_tprod]
-  change tmul (PiTensorProduct.tprod k (fun _ : Fin 1 => ((f 0).2 * (f 1).2, (0 : k))))
-    (PiTensorProduct.tprod k (fun _ : Fin 1 => ((f 2).2 * (f 3).2, (0 : k)))) = _
-  rw [tmul_tprod]
-  congr 1; funext i; fin_cases i <;> rfl
+theorem GG_app (a : ℕ) (ha : a < 4) (x : ⨂[k]^(a + 1) V) :
+    GG Ψ (incl k V 4 ⟨a, ha⟩ x) =
+      incl k V 4 ⟨0, by omega⟩ (Ψ (proj k V 4 ⟨1, by omega⟩ (incl k V 4 ⟨a, ha⟩ x))) +
+      incl k V 4 ⟨1, by omega⟩ (c12 Ψ (proj k V 4 ⟨2, by omega⟩ (incl k V 4 ⟨a, ha⟩ x))) +
+      incl k V 4 ⟨2, by omega⟩ (c23 Ψ (proj k V 4 ⟨3, by omega⟩ (incl k V 4 ⟨a, ha⟩ x))) +
+      incl k V 4 ⟨1, by omega⟩ (q13 Ψ (proj k V 4 ⟨3, by omega⟩ (incl k V 4 ⟨a, ha⟩ x))) := rfl
 
-private lemma dualNumB4_tprod (k : Type) [CommRing k] (f : Fin 4 → k × k) :
-    dualNumB4 k (PiTensorProduct.tprod k f) =
-      PiTensorProduct.tprod k (fun _ : Fin 1 =>
-        ((f 0).2 * (f 1).2 * ((f 2).2 * (f 3).2), (0 : k))) := by
-  simp only [dualNumB4, LinearMap.comp_apply, dualNumPsiSq_tprod, dualNumMul_tprod]
-  congr 1; funext i
-  apply Prod.ext <;> simp [Matrix.cons_val_zero, Matrix.cons_val_one]
+theorem pi_lit_self (a : ℕ) (ha : a < 4) (x : ⨂[k]^(a + 1) V) :
+    proj k V 4 ⟨a, ha⟩ (incl k V 4 ⟨a, ha⟩ x) = x := pi_self' (k := k) (V := V) ⟨a, ha⟩ x
 
-private lemma dualNumN2_isPureWeight (k : Type) [CommRing k] :
-    IsPureWeight (dualNumN2 k) 2 := by
-  intro i j hij
-  change block ((incl k (k × k) 4 ⟨1, by omega⟩).comp ((dualNumPsiSq k).comp (proj k (k × k) 4 ⟨3, by omega⟩))) i j = 0
-  rw [block_incl_left]
-  split_ifs with h1
-  · subst h1
-    have hne : (⟨3, by omega⟩ : Fin 4) ≠ j := by
-      intro heq; apply hij; have := congrArg Fin.val heq; dsimp at this ⊢; omega
-    simp only [LinearMap.comp_assoc, proj_incl_ne hne, LinearMap.comp_zero]
-  · rfl
+theorem pi_lit_ne (a b : ℕ) (ha : a < 4) (hb : b < 4) (h : a ≠ b) (x : ⨂[k]^(b + 1) V) :
+    proj k V 4 ⟨a, ha⟩ (incl k V 4 ⟨b, hb⟩ x) = 0 :=
+  pi_ne' (k := k) (V := V) ⟨a, ha⟩ ⟨b, hb⟩ (fun e => h (Fin.mk.inj e)) x
 
-private lemma dualNum_deconcat_tprod2 (k : Type) [CommRing k]
-    (hde_m : ∀ a : Fin 4, (deconcat k (k × k) 4).comp (incl k (k × k) 4 a) =
-      ∑ i : Fin a.1,
-        (TensorProduct.map
-            (incl k (k × k) 4 ⟨i.1, Nat.lt_trans i.2 a.2⟩)
-            (incl k (k × k) 4 ⟨a.1 - 1 - i.1, by omega⟩)).comp
-          (((TensorPower.mulEquiv (R := k) (M := k × k)
-              (n := i.1 + 1) (m := a.1 - 1 - i.1 + 1)).symm.toLinearMap).comp
-            ((TensorPower.cast k (k × k) (show a.1 + 1 = (i.1 + 1) + (a.1 - 1 - i.1 + 1) by omega)).toLinearMap)))
-    (a b : k × k) :
-    deconcat k (k × k) 4 (incl k (k × k) 4 ⟨1, by omega⟩ (PiTensorProduct.tprod k ![a, b])) =
-      incl k (k × k) 4 ⟨0, by omega⟩ (PiTensorProduct.tprod k (fun _ : Fin 1 => a)) ⊗ₜ[k]
-      incl k (k × k) 4 ⟨0, by omega⟩ (PiTensorProduct.tprod k (fun _ : Fin 1 => b)) := by
-  have h := congrArg (fun g => g (PiTensorProduct.tprod k ![a, b])) (hde_m ⟨1, by omega⟩)
-  simp only [LinearMap.comp_apply, Fin.sum_univ_one,
-    Fin.val_zero, LinearEquiv.coe_coe, TensorPower.cast_tprod] at h
-  rw [h, mulEquiv_symm_tprod, TensorProduct.map_tmul]
-  congr 1
-  · congr 1; congr 1; funext i; fin_cases i; rfl
-  · congr 1; congr 1; funext i; fin_cases i; rfl
+theorem dec_app {n : ℕ} (m : Fin n) (x : ⨂[k]^(m.1 + 1) V) : deconcat k V n (incl k V n m x) =
+    ∑ i : Fin m.1, TensorProduct.map
+        (incl k V n ⟨i.1, Nat.lt_trans i.2 m.2⟩)
+        (incl k V n ⟨m.1 - 1 - i.1, by omega⟩)
+      ((TensorPower.mulEquiv (R := k) (M := V)
+          (n := i.1 + 1) (m := m.1 - 1 - i.1 + 1)).symm
+        (TensorPower.cast k V (show m.1 + 1 = (i.1 + 1) + (m.1 - 1 - i.1 + 1) by omega) x)) := by
+  rw [← LinearMap.comp_apply (deconcat k V n), dec_incl]
+  simp [LinearMap.sum_apply]
 
-private lemma dualNum_deconcat_tprod3 (k : Type) [CommRing k]
-    (hde_m : ∀ a : Fin 4, (deconcat k (k × k) 4).comp (incl k (k × k) 4 a) =
-      ∑ i : Fin a.1,
-        (TensorProduct.map
-            (incl k (k × k) 4 ⟨i.1, Nat.lt_trans i.2 a.2⟩)
-            (incl k (k × k) 4 ⟨a.1 - 1 - i.1, by omega⟩)).comp
-          (((TensorPower.mulEquiv (R := k) (M := k × k)
-              (n := i.1 + 1) (m := a.1 - 1 - i.1 + 1)).symm.toLinearMap).comp
-            ((TensorPower.cast k (k × k) (show a.1 + 1 = (i.1 + 1) + (a.1 - 1 - i.1 + 1) by omega)).toLinearMap)))
-    (a b c : k × k) :
-    deconcat k (k × k) 4 (incl k (k × k) 4 ⟨2, by omega⟩ (PiTensorProduct.tprod k ![a, b, c])) =
-      incl k (k × k) 4 ⟨0, by omega⟩ (PiTensorProduct.tprod k (fun _ : Fin 1 => a)) ⊗ₜ[k]
-        incl k (k × k) 4 ⟨1, by omega⟩ (PiTensorProduct.tprod k ![b, c]) +
-      incl k (k × k) 4 ⟨1, by omega⟩ (PiTensorProduct.tprod k ![a, b]) ⊗ₜ[k]
-        incl k (k × k) 4 ⟨0, by omega⟩ (PiTensorProduct.tprod k (fun _ : Fin 1 => c)) := by
-  have h := congrArg (fun g => g (PiTensorProduct.tprod k ![a, b, c])) (hde_m ⟨2, by omega⟩)
-  simp only [LinearMap.comp_apply, Fin.sum_univ_two, LinearMap.add_apply,
-    Fin.val_zero, Fin.val_one, LinearEquiv.coe_coe, TensorPower.cast_tprod] at h
-  rw [h, mulEquiv_symm_tprod, mulEquiv_symm_tprod, TensorProduct.map_tmul, TensorProduct.map_tmul]
-  congr 1
-  · congr 1
-    · congr 1; congr 1; funext i; fin_cases i; rfl
-    · congr 1; congr 1; funext i; fin_cases i <;> rfl
-  · congr 1
-    · congr 1; congr 1; funext i; fin_cases i <;> rfl
-    · congr 1; congr 1; funext i; fin_cases i; rfl
+theorem test2 (B : V →ₗ[k] V →ₗ[k] V) : deconcat k V 4 ∘ₗ GG (mk2 B) ∘ₗ incl k V 4 ⟨2, by omega⟩ =
+    ((GG (mk2 B)).rTensor _ + (GG (mk2 B)).lTensor _ + TensorProduct.map (GG (mk2 B)) (GG (mk2 B))) ∘ₗ
+      deconcat k V 4 ∘ₗ incl k V 4 ⟨2, by omega⟩ := by
+  dsimp only [Fin.val_mk]
+  apply PiTensorProduct.ext; apply MultilinearMap.ext; intro f
+  simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearMap.add_apply, GG_app,
+    pi_lit_self, pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 2), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 2),
+    map_zero, add_zero, zero_add]
+  simp only [dec_app]
+  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
+  try dsimp only [Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, Fin.val_mk]
+  simp only [c12, LinearMap.comp_apply, LinearMap.add_apply, LinearEquiv.coe_coe,
+    TensorPower.cast_tprod, mulEquiv_symm_tprod 1 1, mulEquiv_symm_tprod 1 2, mulEquiv_symm_tprod 2 1,
+    mulEquiv_symm_tprod 1 3, mulEquiv_symm_tprod 2 2, mulEquiv_symm_tprod 3 1,
+    TensorProduct.map_tmul, LinearMap.id_apply, mk2_tprod,
+    mulEquiv_tprod 1 1, mulEquiv_tprod 1 2, mulEquiv_tprod 2 1, map_add, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, GG_app, pi_lit_self,
+    pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 0),
+    pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 1),
+    pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 1), map_zero, add_zero, zero_add,
+    TensorProduct.zero_tmul, TensorProduct.tmul_zero, -Nat.reduceAdd]
+  congr 1 <;> congr 1 <;> congr 1 <;> congr 1 <;> funext i <;> fin_cases i <;> rfl
 
-private lemma dualNum_deconcat_tprod4 (k : Type) [CommRing k]
-    (hde_m : ∀ a : Fin 4, (deconcat k (k × k) 4).comp (incl k (k × k) 4 a) =
-      ∑ i : Fin a.1,
-        (TensorProduct.map
-            (incl k (k × k) 4 ⟨i.1, Nat.lt_trans i.2 a.2⟩)
-            (incl k (k × k) 4 ⟨a.1 - 1 - i.1, by omega⟩)).comp
-          (((TensorPower.mulEquiv (R := k) (M := k × k)
-              (n := i.1 + 1) (m := a.1 - 1 - i.1 + 1)).symm.toLinearMap).comp
-            ((TensorPower.cast k (k × k) (show a.1 + 1 = (i.1 + 1) + (a.1 - 1 - i.1 + 1) by omega)).toLinearMap)))
-    (f : Fin 4 → k × k) :
-    deconcat k (k × k) 4 (incl k (k × k) 4 ⟨3, by omega⟩ (PiTensorProduct.tprod k f)) =
-      incl k (k × k) 4 ⟨0, by omega⟩ (PiTensorProduct.tprod k (fun _ : Fin 1 => f 0)) ⊗ₜ[k]
-        incl k (k × k) 4 ⟨2, by omega⟩ (PiTensorProduct.tprod k ![f 1, f 2, f 3]) +
-      incl k (k × k) 4 ⟨1, by omega⟩ (PiTensorProduct.tprod k ![f 0, f 1]) ⊗ₜ[k]
-        incl k (k × k) 4 ⟨1, by omega⟩ (PiTensorProduct.tprod k ![f 2, f 3]) +
-      incl k (k × k) 4 ⟨2, by omega⟩ (PiTensorProduct.tprod k ![f 0, f 1, f 2]) ⊗ₜ[k]
-        incl k (k × k) 4 ⟨0, by omega⟩ (PiTensorProduct.tprod k (fun _ : Fin 1 => f 3)) := by
-  have h := congrArg (fun g => g (PiTensorProduct.tprod k f)) (hde_m ⟨3, by omega⟩)
-  simp only [LinearMap.comp_apply, Fin.sum_univ_three, LinearMap.add_apply,
-    Fin.val_zero, Fin.val_one, Fin.val_two, LinearEquiv.coe_coe, TensorPower.cast_tprod] at h
-  rw [h, mulEquiv_symm_tprod, mulEquiv_symm_tprod, mulEquiv_symm_tprod,
-    TensorProduct.map_tmul, TensorProduct.map_tmul, TensorProduct.map_tmul]
-  congr 1
-  · congr 1
-    · congr 1
-      · congr 1; congr 1; funext i; fin_cases i; rfl
-      · congr 1; congr 1; funext i; fin_cases i <;> rfl
-    · congr 1
-      · congr 1; congr 1; funext i; fin_cases i <;> rfl
-      · congr 1; congr 1; funext i; fin_cases i <;> rfl
-  · congr 1
-    · congr 1; congr 1; funext i; fin_cases i <;> rfl
-    · congr 1; congr 1; funext i; fin_cases i; rfl
-
-private lemma dualNumF_deconcat_3 (k : Type) [CommRing k]
-    (hde_m : ∀ a : Fin 4, (deconcat k (k × k) 4).comp (incl k (k × k) 4 a) =
-      ∑ i : Fin a.1,
-        (TensorProduct.map
-            (incl k (k × k) 4 ⟨i.1, Nat.lt_trans i.2 a.2⟩)
-            (incl k (k × k) 4 ⟨a.1 - 1 - i.1, by omega⟩)).comp
-          (((TensorPower.mulEquiv (R := k) (M := k × k)
-              (n := i.1 + 1) (m := a.1 - 1 - i.1 + 1)).symm.toLinearMap).comp
-            ((TensorPower.cast k (k × k) (show a.1 + 1 = (i.1 + 1) + (a.1 - 1 - i.1 + 1) by omega)).toLinearMap)))
-    (hF0 : (dualNumF k).comp (incl k (k × k) 4 ⟨0, by omega⟩) = incl k (k × k) 4 ⟨0, by omega⟩)
-    (hF1 : (dualNumF k).comp (incl k (k × k) 4 ⟨1, by omega⟩) =
-      incl k (k × k) 4 ⟨1, by omega⟩ + (incl k (k × k) 4 ⟨0, by omega⟩).comp (dualNumPsi k))
-    (hF2 : (dualNumF k).comp (incl k (k × k) 4 ⟨2, by omega⟩) =
-      incl k (k × k) 4 ⟨2, by omega⟩ +
-        (incl k (k × k) 4 ⟨1, by omega⟩).comp (barDiff2Step k (k × k) LinearMap.id (dualNumPsi k) 1))
-    (hF3 : (dualNumF k).comp (incl k (k × k) 4 ⟨3, by omega⟩) =
-      incl k (k × k) 4 ⟨3, by omega⟩ +
-        (incl k (k × k) 4 ⟨2, by omega⟩).comp (barDiff2Step k (k × k) LinearMap.id (dualNumPsi k) 2) +
-        (incl k (k × k) 4 ⟨1, by omega⟩).comp (dualNumPsiSq k)) :
-    ((deconcat k (k × k) 4).comp (dualNumF k)).comp (incl k (k × k) 4 ⟨3, by omega⟩) =
-    ((TensorProduct.map (dualNumF k) (dualNumF k)).comp (deconcat k (k × k) 4)).comp (incl k (k × k) 4 ⟨3, by omega⟩) := by
-  set ψ₂ : ⨂[k]^2 (k × k) →ₗ[k] ⨂[k]^1 (k × k) := dualNumPsi k
-  set ψ₂sq : ⨂[k]^4 (k × k) →ₗ[k] ⨂[k]^2 (k × k) := dualNumPsiSq k
-  have hψ₂sq_tprod : ∀ f : Fin 4 → k × k,
-      ψ₂sq (PiTensorProduct.tprod k f) =
-        PiTensorProduct.tprod k ![( (f 0).2 * (f 1).2, (0 : k) ), ( (f 2).2 * (f 3).2, (0 : k) )] :=
-    dualNumPsiSq_tprod k
-  set F : Module.End k (TCoalg k (k × k) 4) := dualNumF k
-  apply PiTensorProduct.ext; ext f; dsimp at f
-  have hF0' : ∀ u : ⨂[k]^1 (k × k), F (incl k (k × k) 4 ⟨0, by omega⟩ u) = incl k (k × k) 4 ⟨0, by omega⟩ u :=
-    fun u => congrArg (fun g => g u) hF0
-  have hF1' : ∀ u : ⨂[k]^2 (k × k), F (incl k (k × k) 4 ⟨1, by omega⟩ u) =
-      incl k (k × k) 4 ⟨1, by omega⟩ u + incl k (k × k) 4 ⟨0, by omega⟩ (ψ₂ u) :=
-    fun u => congrArg (fun g => g u) hF1
-  have hF2' : ∀ u : ⨂[k]^3 (k × k), F (incl k (k × k) 4 ⟨2, by omega⟩ u) =
-      incl k (k × k) 4 ⟨2, by omega⟩ u +
-        incl k (k × k) 4 ⟨1, by omega⟩ (barDiff2Step k (k × k) LinearMap.id ψ₂ 1 u) :=
-    fun u => congrArg (fun g => g u) hF2
-  have hF3' : ∀ u : ⨂[k]^4 (k × k), F (incl k (k × k) 4 ⟨3, by omega⟩ u) =
-      incl k (k × k) 4 ⟨3, by omega⟩ u +
-        incl k (k × k) 4 ⟨2, by omega⟩ (barDiff2Step k (k × k) LinearMap.id ψ₂ 2 u) +
-        incl k (k × k) 4 ⟨1, by omega⟩ (ψ₂sq u) :=
-    fun u => congrArg (fun g => g u) hF3
-  have hstep2 : barDiff2Step k (k × k) LinearMap.id ψ₂ 2 (PiTensorProduct.tprod k f) =
-      PiTensorProduct.tprod k ![((f 0).2 * (f 1).2, (0 : k)), f 2, f 3] +
-      PiTensorProduct.tprod k ![f 0, ((f 1).2 * (f 2).2, (0 : k)), f 3] +
-      PiTensorProduct.tprod k ![f 0, f 1, ((f 2).2 * (f 3).2, (0 : k))] := by
-    rw [barDiff2Step_id_tprod, Fin.sum_univ_three]
-    simp only [Fin.val_zero, Fin.val_one, Fin.val_two, ψ₂, dualNumPsi_tprod,
-      tmul_tprod, TensorPower.cast_tprod]
-    congr 1; congr 1
-    · congr 1; funext i; fin_cases i <;> rfl
-    · congr 1; funext i; fin_cases i <;> rfl
-    · congr 1; funext i; fin_cases i <;> rfl
-  have hstep1_012 : barDiff2Step k (k × k) LinearMap.id ψ₂ 1 (PiTensorProduct.tprod k ![f 0, f 1, f 2]) =
-      PiTensorProduct.tprod k ![((f 0).2 * (f 1).2, (0 : k)), f 2] +
-      PiTensorProduct.tprod k ![f 0, ((f 1).2 * (f 2).2, (0 : k))] := by
-    rw [barDiff2Step_id_tprod, Fin.sum_univ_two]
-    simp only [Fin.val_zero, Fin.val_one, ψ₂, dualNumPsi_tprod,
-      tmul_tprod, TensorPower.cast_tprod]
-    congr 1
-    · congr 1; funext i; fin_cases i <;> rfl
-    · congr 1; funext i; fin_cases i <;> rfl
-  have hstep1_123 : barDiff2Step k (k × k) LinearMap.id ψ₂ 1 (PiTensorProduct.tprod k ![f 1, f 2, f 3]) =
-      PiTensorProduct.tprod k ![((f 1).2 * (f 2).2, (0 : k)), f 3] +
-      PiTensorProduct.tprod k ![f 1, ((f 2).2 * (f 3).2, (0 : k))] := by
-    rw [barDiff2Step_id_tprod, Fin.sum_univ_two]
-    simp only [Fin.val_zero, Fin.val_one, ψ₂, dualNumPsi_tprod,
-      tmul_tprod, TensorPower.cast_tprod]
-    congr 1
-    · congr 1; funext i; fin_cases i <;> rfl
-    · congr 1; funext i; fin_cases i <;> rfl
-  simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
-    hF3', hstep2, hψ₂sq_tprod, map_add,
-    dualNum_deconcat_tprod4 k hde_m, dualNum_deconcat_tprod3 k hde_m, dualNum_deconcat_tprod2 k hde_m,
-    TensorProduct.map_tmul, hF0', hF1', hF2', hstep1_012, hstep1_123,
-    ψ₂, TensorProduct.add_tmul, TensorProduct.tmul_add]
-  rw [dualNumPsi_tprod, dualNumPsi_tprod]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+theorem perm7 {M : Type} [AddCommMonoid M] (x1 x2 x3 x4 x5 x6 x7 : M) :
+    (((x1 + x2) + (x3 + x4)) + (x5 + x6)) + x7 = ((x1 + (x2 + x4)) + ((x3 + x5) + x6)) + x7 := by
   abel
 
-private lemma dualNumF_isBarCoalgAuto (k : Type) [CommRing k] :
-    IsBarCoalgAuto k (k × k) 4 (dualNumF k) := by
-  set ψ₂ : ⨂[k]^2 (k × k) →ₗ[k] ⨂[k]^1 (k × k) := dualNumPsi k
-  set ψ₂sq : ⨂[k]^4 (k × k) →ₗ[k] ⨂[k]^2 (k × k) := dualNumPsiSq k
-  have hψ₂sq_tprod : ∀ f : Fin 4 → k × k,
-      ψ₂sq (PiTensorProduct.tprod k f) =
-        PiTensorProduct.tprod k ![( (f 0).2 * (f 1).2, (0 : k) ), ( (f 2).2 * (f 3).2, (0 : k) )] :=
-    dualNumPsiSq_tprod k
-  set N₁ : Module.End k (TCoalg k (k × k) 4) := dualNumN1 k
-  set N₂ : Module.End k (TCoalg k (k × k) 4) := dualNumN2 k
-  set F : Module.End k (TCoalg k (k × k) 4) := dualNumF k
-  have hN₁w : IsPureWeight N₁ 1 := barDiff2_isPureWeight LinearMap.id ψ₂
-  have hN₂w : IsPureWeight N₂ 2 := dualNumN2_isPureWeight k
-  have hFdef : F = 1 + N₁ + N₂ := rfl
+theorem test3 (B : V →ₗ[k] V →ₗ[k] V) : deconcat k V 4 ∘ₗ GG (mk2 B) ∘ₗ incl k V 4 ⟨3, by omega⟩ =
+    ((GG (mk2 B)).rTensor _ + (GG (mk2 B)).lTensor _ + TensorProduct.map (GG (mk2 B)) (GG (mk2 B))) ∘ₗ
+      deconcat k V 4 ∘ₗ incl k V 4 ⟨3, by omega⟩ := by
+  dsimp only [Fin.val_mk]
+  apply PiTensorProduct.ext; apply MultilinearMap.ext; intro f
+  simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearMap.add_apply]
+  simp only [c12, c23, q13, LinearMap.comp_apply, LinearMap.add_apply, LinearEquiv.coe_coe,
+    TensorPower.cast_tprod, mulEquiv_symm_tprod 1 1, mulEquiv_symm_tprod 1 2, mulEquiv_symm_tprod 2 1,
+    mulEquiv_symm_tprod 1 3, mulEquiv_symm_tprod 2 2, mulEquiv_symm_tprod 3 1,
+    TensorProduct.map_tmul, LinearMap.id_apply, mk2_tprod, dec_app, Fin.sum_univ_succ, Fin.sum_univ_zero,
+    mulEquiv_tprod 1 1, mulEquiv_tprod 1 2, mulEquiv_tprod 2 1, map_add, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, GG_app, pi_lit_self,
+    pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 1), pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 2), pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 3), pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 2), pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 3), pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 1), pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 3), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 1), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 2), map_zero, add_zero, zero_add,
+    TensorProduct.zero_tmul, TensorProduct.tmul_zero, TensorProduct.add_tmul, TensorProduct.tmul_add,
+    -Nat.reduceAdd]
+  try dsimp only [Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, Fin.val_mk]
+  try simp only [c12, c23, q13, LinearMap.comp_apply, LinearMap.add_apply, LinearEquiv.coe_coe,
+    TensorPower.cast_tprod, mulEquiv_symm_tprod 1 1, mulEquiv_symm_tprod 1 2, mulEquiv_symm_tprod 2 1,
+    mulEquiv_symm_tprod 1 3, mulEquiv_symm_tprod 2 2, mulEquiv_symm_tprod 3 1,
+    TensorProduct.map_tmul, LinearMap.id_apply, mk2_tprod, dec_app, Fin.sum_univ_succ, Fin.sum_univ_zero,
+    mulEquiv_tprod 1 1, mulEquiv_tprod 1 2, mulEquiv_tprod 2 1, map_add, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, GG_app, pi_lit_self,
+    pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 1), pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 2), pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 3), pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 2), pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 3), pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 1), pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 3), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 1), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 2), map_zero, add_zero, zero_add,
+    TensorProduct.zero_tmul, TensorProduct.tmul_zero, TensorProduct.add_tmul, TensorProduct.tmul_add,
+    -Nat.reduceAdd]
+  try dsimp only [Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, Fin.val_mk]
+  try simp only [c12, c23, q13, LinearMap.comp_apply, LinearMap.add_apply, LinearEquiv.coe_coe,
+    TensorPower.cast_tprod, mulEquiv_symm_tprod 1 1, mulEquiv_symm_tprod 1 2, mulEquiv_symm_tprod 2 1,
+    mulEquiv_symm_tprod 1 3, mulEquiv_symm_tprod 2 2, mulEquiv_symm_tprod 3 1,
+    TensorProduct.map_tmul, LinearMap.id_apply, mk2_tprod, dec_app, Fin.sum_univ_succ, Fin.sum_univ_zero,
+    mulEquiv_tprod 1 1, mulEquiv_tprod 1 2, mulEquiv_tprod 2 1, map_add, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, GG_app, pi_lit_self,
+    pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 1), pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 2), pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 3), pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 2), pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 3), pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 1), pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 3), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 1), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 2), map_zero, add_zero, zero_add,
+    TensorProduct.zero_tmul, TensorProduct.tmul_zero, TensorProduct.add_tmul, TensorProduct.tmul_add,
+    -Nat.reduceAdd]
+  conv_lhs => rw [perm7]
+  iterate 10 (all_goals first | rfl | (funext i; fin_cases i <;> rfl) | congr 1)
+
+theorem test0 : deconcat k V 4 ∘ₗ GG Ψ ∘ₗ incl k V 4 ⟨0, by omega⟩ =
+    ((GG Ψ).rTensor _ + (GG Ψ).lTensor _ + TensorProduct.map (GG Ψ) (GG Ψ)) ∘ₗ
+      deconcat k V 4 ∘ₗ incl k V 4 ⟨0, by omega⟩ := by
+  apply LinearMap.ext; intro x
+  simp only [LinearMap.comp_apply, GG_app, pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 0),
+    pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 0),
+    map_zero, add_zero, dec_app]
+  simp
+
+theorem GG0 : GG Ψ ∘ₗ incl k V 4 ⟨0, by omega⟩ = 0 := by
+  apply LinearMap.ext; intro x
+  simp only [LinearMap.comp_apply, GG_app, pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 0),
+    pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 0),
+    map_zero, add_zero, LinearMap.zero_apply]
+
+theorem GG1 : GG Ψ ∘ₗ incl k V 4 ⟨1, by omega⟩ = incl k V 4 ⟨0, by omega⟩ ∘ₗ Ψ := by
+  apply LinearMap.ext; intro x
+  simp only [LinearMap.comp_apply, GG_app, pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 1),
+    pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 1), pi_lit_self,
+    map_zero, add_zero]
+
+theorem test1 : deconcat k V 4 ∘ₗ GG Ψ ∘ₗ incl k V 4 ⟨1, by omega⟩ =
+    ((GG Ψ).rTensor _ + (GG Ψ).lTensor _ + TensorProduct.map (GG Ψ) (GG Ψ)) ∘ₗ
+      deconcat k V 4 ∘ₗ incl k V 4 ⟨1, by omega⟩ := by
+  rw [GG1, ← LinearMap.comp_assoc, dec_incl0, LinearMap.zero_comp, dec_incl]
+  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, ← LinearMap.comp_assoc]
+  rw [LinearMap.rTensor, LinearMap.lTensor]
+  simp only [LinearMap.add_comp, ← TensorProduct.map_comp, LinearMap.id_comp]
+  have h0 : GG Ψ ∘ₗ incl k V 4 ⟨(0 : Fin 1).1, by simp⟩ = 0 := GG0 Ψ
+  have h0' : GG Ψ ∘ₗ incl k V 4 ⟨1 - 1 - (0 : Fin 1).1, by simp⟩ = 0 := GG0 Ψ
+  have h00 : GG Ψ ∘ₗ incl k V 4 0 = 0 := GG0 Ψ
+  simp [h00]
+
+theorem coalgG (B : V →ₗ[k] V →ₗ[k] V) : deconcat k V 4 ∘ₗ GG (mk2 B) =
+    ((GG (mk2 B)).rTensor _ + (GG (mk2 B)).lTensor _ + TensorProduct.map (GG (mk2 B)) (GG (mk2 B))) ∘ₗ
+      deconcat k V 4 := by
+  apply ext_src; intro m
+  obtain ⟨m, hm⟩ := m
+  simp only [LinearMap.comp_assoc]
+  interval_cases m
+  · exact test0 _
+  · exact test1 _
+  · exact test2 B
+  · exact test3 B
+
+theorem GG_low : Low k V 4 1 (GG Ψ) := by
+  intro i j hij
+  obtain ⟨i, hi⟩ := i; obtain ⟨j, hj⟩ := j
+  simp only at hij
+  apply LinearMap.ext; intro x
+  simp only [LinearMap.comp_apply, LinearMap.zero_apply]
+  interval_cases i <;> interval_cases j <;>
+  simp only [GG_app, pi_lit_self, pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 1), pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 2), pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 3), pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 2), pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 3), pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 1), pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 3), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 1), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 2), map_zero, add_zero, zero_add, map_add] <;> omega
+
+theorem autoG (B : V →ₗ[k] V →ₗ[k] V) : IsBarCoalgAuto k V 4 (LinearMap.id + GG (mk2 B)) := by
   refine ⟨?_, ?_, ?_⟩
-  · -- Verify deconcat ∘ F = (F ⊗ F) ∘ deconcat on each incl m (m : Fin 4)
-    have hde_on : ∀ m : Fin 4,
-        ((deconcat k (k × k) 4).comp F).comp (incl k (k × k) 4 m) =
-        ((TensorProduct.map F F).comp (deconcat k (k × k) 4)).comp (incl k (k × k) 4 m) := by
-      intro m
-      have hF_incl : ∀ a : Fin 4, F.comp (incl k (k × k) 4 a) =
-          ∑ b : Fin 4, (incl k (k × k) 4 b).comp (block F b a) := by
-        intro a
-        have hid := sum_incl_proj (k := k) (V := k × k) 4
-        calc F.comp (incl k (k × k) 4 a)
-            = (LinearMap.id.comp F).comp (incl k (k × k) 4 a) := by rw [LinearMap.id_comp]
-          _ = (∑ b : Fin 4, (incl k (k × k) 4 b).comp (proj k (k × k) 4 b)).comp
-                (F.comp (incl k (k × k) 4 a)) := by rw [hid, LinearMap.comp_assoc]
-          _ = ∑ b : Fin 4, (incl k (k × k) 4 b).comp (block F b a) := by
-              simp only [lm_sum_comp, LinearMap.comp_assoc]; rfl
-      have hde_m : ∀ a : Fin 4, (deconcat k (k × k) 4).comp (incl k (k × k) 4 a) =
-          ∑ i : Fin a.1,
-            (TensorProduct.map
-                (incl k (k × k) 4 ⟨i.1, Nat.lt_trans i.2 a.2⟩)
-                (incl k (k × k) 4 ⟨a.1 - 1 - i.1, by omega⟩)).comp
-              (((TensorPower.mulEquiv (R := k) (M := k × k)
-                  (n := i.1 + 1) (m := a.1 - 1 - i.1 + 1)).symm.toLinearMap).comp
-                ((TensorPower.cast k (k × k) (show a.1 + 1 = (i.1 + 1) + (a.1 - 1 - i.1 + 1) by omega)).toLinearMap)) := by
-        intro a
-        unfold deconcat
-        rw [lm_sum_comp, Finset.sum_eq_single a]
-        · rw [lm_sum_comp]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          simp only [LinearMap.comp_assoc, proj_incl_self, LinearMap.comp_id]
-        · intro a' _ ha'
-          rw [lm_sum_comp]
-          refine Finset.sum_eq_zero fun i _ => ?_
-          simp only [LinearMap.comp_assoc, proj_incl_ne ha', LinearMap.comp_zero]
-        · intro hmem; exact absurd (Finset.mem_univ _) hmem
-      have hF0 : F.comp (incl k (k × k) 4 ⟨0, by omega⟩) = incl k (k × k) 4 ⟨0, by omega⟩ := by
-        rw [hF_incl, Finset.sum_eq_single ⟨0, by omega⟩]
-        · have b00 : block F ⟨0, by omega⟩ ⟨0, by omega⟩ = LinearMap.id := by
-            rw [hFdef]; simp [block_add, block_one,
-              hN₁w (0 : Fin 4) (0 : Fin 4) (by decide),
-              hN₂w (0 : Fin 4) (0 : Fin 4) (by decide)]
-          rw [b00, LinearMap.comp_id]
-        · intro b _ hb
-          have h0 : block F b ⟨0, by omega⟩ = 0 := by
-            rw [show F = 1 + N₁ + N₂ from rfl, block_add, block_add, block_one, dif_neg hb,
-              hN₁w b ⟨0, by omega⟩ (by dsimp; omega),
-              hN₂w b ⟨0, by omega⟩ (by dsimp; omega), add_zero, add_zero]
-          rw [h0, LinearMap.comp_zero]
-        · intro hmem; exact absurd (Finset.mem_univ _) hmem
-      have hF1 : F.comp (incl k (k × k) 4 ⟨1, by omega⟩) =
-          incl k (k × k) 4 ⟨1, by omega⟩ + (incl k (k × k) 4 ⟨0, by omega⟩).comp ψ₂ := by
-        rw [hF_incl, Fin.sum_univ_four]
-        have b0 : block F (0 : Fin 4) (1 : Fin 4) = ψ₂ := by
-          rw [hFdef]; simp [block_add, block_one, N₁, dualNumN1, ψ₂, block_barDiff2, barDiff2Step_zero,
-            TensorPower.cast_refl, hN₂w (0 : Fin 4) (1 : Fin 4) (by decide)]
-        have b1 : block F (1 : Fin 4) (1 : Fin 4) = LinearMap.id := by
-          rw [hFdef]; simp [block_add, block_one, hN₁w (1 : Fin 4) (1 : Fin 4) (by decide),
-            hN₂w (1 : Fin 4) (1 : Fin 4) (by decide)]
-        have b2 : block F (2 : Fin 4) (1 : Fin 4) = 0 := by
-          rw [hFdef]; simp [block_add, block_one, hN₁w (2 : Fin 4) (1 : Fin 4) (by decide),
-            hN₂w (2 : Fin 4) (1 : Fin 4) (by decide)]
-        have b3 : block F (3 : Fin 4) (1 : Fin 4) = 0 := by
-          rw [hFdef]; simp [block_add, block_one, hN₁w (3 : Fin 4) (1 : Fin 4) (by decide),
-            hN₂w (3 : Fin 4) (1 : Fin 4) (by decide)]
-        change (incl k (k × k) 4 0).comp (block F 0 1) +
-          (incl k (k × k) 4 1).comp (block F 1 1) +
-          (incl k (k × k) 4 2).comp (block F 2 1) +
-          (incl k (k × k) 4 3).comp (block F 3 1) = _
-        rw [b0, b1, b2, b3]; simp [add_comm]
-      have hF2 : F.comp (incl k (k × k) 4 ⟨2, by omega⟩) =
-          incl k (k × k) 4 ⟨2, by omega⟩ +
-            (incl k (k × k) 4 ⟨1, by omega⟩).comp (barDiff2Step k (k × k) LinearMap.id ψ₂ 1) := by
-        rw [hF_incl, Fin.sum_univ_four]
-        have b0 : block F (0 : Fin 4) (2 : Fin 4) = 0 := by
-          have hN202 : block N₂ (0 : Fin 4) (2 : Fin 4) = 0 := by
-            change block ((incl k (k × k) 4 ⟨1, by omega⟩).comp _) _ _ = 0
-            rw [block_incl_left, dif_neg (by decide)]
-          rw [hFdef]; simp [block_add, block_one, hN₁w (0 : Fin 4) (2 : Fin 4) (by decide), hN202]
-        have b1 : block F (1 : Fin 4) (2 : Fin 4) = barDiff2Step k (k × k) LinearMap.id ψ₂ 1 := by
-          rw [hFdef]; simp [block_add, block_one, N₁, dualNumN1, ψ₂, block_barDiff2, TensorPower.cast_refl,
-            hN₂w (1 : Fin 4) (2 : Fin 4) (by decide)]
-        have b2 : block F (2 : Fin 4) (2 : Fin 4) = LinearMap.id := by
-          rw [hFdef]; simp [block_add, block_one, hN₁w (2 : Fin 4) (2 : Fin 4) (by decide),
-            hN₂w (2 : Fin 4) (2 : Fin 4) (by decide)]
-        have b3 : block F (3 : Fin 4) (2 : Fin 4) = 0 := by
-          rw [hFdef]; simp [block_add, block_one, hN₁w (3 : Fin 4) (2 : Fin 4) (by decide),
-            hN₂w (3 : Fin 4) (2 : Fin 4) (by decide)]
-        change (incl k (k × k) 4 0).comp (block F 0 2) +
-          (incl k (k × k) 4 1).comp (block F 1 2) +
-          (incl k (k × k) 4 2).comp (block F 2 2) +
-          (incl k (k × k) 4 3).comp (block F 3 2) = _
-        rw [b0, b1, b2, b3]; simp [add_comm]
-      have hF3 : F.comp (incl k (k × k) 4 ⟨3, by omega⟩) =
-          incl k (k × k) 4 ⟨3, by omega⟩ +
-            (incl k (k × k) 4 ⟨2, by omega⟩).comp (barDiff2Step k (k × k) LinearMap.id ψ₂ 2) +
-            (incl k (k × k) 4 ⟨1, by omega⟩).comp ψ₂sq := by
-        rw [hF_incl, Fin.sum_univ_four]
-        have b0 : block F (0 : Fin 4) (3 : Fin 4) = 0 := by
-          rw [hFdef]; simp [block_add, block_one, hN₁w (0 : Fin 4) (3 : Fin 4) (by decide),
-            hN₂w (0 : Fin 4) (3 : Fin 4) (by decide)]
-        have b1 : block F (1 : Fin 4) (3 : Fin 4) = ψ₂sq := by
-          have hN213 : block N₂ (1 : Fin 4) (3 : Fin 4) = ψ₂sq := by
-            change block ((incl k (k × k) 4 (1 : Fin 4)).comp (ψ₂sq.comp (proj k (k × k) 4 (3 : Fin 4)))) (1 : Fin 4) (3 : Fin 4) = ψ₂sq
-            rw [block_incl_left, dif_pos rfl]
-            simp only [LinearMap.comp_assoc, proj_incl_self, LinearMap.comp_id]
-          rw [show F = 1 + N₁ + N₂ from rfl, block_add, block_add, block_one,
-            dif_neg (by decide), hN₁w (1 : Fin 4) (3 : Fin 4) (by decide), hN213, zero_add, zero_add]
-        have b2 : block F (2 : Fin 4) (3 : Fin 4) = barDiff2Step k (k × k) LinearMap.id ψ₂ 2 := by
-          rw [hFdef]; simp [block_add, block_one, N₁, dualNumN1, ψ₂, block_barDiff2, TensorPower.cast_refl,
-            hN₂w (2 : Fin 4) (3 : Fin 4) (by decide)]
-        have b3 : block F (3 : Fin 4) (3 : Fin 4) = LinearMap.id := by
-          rw [hFdef]; simp [block_add, block_one, hN₁w (3 : Fin 4) (3 : Fin 4) (by decide),
-            hN₂w (3 : Fin 4) (3 : Fin 4) (by decide)]
-        change (incl k (k × k) 4 0).comp (block F 0 3) +
-          (incl k (k × k) 4 1).comp (block F 1 3) +
-          (incl k (k × k) 4 2).comp (block F 2 3) +
-          (incl k (k × k) 4 3).comp (block F 3 3) = _
-        rw [b0, b1, b2, b3]; simp only [LinearMap.comp_zero, zero_add, LinearMap.comp_id]; ac_rfl
-      fin_cases m
-      · -- m = 0
-        rw [LinearMap.comp_assoc, hF0, LinearMap.comp_assoc, hde_m]
-        simp
-      · -- m = 1
-        rw [LinearMap.comp_assoc, hF1, LinearMap.comp_add, ← LinearMap.comp_assoc,
-          hde_m ⟨0, by omega⟩]
-        simp only [Finset.univ_eq_empty, Finset.sum_empty, LinearMap.zero_comp, add_zero]
-        rw [LinearMap.comp_assoc, hde_m ⟨1, by omega⟩]
-        simp only [Fin.sum_univ_one]
-        simp only [Fin.val_zero, Nat.sub_zero]
-        conv_rhs => rw [← LinearMap.comp_assoc, ← TensorProduct.map_comp, hF0]
-      · -- m = 2
-        apply PiTensorProduct.ext; ext f; dsimp at f
-        rw [LinearMap.comp_assoc, hF2, LinearMap.comp_add, LinearMap.comp_assoc, hde_m ⟨2, by omega⟩]
-        rw [← LinearMap.comp_assoc, hde_m ⟨1, by omega⟩]
-        have hF0' : ∀ u : ⨂[k]^1 (k × k), F (incl k (k × k) 4 ⟨0, by omega⟩ u) = incl k (k × k) 4 ⟨0, by omega⟩ u :=
-          fun u => congrArg (fun g => g u) hF0
-        have hF1' : ∀ u : ⨂[k]^2 (k × k), F (incl k (k × k) 4 ⟨1, by omega⟩ u) =
-            incl k (k × k) 4 ⟨1, by omega⟩ u + incl k (k × k) 4 ⟨0, by omega⟩ (ψ₂ u) :=
-          fun u => congrArg (fun g => g u) hF1
-        simp only [LinearMap.compMultilinearMap_apply, LinearMap.add_apply, LinearMap.comp_apply,
-          Fin.sum_univ_two, Fin.sum_univ_one, Fin.val_zero, Fin.val_one, Nat.sub_zero,
-          LinearEquiv.coe_coe, TensorPower.cast_refl, LinearEquiv.refl_apply, mulEquiv_symm_tprod,
-          TensorProduct.map_tmul, barDiff2Step_id_tprod, map_add, hF0', hF1',
-          TensorProduct.add_tmul, TensorProduct.tmul_add, ψ₂, dualNumPsi_tprod]
-        rw [Fin.sum_univ_two]
-        have hsplit1 : ∀ a b : k × k,
-            (TensorPower.mulEquiv (R := k) (M := k × k) (n := 1) (m := 1)).symm
-              (tmul (PiTensorProduct.tprod k (fun _ : Fin 1 => a))
-                (PiTensorProduct.tprod k (fun _ : Fin 1 => b))) =
-            PiTensorProduct.tprod k (fun _ : Fin 1 => a) ⊗ₜ[k]
-              PiTensorProduct.tprod k (fun _ : Fin 1 => b) := by
-          intro a b
-          exact (TensorPower.mulEquiv (R := k) (M := k × k) (n := 1) (m := 1)).symm_apply_apply
-            (PiTensorProduct.tprod k (fun _ : Fin 1 => a) ⊗ₜ[k] PiTensorProduct.tprod k (fun _ : Fin 1 => b))
-        have hc0 :
-            tmul (tmul (PiTensorProduct.tprod k (fun i : Fin 0 => f ⟨i.1, by omega⟩))
-              (PiTensorProduct.tprod k (fun _ : Fin 1 => ((f ⟨0 + 0, by omega⟩).2 * (f ⟨0 + 1, by omega⟩).2, (0 : k)))))
-              (PiTensorProduct.tprod k (fun l : Fin 1 => f ⟨0 + 2 + l.1, by omega⟩)) =
-            tmul (PiTensorProduct.tprod k (fun _ : Fin 1 => ((f 0).2 * (f 1).2, (0 : k))))
-              (PiTensorProduct.tprod k (fun _ : Fin 1 => f 2)) := by
-          rw [tmul_tprod, tmul_tprod, tmul_tprod]
-          congr 1; funext i; fin_cases i <;> rfl
-        have hc1 :
-            tmul (tmul (PiTensorProduct.tprod k (fun i : Fin 1 => f ⟨i.1, by omega⟩))
-              (PiTensorProduct.tprod k (fun _ : Fin 1 => ((f ⟨1 + 0, by omega⟩).2 * (f ⟨1 + 1, by omega⟩).2, (0 : k)))))
-              (PiTensorProduct.tprod k (fun l : Fin 0 => f ⟨1 + 2 + l.1, by omega⟩)) =
-            tmul (PiTensorProduct.tprod k (fun _ : Fin 1 => f 0))
-              (PiTensorProduct.tprod k (fun _ : Fin 1 => ((f 1).2 * (f 2).2, (0 : k)))) := by
-          rw [tmul_tprod, tmul_tprod, tmul_tprod]
-          congr 1; funext i; fin_cases i <;> rfl
-        simp only [Fin.val_zero, Fin.val_one, TensorPower.cast_refl, LinearEquiv.refl_apply]
-        rw [hc0, hc1, map_add, hsplit1, hsplit1, map_add, TensorProduct.map_tmul, TensorProduct.map_tmul]
-        have hfin : (fun i : Fin 2 => f (Fin.castAdd 1 i)) = ![f 0, f 1] := by funext i; fin_cases i <;> rfl
-        have hfin' : (fun j : Fin 2 => f (Fin.natAdd 1 j)) = ![f 1, f 2] := by funext i; fin_cases i <;> rfl
-        have hfin0 : (fun i : Fin 1 => f (Fin.castAdd 2 i)) = fun _ : Fin 1 => f 0 := by funext i; fin_cases i; rfl
-        have hfin2 : (fun j : Fin 1 => f (Fin.natAdd 2 j)) = fun _ : Fin 1 => f 2 := by funext i; fin_cases i; rfl
-        simp only [hfin, hfin', hfin0, hfin2]
-        rw [dualNumPsi_tprod, dualNumPsi_tprod]
-        simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-        abel
-      · -- m = 3
-        exact dualNumF_deconcat_3 k hde_m hF0 hF1 hF2 hF3
-    have hid := sum_incl_proj (k := k) (V := k × k) 4
-    calc (deconcat k (k × k) 4).comp F
-        = ((deconcat k (k × k) 4).comp F).comp (∑ m : Fin 4, (incl k (k × k) 4 m).comp (proj k (k × k) 4 m)) := by
-            rw [hid, LinearMap.comp_id]
-      _ = ∑ m : Fin 4, (((deconcat k (k × k) 4).comp F).comp (incl k (k × k) 4 m)).comp (proj k (k × k) 4 m) := by
-            simp only [lm_comp_sum, LinearMap.comp_assoc]
-      _ = ∑ m : Fin 4, (((TensorProduct.map F F).comp (deconcat k (k × k) 4)).comp (incl k (k × k) 4 m)).comp (proj k (k × k) 4 m) := by
-            refine Finset.sum_congr rfl fun m _ => by rw [hde_on m]
-      _ = ((TensorProduct.map F F).comp (deconcat k (k × k) 4)).comp
-            (∑ m : Fin 4, (incl k (k × k) 4 m).comp (proj k (k × k) 4 m)) := by
-            simp only [lm_comp_sum, LinearMap.comp_assoc]
-      _ = (TensorProduct.map F F).comp (deconcat k (k × k) 4) := by
-            rw [hid, LinearMap.comp_id]
+  · rw [LinearMap.comp_add, coalgG, TensorProduct.map_add_left, TensorProduct.map_add_right,
+      TensorProduct.map_add_right, TensorProduct.map_id, LinearMap.rTensor, LinearMap.lTensor]
+    simp only [LinearMap.comp_id, LinearMap.add_comp, LinearMap.id_comp]
+    abel
   · intro i j hij
-    change block (1 + N₁ + N₂) i j = 0
-    rw [block_add, block_add, block_one, dif_neg (by intro h; subst h; omega),
-      hN₁w i j (by omega), hN₂w i j (by omega), zero_add, zero_add]
+    rw [LinearMap.add_comp, LinearMap.comp_add, LinearMap.id_comp,
+      pi_ne _ _ (fun e => by rw [e] at hij; exact lt_irrefl _ hij),
+      GG_low _ i j (by omega), add_zero]
   · intro i
-    change block (1 + N₁ + N₂) i i = LinearMap.id
-    rw [block_add, block_add, block_one, dif_pos rfl,
-      hN₁w i i (by omega), hN₂w i i (by omega), add_zero, add_zero]
+    rw [LinearMap.add_comp, LinearMap.comp_add, LinearMap.id_comp, pi_self,
+      GG_low _ i i (by omega), add_zero]
 
-private lemma dualNumF_intertwine (k : Type) [CommRing k] [CharP k 2] :
-    (dualNumF k).comp (barDiff2 k (k × k) 4 LinearMap.id (dualNumMul k)) =
-      (barDiff2 k (k × k) 4 LinearMap.id (dualNumMul k) +
-        barDiffN k (k × k) 4 (by omega) (dualNumB4 k)).comp (dualNumF k) := by
-  set ψ₂ : ⨂[k]^2 (k × k) →ₗ[k] ⨂[k]^1 (k × k) := dualNumPsi k
-  set b₂ : ⨂[k]^2 (k × k) →ₗ[k] ⨂[k]^1 (k × k) := dualNumMul k
-  set ψ₂sq : ⨂[k]^4 (k × k) →ₗ[k] ⨂[k]^2 (k × k) := dualNumPsiSq k
-  set b₄' : ⨂[k]^4 (k × k) →ₗ[k] ⨂[k]^1 (k × k) := dualNumB4 k
-  set N₁ : Module.End k (TCoalg k (k × k) 4) := dualNumN1 k
-  set N₂ : Module.End k (TCoalg k (k × k) 4) := dualNumN2 k
-  set F : Module.End k (TCoalg k (k × k) 4) := dualNumF k
-  have hN₁w : IsPureWeight N₁ 1 := barDiff2_isPureWeight LinearMap.id ψ₂
-  have hN₂w : IsPureWeight N₂ 2 := dualNumN2_isPureWeight k
-  set D₂ : Module.End k (TCoalg k (k × k) 4) := barDiff2 k (k × k) 4 LinearMap.id b₂
-  set D₄' : Module.End k (TCoalg k (k × k) 4) := barDiffN k (k × k) 4 (by omega) b₄'
-  have hD₂w : IsPureWeight D₂ 1 := barDiff2_isPureWeight LinearMap.id b₂
-  have hD₄'w : IsPureWeight D₄' 3 := barDiffN_isPureWeight (by omega) b₄'
-  have hN₂D₂ : N₂ * D₂ = 0 := by
-    apply end_ext; intro i j; rw [block_zero]
-    by_cases hij : j.1 = i.1 + 3
-    · have hi0 : i = ⟨0, by omega⟩ := Fin.ext (by change i.1 = 0; omega)
-      have hj3 : j = ⟨3, by omega⟩ := Fin.ext (by change j.1 = 3; omega)
-      rw [hi0, hj3, block_comp, Fin.sum_univ_four]
-      have hN20 : ∀ r : Fin 4, block N₂ ⟨0, by omega⟩ r = 0 := fun r => by
-        change block ((incl k (k × k) 4 (1 : Fin 4)).comp _) (0 : Fin 4) r = 0
-        rw [block_incl_left, dif_neg (by decide)]
-      rw [hN20 0, hN20 1, hN20 2, hN20 3]
-      simp only [LinearMap.zero_comp, add_zero]
-    · exact pureWeight_comp hN₂w hD₂w i j hij
-  have hD₄'N₁ : D₄' * N₁ = 0 := by
-    apply end_ext; intro i j; rw [block_zero]
-    exact pureWeight_comp hD₄'w hN₁w i j (by omega)
-  have hD₄'N₂ : D₄' * N₂ = 0 := by
-    apply end_ext; intro i j; rw [block_zero]
-    exact pureWeight_comp hD₄'w hN₂w i j (by omega)
-  change (1 + N₁ + N₂) * D₂ = (D₂ + D₄') * (1 + N₁ + N₂)
-  simp only [add_mul, mul_add, one_mul, mul_one, hN₂D₂, hD₄'N₁, hD₄'N₂, add_zero]
-  have hcomm1 : N₁ * D₂ = D₂ * N₁ := by
-    apply end_ext; intro i j
-    by_cases hij : j.1 = i.1 + 2
-    · fin_cases i <;> fin_cases j <;> try (dsimp at hij; omega)
-      · -- (0, 2)
-        rw [block_comp, block_comp, Finset.sum_eq_single (1 : Fin 4),
-          Finset.sum_eq_single (1 : Fin 4)]
-        · change (block N₁ 0 1).comp (block D₂ 1 2) = (block D₂ 0 1).comp (block N₁ 1 2)
-          simp [N₁, dualNumN1, D₂, block_barDiff2, barDiff2Step_zero, TensorPower.cast_refl]
-          apply PiTensorProduct.ext; ext f
-          simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, barDiff2Step_id_tprod]
-          rw [Fin.sum_univ_two, Fin.sum_univ_two]
-          simp only [Fin.val_zero, Fin.val_one, map_add, b₂, dualNumMul_tprod, dualNumPsi_tprod,
-            tmul_tprod, TensorPower.cast_tprod]
-          rw [dualNumPsi_tprod, dualNumPsi_tprod, dualNumMul_tprod, dualNumMul_tprod]
-          have hL :
-              PiTensorProduct.tprod k (fun _ : Fin 1 =>
-                (((f 0).1 * (f 1).2 + (f 0).2 * (f 1).1) * (f 2).2, (0 : k))) +
-              PiTensorProduct.tprod k (fun _ : Fin 1 =>
-                ((f 0).2 * ((f 1).1 * (f 2).2 + (f 1).2 * (f 2).1), (0 : k))) =
-              PiTensorProduct.tprod k (fun _ : Fin 1 =>
-                (((f 0).2 * (f 1).2) * (f 2).1, ((f 0).2 * (f 1).2) * (f 2).2)) +
-              PiTensorProduct.tprod k (fun _ : Fin 1 =>
-                ((f 0).1 * ((f 1).2 * (f 2).2), (f 0).2 * ((f 1).2 * (f 2).2))) := by
-            have hadd : ∀ a b : k × k,
-                PiTensorProduct.tprod k (fun _ : Fin 1 => a) +
-                PiTensorProduct.tprod k (fun _ : Fin 1 => b) =
-                PiTensorProduct.tprod k (fun _ : Fin 1 => a + b) := by
-              intro a b
-              apply (PiTensorProduct.subsingletonEquiv (R := k) (0 : Fin 1)).injective
-              simp [map_add]
-            rw [hadd, hadd]
-            congr 1; funext _; apply Prod.ext
-            · dsimp
-              have h2 : (f 0).2 * (f 1).1 * (f 2).2 + (f 0).2 * (f 1).1 * (f 2).2 = 0 :=
-                char2_add_self (k := k) _
-              calc ((f 0).1 * (f 1).2 + (f 0).2 * (f 1).1) * (f 2).2 +
-                    (f 0).2 * ((f 1).1 * (f 2).2 + (f 1).2 * (f 2).1)
-                  = (f 0).2 * (f 1).2 * (f 2).1 + (f 0).1 * ((f 1).2 * (f 2).2) +
-                      ((f 0).2 * (f 1).1 * (f 2).2 + (f 0).2 * (f 1).1 * (f 2).2) := by ring
-                _ = (f 0).2 * (f 1).2 * (f 2).1 + (f 0).1 * ((f 1).2 * (f 2).2) := by
-                    rw [h2, add_zero]
-            · dsimp
-              have h2 : (f 0).2 * (f 1).2 * (f 2).2 + (f 0).2 * (f 1).2 * (f 2).2 = 0 :=
-                char2_add_self (k := k) _
-              rw [add_zero]
-              symm
-              calc (f 0).2 * (f 1).2 * (f 2).2 + (f 0).2 * ((f 1).2 * (f 2).2)
-                  = (f 0).2 * (f 1).2 * (f 2).2 + (f 0).2 * (f 1).2 * (f 2).2 := by ring
-                _ = 0 := h2
-          convert hL using 2
-          · rfl
-          · rfl
-          · congr 1; funext _; apply Prod.ext
-            · rfl
-            · change (f 0).2 * (f 1).2 * (f 2).2 + 0 * (f 2).1 = (f 0).2 * (f 1).2 * (f 2).2; ring
-          · congr 1; funext _; apply Prod.ext
-            · rfl
-            · change (f 0).1 * 0 + (f 0).2 * ((f 1).2 * (f 2).2) = (f 0).2 * ((f 1).2 * (f 2).2); ring
-        · intro r _ hr
-          dsimp
-          rw [hD₂w 0 r (by intro h; apply hr; exact Fin.ext (by dsimp at h ⊢; omega)),
-            LinearMap.zero_comp]
-        · intro hmem; exact absurd (Finset.mem_univ _) hmem
-        · intro r _ hr
-          dsimp
-          rw [hN₁w 0 r (by intro h; apply hr; exact Fin.ext (by dsimp at h ⊢; omega)),
-            LinearMap.zero_comp]
-        · intro hmem; exact absurd (Finset.mem_univ _) hmem
-      · -- (1, 3)
-        rw [block_comp, block_comp, Finset.sum_eq_single (2 : Fin 4),
-          Finset.sum_eq_single (2 : Fin 4)]
-        · change (block N₁ 1 2).comp (block D₂ 2 3) = (block D₂ 1 2).comp (block N₁ 2 3)
-          simp [N₁, dualNumN1, D₂, block_barDiff2, TensorPower.cast_refl]
-          apply PiTensorProduct.ext; ext f
-          simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply]
-          rw [barDiff2Step_id_tprod, barDiff2Step_id_tprod, Fin.sum_univ_three, Fin.sum_univ_three]
-          simp only [Fin.val_zero, Fin.val_one, Fin.val_two, map_add, b₂, dualNumMul_tprod,
-            dualNumPsi_tprod, tmul_tprod, TensorPower.cast_tprod]
-          simp only [barDiff2Step_id_tprod]
-          rw [Fin.sum_univ_two, Fin.sum_univ_two, Fin.sum_univ_two,
-            Fin.sum_univ_two, Fin.sum_univ_two, Fin.sum_univ_two]
-          simp only [Fin.val_zero, Fin.val_one, dualNumMul_tprod, dualNumPsi_tprod,
-            tmul_tprod, TensorPower.cast_tprod]
-          -- Both sides expand into 6 pure tensors of length 2; the 2 middle pairs cancel by char 2,
-          -- and the outer pairs match via the (0, 2) cocycle identity!
-          let m01 : k × k := ((f 0).1 * (f 1).1, (f 0).1 * (f 1).2 + (f 0).2 * (f 1).1)
-          let m12 : k × k := ((f 1).1 * (f 2).1, (f 1).1 * (f 2).2 + (f 1).2 * (f 2).1)
-          let m23 : k × k := ((f 2).1 * (f 3).1, (f 2).1 * (f 3).2 + (f 2).2 * (f 3).1)
-          let p01 : k × k := ((f 0).2 * (f 1).2, 0)
-          let p12 : k × k := ((f 1).2 * (f 2).2, 0)
-          let p23 : k × k := ((f 2).2 * (f 3).2, 0)
-          have haddL : ∀ a₁ a₂ b : k × k,
-              PiTensorProduct.tprod k ![a₁, b] + PiTensorProduct.tprod k ![a₂, b] =
-              PiTensorProduct.tprod k ![a₁ + a₂, b] := by
-            intro a₁ a₂ b
-            have h := (PiTensorProduct.tprod k).map_update_add ![a₁, b] (0 : Fin 2) a₁ a₂
-            convert h.symm using 2 <;> (congr 1; funext i; fin_cases i <;> rfl)
-          have haddR : ∀ a b₁ b₂ : k × k,
-              PiTensorProduct.tprod k ![a, b₁] + PiTensorProduct.tprod k ![a, b₂] =
-              PiTensorProduct.tprod k ![a, b₁ + b₂] := by
-            intro a b₁ b₂
-            have h := (PiTensorProduct.tprod k).map_update_add ![a, b₁] (1 : Fin 2) b₁ b₂
-            convert h.symm using 2 <;> (congr 1; funext i; fin_cases i <;> rfl)
-          have hcoc1 :
-              ((m01.2 * (f 2).2, (0 : k)) : k × k) + (((f 0).2 * m12.2, (0 : k)) : k × k) =
-              ((p01.1 * (f 2).1, p01.1 * (f 2).2 + p01.2 * (f 2).1) : k × k) +
-              (((f 0).1 * p12.1, (f 0).1 * p12.2 + (f 0).2 * p12.1) : k × k) := by
-            apply Prod.ext <;> dsimp [m01, m12, p01, p12]
-            · have h2 := char2_add_self (k := k) ((f 0).2 * (f 1).1 * (f 2).2)
-              calc ((f 0).1 * (f 1).2 + (f 0).2 * (f 1).1) * (f 2).2 +
-                    (f 0).2 * ((f 1).1 * (f 2).2 + (f 1).2 * (f 2).1)
-                  = (f 0).2 * (f 1).2 * (f 2).1 + (f 0).1 * ((f 1).2 * (f 2).2) +
-                    ((f 0).2 * (f 1).1 * (f 2).2 + (f 0).2 * (f 1).1 * (f 2).2) := by ring
-                _ = (f 0).2 * (f 1).2 * (f 2).1 + (f 0).1 * ((f 1).2 * (f 2).2) := by rw [h2, add_zero]
-            · have h2 := char2_add_self (k := k) ((f 0).2 * (f 1).2 * (f 2).2)
-              rw [add_zero]
-              symm
-              calc (f 0).2 * (f 1).2 * (f 2).2 + 0 * (f 2).1 + ((f 0).1 * 0 + (f 0).2 * ((f 1).2 * (f 2).2))
-                  = (f 0).2 * (f 1).2 * (f 2).2 + (f 0).2 * (f 1).2 * (f 2).2 := by ring
-                _ = 0 := h2
-          have hcoc2 :
-              ((m12.2 * (f 3).2, (0 : k)) : k × k) + (((f 1).2 * m23.2, (0 : k)) : k × k) =
-              ((p12.1 * (f 3).1, p12.1 * (f 3).2 + p12.2 * (f 3).1) : k × k) +
-              (((f 1).1 * p23.1, (f 1).1 * p23.2 + (f 1).2 * p23.1) : k × k) := by
-            apply Prod.ext <;> dsimp [m12, m23, p12, p23]
-            · have h2 := char2_add_self (k := k) ((f 1).2 * (f 2).1 * (f 3).2)
-              calc ((f 1).1 * (f 2).2 + (f 1).2 * (f 2).1) * (f 3).2 +
-                    (f 1).2 * ((f 2).1 * (f 3).2 + (f 2).2 * (f 3).1)
-                  = (f 1).2 * (f 2).2 * (f 3).1 + (f 1).1 * ((f 2).2 * (f 3).2) +
-                    ((f 1).2 * (f 2).1 * (f 3).2 + (f 1).2 * (f 2).1 * (f 3).2) := by ring
-                _ = (f 1).2 * (f 2).2 * (f 3).1 + (f 1).1 * ((f 2).2 * (f 3).2) := by rw [h2, add_zero]
-            · have h2 := char2_add_self (k := k) ((f 1).2 * (f 2).2 * (f 3).2)
-              rw [add_zero]
-              symm
-              calc (f 1).2 * (f 2).2 * (f 3).2 + 0 * (f 3).1 + ((f 1).1 * 0 + (f 1).2 * ((f 2).2 * (f 3).2))
-                  = (f 1).2 * (f 2).2 * (f 3).2 + (f 1).2 * (f 2).2 * (f 3).2 := by ring
-                _ = 0 := h2
-          have hnorm :
-              PiTensorProduct.tprod k ![(m01.2 * (f 2).2, (0 : k)), f 3] +
-                PiTensorProduct.tprod k ![m01, p23] +
-              (PiTensorProduct.tprod k ![((f 0).2 * m12.2, (0 : k)), f 3] +
-                PiTensorProduct.tprod k ![f 0, (m12.2 * (f 3).2, (0 : k))]) +
-              (PiTensorProduct.tprod k ![p01, m23] +
-                PiTensorProduct.tprod k ![f 0, ((f 1).2 * m23.2, (0 : k))]) =
-              PiTensorProduct.tprod k ![(p01.1 * (f 2).1, p01.1 * (f 2).2 + p01.2 * (f 2).1), f 3] +
-                PiTensorProduct.tprod k ![p01, m23] +
-              (PiTensorProduct.tprod k ![((f 0).1 * p12.1, (f 0).1 * p12.2 + (f 0).2 * p12.1), f 3] +
-                PiTensorProduct.tprod k ![f 0, (p12.1 * (f 3).1, p12.1 * (f 3).2 + p12.2 * (f 3).1)]) +
-              (PiTensorProduct.tprod k ![m01, p23] +
-                PiTensorProduct.tprod k ![f 0, ((f 1).1 * p23.1, (f 1).1 * p23.2 + (f 1).2 * p23.1)]) := by
-            have hL1 : PiTensorProduct.tprod k ![(m01.2 * (f 2).2, (0 : k)), f 3] +
-                PiTensorProduct.tprod k ![((f 0).2 * m12.2, (0 : k)), f 3] =
-                PiTensorProduct.tprod k ![(p01.1 * (f 2).1, p01.1 * (f 2).2 + p01.2 * (f 2).1), f 3] +
-                PiTensorProduct.tprod k ![((f 0).1 * p12.1, (f 0).1 * p12.2 + (f 0).2 * p12.1), f 3] := by
-              rw [haddL, haddL, hcoc1]
-            have hR1 : PiTensorProduct.tprod k ![f 0, (m12.2 * (f 3).2, (0 : k))] +
-                PiTensorProduct.tprod k ![f 0, ((f 1).2 * m23.2, (0 : k))] =
-                PiTensorProduct.tprod k ![f 0, (p12.1 * (f 3).1, p12.1 * (f 3).2 + p12.2 * (f 3).1)] +
-                PiTensorProduct.tprod k ![f 0, ((f 1).1 * p23.1, (f 1).1 * p23.2 + (f 1).2 * p23.1)] := by
-              rw [haddR, haddR, hcoc2]
-            calc _ = (PiTensorProduct.tprod k ![(m01.2 * (f 2).2, (0 : k)), f 3] +
-                      PiTensorProduct.tprod k ![((f 0).2 * m12.2, (0 : k)), f 3]) +
-                    (PiTensorProduct.tprod k ![f 0, (m12.2 * (f 3).2, (0 : k))] +
-                      PiTensorProduct.tprod k ![f 0, ((f 1).2 * m23.2, (0 : k))]) +
-                    PiTensorProduct.tprod k ![m01, p23] + PiTensorProduct.tprod k ![p01, m23] := by abel
-              _ = _ := by rw [hL1, hR1]; abel
-          convert hnorm using 4 <;> (congr 1; funext i; fin_cases i <;> rfl)
-        · intro r _ hr
-          dsimp
-          rw [hD₂w 1 r (by intro h; apply hr; exact Fin.ext (by dsimp at h ⊢; omega)),
-            LinearMap.zero_comp]
-        · intro hmem; exact absurd (Finset.mem_univ _) hmem
-        · intro r _ hr
-          dsimp
-          rw [hN₁w 1 r (by intro h; apply hr; exact Fin.ext (by dsimp at h ⊢; omega)),
-            LinearMap.zero_comp]
-        · intro hmem; exact absurd (Finset.mem_univ _) hmem
-    · rw [pureWeight_comp hN₁w hD₂w i j hij, pureWeight_comp hD₂w hN₁w i j hij]
-  have hD₂N₂ : D₂ * N₂ + D₄' = 0 := by
-    have hEq : D₂ * N₂ = D₄' := by
-      apply end_ext; intro i j
-      by_cases hij : j.1 = i.1 + 3
-      · have hi0 : i = (0 : Fin 4) := Fin.ext (by change i.1 = 0; omega)
-        have hj3 : j = (3 : Fin 4) := Fin.ext (by change j.1 = 3; omega)
-        rw [hi0, hj3, block_comp, Finset.sum_eq_single (1 : Fin 4)]
-        · have hD201 : block D₂ (0 : Fin 4) (1 : Fin 4) = b₂ := by
-            simp [D₂, block_barDiff2, barDiff2Step_zero, TensorPower.cast_refl]
-          have hN213 : block N₂ (1 : Fin 4) (3 : Fin 4) = ψ₂sq := by
-            change block ((incl k (k × k) 4 (1 : Fin 4)).comp (ψ₂sq.comp (proj k (k × k) 4 (3 : Fin 4)))) (1 : Fin 4) (3 : Fin 4) = ψ₂sq
-            rw [block_incl_left, dif_pos rfl]
-            simp only [LinearMap.comp_assoc, proj_incl_self, LinearMap.comp_id]
-          have hD4'03 : block D₄' (0 : Fin 4) (3 : Fin 4) = b₄' := by
-            have h := block_barDiffN_top (k := k) (V := k × k) (n := 4) (by omega) b₄'
-            simpa [D₄', TensorPower.cast_refl] using h
-          rw [hD201, hN213, hD4'03]; rfl
-        · intro r _ hr
-          rw [hD₂w 0 r (by intro h; apply hr; exact Fin.ext (by dsimp at h ⊢; omega)),
-            LinearMap.zero_comp]
-        · intro hmem; exact absurd (Finset.mem_univ _) hmem
-      · rw [pureWeight_comp hD₂w hN₂w i j hij, hD₄'w i j hij]
-    rw [hEq]
-    exact char2_add_self (k := k) D₄'
-  rw [hcomm1]
-  calc D₂ + D₂ * N₁ = D₂ + D₂ * N₁ + (D₂ * N₂ + D₄') := by rw [hD₂N₂, add_zero]
-    _ = D₂ + D₄' + D₂ * N₁ + D₂ * N₂ := by abel
+end p2
 
-private lemma dualNumB4_not_coboundary (k : Type) [CommRing k] [Nontrivial k] [CharP k 2] :
-    ∀ φ : ⨂[k]^3 (k × k) →ₗ[k] ⨂[k]^1 (k × k),
-      dualNumB4 k ≠ hochDiff k (k × k) 4 (by omega) LinearMap.id (dualNumMul k) φ := by
-  set b₂ : ⨂[k]^2 (k × k) →ₗ[k] ⨂[k]^1 (k × k) := dualNumMul k
-  set b₄' : ⨂[k]^4 (k × k) →ₗ[k] ⨂[k]^1 (k × k) := dualNumB4 k
-  have hb₄'_tprod : ∀ f : Fin 4 → k × k,
-      b₄' (PiTensorProduct.tprod k f) =
-        PiTensorProduct.tprod k (fun _ : Fin 1 =>
-          ((f 0).2 * (f 1).2 * ((f 2).2 * (f 3).2), (0 : k))) := dualNumB4_tprod k
+open PiTensorProduct in
+theorem step1_tprod (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V) (μ : V → V → V)
+    (hb : ∀ g : Fin 2 → V, b₂ (tprod k g) = tprod k (fun _ => μ (g 0) (g 1))) (f : Fin 3 → V) :
+    barDiff2Step k V LinearMap.id b₂ 1 (tprod k f) =
+      tprod k ![μ (f 0) (f 1), f 2] + tprod k ![f 0, μ (f 1) (f 2)] := by
+  unfold barDiff2Step tensorPowMap
+  simp only [LinearMap.sum_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, LinearMap.comp_apply, LinearMap.add_apply,
+    LinearEquiv.coe_coe, TensorPower.cast_tprod]
+  try dsimp only [Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, Fin.val_mk]
+  simp only [LinearEquiv.coe_coe, mulEquiv_symm_tprod 2 1, mulEquiv_symm_tprod 3 0, mulEquiv_symm_tprod 0 2,
+    mulEquiv_symm_tprod 1 2, TensorProduct.map_tmul, PiTensorProduct.map_tprod, LinearMap.id_apply, hb,
+    mulEquiv_tprod 0 1, mulEquiv_tprod 1 1, mulEquiv_tprod 1 0, mulEquiv_tprod 2 0, TensorPower.cast_tprod, -Nat.reduceAdd]
+  congr 1
+  · congr 1; funext i; fin_cases i <;> rfl
+  · congr 1; funext i; fin_cases i <;> rfl
+
+open PiTensorProduct in
+theorem step2_tprod (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V) (μ : V → V → V)
+    (hb : ∀ g : Fin 2 → V, b₂ (tprod k g) = tprod k (fun _ => μ (g 0) (g 1))) (f : Fin 4 → V) :
+    barDiff2Step k V LinearMap.id b₂ 2 (tprod k f) =
+      tprod k ![μ (f 0) (f 1), f 2, f 3] + tprod k ![f 0, μ (f 1) (f 2), f 3] +
+        tprod k ![f 0, f 1, μ (f 2) (f 3)] := by
+  unfold barDiff2Step tensorPowMap
+  simp only [LinearMap.sum_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, LinearMap.comp_apply, LinearMap.add_apply,
+    LinearEquiv.coe_coe, TensorPower.cast_tprod]
+  try dsimp only [Fin.val_zero, Fin.val_succ, Nat.reduceSub, Nat.reduceAdd, Fin.val_mk]
+  simp only [LinearEquiv.coe_coe, mulEquiv_symm_tprod 2 2, mulEquiv_symm_tprod 3 1, mulEquiv_symm_tprod 4 0,
+    mulEquiv_symm_tprod 0 2, mulEquiv_symm_tprod 1 2, mulEquiv_symm_tprod 2 2,
+    TensorProduct.map_tmul, PiTensorProduct.map_tprod, LinearMap.id_apply, hb,
+    mulEquiv_tprod 0 1, mulEquiv_tprod 1 1, mulEquiv_tprod 2 1, mulEquiv_tprod 1 2, mulEquiv_tprod 2 1,
+    mulEquiv_tprod 3 0, TensorPower.cast_tprod, -Nat.reduceAdd]
+  rw [← add_assoc]
+  congr 1; congr 1
+  all_goals (congr 1; funext i; fin_cases i <;> rfl)
+
+theorem d2_app (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V) (b : ℕ) (hb : b + 1 < n) (x) :
+    barDiff2 k V n σ b₂ (incl k V n ⟨b + 1, hb⟩ x) =
+      incl k V n ⟨b, by omega⟩ (barDiff2Step k V σ b₂ b
+        (TensorPower.cast k V (show b + 1 + 1 = b + 2 by omega) x)) :=
+  LinearMap.congr_fun (d2_incl σ b₂ b hb) x
+
+theorem d2_app0 (σ : V →ₗ[k] V) (b₂ : ⨂[k]^2 V →ₗ[k] ⨂[k]^1 V) (h : 0 < n) (x) :
+    barDiff2 k V n σ b₂ (incl k V n ⟨0, h⟩ x) = 0 := by
+  have : barDiff2 k V n σ b₂ ∘ₗ incl k V n ⟨0, h⟩ = 0 := by
+    apply ext_tgt; intro i
+    rw [LinearMap.comp_zero, d2_exact σ b₂ i _ (by simp)]
+  exact LinearMap.congr_fun this x
+
+theorem t1 (v : V) : PiTensorProduct.tprod k (fun _ : Fin 1 => v) =
+    (PiTensorProduct.subsingletonEquiv (R := k) (s := fun _ : Fin 1 => V) (0 : Fin 1)).symm v := by
+  simp [PiTensorProduct.subsingletonEquiv_symm_apply']
+
+end OMA.P455
+
+namespace OMA.P455
+open scoped TensorProduct TensorPower
+open OMA.S_mo_455578
+
+noncomputable def Bψ (K : Type) [CommRing K] : (K × K) →ₗ[K] (K × K) →ₗ[K] (K × K) :=
+  LinearMap.mk₂ K (fun a b => (a.2 * b.2, 0))
+    (fun x₁ x₂ y => by ext <;> simp <;> ring)
+    (fun c x y => by ext <;> simp <;> ring)
+    (fun x y₁ y₂ => by ext <;> simp <;> ring)
+    (fun c x y => by ext <;> simp <;> ring)
+
+theorem dnm' (K : Type) [CommRing K] (g : Fin (1 + 1) → K × K) :
+    dualNumMul K (PiTensorProduct.tprod K g) = PiTensorProduct.tprod K
+      (fun _ => ((g (Fin.castAdd 1 0)).1 * (g (Fin.natAdd 1 0)).1,
+        (g (Fin.castAdd 1 0)).1 * (g (Fin.natAdd 1 0)).2 + (g (Fin.castAdd 1 0)).2 * (g (Fin.natAdd 1 0)).1)) :=
+  dualNumMul_tprod g
+
+theorem dnm2 (K : Type) [CommRing K] (u v : Fin 1 → K × K) :
+    dualNumMul K (TensorPower.mulEquiv (R := K) (M := K × K) (n := 1) (m := 1)
+      (PiTensorProduct.tprod K u ⊗ₜ PiTensorProduct.tprod K v)) = PiTensorProduct.tprod K
+      (fun _ => ((u 0).1 * (v 0).1, (u 0).1 * (v 0).2 + (u 0).2 * (v 0).1)) := by
+  rw [mulEquiv_tprod]; exact dualNumMul_tprod _
+
+theorem fin_at {m : ℕ} {W : Type} (f : Fin m → W) (j : ℕ) (hj : j < m) (a : W) (ha : f ⟨j, hj⟩ = a)
+    (i : Fin m) (h : i.val = j) : f i = a := by
+  rw [← ha]; congr 1; ext; exact h
+
+theorem c02 (K : Type) [CommRing K] [CharP K 2] :
+    proj K (K × K) 4 ⟨0, by omega⟩ ∘ₗ (GG (mk2 (Bψ K)) ∘ₗ barDiff2 K (K × K) 4 LinearMap.id (dualNumMul K) -
+      barDiff2 K (K × K) 4 LinearMap.id (dualNumMul K) ∘ₗ GG (mk2 (Bψ K))) ∘ₗ
+        incl K (K × K) 4 ⟨2, by omega⟩ = 0 := by
+  dsimp only [Fin.val_mk]
+  apply PiTensorProduct.ext; apply MultilinearMap.ext; intro f
+  simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearMap.sub_apply,
+    LinearMap.zero_apply, GG_app, pi_lit_self, pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 2),
+    pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 2), map_zero, add_zero, zero_add]
+  rw [d2_app _ _ 1 (by omega), d2_app _ _ 0 (by omega)]
+  simp only [GG_app, pi_lit_self, pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 1),
+    pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 1),     map_zero, add_zero, zero_add, step0, TensorPower.cast_tprod]
+  rw [step1_tprod _ (fun a b => (a.1 * b.1, a.1 * b.2 + a.2 * b.1)) (dualNumMul_tprod (k := K))]
+  simp only [c12, LinearMap.comp_apply, LinearMap.add_apply, LinearEquiv.coe_coe,
+    mulEquiv_symm_tprod 1 2, mulEquiv_symm_tprod 2 1, TensorProduct.map_tmul, LinearMap.id_apply,
+    mk2_tprod, map_add, dnm2, -Nat.reduceAdd]
+  simp only [t1, Bψ, LinearMap.mk₂_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Function.comp_apply,
+    Matrix.head_cons, dnm', Fin.append_left, Fin.append_right, map_add, map_sub, pi_lit_self]
+  obtain ⟨a, ha⟩ : ∃ a, f ⟨0, by omega⟩ = a := ⟨_, rfl⟩
+  obtain ⟨b, hb⟩ : ∃ b, f ⟨1, by omega⟩ = b := ⟨_, rfl⟩
+  obtain ⟨c, hc⟩ : ∃ c, f ⟨2, by omega⟩ = c := ⟨_, rfl⟩
+  simp only [fin_at f 0 _ a ha, fin_at f 1 _ b hb, fin_at f 2 _ c hc, Fin.coe_cast, Fin.coe_castAdd,
+    Fin.coe_natAdd, Fin.val_zero, Fin.val_one, Fin.val_two, Nat.add_zero, Nat.zero_add, Nat.reduceAdd]
+  simp only [← map_add, ← map_sub, LinearEquiv.map_eq_zero_iff]
+  have h2 : (2 : K) = 0 := CharTwo.two_eq_zero
+  ext
+  · simp only [Prod.fst_add, Prod.fst_sub, Prod.fst_zero]
+    linear_combination (a.2 * b.1 * c.2) * h2
+  · simp only [Prod.snd_add, Prod.snd_sub, Prod.snd_zero]
+    linear_combination (-(a.2 * b.2 * c.2)) * h2
+
+noncomputable def coefL (K : Type) [CommRing K] (i j : Fin 2) : ⨂[K]^2 (K × K) →ₗ[K] K :=
+  Finsupp.lapply (i, j) ∘ₗ
+    (((Module.Basis.finTwoProd K).tensorProduct (Module.Basis.finTwoProd K)).repr.toLinearMap ∘ₗ
+      ((TensorProduct.congr (PiTensorProduct.subsingletonEquiv (R := K) (s := fun _ : Fin 1 => K × K) 0)
+        (PiTensorProduct.subsingletonEquiv (R := K) (s := fun _ : Fin 1 => K × K) 0)).toLinearMap ∘ₗ
+      (TensorPower.mulEquiv (R := K) (M := K × K) (n := 1) (m := 1)).symm.toLinearMap))
+
+theorem inj2 (K : Type) [CommRing K] (x y : ⨂[K]^2 (K × K)) (h : ∀ i j, coefL K i j x = coefL K i j y) :
+    x = y := by
+  have : ((Module.Basis.finTwoProd K).tensorProduct (Module.Basis.finTwoProd K)).repr
+      ((TensorProduct.congr (PiTensorProduct.subsingletonEquiv (R := K) (s := fun _ : Fin 1 => K × K) 0)
+        (PiTensorProduct.subsingletonEquiv (R := K) (s := fun _ : Fin 1 => K × K) 0))
+          ((TensorPower.mulEquiv (R := K) (M := K × K) (n := 1) (m := 1)).symm x)) =
+    ((Module.Basis.finTwoProd K).tensorProduct (Module.Basis.finTwoProd K)).repr
+      ((TensorProduct.congr (PiTensorProduct.subsingletonEquiv (R := K) (s := fun _ : Fin 1 => K × K) 0)
+        (PiTensorProduct.subsingletonEquiv (R := K) (s := fun _ : Fin 1 => K × K) 0))
+          ((TensorPower.mulEquiv (R := K) (M := K × K) (n := 1) (m := 1)).symm y)) := by
+    ext ⟨i, j⟩; exact h i j
+  simpa using this
+
+theorem coef_m (K : Type) [CommRing K] (i j : Fin 2) (u v : Fin 1 → K × K) :
+    coefL K i j (TensorPower.mulEquiv (R := K) (M := K × K) (n := 1) (m := 1)
+      (PiTensorProduct.tprod K u ⊗ₜ PiTensorProduct.tprod K v)) =
+      ![(u 0).1, (u 0).2] i * ![(v 0).1, (v 0).2] j := by
+  simp [coefL, Module.Basis.tensorProduct_repr_tmul_apply, PiTensorProduct.subsingletonEquiv_apply_tprod,
+    Module.Basis.coe_finTwoProd_repr]
+  ring
+
+theorem coef_t (K : Type) [CommRing K] (i j : Fin 2) (g : Fin 2 → K × K) :
+    coefL K i j (PiTensorProduct.tprod K g) =
+      ![(g 0).1, (g 0).2] i * ![(g 1).1, (g 1).2] j := by
+  have := coef_m K i j (fun _ => g 0) (fun _ => g 1)
+  rw [mulEquiv_tprod] at this
+  convert this using 3
+  funext x; fin_cases x <;> rfl
+
+theorem c13 (K : Type) [CommRing K] [CharP K 2] :
+    proj K (K × K) 4 ⟨1, by omega⟩ ∘ₗ (GG (mk2 (Bψ K)) ∘ₗ barDiff2 K (K × K) 4 LinearMap.id (dualNumMul K) -
+      barDiff2 K (K × K) 4 LinearMap.id (dualNumMul K) ∘ₗ GG (mk2 (Bψ K))) ∘ₗ
+        incl K (K × K) 4 ⟨3, by omega⟩ = 0 := by
+  dsimp only [Fin.val_mk]
+  apply PiTensorProduct.ext; apply MultilinearMap.ext; intro f
+  simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearMap.sub_apply,
+    LinearMap.zero_apply, GG_app, pi_lit_self, pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 3),
+    pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 3), map_zero, add_zero, zero_add, map_add]
+  rw [d2_app _ _ 2 (by omega)]
+  simp only [d2_app (n := 4) _ _ 1 (by omega), d2_app (n := 4) _ _ 0 (by omega), d2_app0, map_add, GG_app, pi_lit_self,
+    pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 2), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 2),
+    pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 0), pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 1),
+    map_zero, add_zero, zero_add, TensorPower.cast_tprod]
+  rw [step2_tprod _ (fun a b => (a.1 * b.1, a.1 * b.2 + a.2 * b.1)) (dualNumMul_tprod (k := K))]
+  simp only [c23, q13, LinearMap.comp_apply, LinearMap.add_apply, LinearEquiv.coe_coe,
+    mulEquiv_symm_tprod 1 2, mulEquiv_symm_tprod 2 1, mulEquiv_symm_tprod 2 2, mulEquiv_symm_tprod 1 3,
+    TensorProduct.map_tmul, LinearMap.id_apply,
+    mk2_tprod, map_add, mulEquiv_tprod 1 2, mulEquiv_tprod 2 1, mulEquiv_tprod 1 1, TensorPower.cast_tprod, -Nat.reduceAdd]
+  rw [step1_tprod _ (fun a b => (a.1 * b.1, a.1 * b.2 + a.2 * b.1)) (dualNumMul_tprod (k := K)),
+    step1_tprod _ (fun a b => (a.1 * b.1, a.1 * b.2 + a.2 * b.1)) (dualNumMul_tprod (k := K)),
+    step1_tprod _ (fun a b => (a.1 * b.1, a.1 * b.2 + a.2 * b.1)) (dualNumMul_tprod (k := K))]
+  simp only [c12, LinearMap.comp_apply, LinearMap.add_apply, LinearEquiv.coe_coe,
+    mulEquiv_symm_tprod 1 2, mulEquiv_symm_tprod 2 1, TensorProduct.map_tmul, LinearMap.id_apply,
+    mk2_tprod, map_add, map_sub, pi_lit_self, pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 0), map_zero, add_zero, sub_zero, -Nat.reduceAdd]
+  have p10 : ∀ x, proj K (K × K) 4 1 (incl K (K × K) 4 0 x) = 0 := fun x => pi_ne' _ _ (by decide) x
+  try simp only [p10, add_zero, sub_zero]
+  apply inj2; intro i j
+  simp only [map_add, map_sub, map_zero, coef_m, coef_t]
+  have h2 : (2 : K) = 0 := CharTwo.two_eq_zero
+  obtain ⟨a, ha⟩ : ∃ a, f ⟨0, by omega⟩ = a := ⟨_, rfl⟩
+  obtain ⟨b, hb⟩ : ∃ b, f ⟨1, by omega⟩ = b := ⟨_, rfl⟩
+  obtain ⟨c, hc⟩ : ∃ c, f ⟨2, by omega⟩ = c := ⟨_, rfl⟩
+  obtain ⟨d, hd⟩ : ∃ d, f ⟨3, by omega⟩ = d := ⟨_, rfl⟩
+  have h4 : (4 : K) = 0 := by linear_combination 2 * h2
+  have v3 : ((3 : Fin (3 + 1)) : ℕ) = 3 := rfl
+  have v1 : ∀ (m : ℕ) (i : Fin (m + 1)) (h : i ≠ Fin.last m), ((Fin.castPred i h) : ℕ) = i := fun m i h => rfl
+  fin_cases i <;> fin_cases j <;> simp [Fin.append, Fin.addCases, Bψ, Fin.castPred_one] <;>
+    simp only [fin_at f 0 _ a ha, fin_at f 1 _ b hb, fin_at f 2 _ c hc, fin_at f 3 _ d hd, Fin.coe_cast, Fin.coe_castAdd,
+      Fin.coe_natAdd, Fin.val_zero, Fin.val_one, Fin.val_two, v3, v1, Fin.coe_castPred, Nat.add_zero, Nat.zero_add, Nat.reduceAdd] <;>
+    first | ring1 | (ring_nf; simp [h2, h4])
+
+noncomputable def XX (K : Type) [CommRing K] : TCoalg K (K × K) 4 →ₗ[K] TCoalg K (K × K) 4 :=
+  GG (mk2 (Bψ K)) ∘ₗ barDiff2 K (K × K) 4 LinearMap.id (dualNumMul K) -
+      barDiff2 K (K × K) 4 LinearMap.id (dualNumMul K) ∘ₗ GG (mk2 (Bψ K))
+
+noncomputable def b4 (K : Type) [CommRing K] : ⨂[K]^4 (K × K) →ₗ[K] ⨂[K]^1 (K × K) :=
+  (proj K (K × K) 4 ⟨0, by omega⟩ ∘ₗ XX K ∘ₗ incl K (K × K) 4 ⟨3, by omega⟩) ∘ₗ
+    (TensorPower.cast K (K × K) (show 4 = 3 + 1 by omega)).toLinearMap
+
+theorem XX_low (K : Type) [CommRing K] [CharP K 2] : Low K (K × K) 4 3 (XX K) := by
+  intro i j hij
+  have h2 : Low K (K × K) 4 2 (XX K) := by
+    unfold XX
+    exact ((GG_low _).comp (d2_low _ _)).sub ((d2_low _ _).comp (GG_low _))
+  by_cases h : j.1 < i.1 + 2
+  · exact h2 i j h
+  · obtain ⟨i, hi⟩ := i; obtain ⟨j, hj⟩ := j
+    simp only at hij h
+    interval_cases i
+    · obtain rfl : j = 2 := by omega
+      exact c02 K
+    · obtain rfl : j = 3 := by omega
+      exact c13 K
+    · omega
+    · omega
+
+theorem DN0 (K : Type) [CommRing K] (h : 3 ≤ 4) :
+    barDiffN K (K × K) 4 h 0 = 0 := by
+  unfold barDiffN; simp
+
+theorem XX_eq (K : Type) [CommRing K] [CharP K 2] (h : 3 ≤ 4) :
+    XX K = barDiffN K (K × K) 4 h (b4 K) := by
+  apply low_eq h
+  · exact XX_low K
+  · exact dn_low h _
+  · rw [p0_dn]
+    apply LinearMap.ext; intro x
+    simp only [b4, LinearMap.comp_apply, LinearEquiv.coe_coe, TensorPower.cast_cast, cast_self']
+
+theorem comm2 (K : Type) [CommRing K] [CharP K 2] (h : 3 ≤ 4) :
+    (LinearMap.id + GG (mk2 (Bψ K))) ∘ₗ barDiff2 K (K × K) 4 LinearMap.id (dualNumMul K) =
+      (barDiff2 K (K × K) 4 LinearMap.id (dualNumMul K) + barDiffN K (K × K) 4 h (b4 K)) ∘ₗ
+        (LinearMap.id + GG (mk2 (Bψ K))) := by
+  have e := comm_iff (n := 4) h LinearMap.id (dualNumMul K) (GG (mk2 (Bψ K))) (GG_low _) 0 (b4 K)
+  rw [DN0, add_zero, sub_zero] at e
+  exact e.mpr (XX_eq K h)
+
+theorem b4_val (K : Type) [CommRing K] [CharP K 2] :
+    b4 K (PiTensorProduct.tprod K (fun _ => ((0 : K), (1 : K)))) =
+      -(PiTensorProduct.tprod K (fun _ => ((1 : K), (0 : K)))) := by
+  simp only [b4, XX, LinearMap.comp_apply, LinearEquiv.coe_coe, TensorPower.cast_tprod,
+    LinearMap.sub_apply, GG_app, pi_lit_self, pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 3),
+    pi_lit_ne _ _ _ _ (by decide : (2:ℕ) ≠ 3), map_zero, add_zero, zero_add, map_add]
+  rw [d2_app _ _ 2 (by omega)]
+  simp only [d2_app (n := 4) _ _ 1 (by omega), d2_app (n := 4) _ _ 0 (by omega), d2_app0, map_add, GG_app,
+    pi_lit_self, pi_lit_ne _ _ _ _ (by decide : (1:ℕ) ≠ 2), pi_lit_ne _ _ _ _ (by decide : (3:ℕ) ≠ 2),
+    pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 1), pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 2),
+    map_zero, add_zero, zero_add, step0, zero_sub]
+  simp only [q13, LinearMap.comp_apply, LinearEquiv.coe_coe, mulEquiv_symm_tprod 2 2,
+    TensorProduct.map_tmul, mk2_tprod, dnm2, -Nat.reduceAdd]
+  simp only [map_sub, map_add, pi_lit_ne _ _ _ _ (by decide : (0:ℕ) ≠ 1), pi_lit_self, zero_sub, zero_add]
+  simp [Bψ]
+
+theorem hoch_val (K : Type) [CommRing K] [CharP K 2] (h : 3 ≤ 4)
+    (φ : ⨂[K]^3 (K × K) →ₗ[K] ⨂[K]^1 (K × K)) :
+    hochDiff K (K × K) 4 h LinearMap.id (dualNumMul K) φ
+      (PiTensorProduct.tprod K (fun _ => ((0 : K), (1 : K)))) = 0 := by
+  unfold hochDiff
+  simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.add_apply, LinearEquiv.coe_coe,
+    TensorPower.cast_tprod]
+  try dsimp only [Nat.reduceSub, Nat.reduceAdd]
+  rw [step2_tprod _ (fun a b => (a.1 * b.1, a.1 * b.2 + a.2 * b.1)) (dualNumMul_tprod (k := K))]
+  have z0 : ∀ v w : K × K, PiTensorProduct.tprod K ![(0 : K × K), v, w] = 0 :=
+    fun v w => (PiTensorProduct.tprod K).map_coord_zero 0 (by simp)
+  have z1 : ∀ v w : K × K, PiTensorProduct.tprod K ![v, (0 : K × K), w] = 0 :=
+    fun v w => (PiTensorProduct.tprod K).map_coord_zero 1 (by simp)
+  have z2 : ∀ v w : K × K, PiTensorProduct.tprod K ![v, w, (0 : K × K)] = 0 :=
+    fun v w => (PiTensorProduct.tprod K).map_coord_zero 2 (by simp)
+  simp only [Function.comp_apply, mul_zero, mul_one, zero_mul, add_zero, Prod.mk_zero_zero, z0, z1, z2,
+    map_zero, zero_sub, mulEquiv_symm_tprod 3 1, mulEquiv_symm_tprod 1 3, TensorProduct.map_tmul,
+    LinearMap.id_apply, -Nat.reduceAdd]
+  generalize φ (PiTensorProduct.tprod K fun _ => ((0 : K), (1 : K))) = y
+  obtain ⟨v, rfl⟩ : ∃ v, PiTensorProduct.tprod K (fun _ : Fin 1 => v) = y :=
+    ⟨PiTensorProduct.subsingletonEquiv (R := K) (s := fun _ : Fin 1 => K × K) 0 y, by rw [t1]; simp⟩
+  simp only [map_add, dnm2]
+  simp only [t1, ← map_add, neg_eq_zero, LinearEquiv.map_eq_zero_iff]
+  have h2 : (2 : K) = 0 := CharTwo.two_eq_zero
+  ext <;> simp <;> linear_combination v.1 * h2
+
+theorem part_two (K : Type) [CommRing K] [Nontrivial K] [CharP K 2] :
+    ∃ b₄' : ⨂[K]^4 (K × K) →ₗ[K] ⨂[K]^1 (K × K),
+      (∃ F : TCoalg K (K × K) 4 →ₗ[K] TCoalg K (K × K) 4,
+        IsBarCoalgAuto K (K × K) 4 F ∧
+        F.comp (barDiff2 K (K × K) 4 LinearMap.id (dualNumMul K)) =
+          (barDiff2 K (K × K) 4 LinearMap.id (dualNumMul K) +
+            barDiffN K (K × K) 4 (by omega) b₄').comp F) ∧
+      (∀ φ : ⨂[K]^3 (K × K) →ₗ[K] ⨂[K]^1 (K × K),
+        b₄' ≠ hochDiff K (K × K) 4 (by omega) LinearMap.id (dualNumMul K) φ) := by
+  refine ⟨b4 K, ⟨_, autoG (Bψ K), comm2 K _⟩, ?_⟩
   intro φ hφ
-  set x : k × k := (0, 1)
-  set t4 : ⨂[k]^4 (k × k) := PiTensorProduct.tprod k (fun _ : Fin 4 => x)
-  have heval := congrArg (fun f => (PiTensorProduct.subsingletonEquiv (R := k) (0 : Fin 1)) (f t4)) hφ
-  have hlhs : (PiTensorProduct.subsingletonEquiv (R := k) (0 : Fin 1)) (b₄' t4) = (1, 0) := by
-    rw [hb₄'_tprod, PiTensorProduct.subsingletonEquiv_apply_tprod]
-    simp [x]
-  have hrhs : (PiTensorProduct.subsingletonEquiv (R := k) (0 : Fin 1))
-      (hochDiff k (k × k) 4 (by omega) LinearMap.id b₂ φ t4) = (0, 0) := by
-    unfold hochDiff
-    have hstep0 : barDiff2Step k (k × k) LinearMap.id b₂ 2 t4 = 0 := by
-      rw [barDiff2Step_id_tprod]
-      refine Finset.sum_eq_zero fun r _ => ?_
-      have hb0 : b₂ (PiTensorProduct.tprod k (fun _ : Fin 2 => x)) = 0 := by
-        rw [show b₂ = dualNumMul k from rfl, dualNumMul_tprod]
-        have hz : ((x.1 * x.1, x.1 * x.2 + x.2 * x.1) : k × k) = 0 := by simp [x]
-        rw [hz]
-        exact (PiTensorProduct.tprod k).map_coord_zero (0 : Fin 1) rfl
-      have harg : (fun j : Fin 2 => (fun _ : Fin 4 => x) ⟨r.1 + j.1, by omega⟩) =
-          (fun _ : Fin 2 => x) := rfl
-      rw [harg, hb0]
-      have htm0 : ∀ {a b : ℕ} (u : ⨂[k]^a (k × k)), tmul u (0 : ⨂[k]^b (k × k)) = 0 := fun u => by
-        change (TensorPower.mulEquiv (R := k) (M := k × k) (n := _) (m := _)) (u ⊗ₜ[k] 0) = 0
-        simp
-      have htm0' : ∀ {a b : ℕ} (v : ⨂[k]^b (k × k)), tmul (0 : ⨂[k]^a (k × k)) v = 0 := fun v => by
-        change (TensorPower.mulEquiv (R := k) (M := k × k) (n := _) (m := _)) (0 ⊗ₜ[k] v) = 0
-        simp
-      rw [htm0, htm0', map_zero]
-    simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      TensorPower.cast_refl, LinearEquiv.refl_apply, hstep0, map_zero, zero_sub]
-    have hsplitL : (TensorPower.mulEquiv (R := k) (M := k × k) (n := 3) (m := 1)).symm t4 =
-        PiTensorProduct.tprod k (fun _ : Fin 3 => x) ⊗ₜ[k]
-          PiTensorProduct.tprod k (fun _ : Fin 1 => x) := mulEquiv_symm_tprod _
-    have hsplitR : (TensorPower.mulEquiv (R := k) (M := k × k) (n := 1) (m := 3)).symm t4 =
-        PiTensorProduct.tprod k (fun _ : Fin 1 => x) ⊗ₜ[k]
-          PiTensorProduct.tprod k (fun _ : Fin 3 => x) := mulEquiv_symm_tprod _
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      LinearEquiv.refl_apply, hsplitL, hsplitR, TensorProduct.map_tmul, LinearMap.id_apply,
-      map_add, map_neg]
-    set u : k × k := PiTensorProduct.subsingletonEquiv (R := k) (0 : Fin 1)
-      (φ (PiTensorProduct.tprod k (fun _ : Fin 3 => x)))
-    have hu : φ (PiTensorProduct.tprod k (fun _ : Fin 3 => x)) =
-        PiTensorProduct.tprod k (fun _ : Fin 1 => u) :=
-      (PiTensorProduct.subsingletonEquiv (R := k) (0 : Fin 1)).injective
-        (by rw [PiTensorProduct.subsingletonEquiv_apply_tprod])
-    rw [hu]
-    change -(PiTensorProduct.subsingletonEquiv (R := k) (0 : Fin 1)
-      (b₂ (tmul (PiTensorProduct.tprod k (fun _ : Fin 1 => u)) (PiTensorProduct.tprod k (fun _ : Fin 1 => x)))) +
-      PiTensorProduct.subsingletonEquiv (R := k) (0 : Fin 1)
-      (b₂ (tmul (PiTensorProduct.tprod k (fun _ : Fin 1 => x)) (PiTensorProduct.tprod k (fun _ : Fin 1 => u))))) = (0, 0)
-    rw [tmul_tprod, tmul_tprod,
-      show b₂ = dualNumMul k from rfl, dualNumMul_tprod, dualNumMul_tprod,
-      PiTensorProduct.subsingletonEquiv_apply_tprod, PiTensorProduct.subsingletonEquiv_apply_tprod]
-    have hcomm :
-        ((u.1 * x.1, u.1 * x.2 + u.2 * x.1) : k × k) =
-        ((x.1 * u.1, x.1 * u.2 + x.2 * u.1) : k × k) := by
-      ext <;> dsimp <;> ring
-    have heq0 :
-        (((Fin.append (fun _ : Fin 1 => u) (fun _ : Fin 1 => x) 0).1 *
-            (Fin.append (fun _ : Fin 1 => u) (fun _ : Fin 1 => x) 1).1,
-          (Fin.append (fun _ : Fin 1 => u) (fun _ : Fin 1 => x) 0).1 *
-            (Fin.append (fun _ : Fin 1 => u) (fun _ : Fin 1 => x) 1).2 +
-          (Fin.append (fun _ : Fin 1 => u) (fun _ : Fin 1 => x) 0).2 *
-            (Fin.append (fun _ : Fin 1 => u) (fun _ : Fin 1 => x) 1).1) : k × k) =
-        ((u.1 * x.1, u.1 * x.2 + u.2 * x.1) : k × k) := rfl
-    have heq1 :
-        (((Fin.append (fun _ : Fin 1 => x) (fun _ : Fin 1 => u) 0).1 *
-            (Fin.append (fun _ : Fin 1 => x) (fun _ : Fin 1 => u) 1).1,
-          (Fin.append (fun _ : Fin 1 => x) (fun _ : Fin 1 => u) 0).1 *
-            (Fin.append (fun _ : Fin 1 => x) (fun _ : Fin 1 => u) 1).2 +
-          (Fin.append (fun _ : Fin 1 => x) (fun _ : Fin 1 => u) 0).2 *
-            (Fin.append (fun _ : Fin 1 => x) (fun _ : Fin 1 => u) 1).1) : k × k) =
-        ((x.1 * u.1, x.1 * u.2 + x.2 * u.1) : k × k) := rfl
-    rw [heq0, heq1, ← hcomm, char2_add_self (k := k), neg_zero]
-    rfl
-  rw [hlhs, hrhs] at heval
-  have h10 : (1 : k) = 0 := congrArg Prod.fst heval
-  exact one_ne_zero h10
+  have := LinearMap.congr_fun hφ (PiTensorProduct.tprod K fun _ => ((0 : K), (1 : K)))
+  rw [b4_val, hoch_val, neg_eq_zero, t1, LinearEquiv.map_eq_zero_iff] at this
+  simp at this
 
+end OMA.P455
 
-private lemma part2_char2_counterexample (k : Type) [CommRing k] [Nontrivial k] [CharP k 2] :
-    ∃ b₄' : ⨂[k]^4 (k × k) →ₗ[k] ⨂[k]^1 (k × k),
-      (∃ F : TCoalg k (k × k) 4 →ₗ[k] TCoalg k (k × k) 4,
-        IsBarCoalgAuto k (k × k) 4 F ∧
-        F.comp (barDiff2 k (k × k) 4 LinearMap.id (dualNumMul k)) =
-          (barDiff2 k (k × k) 4 LinearMap.id (dualNumMul k) +
-            barDiffN k (k × k) 4 (by omega) b₄').comp F) ∧
-      (∀ φ : ⨂[k]^3 (k × k) →ₗ[k] ⨂[k]^1 (k × k),
-        b₄' ≠ hochDiff k (k × k) 4 (by omega) LinearMap.id (dualNumMul k) φ) :=
-  ⟨dualNumB4 k, ⟨dualNumF k, dualNumF_isBarCoalgAuto k, dualNumF_intertwine k⟩,
-    dualNumB4_not_coboundary k⟩
-
-end OMA.S_mo_455578.Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_455578.main :=
-  ⟨OMA.S_mo_455578.Proof.part1_main, OMA.S_mo_455578.Proof.part2_char2_counterexample⟩
+theorem OMA.solution : type_of% @OMA.S_mo_455578.main := ⟨OMA.P455.part_one, OMA.P455.part_two⟩

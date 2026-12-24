@@ -1,11 +1,8 @@
 import OMAStatements.S_mo_391223
 
-open OMA.S_mo_391223
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_391223.main) := by
   rintro ⟨dlog, h⟩
-  have hp : Nat.Prime 3 := by decide
-  have h0 := h 3 10 3 0 hp (by decide) (by decide)
-  have h3 := h 3 10 3 3 hp (by decide) (by decide)
-  norm_num at h0 h3
+  have h0 := h 2 1 2 0 Nat.prime_two one_pos two_pos
+  have h1 := h 2 1 2 1 Nat.prime_two one_pos two_pos
+  norm_num at h0 h1
   omega

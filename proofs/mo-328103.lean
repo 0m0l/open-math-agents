@@ -1,20 +1,18 @@
 import OMAStatements.S_mo_328103
 
+open OMA.S_mo_328103
+
 theorem OMA.solution : type_of% @OMA.S_mo_328103.main := by
   intro A _ a ha
+  have hpos (n : ℕ) (hn : 1 ≤ n) : 0 < ‖a ^ n‖ :=
+    norm_pos_iff.mpr (ha n hn)
   constructor
   · intro m n hm hn
-    have hp : 0 < ‖a ^ (m + n)‖ :=
-      norm_pos_iff.mpr (ha _ (hm.trans (Nat.le_add_right m n)))
-    calc
-      Real.log ‖a ^ (m + n)‖ ≤ Real.log (‖a ^ m‖ * ‖a ^ n‖) := by
-        apply Real.log_le_log hp
-        rw [pow_add]
-        exact norm_mul_le _ _
-      _ = Real.log ‖a ^ m‖ + Real.log ‖a ^ n‖ :=
-        Real.log_mul (norm_ne_zero_iff.mpr (ha m hm)) (norm_ne_zero_iff.mpr (ha n hn))
+    have hmn : 1 ≤ m + n := hm.trans (Nat.le_add_right m n)
+    have hp := hpos (m + n) hmn
+    rw [pow_add] at hp ⊢
+    rw [← Real.log_mul (ne_of_gt (hpos m hm)) (ne_of_gt (hpos n hn))]
+    exact Real.log_le_log hp (norm_mul_le _ _)
   · intro n hn
-    calc
-      Real.log ‖a ^ n‖ ≤ Real.log (‖a‖ ^ n) :=
-        Real.log_le_log (norm_pos_iff.mpr (ha n hn)) (norm_pow_le' a hn)
-      _ = (n : ℝ) * Real.log ‖a‖ := Real.log_pow _ _
+    rw [← Real.log_pow]
+    exact Real.log_le_log (hpos n hn) (norm_pow_le' a hn)

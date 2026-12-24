@@ -1,121 +1,66 @@
 import OMAStatements.S_mo_256596
+import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 
-open scoped InnerProductSpace
 open OMA.S_mo_256596
+open scoped Kronecker Matrix InnerProductSpace
+
+namespace OMA.P_mo_256596
+
+theorem leibniz_eq {m n : ℕ} (A : Matrix (Fin m) (Fin m) ℂ) (B : Matrix (Fin n) (Fin n) ℂ) :
+    leibnizMatrix A B =
+      A ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℂ) + (1 : Matrix (Fin m) (Fin m) ℂ) ⊗ₖ B := by
+  ext ⟨i, j⟩ ⟨k, l⟩
+  change (if j = l then A i k else 0) + (if i = k then B j l else 0) =
+    A i k * (1 : Matrix (Fin n) (Fin n) ℂ) j l +
+      (1 : Matrix (Fin m) (Fin m) ℂ) i k * B j l
+  rw [Matrix.one_apply, Matrix.one_apply]
+  split_ifs <;> simp
+
+theorem sub_kronecker {m n : ℕ} (A C : Matrix (Fin m) (Fin m) ℂ)
+    (B : Matrix (Fin n) (Fin n) ℂ) :
+    (A - C) ⊗ₖ B = A ⊗ₖ B - C ⊗ₖ B := by
+  ext ⟨i, j⟩ ⟨k, l⟩
+  change (A i k - C i k) * B j l = A i k * B j l - C i k * B j l
+  exact sub_mul _ _ _
+
+theorem kronecker_sub {m n : ℕ} (A : Matrix (Fin m) (Fin m) ℂ)
+    (B D : Matrix (Fin n) (Fin n) ℂ) :
+    A ⊗ₖ (B - D) = A ⊗ₖ B - A ⊗ₖ D := by
+  ext ⟨i, j⟩ ⟨k, l⟩
+  change A i k * (B j l - D j l) = A i k * B j l - A i k * D j l
+  exact mul_sub _ _ _
+
+theorem skew_leibniz {m n : ℕ} (A : Matrix (Fin m) (Fin m) ℂ)
+    (B : Matrix (Fin n) (Fin n) ℂ) (hA : ∀ i j, star (A j i) = -A i j)
+    (hB : ∀ i j, star (B j i) = -B i j) :
+    (leibnizMatrix A B)ᴴ = -leibnizMatrix A B := by
+  ext ⟨i, j⟩ ⟨k, l⟩
+  change star ((if l = j then A k i else 0) + (if k = i then B l j else 0)) =
+    -((if j = l then A i k else 0) + (if i = k then B j l else 0))
+  by_cases h : j = l <;> by_cases h' : i = k <;>
+    simp [eq_comm, h, h', hA, hB, star_add, neg_add] <;> abel
+
+end OMA.P_mo_256596
+
+open OMA.P_mo_256596
 
 theorem OMA.solution : type_of% @OMA.S_mo_256596.main := by
   constructor
-  · intro g _ _ m n ρV ρW hV_lie hW_lie hV_skew hW_skew
+  · intro g _ _ m n ρV ρW hV hW hsV hsW
     constructor
     · intro x y
-      ext ⟨i, j⟩ ⟨i', j'⟩
-      simp only [leibnizMatrix, hV_lie, hW_lie, Matrix.sub_apply, Matrix.mul_apply,
-        Fintype.sum_prod_type]
-      have hterm : ∀ (A₁ A₂ : Matrix (Fin m) (Fin m) ℂ) (B₁ B₂ : Matrix (Fin n) (Fin n) ℂ),
-          (∑ k : Fin m, ∑ l : Fin n,
-            ((if j = l then A₁ i k else 0) + (if i = k then B₁ j l else 0)) *
-            ((if l = j' then A₂ k i' else 0) + (if k = i' then B₂ l j' else 0))) =
-          (if j = j' then ∑ k : Fin m, A₁ i k * A₂ k i' else 0) +
-          A₁ i i' * B₂ j j' + B₁ j j' * A₂ i i' +
-          (if i = i' then ∑ l : Fin n, B₁ j l * B₂ l j' else 0) := by
-        intro A₁ A₂ B₁ B₂
-        have hexpand : ∀ k l,
-            ((if j = l then A₁ i k else 0) + (if i = k then B₁ j l else 0)) *
-            ((if l = j' then A₂ k i' else 0) + (if k = i' then B₂ l j' else 0)) =
-            (if j = l then A₁ i k else 0) * (if l = j' then A₂ k i' else 0) +
-            (if j = l then A₁ i k else 0) * (if k = i' then B₂ l j' else 0) +
-            (if i = k then B₁ j l else 0) * (if l = j' then A₂ k i' else 0) +
-            (if i = k then B₁ j l else 0) * (if k = i' then B₂ l j' else 0) := fun _ _ => by ring
-        simp_rw [hexpand, Finset.sum_add_distrib]
-        have s1 : (∑ k : Fin m, ∑ l : Fin n,
-            (if j = l then A₁ i k else 0) * (if l = j' then A₂ k i' else 0)) =
-            if j = j' then ∑ k : Fin m, A₁ i k * A₂ k i' else 0 := by
-          by_cases hj : j = j'
-          · subst hj
-            rw [if_pos rfl]
-            refine Finset.sum_congr rfl fun k _ => ?_
-            rw [Finset.sum_eq_single j]
-            · simp
-            · intro l _ hlj; simp [hlj.symm]
-            · intro h; exact False.elim (h (Finset.mem_univ _))
-          · rw [if_neg hj]
-            refine Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun l _ => ?_
-            by_cases h1 : j = l
-            · subst h1; simp [hj]
-            · simp [h1]
-        have s2 : (∑ k : Fin m, ∑ l : Fin n,
-            (if j = l then A₁ i k else 0) * (if k = i' then B₂ l j' else 0)) =
-            A₁ i i' * B₂ j j' := by
-          rw [Finset.sum_eq_single i']
-          · rw [Finset.sum_eq_single j]
-            · simp
-            · intro l _ hlj; simp [hlj.symm]
-            · intro h; exact False.elim (h (Finset.mem_univ _))
-          · intro k _ hki; refine Finset.sum_eq_zero fun l _ => by simp [hki]
-          · intro h; exact False.elim (h (Finset.mem_univ _))
-        have s3 : (∑ k : Fin m, ∑ l : Fin n,
-            (if i = k then B₁ j l else 0) * (if l = j' then A₂ k i' else 0)) =
-            B₁ j j' * A₂ i i' := by
-          rw [Finset.sum_eq_single i]
-          · rw [Finset.sum_eq_single j']
-            · simp
-            · intro l _ hlj; simp [hlj]
-            · intro h; exact False.elim (h (Finset.mem_univ _))
-          · intro k _ hki; refine Finset.sum_eq_zero fun l _ => by simp [hki.symm]
-          · intro h; exact False.elim (h (Finset.mem_univ _))
-        have s4 : (∑ k : Fin m, ∑ l : Fin n,
-            (if i = k then B₁ j l else 0) * (if k = i' then B₂ l j' else 0)) =
-            if i = i' then ∑ l : Fin n, B₁ j l * B₂ l j' else 0 := by
-          by_cases hi : i = i'
-          · subst hi
-            rw [if_pos rfl, Finset.sum_eq_single i]
-            · refine Finset.sum_congr rfl fun l _ => by simp
-            · intro k _ hki; refine Finset.sum_eq_zero fun l _ => by simp [hki]
-            · intro h; exact False.elim (h (Finset.mem_univ _))
-          · rw [if_neg hi]
-            refine Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun l _ => ?_
-            by_cases h1 : i = k
-            · subst h1; simp [hi]
-            · simp [h1]
-        rw [s1, s2, s3, s4]
-      rw [hterm (ρV x) (ρV y) (ρW x) (ρW y), hterm (ρV y) (ρV x) (ρW y) (ρW x)]
-      split_ifs <;> ring
+      simp only [leibniz_eq, hV, hW, sub_kronecker, kronecker_sub,
+        add_mul, mul_add, ← Matrix.mul_kronecker_mul, one_mul, mul_one]
+      abel
     · intro x f₁ f₂
       let M := leibnizMatrix (ρV x) (ρW x)
-      have hM_skew : ∀ p q : Fin m × Fin n, star (M q p) = -M p q := by
-        rintro ⟨i, j⟩ ⟨i', j'⟩
-        dsimp only [M, leibnizMatrix]
-        rw [star_add]
-        have h1 : star (if j' = j then ρV x i' i else 0) = -(if j = j' then ρV x i i' else 0) := by
-          by_cases hj : j = j'
-          · subst hj; simp [hV_skew]
-          · have hj' : j' ≠ j := fun h => hj h.symm
-            simp [hj, hj']
-        have h2 : star (if i' = i then ρW x j' j else 0) = -(if i = i' then ρW x j j' else 0) := by
-          by_cases hi : i = i'
-          · subst hi; simp [hW_skew]
-          · have hi' : i' ≠ i := fun h => hi h.symm
-            simp [hi, hi']
-        rw [h1, h2]
-        ring
-      change ∑ p : Fin m × Fin n, star ((M.mulVec f₁) p) * f₂ p +
-        ∑ p : Fin m × Fin n, star (f₁ p) * (M.mulVec f₂) p = 0
-      simp only [Matrix.mulVec, dotProduct, star_sum, star_mul', Finset.sum_mul, Finset.mul_sum]
-      rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
-        (f := fun p q => star (M p q) * star (f₁ q) * f₂ p)]
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_eq_zero fun p _ => ?_
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_eq_zero fun q _ => ?_
-      rw [hM_skew p q]
-      ring
+      have hM : Mᴴ = -M := skew_leibniz _ _ (hsV x) (hsW x)
+      change dotProduct (star (M.mulVec f₁)) f₂ + dotProduct (star f₁) (M.mulVec f₂) = 0
+      rw [Matrix.star_mulVec, hM, Matrix.vecMul_neg, neg_dotProduct,
+        Matrix.dotProduct_mulVec, neg_add_cancel]
   · intro g _ _ V _ _ _ ρ hskew U hU
-    refine ⟨?_, Submodule.inf_orthogonal_eq_bot U, U.isCompl_orthogonal.codisjoint.eq_top⟩
+    refine ⟨?_, U.inf_orthogonal_eq_bot, U.sup_orthogonal_of_hasOrthogonalProjection⟩
     intro x v hv
-    rw [Submodule.mem_orthogonal] at hv ⊢
-    intro u hu
-    have h1 := hskew x u v
-    have h2 : ⟪ρ x u, v⟫_ℂ = 0 := hv (ρ x u) (hU x u hu)
-    rw [h2, zero_add] at h1
-    exact h1
+    refine (U.mem_orthogonal _).2 (fun u hu => ?_)
+    simpa only [Submodule.inner_right_of_mem_orthogonal (hU x u hu) hv, zero_add] using hskew x u v

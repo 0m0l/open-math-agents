@@ -1,41 +1,27 @@
 import OMAStatements.S_mo_355607
-
-open OMA.S_mo_355607
-
+import Mathlib
 theorem OMA.solution : type_of% @OMA.S_mo_355607.main := by
   refine ⟨?_, ?_, ?_⟩
-  · intro X Y f r s hr hs
+  · intro X Y f r s _ hs
     constructor
-    · rintro rfl
-      exact hs
-    · intro h
-      apply le_antisymm
-      · obtain ⟨y, hy⟩ := hs.1
-        obtain ⟨x, hx⟩ := h.2 y
-        exact hx.trans (hy x)
-      · obtain ⟨y, hy⟩ := h.1
-        obtain ⟨x, hx⟩ := hs.2 y
-        exact hx.trans (hy x)
-  · intro X Y f e r h hr
-    obtain ⟨x, hx⟩ := hr.1
-    constructor
-    · refine ⟨e x, fun z => ?_⟩
-      change f z (e x) ≤ r
-      rw [h z (e x), e.symm_apply_apply]
-      exact hx (e z)
-    · intro y
-      obtain ⟨v, hv⟩ := hr.2 (e.symm y)
-      refine ⟨e.symm v, ?_⟩
-      change r ≤ f (e.symm v) y
-      rw [h (e.symm v) y, e.apply_symm_apply]
-      exact hv
-  · refine ⟨fun p => Real.cos p.1, Real.contDiff_cos.comp contDiff_fst, ?_, ?_⟩
-    · constructor
-      · refine ⟨Real.pi, fun y => ?_⟩
-        exact le_of_eq Real.cos_pi
-      · intro x
-        exact ⟨0, Real.neg_one_le_cos x⟩
-    · constructor
-      · exact ⟨0, fun x => Real.cos_le_one x⟩
-      · intro y
-        exact ⟨0, le_of_eq Real.cos_zero.symm⟩
+    · rintro rfl; exact hs
+    · rintro ⟨⟨y0, hy0⟩, h2⟩
+      obtain ⟨⟨y1, hy1⟩, h3⟩ := hs
+      obtain ⟨x, hx⟩ := h3 y0
+      obtain ⟨x', hx'⟩ := h2 y1
+      have a1 := hy0 x
+      have a2 := hy1 x'
+      simp only [Function.swap] at hx hy1 a2
+      linarith
+  · intro X Y f e r hsym ⟨⟨x0, hx0⟩, h⟩
+    refine ⟨⟨e x0, fun x => ?_⟩, fun y => ?_⟩
+    · simp only [Function.swap]
+      rw [hsym, Equiv.symm_apply_apply]; exact hx0 (e x)
+    · obtain ⟨y', hy'⟩ := h (e.symm y)
+      refine ⟨e.symm y', ?_⟩
+      simp only [Function.swap]
+      rw [hsym, Equiv.apply_symm_apply]; exact hy'
+  · refine ⟨fun p => Real.sin p.1, Real.contDiff_sin.comp contDiff_fst, ⟨⟨-(Real.pi / 2), fun y => ?_⟩, fun x => ⟨0, Real.neg_one_le_sin x⟩⟩,
+      ⟨⟨0, fun x => Real.sin_le_one x⟩, fun y => ⟨Real.pi / 2, ?_⟩⟩⟩
+    · simp [Real.sin_neg]
+    · simp

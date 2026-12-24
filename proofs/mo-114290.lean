@@ -1,65 +1,48 @@
 import OMAStatements.S_mo_114290
-
-open OMA.S_mo_114290
-
+import Mathlib
 theorem OMA.solution : type_of% @OMA.S_mo_114290.main := by
   intro r hr
-  refine ⟨{x : ℤ | x % (3 * (r : ℤ)) < 2 * (r : ℤ)}, ?_, ?_⟩
+  have hr0 : (0 : ℤ) < r := by exact_mod_cast hr
+  set N : ℤ := 3 * (r : ℤ) with hN
+  have hN0 : 0 < N := by omega
+  refine ⟨{n : ℤ | n % N < 2 * r}, ?_, ?_⟩
   · intro m
-    have hd : (0 : ℤ) < 3 * (r : ℤ) := by omega
-    have hmem : ∀ a : ℤ,
-        a ∈ @Finset.filter ℤ (· ∈ ({x : ℤ | x % (3 * (r : ℤ)) < 2 * (r : ℤ)} : Set ℤ))
-          (fun a => Classical.propDecidable _) (Finset.Ico m (m + 3 * (r : ℤ))) ↔
-        a ∈ Finset.Ico m (m + 3 * (r : ℤ)) ∧ a % (3 * (r : ℤ)) < 2 * (r : ℤ) :=
-      fun a => @Finset.mem_filter ℤ _ (fun a => Classical.propDecidable _) _ a
-    trans (Finset.Ico (0 : ℤ) (2 * (r : ℤ))).card
-    · refine Finset.card_bij (fun a _ => a % (3 * (r : ℤ))) ?_ ?_ ?_
-      · intro a ha
-        have ha' := (hmem a).mp ha
-        rw [Finset.mem_Ico]
-        exact ⟨Int.emod_nonneg a (by omega), ha'.2⟩
-      · intro a₁ ha₁ a₂ ha₂ heq
-        have ha₁' := Finset.mem_Ico.mp ((hmem a₁).mp ha₁).1
-        have ha₂' := Finset.mem_Ico.mp ((hmem a₂).mp ha₂).1
-        have h1 := Int.emod_add_mul_ediv a₁ (3 * (r : ℤ))
-        have h2 := Int.emod_add_mul_ediv a₂ (3 * (r : ℤ))
-        have hdiff : a₁ - a₂ = (3 * (r : ℤ)) * (a₁ / (3 * (r : ℤ)) - a₂ / (3 * (r : ℤ))) := by
-          linarith
-        have hq : a₁ / (3 * (r : ℤ)) - a₂ / (3 * (r : ℤ)) = 0 := by nlinarith
-        nlinarith
-      · intro b hb
-        rw [Finset.mem_Ico] at hb
-        refine ⟨m + (b - m) % (3 * (r : ℤ)), ?_, ?_⟩
-        · refine (hmem _).mpr ⟨Finset.mem_Ico.mpr ⟨?_, ?_⟩, ?_⟩
-          · have := Int.emod_nonneg (b - m) (by omega : (3 * (r : ℤ)) ≠ 0)
-            omega
-          · have := Int.emod_lt_of_pos (b - m) hd
-            omega
-          · have hmod : (m + (b - m) % (3 * (r : ℤ))) % (3 * (r : ℤ)) = b := by
-              rw [Int.add_emod, Int.emod_emod, ← Int.add_emod]
-              have hsimp : m + (b - m) = b := by ring
-              rw [hsimp, Int.emod_eq_of_lt hb.1 (by omega)]
-            rw [hmod]
-            exact hb.2
-        · rw [Int.add_emod, Int.emod_emod, ← Int.add_emod]
-          have hsimp : m + (b - m) = b := by ring
-          rw [hsimp, Int.emod_eq_of_lt hb.1 (by omega)]
-    · rw [Int.card_Ico]
-      omega
+    have key : ((Finset.Ico m (m + N)).filter (· ∈ {n : ℤ | n % N < 2 * r})).card =
+        (Finset.Ico (0 : ℤ) (2 * r)).card := by
+      apply Finset.card_nbij' (fun n => n % N) (fun k => m + (k - m) % N)
+      · intro n hn
+        simp only [Finset.coe_filter, Finset.mem_Ico, Set.mem_setOf_eq, Finset.coe_Ico,
+          Set.mem_Ico] at hn ⊢
+        exact ⟨Int.emod_nonneg _ hN0.ne', hn.2⟩
+      · intro k hk
+        simp only [Finset.coe_filter, Finset.mem_Ico, Set.mem_setOf_eq, Finset.coe_Ico,
+          Set.mem_Ico] at hk ⊢
+        have h1 := Int.emod_nonneg (k - m) hN0.ne'
+        have h2 := Int.emod_lt_of_pos (k - m) hN0
+        refine ⟨⟨by omega, by omega⟩, ?_⟩
+        rw [Int.add_emod_emod, add_sub_cancel, Int.emod_eq_of_lt hk.1 (by omega)]
+        exact hk.2
+      · intro n hn
+        simp only [Finset.coe_filter, Finset.mem_Ico, Set.mem_setOf_eq] at hn
+        beta_reduce
+        have : (n % N - m) % N = (n - m) % N := by
+          rw [Int.sub_emod, Int.emod_emod_of_dvd _ (dvd_refl N), ← Int.sub_emod]
+        rw [this, Int.emod_eq_of_lt (by omega) (by omega)]
+        ring
+      · intro k hk
+        simp only [Finset.coe_Ico, Set.mem_Ico] at hk
+        beta_reduce
+        rw [Int.add_emod_emod, add_sub_cancel, Int.emod_eq_of_lt hk.1 (by omega)]
+    rw [Int.card_Ico, show (2 * (r : ℤ) - 0).toNat = 2 * r by omega] at key
+    convert key
   · intro n ⟨h0, h1, h2⟩
-    change n % (3 * (r : ℤ)) < 2 * (r : ℤ) at h0
-    change (n + (r : ℤ)) % (3 * (r : ℤ)) < 2 * (r : ℤ) at h1
-    change (n + 2 * (r : ℤ)) % (3 * (r : ℤ)) < 2 * (r : ℤ) at h2
-    have hnn : 0 ≤ n % (3 * (r : ℤ)) := Int.emod_nonneg n (by omega)
-    have hdiv := Int.emod_add_mul_ediv n (3 * (r : ℤ))
-    by_cases hlt : n % (3 * (r : ℤ)) < (r : ℤ)
-    · have h2eq : (n + 2 * (r : ℤ)) % (3 * (r : ℤ)) = n % (3 * (r : ℤ)) + 2 * (r : ℤ) := by
-        have hrew : n + 2 * (r : ℤ) = (n % (3 * (r : ℤ)) + 2 * (r : ℤ)) + (3 * (r : ℤ)) * (n / (3 * (r : ℤ))) := by
-          linarith
-        rw [hrew, Int.add_mul_emod_self_left, Int.emod_eq_of_lt (by omega) (by omega)]
+    simp only [Set.mem_setOf_eq] at h0 h1 h2
+    have e0 := Int.emod_nonneg n hN0.ne'
+    have e1 := Int.emod_lt_of_pos n hN0
+    have a1 : (n + r) % N = (n % N + r) % N := (Int.emod_add_emod n N r).symm
+    have a2 : (n + 2 * r) % N = (n % N + 2 * r) % N := (Int.emod_add_emod n N (2 * r)).symm
+    by_cases hx : n % N < r
+    · rw [a2, Int.emod_eq_of_lt (by omega) (by omega)] at h2
       omega
-    · have h1eq : (n + (r : ℤ)) % (3 * (r : ℤ)) = n % (3 * (r : ℤ)) + (r : ℤ) := by
-        have hrew : n + (r : ℤ) = (n % (3 * (r : ℤ)) + (r : ℤ)) + (3 * (r : ℤ)) * (n / (3 * (r : ℤ))) := by
-          linarith
-        rw [hrew, Int.add_mul_emod_self_left, Int.emod_eq_of_lt (by omega) (by omega)]
+    · rw [a1, Int.emod_eq_of_lt (by omega) (by omega)] at h1
       omega
