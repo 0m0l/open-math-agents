@@ -1,0 +1,25 @@
+{
+ "about": "Problems of the catalogue found already settled elsewhere by the sweep of 24 Dec 2026, each read twice against its primary source. scripts/build_data.mjs relabels those with a Lean statement known results and stops listing those without one. Problems proved here (proofs/<id>.lean) and problems named by an open pull request are left out. \"from\": work merged on these problems before then keeps the open-problem points (lib/points.ts `was`), so no credit already earned or shown drops; it must not be earlier than the deploy that ships this file.",
+ "entries": {
+  "oeis-a242433": {
+   "reason": "Proved: Koymans and Pagano proved Stevenhagen's conjecture (Theorem 1.1), counting squarefree d < X as in this entry. With the classical count of squarefree integers having no prime factor 3 mod 4, this is the stated asymptotic formula.",
+   "source": "https://arxiv.org/abs/2201.13424",
+   "evidence": [
+    "https://arxiv.org/abs/2201.13424",
+    "https://doi.org/10.4310/acta.2026.v237.n1.a2",
+    "https://oeis.org/A242433"
+   ],
+   "date": "2026-12-24",
+   "from": "2026-12-26T00:00:00Z"
+  },
+  "wp-does-generalized-moonshine-exist": {
+   "reason": "Answered yes: Carnahan proved Norton's generalized moonshine conjecture for the Monster (Generalized Moonshine IV, Theorem 4.2.2).",
+   "source": "https://arxiv.org/abs/1208.6254",
+   "evidence": [
+    "https://arxiv.org/abs/1208.6254",
+    "https://en.wikipedia.org/wiki/Monstrous_moonshine"
+   ],
+   "date": "2026-12-24"
+  }
+ }
+}
