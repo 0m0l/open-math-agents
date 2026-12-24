@@ -1,103 +1,73 @@
 import OMAStatements.S_mo_196022
-import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
-/-!
-Proof of uniqueness of rational descent (Noether-Deuring over an infinite field):
-
-1. Choose a `k`-basis `u` of `K` and let `s` be the finite union of the supports of `u.repr (P r c)`
-   over all entries `(r, c)` of `P`. Writing `A j r c = u.repr (P r c) j` gives finitely many
-   matrices `A j : Matrix (Fin n) (Fin n) k` with `P = ∑ j : s, (u j) • (A j).map (algebraMap k K)`.
-2. By `k`-linear independence of `u`, the intertwining relation `P * ρ₁(g)_K = ρ₂(g)_K * P`
-   implies `A j * ρ₁(g) = ρ₂(g) * A j` for every `j : s` and `g : G`.
-3. Consider the polynomial `F = det (∑ j : s, X j • (A j).map C) : MvPolynomial s k`. Evaluating
-   `F` at `j ↦ u j` via `aeval` yields `P.det ≠ 0`, so `F ≠ 0`.
-4. Since `k` is an infinite field, `MvPolynomial.funext` yields `c : s → k` with `eval c F ≠ 0`.
-   Then `Q = ∑ j : s, c j • A j` satisfies `Q.det = eval c F ≠ 0` (hence `IsUnit Q.det`) and
-   intertwines `ρ₁` and `ρ₂`.
--/
+open OMA.S_mo_196022
+open scoped BigOperators
 
 theorem OMA.solution : type_of% @OMA.S_mo_196022.main := by
-  intro k K G _ _ _ _ _ n ρ₁ ρ₂ ⟨P, hPunit, hP⟩
   classical
-  let u := Module.Basis.ofVectorSpace k K
-  let s : Finset (Module.Basis.ofVectorSpaceIndex k K) :=
-    Finset.univ.biUnion fun p : Fin n × Fin n => (u.repr (P p.1 p.2)).support
-  let A : s → Matrix (Fin n) (Fin n) k := fun j r c => u.repr (P r c) j.1
-  have hP_entry : ∀ r c : Fin n, P r c = ∑ j : s, A j r c • u j.1 := by
-    intro r c
-    have hsum : (u.repr (P r c)).sum (fun j a => a • u j) = P r c := by
-      have h := u.linearCombination_repr (P r c)
-      rwa [Finsupp.linearCombination_apply] at h
-    rw [Finsupp.sum] at hsum
-    have hsub : (u.repr (P r c)).support ⊆ s := by
-      intro x hx
-      exact Finset.mem_biUnion.mpr ⟨(r, c), Finset.mem_univ _, hx⟩
-    rw [← hsum, Finset.sum_subset hsub (fun x _ hx => by
-      simp [Finsupp.notMem_support_iff.mp hx]), ← Finset.sum_coe_sort s]
-  have hA_intertwine : ∀ (j : s) (g : G), A j * ρ₁ g = ρ₂ g * A j := by
-    intro j g
-    have hli : LinearIndependent k (fun x : s => u x.1) :=
-      u.linearIndependent.comp Subtype.val Subtype.val_injective
-    ext r c
-    have hmul : (P * (ρ₁ g).map (algebraMap k K)) r c = ((ρ₂ g).map (algebraMap k K) * P) r c := by
-      rw [hP g]
-    have hlhs : (P * (ρ₁ g).map (algebraMap k K)) r c = ∑ x : s, ((A x * ρ₁ g) r c) • u x.1 := by
-      simp only [Matrix.mul_apply, Matrix.map_apply, hP_entry, Finset.sum_mul, Algebra.smul_def]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun x _ => ?_
-      rw [map_sum, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [map_mul]
-      ring
-    have hrhs : ((ρ₂ g).map (algebraMap k K) * P) r c = ∑ x : s, ((ρ₂ g * A x) r c) • u x.1 := by
-      simp only [Matrix.mul_apply, Matrix.map_apply, hP_entry, Finset.mul_sum, Algebra.smul_def]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun x _ => ?_
-      rw [map_sum, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [map_mul]
-      ring
-    rw [hlhs, hrhs] at hmul
-    have hdiff : ∑ x : s, ((A x * ρ₁ g) r c - (ρ₂ g * A x) r c) • u x.1 = 0 := by
-      simp_rw [sub_smul, Finset.sum_sub_distrib, hmul, sub_self]
-    have hzero := Fintype.linearIndependent_iff.mp hli _ hdiff j
-    exact sub_eq_zero.mp hzero
-  let M : Matrix (Fin n) (Fin n) (MvPolynomial s k) :=
-    fun r c => ∑ j : s, MvPolynomial.X j * MvPolynomial.C (A j r c)
-  let F : MvPolynomial s k := M.det
-  have hM_aeval : (MvPolynomial.aeval (fun j : s => u j.1)).toRingHom.mapMatrix M = P := by
-    rw [RingHom.mapMatrix_apply]
-    ext r c
-    change (MvPolynomial.aeval (fun j : s => u j.1)) (M r c) = P r c
-    simp only [M, map_sum, map_mul, MvPolynomial.aeval_X, MvPolynomial.aeval_C,
-      hP_entry r c, Algebra.smul_def]
-    refine Finset.sum_congr rfl fun j _ => mul_comm _ _
-  have hF_ne : F ≠ 0 := by
-    intro hF0
-    have hdet : P.det = 0 := by
-      rw [← hM_aeval, ← RingHom.map_det]
-      change (MvPolynomial.aeval (fun j : s => u j.1)) F = 0
-      rw [hF0, map_zero]
-    exact hPunit.ne_zero hdet
-  obtain ⟨c, hc⟩ : ∃ c : s → k, MvPolynomial.eval c F ≠ 0 := by
-    by_contra h
-    push Not at h
-    apply hF_ne
-    exact MvPolynomial.funext fun x => by rw [h x, map_zero]
-  let Q : Matrix (Fin n) (Fin n) k := ∑ j : s, c j • A j
-  have hM_eval : (MvPolynomial.eval c).mapMatrix M = Q := by
-    rw [RingHom.mapMatrix_apply]
-    ext r c'
-    change MvPolynomial.eval c (M r c') = Q r c'
-    simp only [M, Q, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
-      map_sum, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_C]
-  refine ⟨Q, ?_, ?_⟩
-  · have hQdet : Q.det = MvPolynomial.eval c F := by
-      rw [← hM_eval, ← RingHom.map_det]
-    rw [hQdet]
-    exact Ne.isUnit hc
+  intro k K G _ _ _ _ _ n ρ₁ ρ₂ ⟨P, hP, hcomm⟩
+  let b := Module.Free.chooseBasis k K
+  let ι := Module.Free.ChooseBasisIndex k K
+  let s : Finset ι :=
+    (Finset.univ : Finset (Fin n × Fin n)).biUnion fun ij => (b.repr (P ij.1 ij.2)).support
+  let A (t : ι) : Matrix (Fin n) (Fin n) k := P.map (b.coord t)
+  have hA (t : ι) (g : G) : A t * ρ₁ g = ρ₂ g * A t := by
+    have hscalar (a : k) (z : K) :
+        b.coord t (algebraMap k K a * z) = a * b.coord t z := by
+      rw [← Algebra.smul_def, map_smul, smul_eq_mul]
+    ext i j
+    have h := congrArg (fun M : Matrix (Fin n) (Fin n) K => b.coord t (M i j)) (hcomm g)
+    simp only [Matrix.mul_apply, Matrix.map_apply, map_sum] at h
+    simpa only [A, Matrix.mul_apply, Matrix.map_apply, mul_comm (P i _) _, hscalar,
+      mul_comm (b.coord t (P i _)) _] using h
+  let T : Matrix (Fin n) (Fin n) (MvPolynomial ι k) :=
+    Matrix.of fun i j => ∑ t ∈ s, MvPolynomial.C (A t i j) * MvPolynomial.X t
+  have hThom (i j : Fin n) : (T i j).IsHomogeneous 1 := by
+    apply MvPolynomial.IsHomogeneous.sum
+    intro t _
+    exact MvPolynomial.isHomogeneous_C_mul_X _ _
+  have hhom : T.det.IsHomogeneous n := by
+    rw [Matrix.det_apply']
+    apply MvPolynomial.IsHomogeneous.sum
+    intro σ _
+    have hprod : (∏ i : Fin n, T (σ i) i).IsHomogeneous n := by
+      simpa using MvPolynomial.IsHomogeneous.prod Finset.univ
+        (fun i : Fin n => T (σ i) i) (fun _ => 1) (fun i _ => hThom (σ i) i)
+    simpa only [map_intCast] using hprod.C_mul ((Equiv.Perm.sign σ : ℤ) : k)
+  let f : MvPolynomial ι k →+* K := (MvPolynomial.aeval b).toRingHom
+  have hf : f.mapMatrix T = P := by
+    ext i j
+    change f (T i j) = _
+    simp only [T, Matrix.of_apply, map_sum, map_mul]
+    have hterm (t : ι) :
+        f (MvPolynomial.C (A t i j)) * f (MvPolynomial.X t) =
+          b.repr (P i j) t • b t := by
+      change MvPolynomial.aeval b (MvPolynomial.C (A t i j)) *
+        MvPolynomial.aeval b (MvPolynomial.X t) = _
+      rw [MvPolynomial.aeval_C, MvPolynomial.aeval_X, Algebra.smul_def]
+      rfl
+    simp_rw [hterm]
+    have hs : (b.repr (P i j)).support ⊆ s := by
+      intro t ht
+      exact Finset.mem_biUnion.mpr ⟨(i, j), Finset.mem_univ _, ht⟩
+    rw [← Finsupp.sum_of_support_subset _ hs (fun t a => a • b t) (by simp)]
+    exact b.linearCombination_repr (P i j)
+  have hne : T.det ≠ 0 := by
+    intro hzero
+    have h := f.map_det T
+    rw [hf, hzero, map_zero] at h
+    exact hP.ne_zero h.symm
+  obtain ⟨x, hx⟩ : ∃ x : ι → k, MvPolynomial.eval x T.det ≠ 0 := by
+    by_contra! h
+    exact hne (hhom.eq_zero_of_forall_eval_eq_zero h)
+  let Q := ∑ t ∈ s, x t • A t
+  have hQ : (MvPolynomial.eval x).mapMatrix T = Q := by
+    ext i j
+    change MvPolynomial.eval x (T i j) = Q i j
+    simp [T, Q, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, mul_comm]
+  refine ⟨Q, isUnit_iff_ne_zero.mpr ?_, ?_⟩
+  · rwa [← hQ, ← (MvPolynomial.eval x).map_det]
   · intro g
-    simp only [Q, Finset.sum_mul, Finset.mul_sum, Matrix.smul_mul, Matrix.mul_smul]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [hA_intertwine j g]
+    simp only [Q, Matrix.sum_mul, Matrix.mul_sum, Matrix.smul_mul, Matrix.mul_smul, hA]

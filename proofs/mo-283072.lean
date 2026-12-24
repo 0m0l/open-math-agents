@@ -1,846 +1,776 @@
 import OMAStatements.S_mo_283072
+import Mathlib
+-- Credit: @pankajarm
 
-open CategoryTheory CategoryTheory.MonoidalCategory
-open Filter Set
-open scoped Topology BigOperators
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open Set
+open scoped BigOperators NNReal
 
-namespace OMA.ContinuousWordProof
+namespace OMA.X283072
+open OMA.S_mo_283072
+
+variable {X : Type}
+
+theorem curve_ext {p q : Curve X} (h1 : p.time = q.time) (h2 : p.path = q.path) : p = q := by
+  cases p; cases q; simp_all
+
+theorem join_le (p q : Curve X) {t : ℝ} (ht : t ≤ p.time) : (p.join q).path t = p.path t := by
+  simp [Curve.join, ht]
+
+theorem join_gt (p q : Curve X) {t : ℝ} (ht : (p.time : ℝ) < t) :
+    (p.join q).path t = p.path p.time + q.path (t - p.time) := by
+  simp [Curve.join, not_le.2 ht]
+
+theorem join_time (p q : Curve X) : (p.join q).time = p.time + q.time := rfl
+
+theorem empty_join (q : Curve X) (hq : ∀ t ≤ 0, q.path t = 0) : (Curve.empty X).join q = q := by
+  apply curve_ext
+  · simp [join_time, Curve.empty]
+  · funext t
+    by_cases ht : t ≤ 0
+    · rw [join_le _ _ (by simpa [Curve.empty] using ht), hq t ht]; rfl
+    · rw [join_gt _ _ (by simpa [Curve.empty] using ht)]; simp [Curve.empty]
+
+theorem join_empty (q : Curve X) (hq : ∀ t ≥ (q.time : ℝ), q.path t = q.path q.time) :
+    q.join (Curve.empty X) = q := by
+  apply curve_ext
+  · simp [join_time, Curve.empty]
+  · funext t
+    by_cases ht : t ≤ q.time
+    · rw [join_le _ _ ht]
+    · rw [join_gt _ _ (not_le.1 ht), hq t (not_le.1 ht).le]; simp [Curve.empty]
+
+theorem join_assoc (a b c : Curve X) (hb : b.path 0 = 0) :
+    (a.join b).join c = a.join (b.join c) := by
+  apply curve_ext
+  · simp [join_time, add_assoc]
+  · funext t
+    have hTb : (0 : ℝ) ≤ b.time := b.time.2
+    by_cases h1 : t ≤ a.time
+    · rw [join_le _ _ (by simp [join_time]; linarith), join_le _ _ h1, join_le _ _ h1]
+    · rw [join_gt a _ (not_le.1 h1)]
+      by_cases h2 : t ≤ (a.time : ℝ) + b.time
+      · rw [join_le _ _ (by simpa [join_time] using h2), join_gt _ _ (not_le.1 h1),
+          join_le _ _ (by linarith)]
+      · rw [join_gt _ _ (by simpa [join_time] using not_le.1 h2),
+          join_gt b _ (by linarith)]
+        simp only [join_time, NNReal.coe_add]
+        by_cases h3 : (b.time : ℝ) = 0
+        · rw [join_le _ _ (by linarith), h3, hb]
+          simp only [add_zero]
+          congr 2; ring
+        · rw [join_gt _ _ (by have := lt_of_le_of_ne hTb (Ne.symm h3); linarith)]
+          rw [add_sub_cancel_left, add_assoc]; congr 3; ring
+
+theorem join_cancel (p u v : Curve X) (hu : ∀ t ≤ 0, u.path t = 0) (hv : ∀ t ≤ 0, v.path t = 0)
+    (h : p.join u = p.join v) : u = v := by
+  apply curve_ext
+  · have := congrArg Curve.time h
+    simpa [join_time] using this
+  · funext t
+    by_cases ht : t ≤ 0
+    · rw [hu t ht, hv t ht]
+    · have := congrFun (congrArg Curve.path h) (t + p.time)
+      rw [join_gt _ _ (by linarith), join_gt _ _ (by linarith)] at this
+      simpa using this
+
+theorem slice_time (f : ℝ → Space X) (a b : ℝ) (h : a ≤ b) :
+    ((slice f a b h).time : ℝ) = b - a := rfl
+
+theorem slice_path (f : ℝ → Space X) (a b : ℝ) (h : a ≤ b) (t : ℝ) :
+    (slice f a b h).path t = f (max a (min b (a + t))) - f a := rfl
+
+theorem join_slice (p : Curve X) (hp0 : ∀ t ≤ 0, p.path t = 0)
+    (hpT : ∀ t ≥ (p.time : ℝ), p.path t = p.path p.time) (c : ℝ) (hc0 : 0 ≤ c)
+    (hcT : c ≤ p.time) : (slice p.path 0 c hc0).join (slice p.path c p.time hcT) = p := by
+  have h00 : p.path 0 = 0 := hp0 0 le_rfl
+  apply curve_ext
+  · apply NNReal.eq; rw [join_time, NNReal.coe_add, slice_time, slice_time]; ring
+  · funext t
+    by_cases ht : t ≤ c
+    · rw [join_le _ _ (by rw [slice_time]; linarith), slice_path, h00, sub_zero, zero_add]
+      by_cases ht0 : t ≤ 0
+      · rw [max_eq_left (min_le_of_right_le ht0), hp0 t ht0, h00]
+      · rw [min_eq_right ht, max_eq_right (not_le.1 ht0).le]
+    · rw [join_gt _ _ (by rw [slice_time]; linarith), slice_time, slice_path, slice_path]
+      simp only [h00, sub_zero, zero_add, min_self, max_eq_right hc0]
+      have e : c + (t - c) = t := by ring
+      rw [e, max_eq_right (le_min hcT (not_le.1 ht).le)]
+      by_cases htT : t ≤ p.time
+      · rw [min_eq_right htT]; abel
+      · rw [min_eq_left (not_le.1 htT).le, hpT t (not_le.1 htT).le]; abel
+
+end OMA.X283072
+
+namespace OMA.X283072
 open OMA.S_mo_283072
 
 variable {X : Type} [Fintype X] {linear : Bool}
 
-private theorem left_wall (p : Word X linear) (t : ℝ) (h : t ≤ 0) :
-    p.val.path t = 0 := p.property.2.1 t h
+theorem empty_adm : Admissible linear (Curve.empty X) := by
+  refine ⟨continuous_const, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => le_rfl, ∅, ?_, ?_⟩
+  · intro t ht; simp [Curve.empty] at ht <;> linarith [ht.1, ht.2]
+  · intro _ a b ha hab hb; simp [Curve.empty] at hb <;> linarith
 
-private theorem right_wall (p : Word X linear) (t : ℝ) (h : (p.val.time : ℝ) ≤ t) :
-    p.val.path t = p.val.path p.val.time := p.property.2.2.1 t h
+theorem join_ge (p q : Curve X) (hq : q.path 0 = 0) {t : ℝ} (ht : (p.time : ℝ) ≤ t) :
+    (p.join q).path t = p.path p.time + q.path (t - p.time) := by
+  rcases eq_or_lt_of_le ht with h | h
+  · rw [join_le _ _ h.symm.le, ← h, sub_self, hq, add_zero]
+  · exact join_gt _ _ h
 
-private theorem empty_ok : Admissible linear (Curve.empty X) := by
-  refine ⟨continuous_const, ?_, ?_, ?_, ⟨∅, ?_, ?_⟩⟩
-  · simp [Curve.empty]
-  · simp [Curve.empty]
-  · simp [Curve.empty]
+theorem join_adm {p q : Curve X} (hp : Admissible linear p) (hq : Admissible linear q) :
+    Admissible linear (p.join q) := by
+  obtain ⟨hpc, hp0, hpT, hpn, Cp, hpd, hpl⟩ := hp
+  obtain ⟨hqc, hq0, hqT, hqn, Cq, hqd, hql⟩ := hq
+  have hq00 : q.path 0 = 0 := hq0 0 le_rfl
+  have hTp : (0 : ℝ) ≤ p.time := p.time.2
+  have hTq : (0 : ℝ) ≤ q.time := q.time.2
+  refine ⟨?_, ?_, ?_, ?_, Cp ∪ Cq.image (· + (p.time : ℝ)) ∪ {(p.time : ℝ)}, ?_, ?_⟩
+  · show Continuous (fun t => if t ≤ (p.time : ℝ) then p.path t else
+      p.path p.time + q.path (t - p.time))
+    refine Continuous.if_le hpc ?_ continuous_id continuous_const ?_
+    · exact continuous_const.add (hqc.comp (continuous_id.sub continuous_const))
+    · intro t ht; rw [ht, sub_self, hq00, add_zero]
+  · intro t ht; rw [join_le _ _ (by linarith), hp0 t ht]
   · intro t ht
-    have hlo := ht.1
-    have hhi := ht.2
-    simp only [Curve.empty, NNReal.coe_zero] at hhi
-    exact (not_lt_of_ge hlo.le hhi).elim
-  · intro _ a b ha hab hb
-    simp only [Curve.empty, NNReal.coe_zero] at hb
-    linarith
-
-private abbrev emptyWord : Word X linear := ⟨Curve.empty X, empty_ok⟩
-
-private theorem join_left (p q : Word X linear) {t : ℝ} (ht : t ≤ p.val.time) :
-    (p.val.join q.val).path t = p.val.path t := by
-  simp [Curve.join, ht]
-
-private theorem join_right (p q : Word X linear) {t : ℝ} (ht : (p.val.time : ℝ) ≤ t) :
-    (p.val.join q.val).path t = p.val.path p.val.time + q.val.path (t - p.val.time) := by
-  rcases ht.eq_or_lt with he | hl
-  · subst t
-    simp [Curve.join, left_wall q 0 le_rfl]
-  · simp [Curve.join, not_le.mpr hl]
-
-private theorem join_ok (p q : Word X linear) : Admissible linear (p.val.join q.val) := by
-  classical
-  have hp : 0 ≤ (p.val.time : ℝ) := p.val.time.property
-  have hq : 0 ≤ (q.val.time : ℝ) := q.val.time.property
-  have htime : ((p.val.join q.val).time : ℝ) = p.val.time + q.val.time := rfl
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · change Continuous (fun t : ℝ => if t ≤ (p.val.time : ℝ) then p.val.path t else
-      p.val.path p.val.time + q.val.path (t - p.val.time))
-    apply Continuous.if (p := fun t => t ≤ (p.val.time : ℝ)) _ p.property.1
-      (continuous_const.add (q.property.1.comp (continuous_id.sub continuous_const)))
-    intro t ht
-    change t ∈ frontier (Iic (p.val.time : ℝ)) at ht
-    rw [frontier_Iic, mem_singleton_iff] at ht
-    subst t
-    change p.val.path p.val.time =
-      p.val.path p.val.time + q.val.path ((p.val.time : ℝ) - p.val.time)
-    rw [sub_self, left_wall q 0 le_rfl, add_zero]
-  · intro t ht
-    rw [join_left p q (ht.trans hp), left_wall p t ht]
-  · intro t ht
-    rw [htime] at ht
-    rw [join_right p q (by linarith), join_right p q (by rw [htime]; linarith)]
-    rw [htime, add_sub_cancel_left, right_wall q _ (by linarith)]
+    have ht' : (p.time : ℝ) + q.time ≤ t := ht
+    show _ = (p.join q).path ((p.time : ℝ) + q.time)
+    rw [join_ge _ _ hq00 (by linarith), join_ge _ _ hq00 (by linarith), add_sub_cancel_left,
+      hqT (t - p.time) (by linarith)]
   · intro t x
-    by_cases ht : t ≤ (p.val.time : ℝ)
-    · rw [join_left p q ht]
-      exact p.property.2.2.2.1 t x
-    · rw [join_right p q (le_of_not_ge ht)]
-      exact add_nonneg (p.property.2.2.2.1 _ x) (q.property.2.2.2.1 _ x)
-  · obtain ⟨cp, hdp, hap⟩ := p.property.2.2.2.2
-    obtain ⟨cq, hdq, haq⟩ := q.property.2.2.2.2
-    let shift : ℝ → ℝ := fun t => (p.val.time : ℝ) + t
-    let cuts := insert (p.val.time : ℝ) (cp ∪ cq.image shift)
-    refine ⟨cuts, ?_, ?_⟩
-    · intro t ht hcut
-      have hne : t ≠ (p.val.time : ℝ) := fun h => hcut (by simp [cuts, h])
-      have ht₂ := ht.2
-      rw [htime] at ht₂
-      rcases lt_or_gt_of_ne hne with hl | hr
-      · obtain ⟨v, hv, hd⟩ := hdp t ⟨ht.1, hl⟩
-          (fun hc => hcut (Finset.mem_insert_of_mem (Finset.mem_union_left _ hc)))
-        refine ⟨v, hv, hd.congr_of_eventuallyEq ?_⟩
-        filter_upwards [gt_mem_nhds hl] with s hs
-        exact join_left p q hs.le
-      · have hn : t - (p.val.time : ℝ) ∉ cq := by
-          intro hc
-          apply hcut
-          refine Finset.mem_insert_of_mem (Finset.mem_union_right _ ?_)
-          exact Finset.mem_image.mpr ⟨_, hc, by dsimp [shift]; ring⟩
-        obtain ⟨v, hv, hd⟩ := hdq _ ⟨by linarith, by linarith⟩ hn
-        have htrans : HasDerivAt (fun s : ℝ => s - (p.val.time : ℝ)) 1 t := by
-          simpa using (hasDerivAt_id t).sub_const (p.val.time : ℝ)
-        have hcomp :
-            HasDerivAt (fun s : ℝ => p.val.path p.val.time +
-              q.val.path (s - p.val.time)) v t := by
-          have hc : HasDerivAt (q.val.path ∘ fun s : ℝ => s - p.val.time) v t := by
-            simpa only [one_smul] using hd.scomp t htrans
-          exact hc.const_add (p.val.path p.val.time)
-        refine ⟨v, hv, hcomp.congr_of_eventuallyEq ?_⟩
-        filter_upwards [lt_mem_nhds hr] with s hs
-        exact join_right p q hs.le
-    · intro hlinear a b ha hab hb hn
-      rw [htime] at hb
-      have hside : ¬ (a < p.val.time ∧ (p.val.time : ℝ) < b) :=
-        hn _ (by simp [cuts])
-      by_cases hl : b ≤ (p.val.time : ℝ)
-      · obtain ⟨v, hv⟩ := hap hlinear a b ha hab hl
-          (fun c hc => hn c (Finset.mem_insert_of_mem (Finset.mem_union_left _ hc)))
-        refine ⟨v, fun t ht => ?_⟩
-        rw [join_left p q (ht.2.trans hl), join_left p q (hab.le.trans hl), hv t ht]
-      · have hr : (p.val.time : ℝ) ≤ a := by
-          by_contra! ha'
-          exact hside ⟨ha', lt_of_not_ge hl⟩
-        obtain ⟨v, hv⟩ := haq hlinear (a - p.val.time) (b - p.val.time)
-          (by linarith) (by linarith) (by linarith) (by
-            intro c hc hm
-            apply hn (shift c) (Finset.mem_insert_of_mem
-              (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨c, hc, rfl⟩)))
-            change a - (p.val.time : ℝ) < c ∧ c < b - (p.val.time : ℝ) at hm
-            change a < (p.val.time : ℝ) + c ∧ (p.val.time : ℝ) + c < b
-            exact ⟨by linarith [hm.1], by linarith [hm.2]⟩)
-        refine ⟨v, fun t ht => ?_⟩
-        rw [join_right p q (hr.trans ht.1), join_right p q hr,
-          hv (t - p.val.time) ⟨by have := ht.1; linarith, by have := ht.2; linarith⟩]
-        rw [show t - (p.val.time : ℝ) - (a - (p.val.time : ℝ)) = t - a by ring, add_assoc]
+    by_cases ht : t ≤ p.time
+    · rw [join_le _ _ ht]; exact hpn t x
+    · rw [join_gt _ _ (not_le.1 ht)]; exact add_nonneg (hpn _ x) (hqn _ x)
+  · intro t ht htc
+    simp only [join_time, NNReal.coe_add, Set.mem_Ioo] at ht
+    simp only [Finset.mem_union, Finset.mem_image, Finset.mem_singleton, not_or] at htc
+    obtain ⟨⟨htp, htq⟩, htT⟩ := htc
+    rcases lt_or_gt_of_ne htT with h | h
+    · obtain ⟨v, hv, hd⟩ := hpd t ⟨ht.1, h⟩ htp
+      refine ⟨v, hv, hd.congr_of_eventuallyEq ?_⟩
+      filter_upwards [Iio_mem_nhds h] with s hs
+      exact join_le _ _ (le_of_lt hs)
+    · obtain ⟨v, hv, hd⟩ := hqd (t - p.time) ⟨by linarith, by linarith⟩
+        (fun hc => htq ⟨_, hc, by ring⟩)
+      refine ⟨v, hv, ?_⟩
+      have hd' : HasDerivAt (fun s => p.path p.time + q.path (s - p.time)) v t :=
+        (hd.comp_sub_const t _).const_add _
+      refine hd'.congr_of_eventuallyEq ?_
+      filter_upwards [Ioi_mem_nhds h] with s hs
+      exact join_gt _ _ hs
+  · intro hlin a b ha hab hb hcut
+    simp only [join_time, NNReal.coe_add] at hb
+    have hTa : ¬ ((p.time : ℝ) ∈ Set.Ioo a b) :=
+      hcut _ (Finset.mem_union_right _ (Finset.mem_singleton_self _))
+    simp only [Set.mem_Ioo, not_and_or, not_lt] at hTa
+    rcases hTa.symm with h | h
+    · obtain ⟨v, hv⟩ := hpl hlin a b ha hab (by linarith) (fun c hc =>
+        hcut c (Finset.mem_union_left _ (Finset.mem_union_left _ hc)))
+      refine ⟨v, fun t ht => ?_⟩
+      rw [join_le _ _ (by linarith [ht.2]), join_le _ _ (by linarith [ht.1]), hv t ht]
+    · obtain ⟨v, hv⟩ := hql hlin (a - p.time) (b - p.time) (by linarith) (by linarith)
+        (by linarith) (fun c hc hc' => hcut (c + p.time)
+          (Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hc)))
+          ⟨by linarith [hc'.1], by linarith [hc'.2]⟩)
+      refine ⟨v, fun t ht => ?_⟩
+      rw [join_ge _ _ hq00 (by linarith [ht.1]), join_ge _ _ hq00 h,
+        hv (t - p.time) ⟨by linarith [ht.1], by linarith [ht.2]⟩]
+      rw [show t - p.time - (a - p.time) = t - a by ring, add_assoc]
 
-private noncomputable abbrev joinWord (p q : Word X linear) : Word X linear :=
-  ⟨p.val.join q.val, join_ok p q⟩
+noncomputable instance wordMonoid : Monoid (Word X linear) where
+  mul p q := ⟨p.val.join q.val, join_adm p.2 q.2⟩
+  one := ⟨Curve.empty X, empty_adm⟩
+  mul_assoc p q r := Subtype.ext (join_assoc _ _ _ (q.2.2.1 0 le_rfl))
+  one_mul p := Subtype.ext (empty_join _ p.2.2.1)
+  mul_one p := Subtype.ext (join_empty _ p.2.2.2.1)
 
-omit [Fintype X] in
-private theorem curve_eq {p q : Curve X} (ht : p.time = q.time) (hf : p.path = q.path) :
-    p = q := by
-  cases p
-  cases q
-  cases ht
-  cases hf
+theorem word_mul_val (p q : Word X linear) : (p * q).val = p.val.join q.val := rfl
+
+theorem word_one_val : (1 : Word X linear).val = Curve.empty X := rfl
+
+end OMA.X283072
+
+namespace OMA.X283072
+open OMA.S_mo_283072
+
+variable {X : Type} [Fintype X] {linear : Bool}
+
+/-- The property defining a piece. -/
+abbrev PieceProp (linear : Bool) (p : Curve X) : Prop :=
+  Continuous p.path ∧ (∀ t ≤ 0, p.path t = 0) ∧
+    (∀ t ≥ (p.time : ℝ), p.path t = p.path p.time) ∧ GoodOn linear p.path 0 p.time
+
+theorem affine_restrict {f : ℝ → Space X} {a b a' b' : ℝ} {v : Space X}
+    (hl : ∀ t ∈ Icc a b, f t = f a + (t - a) • v) (ha : a ≤ a') (hb : b' ≤ b) (hab : a' ≤ b') :
+    ∀ t ∈ Icc a' b', f t = f a' + (t - a') • v := by
+  intro t ht
+  rw [hl t ⟨by linarith [ht.1], by linarith [ht.2]⟩, hl a' ⟨ha, by linarith⟩, add_assoc,
+    ← add_smul]
+  congr 2; ring
+
+theorem slice_piece (f : ℝ → Space X) (hc : Continuous f) (a b : ℝ) (h : a ≤ b)
+    (hd : ∀ t ∈ Ioo a b, ∃ v, Velocity v ∧ HasDerivAt f v t)
+    (hl : linear = true → ∃ v : Space X, ∀ t ∈ Icc a b, f t = f a + (t - a) • v) :
+    PieceProp linear (slice f a b h) := by
+  have hmid : ∀ t, 0 ≤ t → t ≤ b - a → (slice f a b h).path t = f (a + t) - f a := by
+    intro t h0 h1
+    rw [slice_path, min_eq_right (by linarith), max_eq_right (by linarith)]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · show Continuous (fun t => f (max a (min b (a + t))) - f a)
+    fun_prop
+  · intro t ht
+    rw [slice_path, max_eq_left (min_le_of_right_le (by linarith)), sub_self]
+  · intro t ht
+    rw [slice_time] at ht ⊢
+    rw [slice_path, slice_path, min_eq_left (by linarith), min_eq_left (by linarith)]
+  · intro t ht
+    rw [slice_time] at ht
+    obtain ⟨v, hv, hdv⟩ := hd (a + t) ⟨by linarith [ht.1], by linarith [ht.2]⟩
+    refine ⟨v, hv, ((hdv.comp_const_add a t).sub_const (f a)).congr_of_eventuallyEq ?_⟩
+    filter_upwards [Ioo_mem_nhds ht.1 ht.2] with s hs
+    exact hmid s hs.1.le hs.2.le
+  · intro hlin
+    obtain ⟨v, hv⟩ := hl hlin
+    refine ⟨v, fun t ht => ?_⟩
+    rw [slice_time] at ht
+    rw [hmid t ht.1 ht.2, hmid 0 le_rfl (by linarith [ht.1, ht.2]), add_zero, sub_self,
+      zero_add, sub_zero, hv (a + t) ⟨by linarith [ht.1], by linarith [ht.2]⟩]
+    simp
+
+theorem piece_nonneg (p : Curve X) (hp : PieceProp linear p) : ∀ t x, 0 ≤ p.path t x := by
+  obtain ⟨hc, h0, hT, hd, -⟩ := hp
+  have hT0 : (0 : ℝ) ≤ p.time := p.time.2
+  have key : ∀ x, MonotoneOn (fun t => p.path t x) (Icc 0 (p.time : ℝ)) := by
+    intro x
+    apply monotoneOn_of_deriv_nonneg (convex_Icc _ _)
+    · exact ((continuous_apply x).comp hc).continuousOn
+    · intro t ht
+      rw [interior_Icc] at ht
+      obtain ⟨v, -, hdv⟩ := hd t ht
+      exact (hasDerivAt_pi.1 hdv x).differentiableAt.differentiableWithinAt
+    · intro t ht
+      rw [interior_Icc] at ht
+      obtain ⟨v, hv, hdv⟩ := hd t ht
+      rw [(hasDerivAt_pi.1 hdv x).deriv]
+      exact hv.1 x
+  intro t x
+  have h00 : p.path 0 x = 0 := by rw [h0 0 le_rfl]; rfl
+  by_cases ht : t ≤ 0
+  · rw [h0 t ht]; exact le_rfl
+  by_cases ht' : t ≤ p.time
+  · rw [← h00]
+    exact key x ⟨le_rfl, hT0⟩ ⟨(not_le.1 ht).le, ht'⟩ (not_le.1 ht).le
+  · rw [hT t (not_le.1 ht').le, ← h00]
+    exact key x ⟨le_rfl, hT0⟩ ⟨hT0, le_rfl⟩ hT0
+
+theorem piece_adm (p : Curve X) (hp : PieceProp linear p) : Admissible linear p := by
+  refine ⟨hp.1, hp.2.1, hp.2.2.1, piece_nonneg p hp, ∅, ?_, ?_⟩
+  · intro t ht _; exact hp.2.2.2.1 t ht
+  · intro hlin a b ha hab hb _
+    obtain ⟨v, hv⟩ := hp.2.2.2.2 hlin
+    exact ⟨v, affine_restrict hv ha hb hab.le⟩
+
+theorem clamped_ext (p q : Curve X) (hp0 : ∀ t ≤ 0, p.path t = 0)
+    (hpT : ∀ t ≥ (p.time : ℝ), p.path t = p.path p.time) (hq0 : ∀ t ≤ 0, q.path t = 0)
+    (hqT : ∀ t ≥ (q.time : ℝ), q.path t = q.path q.time) (htime : p.time = q.time)
+    (h : ∀ t ∈ Icc 0 (p.time : ℝ), p.path t = q.path t) : p = q := by
+  have hT0 : (0 : ℝ) ≤ p.time := p.time.2
+  apply curve_ext htime
+  funext t
+  by_cases ht : t ≤ 0
+  · rw [hp0 t ht, hq0 t ht]
+  by_cases ht' : t ≤ p.time
+  · exact h t ⟨(not_le.1 ht).le, ht'⟩
+  · rw [hpT t (not_le.1 ht').le, hqT t (by rw [← htime]; exact (not_le.1 ht').le),
+      h _ ⟨hT0, le_rfl⟩, htime]
+
+end OMA.X283072
+
+namespace OMA.X283072
+open OMA.S_mo_283072
+
+variable {X : Type} [Fintype X] {linear : Bool}
+
+noncomputable def toW (p : Piece (X := X) linear) : Word X linear :=
+  ⟨p.val, piece_adm p.val p.2⟩
+
+theorem toW_zero (p : Piece (X := X) linear) (h : p.val.time = 0) : toW p = 1 := by
+  apply Subtype.ext
+  rw [word_one_val]
+  apply clamped_ext _ _ p.2.2.1 p.2.2.2.1 (fun _ _ => rfl) (fun _ _ => rfl) h
+  intro t ht
+  rw [h] at ht
+  have : t = 0 := le_antisymm (by simpa using ht.2) ht.1
+  rw [this, p.2.2.1 0 le_rfl]; rfl
+
+theorem rel_respect : ∀ a b, CutRelation X linear a b →
+    FreeMonoid.lift (toW (X := X) (linear := linear)) a = FreeMonoid.lift toW b := by
+  intro a b h
+  cases h with
+  | zero p h => simp [toW_zero p h]
+  | cut p l r s hs ht hl hr =>
+    simp only [FreeMonoid.lift_eval_of, map_mul]
+    apply Subtype.ext
+    rw [word_mul_val]
+    show p.val = l.val.join r.val
+    rw [hl, hr, join_slice _ p.2.2.1 p.2.2.2.1]
+
+noncomputable def phi : Presented X linear →* Word X linear :=
+  PresentedMonoid.lift toW rel_respect
+
+theorem phi_of (p : Piece (X := X) linear) :
+    phi (PresentedMonoid.of (CutRelation X linear) p) = toW p := rfl
+
+theorem of_zero (p : Piece (X := X) linear) (h : p.val.time = 0) :
+    PresentedMonoid.of (CutRelation X linear) p = 1 :=
+  PresentedMonoid.mk_eq_mk_of_rel (CutRelation.zero p h)
+
+theorem prod_time (l : List (Piece (X := X) linear)) :
+    ((l.map toW).prod).val.time = (l.map (fun p => p.val.time)).sum := by
+  induction l with
+  | nil => rfl
+  | cons p l ih => simp only [List.map_cons, List.prod_cons, List.sum_cons, word_mul_val,
+      join_time, ih]; rfl
+
+theorem prod_one_of (l : List (Piece (X := X) linear))
+    (h : (l.map toW).prod = 1) :
+    (l.map (PresentedMonoid.of (CutRelation X linear))).prod = 1 := by
+  have ht := prod_time l
+  rw [h, word_one_val] at ht
+  have hz : ∀ p ∈ l, p.val.time = 0 := by
+    intro p hp
+    have h0 : (l.map (fun p => p.val.time)).sum = 0 := by rw [← ht]; rfl
+    rw [List.sum_eq_zero_iff] at h0
+    exact h0 _ (List.mem_map_of_mem hp)
+  apply List.prod_eq_one
+  intro x hx
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hx
+  exact of_zero p (hz p hp)
+
+theorem word_zero (w : Word X linear) : ∀ t ≤ 0, w.val.path t = 0 := w.2.2.1
+
+theorem inj_step (n : ℕ)
+    (IH : ∀ a b : List (Piece (X := X) linear), a.length + b.length < n →
+      (a.map toW).prod = (b.map toW).prod →
+      (a.map (PresentedMonoid.of (CutRelation X linear))).prod =
+        (b.map (PresentedMonoid.of (CutRelation X linear))).prod)
+    (p q : Piece (X := X) linear) (a b : List (Piece (X := X) linear))
+    (hn : a.length + b.length + 2 ≤ n) (hpq : p.val.time ≤ q.val.time)
+    (h : toW p * (a.map toW).prod = toW q * (b.map toW).prod) :
+    PresentedMonoid.of (CutRelation X linear) p *
+        (a.map (PresentedMonoid.of (CutRelation X linear))).prod =
+      PresentedMonoid.of (CutRelation X linear) q *
+        (b.map (PresentedMonoid.of (CutRelation X linear))).prod := by
+  set s : ℝ := ((p.val.time : ℝ≥0) : ℝ)
+  have hs0 : 0 ≤ s := p.val.time.2
+  have hsT : s ≤ q.val.time := hpq
+  obtain ⟨hqc, hq0, hqT, hqd, hql⟩ := q.2
+  let l : Piece (X := X) linear := ⟨slice q.val.path 0 s hs0, slice_piece _ hqc 0 s hs0
+    (fun t ht => hqd t ⟨ht.1, by linarith [ht.2]⟩)
+    (fun hlin => by
+      obtain ⟨v, hv⟩ := hql hlin
+      exact ⟨v, affine_restrict hv le_rfl hsT hs0⟩)⟩
+  let r : Piece (X := X) linear := ⟨slice q.val.path s q.val.time hsT, slice_piece _ hqc s _ hsT
+    (fun t ht => hqd t ⟨by linarith [ht.1], ht.2⟩)
+    (fun hlin => by
+      obtain ⟨v, hv⟩ := hql hlin
+      exact ⟨v, affine_restrict hv hs0 le_rfl hsT⟩)⟩
+  have hcut : PresentedMonoid.of (CutRelation X linear) q =
+      PresentedMonoid.of (CutRelation X linear) l * PresentedMonoid.of (CutRelation X linear) r :=
+    PresentedMonoid.mk_eq_mk_of_rel (CutRelation.cut q l r s hs0 hsT rfl rfl)
+  have hWq : toW q = toW l * toW r := by
+    have := congrArg phi hcut
+    rwa [map_mul] at this
+  have hlp : l = p := by
+    apply Subtype.ext
+    apply clamped_ext _ _ l.2.2.1 l.2.2.2.1 p.2.2.1 p.2.2.2.1 (by apply NNReal.eq; simp [l, slice_time, s])
+    intro t ht
+    have ht2 : t ≤ s := by have := ht.2; simpa [l, slice_time] using this
+    have e1 := congrArg (fun w : Word X linear => w.val.path t) h
+    simp only [word_mul_val] at e1
+    rw [join_le _ _ (show t ≤ (toW p).val.time from ht2),
+      join_le _ _ (show t ≤ (toW q).val.time by show t ≤ (q.val.time : ℝ); linarith)] at e1
+    show q.val.path (max 0 (min s (0 + t))) - q.val.path 0 = p.val.path t
+    rw [zero_add, min_eq_right ht2, max_eq_right ht.1, hq0 0 le_rfl, sub_zero]
+    exact e1.symm
+  rw [hWq, ← hlp, mul_assoc] at h
+  have h2 : (a.map toW).prod = ((r :: b).map toW).prod := by
+    have := join_cancel _ _ _ (word_zero _) (word_zero _) (congrArg Subtype.val h)
+    exact Subtype.ext this
+  have := IH a (r :: b) (by simp; omega) h2
+  rw [this, hcut, ← hlp, List.map_cons, List.prod_cons, mul_assoc]
+
+theorem inj_lists : ∀ n, ∀ a b : List (Piece (X := X) linear), a.length + b.length < n →
+      (a.map toW).prod = (b.map toW).prod →
+      (a.map (PresentedMonoid.of (CutRelation X linear))).prod =
+        (b.map (PresentedMonoid.of (CutRelation X linear))).prod := by
+  intro n
+  induction n with
+  | zero => intro a b h; omega
+  | succ n IH =>
+    intro a b hn h
+    match a, b with
+    | [], b => rw [List.map_nil, List.prod_nil, (prod_one_of b h.symm)]
+    | a, [] => rw [List.map_nil, List.prod_nil, (prod_one_of a h)]
+    | p :: a, q :: b =>
+      simp only [List.map_cons, List.prod_cons] at h ⊢
+      simp only [List.length_cons] at hn
+      rcases le_total p.val.time q.val.time with hpq | hpq
+      · exact inj_step (n) IH p q a b (by omega) hpq h
+      · exact (inj_step (n) (fun a b h1 h2 => (IH b a (by omega) h2.symm).symm) q p b a
+          (by omega) hpq h.symm).symm
+
+theorem mk_ofList (l : List (Piece (X := X) linear)) :
+    PresentedMonoid.mk (CutRelation X linear) (FreeMonoid.ofList l) =
+      (l.map (PresentedMonoid.of (CutRelation X linear))).prod := by
+  induction l with
+  | nil => rfl
+  | cons p l ih => rw [FreeMonoid.ofList_cons, map_mul, ih]; rfl
+
+theorem phi_injective : Function.Injective (phi (X := X) (linear := linear)) := by
+  intro x y hxy
+  obtain ⟨u, rfl⟩ := PresentedMonoid.surjective_mk x
+  obtain ⟨w, rfl⟩ := PresentedMonoid.surjective_mk y
+  rw [← FreeMonoid.ofList_toList u, ← FreeMonoid.ofList_toList w, mk_ofList, mk_ofList] at hxy ⊢
+  rw [map_list_prod, map_list_prod, List.map_map, List.map_map] at hxy
+  exact inj_lists _ _ _ (Nat.lt_succ_self _) hxy
+
+end OMA.X283072
+
+namespace OMA.X283072
+open OMA.S_mo_283072
+
+variable {X : Type} [Fintype X] {linear : Bool}
+
+def BasicReg (linear : Bool) (p : Curve X) (C : Finset ℝ) : Prop :=
+  Continuous p.path ∧ (∀ t ≤ 0, p.path t = 0) ∧
+    (∀ t ≥ (p.time : ℝ), p.path t = p.path p.time) ∧
+    (∀ t ∈ Set.Ioo 0 (p.time : ℝ), t ∉ C → ∃ v, Velocity v ∧ HasDerivAt p.path v t) ∧
+    (linear = true →
+      ∀ a b : ℝ, 0 ≤ a → a < b → b ≤ (p.time : ℝ) →
+        (∀ c ∈ C, c ∉ Set.Ioo a b) →
+        ∃ v : Space X, ∀ t ∈ Set.Icc a b, p.path t = p.path a + (t - a) • v)
+
+theorem slice_basic (p : Curve X) (C : Finset ℝ) (hp : BasicReg linear p C) (a b : ℝ)
+    (ha : 0 ≤ a) (h : a ≤ b) (hb : b ≤ p.time) :
+    BasicReg linear (slice p.path a b h) (C.image (· - a)) := by
+  obtain ⟨hc, h0, hT, hd, hl⟩ := hp
+  have hmid : ∀ t, 0 ≤ t → t ≤ b - a → (slice p.path a b h).path t = p.path (a + t) - p.path a := by
+    intro t h0 h1
+    rw [slice_path, min_eq_right (by linarith), max_eq_right (by linarith)]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · show Continuous (fun t => p.path (max a (min b (a + t))) - p.path a)
+    fun_prop
+  · intro t ht
+    rw [slice_path, max_eq_left (min_le_of_right_le (by linarith)), sub_self]
+  · intro t ht
+    rw [slice_time] at ht ⊢
+    rw [slice_path, slice_path, min_eq_left (by linarith), min_eq_left (by linarith)]
+  · intro t ht htC
+    rw [slice_time] at ht
+    have hC : a + t ∉ C := fun hm => htC (Finset.mem_image.2 ⟨a + t, hm, by ring⟩)
+    obtain ⟨v, hv, hdv⟩ := hd (a + t) ⟨by linarith [ht.1], by linarith [ht.2]⟩ hC
+    refine ⟨v, hv, ((hdv.comp_const_add a t).sub_const (p.path a)).congr_of_eventuallyEq ?_⟩
+    filter_upwards [Ioo_mem_nhds ht.1 ht.2] with s hs
+    exact hmid s hs.1.le hs.2.le
+  · intro hlin a' b' ha' hab' hb' hcut
+    rw [slice_time] at hb'
+    obtain ⟨v, hv⟩ := hl hlin (a + a') (a + b') (by linarith) (by linarith) (by linarith)
+      (fun c hc hc' => hcut (c - a) (Finset.mem_image.2 ⟨c, hc, rfl⟩)
+        ⟨by linarith [hc'.1], by linarith [hc'.2]⟩)
+    refine ⟨v, fun t ht => ?_⟩
+    rw [hmid t (by linarith [ht.1]) (by linarith [ht.2]), hmid a' ha' (by linarith),
+      hv (a + t) ⟨by linarith [ht.1], by linarith [ht.2]⟩]
+    rw [show a + t - (a + a') = t - a' by ring]
+    abel
+
+theorem slice_card (C : Finset ℝ) (a b : ℝ) :
+    ((C.image (· - a)).filter (fun c => 0 < c ∧ c < b - a)).card ≤
+      (C.filter (fun c => a < c ∧ c < b)).card := by
+  refine le_trans (Finset.card_le_card ?_) (Finset.card_image_le (f := (· - a)))
+  intro x hx
+  simp only [Finset.mem_filter, Finset.mem_image] at hx ⊢
+  obtain ⟨⟨c, hc, rfl⟩, h1, h2⟩ := hx
+  exact ⟨c, ⟨hc, by linarith, by linarith⟩, rfl⟩
+
+theorem base_case (p : Curve X) (C : Finset ℝ) (hp : BasicReg linear p C)
+    (hnone : ∀ c ∈ C, ¬ (0 < c ∧ c < (p.time : ℝ))) :
+    ∃ m : Presented X linear, (phi m).val = p := by
+  obtain ⟨hc, h0, hT, hd, hl⟩ := hp
+  have hpp : PieceProp linear p := by
+    refine ⟨hc, h0, hT, fun t ht => hd t ht (fun htC => hnone t htC ht), fun hlin => ?_⟩
+    have hT0 : (0 : ℝ) ≤ p.time := p.time.2
+    rcases eq_or_lt_of_le hT0 with he | hlt
+    · refine ⟨0, fun t ht => ?_⟩
+      have : t = 0 := le_antisymm (by linarith [ht.2]) ht.1
+      rw [this]; simp
+    · exact hl hlin 0 p.time le_rfl hlt le_rfl (fun c hc hc' => hnone c hc hc')
+  exact ⟨PresentedMonoid.of (CutRelation X linear) ⟨p, hpp⟩, rfl⟩
+
+theorem surj_aux : ∀ n (p : Curve X) (C : Finset ℝ), BasicReg linear p C →
+    (C.filter (fun c => 0 < c ∧ c < (p.time : ℝ))).card ≤ n →
+    ∃ m : Presented X linear, (phi m).val = p := by
+  intro n
+  induction n with
+  | zero =>
+    intro p C hp hn
+    have hnone : ∀ c ∈ C, ¬ (0 < c ∧ c < (p.time : ℝ)) := by
+      intro c hc hc'
+      have : c ∈ C.filter (fun c => 0 < c ∧ c < (p.time : ℝ)) := Finset.mem_filter.2 ⟨hc, hc'⟩
+      rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hn)] at this
+      simp at this
+    exact base_case p C hp hnone
+  | succ n IH =>
+    intro p C hp hn
+    by_cases hex : ∃ c ∈ C, 0 < c ∧ c < (p.time : ℝ)
+    · obtain ⟨c, hcC, hc0, hcT⟩ := hex
+      obtain ⟨hc, h0, hT, hd, hl⟩ := hp
+      have hp' : BasicReg linear p C := ⟨hc, h0, hT, hd, hl⟩
+      have hl1 := slice_basic p C hp' 0 c le_rfl hc0.le hcT.le
+      have hr1 := slice_basic p C hp' c p.time hc0.le hcT.le le_rfl
+      have hsub1 : C.filter (fun x => 0 < x ∧ x < c) ⊂ C.filter (fun x => 0 < x ∧ x < (p.time : ℝ)) := by
+        refine ⟨fun x hx => ?_, fun hs => ?_⟩
+        · simp only [Finset.mem_filter] at hx ⊢; exact ⟨hx.1, hx.2.1, by linarith [hx.2.2]⟩
+        · have := hs (Finset.mem_filter.2 ⟨hcC, hc0, hcT⟩)
+          simp at this
+      have hsub2 : C.filter (fun x => c < x ∧ x < (p.time : ℝ)) ⊂ C.filter (fun x => 0 < x ∧ x < (p.time : ℝ)) := by
+        refine ⟨fun x hx => ?_, fun hs => ?_⟩
+        · simp only [Finset.mem_filter] at hx ⊢; exact ⟨hx.1, by linarith [hx.2.1], hx.2.2⟩
+        · have := hs (Finset.mem_filter.2 ⟨hcC, hc0, hcT⟩)
+          simp at this
+      have c1 := Finset.card_lt_card hsub1
+      have c2 := Finset.card_lt_card hsub2
+      have s1 := slice_card C 0 c
+      have s2 := slice_card C c p.time
+      obtain ⟨m1, hm1⟩ := IH _ _ hl1 (by rw [slice_time]; omega)
+      obtain ⟨m2, hm2⟩ := IH _ _ hr1 (by rw [slice_time]; omega)
+      refine ⟨m1 * m2, ?_⟩
+      rw [map_mul, word_mul_val, hm1, hm2]
+      exact join_slice p h0 hT c hc0.le hcT.le
+    · push Not at hex
+      exact base_case p C hp (fun c hc h' => (not_lt.2 (hex c hc h'.1)) h'.2)
+
+end OMA.X283072
+
+namespace OMA.X283072
+open OMA.S_mo_283072
+
+variable (X : Type) [Fintype X] (linear : Bool)
+
+theorem phi_surjective : Function.Surjective (phi (X := X) (linear := linear)) := by
+  intro w
+  obtain ⟨hc, h0, hT, -, C, hd, hl⟩ := w.2
+  obtain ⟨m, hm⟩ := surj_aux _ w.val C ⟨hc, h0, hT, hd, hl⟩ le_rfl
+  exact ⟨m, Subtype.ext hm⟩
+
+noncomputable def phiEquiv : Presented X linear ≃* Word X linear :=
+  MulEquiv.ofBijective phi ⟨phi_injective, phi_surjective X linear⟩
+
+
+noncomputable def isoI : (⊥_ (PieceModels X linear)) ≅
+    Under.mk (𝟙 (MonCat.of (Presented X linear))) :=
+  initialIsoIsInitial Under.mkIdInitial
+
+noncomputable def eR : (⊥_ (PieceModels X linear)).right ≃* Presented X linear :=
+  ((Under.forget _).mapIso (isoI X linear)).monCatIsoToMulEquiv
+
+theorem eR_hom (x : Presented X linear) :
+    eR X linear ((⊥_ (PieceModels X linear)).hom x) = x := by
+  change ((isoI X linear).hom.right) (((⊥_ (PieceModels X linear)).hom) x) = x
+  rw [← ConcreteCategory.comp_apply, Under.w]
   rfl
 
-private theorem word_ext (p q : Word X linear) (h : p.val.time = q.val.time)
-    (hp : ∀ t ∈ Icc 0 (p.val.time : ℝ), p.val.path t = q.val.path t) : p = q := by
-  apply Subtype.ext
-  apply curve_eq h
-  funext t
-  by_cases h0 : t ≤ 0
-  · rw [left_wall p t h0, left_wall q t h0]
-  by_cases hT : t ≤ (p.val.time : ℝ)
-  · exact hp t ⟨le_of_not_ge h0, hT⟩
-  · have ht : (p.val.time : ℝ) ≤ t := le_of_not_ge hT
-    have hlast := hp (p.val.time : ℝ) ⟨p.val.time.property, le_rfl⟩
-    rw [right_wall p t ht, right_wall q t (by simpa only [← h] using ht)]
-    simpa only [← h] using hlast
+end OMA.X283072
 
-private theorem join_end (p q : Word X linear) :
-    (p.val.join q.val).path (p.val.join q.val).time =
-      p.val.path p.val.time + q.val.path q.val.time := by
-  have htime : ((p.val.join q.val).time : ℝ) = p.val.time + q.val.time := rfl
-  rw [htime, join_right p q (by have := q.val.time.property; linarith)]
-  rw [add_sub_cancel_left]
+namespace OMA.X283072
+open OMA.S_mo_283072
 
-private theorem empty_join (p : Word X linear) : joinWord emptyWord p = p := by
-  apply word_ext _ _ (zero_add p.val.time)
-  intro t ht
-  change ((Curve.empty X).join p.val).path t = p.val.path t
-  rw [join_right (emptyWord : Word X linear) p ht.1]
-  simp [Curve.empty]
+variable {X : Type} [Fintype X] {linear : Bool}
 
-private theorem join_empty (p : Word X linear) : joinWord p emptyWord = p := by
-  apply word_ext _ _ (add_zero p.val.time)
-  intro t ht
-  exact join_left p emptyWord (by simpa [joinWord, Curve.join, emptyWord, Curve.empty] using ht.2)
+noncomputable def letterCurve (x : X) : Curve X :=
+  ⟨1, fun t => (max 0 (min 1 t)) • axis x⟩
 
-private theorem join_assoc (p q r : Word X linear) :
-    joinWord (joinWord p q) r = joinWord p (joinWord q r) := by
-  apply word_ext _ _ (add_assoc p.val.time q.val.time r.val.time)
-  intro t _
-  have htime : (((joinWord p q).val.time : ℝ)) = p.val.time + q.val.time := rfl
-  have hq : 0 ≤ (q.val.time : ℝ) := q.val.time.property
-  change ((joinWord p q).val.join r.val).path t = (p.val.join (joinWord q r).val).path t
-  by_cases ht : t ≤ (p.val.time : ℝ)
-  · rw [join_left (joinWord p q) r (by rw [htime]; linarith), join_left p (joinWord q r) ht]
-    exact join_left p q ht
-  · have hpt : (p.val.time : ℝ) ≤ t := le_of_not_ge ht
-    by_cases hqt : t ≤ (p.val.time : ℝ) + q.val.time
-    · rw [join_left (joinWord p q) r (by rw [htime]; exact hqt),
-        join_right p (joinWord q r) hpt, join_right p q hpt,
-        join_left q r (by linarith)]
-    · rw [join_right (joinWord p q) r (by rw [htime]; linarith),
-        join_right p (joinWord q r) hpt, join_end p q,
-        join_right q r (by linarith), htime]
-      rw [show t - ((p.val.time : ℝ) + q.val.time) =
-        t - (p.val.time : ℝ) - q.val.time by ring, add_assoc]
+theorem axis_velocity (x : X) : Velocity (axis x) := by
+  classical
+  refine ⟨fun y => ?_, ?_⟩
+  · unfold axis; split_ifs <;> norm_num
+  · unfold axis; simp
 
-private theorem extend_interval (p : Curve X) (hp : IntervalAdmissible linear p) :
+theorem letter_prop (x : X) : PieceProp linear (letterCurve x) := by
+  have hmid : ∀ t, 0 ≤ t → t ≤ 1 → (letterCurve x).path t = t • axis x := by
+    intro t h0 h1
+    show (max 0 (min 1 t)) • OMA.S_mo_283072.axis x = _
+    rw [min_eq_right h1, max_eq_right h0]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · show Continuous (fun t : ℝ => (max 0 (min 1 t)) • axis x)
+    fun_prop
+  · intro t ht
+    show (max 0 (min 1 t)) • axis x = 0
+    rw [max_eq_left (min_le_of_right_le ht), zero_smul]
+  · intro t ht
+    have ht' : (1 : ℝ) ≤ t := ht
+    show (max 0 (min 1 t)) • axis x = (max 0 (min 1 ((1 : ℝ≥0) : ℝ))) • axis x
+    rw [min_eq_left ht']; simp
+  · intro t ht
+    have ht' : t ∈ Set.Ioo (0 : ℝ) 1 := ht
+    refine ⟨axis x, axis_velocity x, ?_⟩
+    have hd : HasDerivAt (fun s : ℝ => s • axis x) (axis x) t := by
+      simpa using (hasDerivAt_id t).smul_const (axis x)
+    refine hd.congr_of_eventuallyEq ?_
+    filter_upwards [Ioo_mem_nhds ht'.1 ht'.2] with s hs
+    exact hmid s hs.1.le hs.2.le
+  · intro _
+    refine ⟨axis x, fun t ht => ?_⟩
+    have ht' : t ∈ Set.Icc (0 : ℝ) 1 := ht
+    rw [hmid t ht'.1 ht'.2, hmid 0 le_rfl zero_le_one]
+    simp
+
+noncomputable def letterW (x : X) : Word X linear :=
+  toW ⟨letterCurve x, letter_prop x⟩
+
+noncomputable def jmap : FreeMonoid X →* Word X linear := FreeMonoid.lift letterW
+
+theorem jmap_ofList (l : List X) :
+    (jmap (linear := linear) (FreeMonoid.ofList l)) = (l.map letterW).prod := by
+  induction l with
+  | nil => rfl
+  | cons x l ih => rw [FreeMonoid.ofList_cons, map_mul, ih]; rfl
+
+theorem time_letters (l : List X) :
+    (((l.map (letterW (linear := linear))).prod).val.time : ℝ) = l.length := by
+  induction l with
+  | nil => simp [word_one_val, Curve.empty]
+  | cons x l ih =>
+    rw [List.map_cons, List.prod_cons, word_mul_val, join_time, NNReal.coe_add, ih]
+    simp [letterW, toW, letterCurve]; ring
+
+theorem axis_inj {x y : X} (h : axis x = axis y) : x = y := by
+  classical
+  have := congrFun h x
+  unfold axis at this
+  by_contra hne
+  simp [Ne.symm hne] at this
+
+theorem letters_inj : ∀ a b : List X,
+    (a.map (letterW (linear := linear))).prod = (b.map letterW).prod → a = b := by
+  intro a
+  induction a with
+  | nil =>
+    intro b h
+    cases b with
+    | nil => rfl
+    | cons y b =>
+      have := congrArg (fun w : Word X linear => (w.val.time : ℝ)) h
+      simp only [time_letters] at this
+      have hb : (0:ℝ) ≤ b.length := Nat.cast_nonneg _
+      simp at this; linarith
+  | cons x a ih =>
+    intro b h
+    cases b with
+    | nil =>
+      have := congrArg (fun w : Word X linear => (w.val.time : ℝ)) h
+      simp only [time_letters] at this
+      have hb : (0:ℝ) ≤ a.length := Nat.cast_nonneg _
+      simp at this; linarith
+    | cons y b =>
+      simp only [List.map_cons, List.prod_cons] at h
+      have h1 := congrArg (fun w : Word X linear => w.val.path 1) h
+      simp only [word_mul_val] at h1
+      rw [join_le _ _ (by simp [letterW, toW, letterCurve]),
+        join_le _ _ (by simp [letterW, toW, letterCurve])] at h1
+      have hxy : x = y := by
+        apply axis_inj
+        simpa [letterW, toW, letterCurve] using h1
+      subst hxy
+      have h2 := join_cancel _ _ _ (word_zero _) (word_zero _) (congrArg Subtype.val h)
+      rw [ih b (Subtype.ext h2)]
+
+theorem jmap_injective : Function.Injective (jmap (X := X) (linear := linear)) := by
+  intro a b h
+  rw [← FreeMonoid.ofList_toList a, ← FreeMonoid.ofList_toList b, jmap_ofList,
+    jmap_ofList] at h
+  rw [← FreeMonoid.ofList_toList a, ← FreeMonoid.ofList_toList b, letters_inj _ _ h]
+
+theorem word_ext_iff (p q : Word X linear) : p = q ↔
+    p.val.time = q.val.time ∧ ∀ t ∈ Icc 0 (p.val.time : ℝ), p.val.path t = q.val.path t := by
+  constructor
+  · rintro rfl; exact ⟨rfl, fun _ _ => rfl⟩
+  · rintro ⟨h1, h2⟩
+    exact Subtype.ext (clamped_ext _ _ p.2.2.1 p.2.2.2.1 q.2.2.1 q.2.2.2.1 h1 h2)
+
+theorem interval_ext (p : Curve X) (hp : IntervalAdmissible linear p) :
     ∃ q : Word X linear, q.val.time = p.time ∧
       ∀ t ∈ Icc 0 (p.time : ℝ), q.val.path t = p.path t := by
-  let clamp : ℝ → ℝ := fun t => max 0 (min (p.time : ℝ) t)
-  have hT : 0 ≤ (p.time : ℝ) := p.time.property
-  have hm (t : ℝ) : clamp t ∈ Icc 0 (p.time : ℝ) :=
-    ⟨le_max_left _ _, max_le hT (min_le_left _ _)⟩
-  have hfix (t : ℝ) (ht : t ∈ Icc 0 (p.time : ℝ)) : clamp t = t := by
-    simp [clamp, min_eq_right ht.2, max_eq_right ht.1]
-  let q : Curve X := ⟨p.time, p.path ∘ clamp⟩
-  have hpath (t : ℝ) (ht : t ∈ Icc 0 (p.time : ℝ)) : q.path t = p.path t :=
-    congrArg p.path (hfix t ht)
-  refine ⟨⟨q, ?_⟩, rfl, hpath⟩
-  refine ⟨hp.1.comp_continuous (continuous_const.max (continuous_const.min continuous_id)) hm,
-    ?_, ?_, ?_, ?_⟩
-  · intro t ht
-    change p.path (clamp t) = 0
-    rw [show clamp t = 0 by
-      exact max_eq_left (le_trans (min_le_right _ _) ht), hp.2.1]
-  · intro t ht
-    change (p.time : ℝ) ≤ t at ht
-    change p.path (clamp t) = p.path (clamp p.time)
-    rw [hfix _ ⟨hT, le_rfl⟩]
-    congr 1
-    exact show clamp t = (p.time : ℝ) by simp [clamp, min_eq_left ht]
-  · intro t x
-    exact hp.2.2.1 (clamp t) (hm t) x
-  · obtain ⟨cuts, hd, ha⟩ := hp.2.2.2
-    refine ⟨cuts, ?_, ?_⟩
-    · intro t ht hcut
-      obtain ⟨v, hv, hderiv⟩ := hd t ht hcut
-      have hN : Icc 0 (p.time : ℝ) ∈ 𝓝 t := Icc_mem_nhds ht.1 ht.2
-      refine ⟨v, hv, (hderiv.hasDerivAt hN).congr_of_eventuallyEq ?_⟩
-      filter_upwards [hN] with s hs
-      exact hpath s hs
-    · intro hlinear a b ha0 hab hb hcuts
-      obtain ⟨v, hv⟩ := ha hlinear a b ha0 hab hb hcuts
+  obtain ⟨hc, h0, hn, C, hd, hl⟩ := hp
+  have hT0 : (0 : ℝ) ≤ p.time := p.time.2
+  let q : Curve X := ⟨p.time, fun t => p.path (max 0 (min p.time t))⟩
+  have hmid : ∀ t ∈ Icc 0 (p.time : ℝ), q.path t = p.path t := by
+    intro t ht
+    show p.path (max 0 (min p.time t)) = _
+    rw [min_eq_right ht.2, max_eq_right ht.1]
+  have hadm : Admissible linear q := by
+    refine ⟨?_, ?_, ?_, ?_, C, ?_, ?_⟩
+    · show Continuous (fun t => p.path (max 0 (min p.time t)))
+      exact hc.comp_continuous (by fun_prop)
+        (fun t => ⟨le_max_left _ _, max_le hT0 (min_le_left _ _)⟩)
+    · intro t ht
+      show p.path (max 0 (min p.time t)) = 0
+      rw [max_eq_left (min_le_of_right_le ht), h0]
+    · intro t ht
+      have ht' : (p.time : ℝ) ≤ t := ht
+      show p.path (max 0 (min p.time t)) = p.path (max 0 (min p.time p.time))
+      rw [min_eq_left ht', min_self]
+    · intro t x
+      exact hn _ ⟨le_max_left _ _, max_le hT0 (min_le_left _ _)⟩ x
+    · intro t ht htC
+      obtain ⟨v, hv, hdv⟩ := hd t ht htC
+      refine ⟨v, hv, ?_⟩
+      have hA : HasDerivAt p.path v t := hdv.hasDerivAt (Icc_mem_nhds ht.1 ht.2)
+      refine hA.congr_of_eventuallyEq ?_
+      filter_upwards [Ioo_mem_nhds ht.1 ht.2] with s hs
+      exact hmid s ⟨hs.1.le, hs.2.le⟩
+    · intro hlin a b ha hab hb hcut
+      obtain ⟨v, hv⟩ := hl hlin a b ha hab hb hcut
       refine ⟨v, fun t ht => ?_⟩
-      rw [hpath t ⟨ha0.trans ht.1, ht.2.trans hb⟩,
-        hpath a ⟨ha0, hab.le.trans hb⟩, hv t ht]
+      rw [hmid t ⟨by linarith [ht.1], by linarith [ht.2]⟩, hmid a ⟨ha, by linarith⟩, hv t ht]
+  exact ⟨⟨q, hadm⟩, rfl, hmid⟩
 
-private theorem restrict_interval (p : Word X linear) : IntervalAdmissible linear p.val := by
-  refine ⟨p.property.1.continuousOn, left_wall p 0 le_rfl,
-    fun t _ x => p.property.2.2.2.1 t x, ?_⟩
-  obtain ⟨cuts, hd, ha⟩ := p.property.2.2.2.2
-  exact ⟨cuts, fun t ht hc => by
-    obtain ⟨v, hv, hderiv⟩ := hd t ht hc
-    exact ⟨v, hv, hderiv.hasDerivWithinAt⟩, ha⟩
+theorem word_interval (p : Word X linear) : IntervalAdmissible linear p.val := by
+  obtain ⟨hc, h0, -, hn, C, hd, hl⟩ := p.2
+  refine ⟨hc.continuousOn, h0 0 le_rfl, fun t _ x => hn t x, C, ?_, hl⟩
+  intro t ht htC
+  obtain ⟨v, hv, hdv⟩ := hd t ht htC
+  exact ⟨v, hv, hdv.hasDerivWithinAt⟩
 
-
-private noncomputable def wordMonoid : Monoid (Word X linear) where
-  one := emptyWord
-  mul := joinWord
-  one_mul := empty_join
-  mul_one := join_empty
-  mul_assoc := join_assoc
-
-private theorem clamp_mem {a b : ℝ} (h : a ≤ b) (t : ℝ) :
-    max a (min b (a + t)) ∈ Icc a b :=
-  ⟨le_max_left _ _, max_le h (min_le_left _ _)⟩
-
-omit [Fintype X] in
-private theorem slice_time (f : ℝ → Space X) {a b : ℝ} (h : a ≤ b) :
-    ((slice f a b h).time : ℝ) = b - a := rfl
-
-omit [Fintype X] in
-private theorem slice_apply (f : ℝ → Space X) {a b : ℝ} (h : a ≤ b)
-    {t : ℝ} (ht : t ∈ Icc 0 (b - a)) :
-    (slice f a b h).path t = f (a + t) - f a := by
-  change f (max a (min b (a + t))) - f a = _
-  rw [min_eq_right (by linarith [ht.2]), max_eq_right (by linarith [ht.1])]
-
-private theorem good_restrict {f : ℝ → Space X} {a b c d : ℝ}
-    (h : GoodOn linear f a b) (hac : a ≤ c) (hcd : c ≤ d) (hdb : d ≤ b) :
-    GoodOn linear f c d := by
-  refine ⟨fun t ht => h.1 t ⟨hac.trans_lt ht.1, ht.2.trans_le hdb⟩, ?_⟩
-  intro hl
-  obtain ⟨v, hv⟩ := h.2 hl
-  refine ⟨v, fun t ht => ?_⟩
-  rw [hv t ⟨hac.trans ht.1, ht.2.trans hdb⟩, hv c ⟨hac, hcd.trans hdb⟩,
-    add_assoc, ← add_smul]
-  congr 2
-  ring
-
-private theorem good_mono {f : ℝ → Space X} {a b : ℝ}
-    (hf : Continuous f) (h : GoodOn linear f a b) (i : X) :
-    MonotoneOn (fun t => f t i) (Icc a b) := by
-  apply monotoneOn_of_deriv_nonneg (convex_Icc a b) ((continuous_apply i).comp hf).continuousOn
-  · rw [interior_Icc]
-    intro t ht
-    obtain ⟨v, _, hd⟩ := h.1 t ht
-    exact ((hasDerivAt_pi.mp hd i).differentiableAt).differentiableWithinAt
-  · rw [interior_Icc]
-    intro t ht
-    obtain ⟨v, hv, hd⟩ := h.1 t ht
-    change 0 ≤ deriv (fun t => f t i) t
-    rw [(hasDerivAt_pi.mp hd i).deriv]
-    exact hv.1 i
-
-/-- Simultaneous translation of time and space preserves local regularity. -/
-private theorem good_transport {f g : ℝ → Space X} {a b d : ℝ} {z : Space X}
-    (h : GoodOn linear f a b)
-    (he : ∀ t ∈ Icc (a + d) (b + d), g t = z + f (t - d)) :
-    GoodOn linear g (a + d) (b + d) := by
-  refine ⟨?_, ?_⟩
-  · intro t ht
-    obtain ⟨v, hv, hd⟩ := h.1 (t - d) ⟨by linarith [ht.1], by linarith [ht.2]⟩
-    have hh : HasDerivAt (fun s : ℝ => s - d) 1 t := by
-      simpa using (hasDerivAt_id t).sub_const d
-    have hc : HasDerivAt (f ∘ fun s : ℝ => s - d) v t := by
-      simpa only [one_smul] using hd.scomp t hh
-    refine ⟨v, hv, (hc.const_add z).congr_of_eventuallyEq ?_⟩
-    filter_upwards [Icc_mem_nhds ht.1 ht.2] with s hs using he s hs
-  · intro hl
-    obtain ⟨v, hv⟩ := h.2 hl
-    refine ⟨v, fun t ht => ?_⟩
-    rw [he t ht, he (a + d) ⟨le_rfl, ht.1.trans ht.2⟩, hv (t - d)
-      ⟨by linarith [ht.1], by linarith [ht.2]⟩,
-      show a + d - d = a by ring, show t - d - a = t - (a + d) by ring, add_assoc]
-
-private theorem slice_transport {f g : ℝ → Space X} {a b d : ℝ} {z : Space X}
-    (hab : a ≤ b)
-    (he : ∀ t ∈ Icc (a + d) (b + d), g t = z + f (t - d)) :
-    slice g (a + d) (b + d) (by linarith) = slice f a b hab := by
-  apply curve_eq
-  · apply NNReal.eq
-    change b + d - (a + d) = b - a
-    ring
-  · funext t
-    have heq : max (a + d) (min (b + d) (a + d + t)) =
-        max a (min b (a + t)) + d := by
-      rw [show a + d + t = a + t + d by ring, min_add_add_right, max_add_add_right]
-    change g (max (a + d) (min (b + d) (a + d + t))) - g (a + d) =
-      f (max a (min b (a + t))) - f a
-    rw [he _ (clamp_mem (by linarith) t), he _ ⟨le_rfl, by linarith⟩, heq,
-      add_sub_cancel_right, add_sub_cancel_right, add_sub_add_left_eq_sub]
-
-omit [Fintype X] in
-private theorem slice_walls {f : ℝ → Space X} {a b : ℝ} (h : a ≤ b) :
-    (∀ t ≤ 0, (slice f a b h).path t = 0) ∧
-      (∀ t ≥ b - a, (slice f a b h).path t = f b - f a) := by
-  constructor
-  · intro t ht
-    change f (max a (min b (a + t))) - f a = 0
-    rw [max_eq_left (le_trans (min_le_right _ _) (by linarith)), sub_self]
-  · intro t ht
-    change f (max a (min b (a + t))) - f a = _
-    rw [min_eq_left (by linarith), max_eq_right h]
-
-private noncomputable def makePiece (f : ℝ → Space X) (hf : Continuous f)
-    {a b : ℝ} (hab : a ≤ b) (h : GoodOn linear f a b) : Piece (X := X) linear := by
-  refine ⟨slice f a b hab, ?_, (slice_walls hab).1, ?_, ?_⟩
-  · exact (hf.comp (continuous_const.max
-        (continuous_const.min (continuous_const.add continuous_id)))).sub continuous_const
-  · intro t ht
-    change (slice f a b hab).path t = (slice f a b hab).path (b - a)
-    rw [(slice_walls hab).2 t ht, (slice_walls hab).2 _ le_rfl]
-  · have he : ∀ t ∈ Icc (a + -a) (b + -a),
-        (slice f a b hab).path t = -f a + f (t - -a) := by
-      intro t ht
-      have ht' : t ∈ Icc 0 (b - a) := by simpa [sub_eq_add_neg] using ht
-      rw [slice_apply f hab ht', show t - -a = a + t by ring, sub_eq_add_neg, add_comm]
-    simpa [slice_time, sub_eq_add_neg] using good_transport h he
-
-private theorem piece_ok (p : Piece (X := X) linear) : Admissible linear p.val := by
-  refine ⟨p.property.1, p.property.2.1, p.property.2.2.1, ?_, ⟨∅, ?_, ?_⟩⟩
-  · intro t i
-    by_cases h0 : t ≤ 0
-    · rw [p.property.2.1 t h0]
-      exact le_rfl
-    let s : ℝ := min t p.val.time
-    have hs : s ∈ Icc 0 (p.val.time : ℝ) :=
-      ⟨le_min (le_of_not_ge h0) p.val.time.property, min_le_right _ _⟩
-    have h := good_mono p.property.1 p.property.2.2.2 i
-      ⟨le_rfl, p.val.time.property⟩ hs hs.1
-    have he : p.val.path t = p.val.path s := by
-      by_cases ht : t ≤ (p.val.time : ℝ)
-      · rw [show s = t by exact min_eq_left ht]
-      · rw [show s = (p.val.time : ℝ) by exact min_eq_right (le_of_not_ge ht),
-          p.property.2.2.1 t (le_of_not_ge ht)]
-    change p.val.path 0 i ≤ p.val.path s i at h
-    rw [p.property.2.1 0 le_rfl] at h
-    simpa only [he, Pi.zero_apply] using h
-  · exact fun t ht _ => p.property.2.2.2.1 t ht
-  · intro hl a b ha hab hb _
-    exact (good_restrict p.property.2.2.2 ha hab.le hb).2 hl
-
-private theorem slice_self {p : Curve X} (h₀ : ∀ t ≤ 0, p.path t = 0)
-    (hT : ∀ t ≥ (p.time : ℝ), p.path t = p.path p.time) :
-    slice p.path 0 p.time p.time.property = p := by
-  apply curve_eq
-  · apply NNReal.eq
-    exact sub_zero _
-  · funext t
-    change p.path (max 0 (min (p.time : ℝ) (0 + t))) - p.path 0 = p.path t
-    rw [zero_add, h₀ 0 le_rfl, sub_zero]
-    by_cases ht : t ≤ 0
-    · rw [max_eq_left ((min_le_right _ _).trans ht), h₀ 0 le_rfl, h₀ t ht]
-    by_cases ht' : t ≤ (p.time : ℝ)
-    · rw [min_eq_right ht', max_eq_right (le_of_not_ge ht)]
-    · rw [min_eq_left (le_of_not_ge ht'), max_eq_right (show (0 : ℝ) ≤ p.time from p.time.property),
-        hT t (le_of_not_ge ht')]
-
-private theorem slice_join (f : ℝ → Space X) {a b c : ℝ} (hab : a ≤ b) (hbc : b ≤ c) :
-    (slice f a b hab).join (slice f b c hbc) = slice f a c (hab.trans hbc) := by
-  apply curve_eq
-  · apply NNReal.eq
-    change b - a + (c - b) = c - a
-    ring
-  · funext t
-    change (if t ≤ b - a then f (max a (min b (a + t))) - f a else
-      (slice f a b hab).path (b - a) + (f (max b (min c (b + (t - (b - a))))) - f b))
-        = f (max a (min c (a + t))) - f a
-    split_ifs with ht
-    · rw [min_eq_right (by linarith), min_eq_right (by linarith)]
-    · have hbt : b ≤ a + t := by linarith
-      have hmin : b ≤ min c (a + t) := le_min hbc hbt
-      rw [(slice_walls hab).2 _ le_rfl,
-        show b + (t - (b - a)) = a + t by ring,
-        max_eq_right hmin, max_eq_right (hab.trans hmin)]
-      abel
-
-noncomputable local instance : Monoid (Word X linear) := wordMonoid
-
-private noncomputable abbrev gen (p : Piece (X := X) linear) : Presented X linear :=
-  PresentedMonoid.of (CutRelation X linear) p
-
-private theorem gen_cut (p l r : Piece (X := X) linear) (s : ℝ)
-    (hs : 0 ≤ s) (ht : s ≤ p.val.time)
-    (hl : l.val = slice p.val.path 0 s hs)
-    (hr : r.val = slice p.val.path s p.val.time ht) :
-    gen p = gen l * gen r := by
-  change PresentedMonoid.mk (CutRelation X linear) (FreeMonoid.of p) =
-    PresentedMonoid.mk (CutRelation X linear) (FreeMonoid.of l * FreeMonoid.of r)
-  exact (Con.eq _).mpr (ConGen.Rel.of _ _ (CutRelation.cut p l r s hs ht hl hr))
-
-private theorem piece_cut {f : ℝ → Space X} (hf : Continuous f) {a b c : ℝ}
-    (hab : a ≤ b) (hbc : b ≤ c) (h : GoodOn linear f a c) :
-    gen (makePiece f hf (hab.trans hbc) h) =
-      gen (makePiece f hf hab (good_restrict h le_rfl hab hbc)) *
-      gen (makePiece f hf hbc (good_restrict h hab hbc le_rfl)) := by
-  have hleft : ∀ t ∈ Icc (a + -a) (b + -a),
-      (slice f a c (hab.trans hbc)).path t = -f a + f (t - -a) := by
-    intro t ht
-    have ht' : t ∈ Icc 0 (c - a) := by
-      constructor <;> have := ht.1 <;> have := ht.2 <;> linarith
-    rw [slice_apply f (hab.trans hbc) ht', show t - -a = a + t by ring, sub_eq_add_neg, add_comm]
-  have hright : ∀ t ∈ Icc (b + -a) (c + -a),
-      (slice f a c (hab.trans hbc)).path t = -f a + f (t - -a) := by
-    intro t ht
-    have ht' : t ∈ Icc 0 (c - a) := by
-      constructor <;> have := ht.1 <;> have := ht.2 <;> linarith
-    rw [slice_apply f (hab.trans hbc) ht', show t - -a = a + t by ring, sub_eq_add_neg, add_comm]
-  apply gen_cut _ _ _ (b - a) (sub_nonneg.mpr hab) (by
-    change b - a ≤ c - a
-    linarith)
-  · change slice f a b hab = slice (slice f a c (hab.trans hbc)).path 0 (b - a) _
-    simpa [sub_eq_add_neg] using (slice_transport hab hleft).symm
-  · change slice f b c hbc = slice (slice f a c (hab.trans hbc)).path (b - a) (c - a) _
-    simpa [sub_eq_add_neg] using (slice_transport hbc hright).symm
-
-/-- A finite subdivision, evaluated in the presented monoid. The endpoints
-are absolute and every leaf is normalized only when it is evaluated. -/
-private inductive Evaluates (f : ℝ → Space X) (hf : Continuous f) :
-    ℝ → ℝ → Presented X linear → Prop
-  | piece {a b : ℝ} (hab : a ≤ b) (h : GoodOn linear f a b) :
-      Evaluates f hf a b (gen (makePiece f hf hab h))
-  | split {a b c : ℝ} {u v : Presented X linear}
-      (hab : a ≤ b) (hbc : b ≤ c)
-      (left : Evaluates f hf a b u) (right : Evaluates f hf b c v) :
-      Evaluates f hf a c (u * v)
-
-/-- Inserting a cut anywhere in a finite subdivision preserves its evaluation. -/
-private theorem eval_cut {f : ℝ → Space X} {hf : Continuous f} {a c : ℝ}
-    {w : Presented X linear} (hw : Evaluates f hf a c w) :
-    ∀ b, a ≤ b → b ≤ c →
-      ∃ u v, Evaluates f hf a b u ∧ Evaluates f hf b c v ∧ w = u * v := by
-  induction hw with
-  | piece hac h =>
-    intro b hab hbc
-    exact ⟨_, _, .piece hab (good_restrict h le_rfl hab hbc),
-      .piece hbc (good_restrict h hab hbc le_rfl), piece_cut _ hab hbc h⟩
-  | @split a s c u v has hsc hlu hrv ihl ihr =>
-    intro b hab hbc
-    by_cases hbs : b ≤ s
-    · obtain ⟨x, y, hx, hy, he⟩ := ihl b hab hbs
-      exact ⟨x, y * v, hx, .split hbs hsc hy hrv, by rw [he, mul_assoc]⟩
-    · have hsb : s ≤ b := le_of_not_ge hbs
-      obtain ⟨x, y, hx, hy, he⟩ := ihr b hsb hbc
-      exact ⟨u * x, y, .split has hsb hlu hx, hy, by rw [he, mul_assoc]⟩
-
-private theorem eval_good {f : ℝ → Space X} {hf : Continuous f} {a b : ℝ}
-    {w : Presented X linear} (hw : Evaluates f hf a b w) :
-    ∀ (hab : a ≤ b) (h : GoodOn linear f a b), w = gen (makePiece f hf hab h) := by
-  induction hw with
-  | piece _ _ => intros; rfl
-  | split hab hbc _ _ ihl ihr =>
-    intro _ h
-    rw [ihl hab (good_restrict h le_rfl hab hbc),
-      ihr hbc (good_restrict h hab hbc le_rfl), ← piece_cut hf hab hbc h]
-
-/-- Compare two subdivisions by inserting the cuts of the first into the second. -/
-private theorem eval_unique {f : ℝ → Space X} {hf : Continuous f} {a b : ℝ}
-    {u v : Presented X linear} (hu : Evaluates f hf a b u) (hv : Evaluates f hf a b v) :
-    u = v := by
-  induction hu generalizing v with
-  | piece hab h => exact (eval_good hv hab h).symm
-  | @split a s b x y has hsb _ _ ihl ihr =>
-    obtain ⟨u, v, hu, hv, he⟩ := eval_cut hv s has hsb
-    rw [he, ihl hu, ihr hv]
-
-private theorem eval_exists {f : ℝ → Space X} (hf : Continuous f) (cuts : Finset ℝ) :
-    ∀ a b, a ≤ b →
-      ((∀ c ∈ cuts, c ∉ Ioo a b) → GoodOn linear f a b) →
-      (∀ c d, a ≤ c → c ≤ d → d ≤ b →
-        (∀ x ∈ cuts, x ∉ Ioo c d) → GoodOn linear f c d) →
-      ∃ w : Presented X linear, Evaluates f hf a b w := by
-  classical
-  induction cuts using Finset.strongInduction with
-  | H cuts ih =>
-    intro a b hab h hs
-    by_cases hn : ∀ c ∈ cuts, c ∉ Ioo a b
-    · exact ⟨_, .piece hab (h hn)⟩
-    · push_neg at hn
-      obtain ⟨c, hc, hac, hcb⟩ := hn
-      have hLeft (x y : ℝ) (hax : a ≤ x) (hxy : x ≤ y) (hyc : y ≤ c)
-          (hn : ∀ t ∈ cuts.erase c, t ∉ Ioo x y) : GoodOn linear f x y := by
-        apply hs x y hax hxy (hyc.trans hcb.le)
-        intro t ht hti
-        have hne : t ≠ c := by rintro rfl; exact (not_lt_of_ge hyc) hti.2
-        exact hn t (Finset.mem_erase.mpr ⟨hne, ht⟩) hti
-      have hRight (x y : ℝ) (hcx : c ≤ x) (hxy : x ≤ y) (hyb : y ≤ b)
-          (hn : ∀ t ∈ cuts.erase c, t ∉ Ioo x y) : GoodOn linear f x y := by
-        apply hs x y (hac.le.trans hcx) hxy hyb
-        intro t ht hti
-        have hne : t ≠ c := by rintro rfl; exact (not_lt_of_ge hcx) hti.1
-        exact hn t (Finset.mem_erase.mpr ⟨hne, ht⟩) hti
-      obtain ⟨u, hu⟩ := ih _ (Finset.erase_ssubset hc) a c hac.le
-        (hLeft a c le_rfl hac.le le_rfl) hLeft
-      obtain ⟨v, hv⟩ := ih _ (Finset.erase_ssubset hc) c b hcb.le
-        (hRight c b le_rfl hcb.le le_rfl) hRight
-      exact ⟨u * v, .split hac.le hcb.le hu hv⟩
-
-private theorem word_eval (p : Word X linear) :
-    ∃ w : Presented X linear, Evaluates p.val.path p.property.1 0 p.val.time w := by
-  obtain ⟨cuts, hd, ha⟩ := p.property.2.2.2.2
-  have h (a b : ℝ) (ha0 : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ (p.val.time : ℝ))
-      (hn : ∀ c ∈ cuts, c ∉ Ioo a b) : GoodOn linear p.val.path a b := by
-    by_cases he : a = b
-    · subst b
-      refine ⟨fun t ht => (not_lt_of_ge ht.2.le ht.1).elim, fun _ => ⟨0, ?_⟩⟩
-      intro t ht
-      have ht' : t = a := le_antisymm ht.2 ht.1
-      simp [ht']
-    · exact ⟨fun t ht => hd t ⟨ha0.trans_lt ht.1, ht.2.trans_le hb⟩
-        (fun hc => hn t hc ht), fun hl => ha hl a b ha0 (lt_of_le_of_ne hab he) hb hn⟩
-  exact eval_exists p.property.1 cuts 0 p.val.time p.val.time.property
-    (h 0 p.val.time le_rfl p.val.time.property le_rfl) h
-
-private theorem eval_transport {f g : ℝ → Space X} {hf : Continuous f} (hg : Continuous g)
-    {a b d : ℝ} {z : Space X} {w : Presented X linear}
-    (hw : Evaluates f hf a b w)
-    (he : ∀ t ∈ Icc (a + d) (b + d), g t = z + f (t - d)) :
-    Evaluates g hg (a + d) (b + d) w := by
-  induction hw with
-  | piece hab h =>
-    have hP : makePiece g hg (by linarith : _ ≤ _) (good_transport h he) =
-        makePiece f hf hab h := Subtype.ext (slice_transport hab he)
-    rw [← hP]
-    exact .piece _ _
-  | split hab hbc _ _ ihl ihr =>
-    exact .split (by linarith) (by linarith)
-      (ihl fun t ht => he t ⟨ht.1, ht.2.trans (by linarith)⟩)
-      (ihr fun t ht => he t ⟨(by linarith : _ ≤ _).trans ht.1, ht.2⟩)
-
-private noncomputable def encode : Presented X linear →* Word X linear :=
-  PresentedMonoid.lift (fun p => ⟨p.val, piece_ok p⟩) (by
-    intro a b h
-    cases h with
-    | zero p hp =>
-      simp only [FreeMonoid.lift_eval_of, map_one]
-      apply word_ext _ _ hp
-      intro t ht
-      have ht' : t ≤ 0 := by simpa only [hp, NNReal.coe_zero] using ht.2
-      exact p.property.2.1 t ht'
-    | cut p l r s hs ht hl hr =>
-      simp only [FreeMonoid.lift_eval_of, map_mul]
-      apply Subtype.ext
-      change p.val = l.val.join r.val
-      rw [hl, hr, slice_join, slice_self p.property.2.1 p.property.2.2.1])
-
-private theorem encode_gen (p : Piece (X := X) linear) : (encode (gen p)).val = p.val := rfl
-
-private theorem encode_eval {f : ℝ → Space X} {hf : Continuous f} {a b : ℝ}
-    {w : Presented X linear} (hw : Evaluates f hf a b w) :
-    ∀ hab : a ≤ b, (encode w).val = slice f a b hab := by
-  induction hw with
-  | piece hab h => intro _; exact encode_gen (makePiece f hf hab h)
-  | split hab hbc _ _ ihl ihr =>
-    intro _
-    rw [map_mul]
-    change (encode _).val.join (encode _).val = _
-    rw [ihl hab, ihr hbc, slice_join]
-
-private noncomputable def decode (p : Word X linear) : Presented X linear :=
-  Classical.choose (word_eval p)
-
-private theorem decode_eval (p : Word X linear) :
-    Evaluates p.val.path p.property.1 0 p.val.time (decode p) :=
-  Classical.choose_spec (word_eval p)
-
-private theorem decode_piece (p : Piece (X := X) linear) :
-    decode ⟨p.val, piece_ok p⟩ = gen p := by
-  apply eval_unique (decode_eval ⟨p.val, piece_ok p⟩)
-  have h : makePiece p.val.path p.property.1 p.val.time.property p.property.2.2.2 = p :=
-    Subtype.ext (slice_self p.property.2.1 p.property.2.2.1)
-  have he := Evaluates.piece (f := p.val.path) (hf := p.property.1)
-    p.val.time.property p.property.2.2.2
-  rw [h] at he
-  exact he
-
-private noncomputable def decodeHom : Word X linear →* Presented X linear where
-  toFun := decode
-  map_one' := by
-    let p : Piece (X := X) linear := ⟨Curve.empty X, continuous_const,
-      (empty_ok (X := X) (linear := linear)).2.1, (empty_ok (X := X) (linear := linear)).2.2.1, by
-      refine ⟨?_, fun _ => ⟨0, by simp [Curve.empty]⟩⟩
-      intro t ht
-      have h := ht.2
-      simp only [Curve.empty, NNReal.coe_zero] at h
-      linarith [ht.1]⟩
-    change decode ⟨p.val, piece_ok p⟩ = 1
-    rw [decode_piece]
-    change PresentedMonoid.mk (CutRelation X linear) (FreeMonoid.of p) =
-      PresentedMonoid.mk (CutRelation X linear) 1
-    exact (Con.eq _).mpr (ConGen.Rel.of _ _ (CutRelation.zero p rfl))
-  map_mul' p q := by
-    apply eval_unique (decode_eval (joinWord p q))
-    have hp := p.val.time.property
-    have hq := q.val.time.property
-    have hleft : Evaluates (p.val.join q.val).path (join_ok p q).1
-        0 p.val.time (decode p) := by
-      have he : ∀ t ∈ Icc ((0 : ℝ) + 0) ((p.val.time : ℝ) + 0),
-          (p.val.join q.val).path t = (0 : Space X) + p.val.path (t - 0) := by
-        intro t ht
-        simpa using join_left p q (by simpa using ht.2)
-      simpa using eval_transport (join_ok p q).1 (decode_eval p) he
-    have hright : Evaluates (p.val.join q.val).path (join_ok p q).1
-        p.val.time (p.val.join q.val).time (decode q) := by
-      have he : ∀ t ∈ Icc ((0 : ℝ) + p.val.time) ((q.val.time : ℝ) + p.val.time),
-          (p.val.join q.val).path t = p.val.path p.val.time + q.val.path (t - p.val.time) :=
-        fun t ht => join_right p q (by simpa using ht.1)
-      have ht : (q.val.time : ℝ) + p.val.time = ((p.val.join q.val).time : ℝ) := by
-        change _ = (p.val.time : ℝ) + q.val.time
-        ring
-      simpa only [zero_add, ht] using eval_transport (join_ok p q).1 (decode_eval q) he
-    exact .split hp (by change (p.val.time : ℝ) ≤ p.val.time + q.val.time; linarith)
-      hleft hright
-
-private noncomputable def wordEquiv : Presented X linear ≃* Word X linear := by
-  refine { encode with invFun := decode, left_inv := ?_, right_inv := ?_ }
-  · have h : (decodeHom (X := X) (linear := linear)).comp encode = MonoidHom.id _ := by
-      apply PresentedMonoid.ext
-      intro p
-      exact decode_piece p
-    exact DFunLike.congr_fun h
-  · intro p
-    exact Subtype.ext ((encode_eval (decode_eval p) p.val.time.property).trans
-      (slice_self (left_wall p) (right_wall p)))
-
-private theorem axis_velocity (x : X) : Velocity (axis x) := by
-  classical
-  refine ⟨?_, ?_⟩
-  · intro y
-    dsimp [axis]
-    split <;> norm_num
-  · simp [axis, Finset.sum_ite_eq]
-
-private noncomputable def letterPiece (x : X) : Piece (X := X) linear :=
-  makePiece (fun t : ℝ => t • axis x) (continuous_id.smul continuous_const)
-    (a := 0) (b := 1) zero_le_one (by
-      refine ⟨?_, fun _ => ⟨axis x, ?_⟩⟩
-      · intro t _
-        refine ⟨axis x, axis_velocity x, hasDerivAt_pi.mpr fun y => ?_⟩
-        change HasDerivAt (fun s : ℝ => s * axis x y) (axis x y) t
-        simpa only [id_eq, one_mul] using (hasDerivAt_id t).mul_const (axis x y)
-      · intro t _
-        simp)
-
-private noncomputable def letterWord (x : X) : Word X linear :=
-  ⟨(letterPiece x).val, piece_ok (letterPiece x)⟩
-
-private theorem letter_time (x : X) : (letterWord (linear := linear) x).val.time = 1 := by
-  apply NNReal.eq
-  change 1 - 0 = (1 : ℝ)
-  exact sub_zero 1
-
-private theorem letter_path (x : X) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
-    (letterWord (linear := linear) x).val.path t = t • axis x := by
-  change (slice (fun t : ℝ => t • axis x) 0 1 zero_le_one).path t = _
-  rw [slice_apply _ zero_le_one (by simpa only [sub_zero] using ht)]
-  simp
-
-private theorem join_cancel_left (p q r : Word X linear)
-    (h : joinWord p q = joinWord p r) : q = r := by
-  have htime := congrArg (fun w : Word X linear => w.val.time) h
-  change p.val.time + q.val.time = p.val.time + r.val.time at htime
-  apply word_ext _ _ (add_left_cancel htime)
-  intro t ht
-  have hp := congrArg (fun w : Word X linear => w.val.path ((p.val.time : ℝ) + t)) h
-  change (p.val.join q.val).path ((p.val.time : ℝ) + t) =
-    (p.val.join r.val).path ((p.val.time : ℝ) + t) at hp
-  have hpt : (p.val.time : ℝ) ≤ p.val.time + t := by linarith [ht.1]
-  rw [join_right p q hpt, join_right p r hpt, add_sub_cancel_left] at hp
-  exact add_left_cancel hp
-
-private noncomputable def letters : FreeMonoid X →* Word X linear := FreeMonoid.lift letterWord
-
-private theorem letters_cons (x : X) (xs : List X) :
-    letters (linear := linear) (FreeMonoid.ofList (x :: xs)) =
-      joinWord (letterWord x) (letters (FreeMonoid.ofList xs)) := by
-  rw [FreeMonoid.ofList_cons, map_mul]
-  have h : letters (linear := linear) (FreeMonoid.of x) = letterWord x :=
-    FreeMonoid.lift_eval_of _ _
-  rw [h]
-  rfl
-
-private theorem letters_nil : letters (X := X) (linear := linear) (FreeMonoid.ofList []) =
-    emptyWord := (letters (X := X) (linear := linear)).map_one
-
-private theorem letter_cons_ne_empty (x : X) (p : Word X linear) :
-    joinWord (letterWord x) p ≠ emptyWord := by
-  intro h
-  have ht := congrArg (fun w : Word X linear => (w.val.time : ℝ)) h
-  change ((letterWord (linear := linear) x).val.time : ℝ) + p.val.time = 0 at ht
-  rw [letter_time, NNReal.coe_one] at ht
-  linarith [p.val.time.property]
-
-private theorem letters_injective : Function.Injective (letters (X := X) (linear := linear)) := by
-  suffices h : Function.Injective
-      (fun xs : List X => letters (linear := linear) (FreeMonoid.ofList xs)) by
-    intro a b hab
-    apply FreeMonoid.toList.injective
-    apply h
-    simpa only [FreeMonoid.ofList_toList] using hab
-  change ∀ ⦃xs ys : List X⦄, _ → xs = ys
-  intro xs
-  induction xs with
-  | nil =>
-    intro ys h
-    cases ys with
-    | nil => rfl
-    | cons y ys =>
-      have hn := letter_cons_ne_empty y (letters (linear := linear) (FreeMonoid.ofList ys))
-      change letters (FreeMonoid.ofList []) = letters (FreeMonoid.ofList (y :: ys)) at h
-      rw [letters_nil, letters_cons] at h
-      exact (hn h.symm).elim
-  | cons x xs ih =>
-    intro ys h
-    cases ys with
-    | nil =>
-      have hn := letter_cons_ne_empty x (letters (linear := linear) (FreeMonoid.ofList xs))
-      change letters (FreeMonoid.ofList (x :: xs)) = letters (FreeMonoid.ofList []) at h
-      rw [letters_nil, letters_cons] at h
-      exact (hn h).elim
-    | cons y ys =>
-      change letters (FreeMonoid.ofList (x :: xs)) = letters (FreeMonoid.ofList (y :: ys)) at h
-      rw [letters_cons, letters_cons] at h
-      have he := congrArg (fun w : Word X linear => w.val.path 1) h
-      have hstart (a : X) (p : Word X linear) : (joinWord (letterWord a) p).val.path 1 = axis a := by
-        change ((letterWord a).val.join p.val).path 1 = axis a
-        have ht : (1 : ℝ) ≤ (letterWord (linear := linear) a).val.time := by
-          rw [letter_time, NNReal.coe_one]
-        rw [join_left (letterWord a) p ht]
-        simpa only [one_smul] using letter_path (linear := linear) a 1 ⟨zero_le_one, le_rfl⟩
-      dsimp only at he
-      rw [hstart, hstart] at he
-      have hxy : x = y := by
-        classical
-        by_contra hn
-        have hh := congrFun he x
-        simp [axis, Ne.symm hn] at hh
-      subst y
-      exact congrArg (List.cons x) (ih (join_cancel_left _ _ _ h))
-
-end OMA.ContinuousWordProof
-
-open OMA.S_mo_283072 OMA.ContinuousWordProof CategoryTheory CategoryTheory.Limits
-open CategoryTheory.MonoidalCategory
+end OMA.X283072
 
 theorem OMA.solution : type_of% @OMA.S_mo_283072.main := by
-  intro X inst linear
-  letI := monoidalOfHasFiniteCoproducts (PieceModels X linear)
-  let I := Mon.trivial (PieceModels X linear)
-  letI := wordMonoid (X := X) (linear := linear)
-  have e := (initialIsInitial (C := PieceModels X linear)).uniqueUpToIso
-    (Under.mkIdInitial (X := MonCat.of (Presented X linear)))
-  have ee : I.X ≅ Under.mk (𝟙 (MonCat.of (Presented X linear))) := e
-  let w : I.X.right ≃* Presented X linear :=
-    { ee.hom.right.hom with
-      invFun := ee.inv.right
-      left_inv := fun x => by
-        have h := congrArg (fun f => f.right) ee.hom_inv_id
-        exact DFunLike.congr_fun (congrArg MonCat.Hom.hom h) x
-      right_inv := fun x => by
-        have h := congrArg (fun f => f.right) ee.inv_hom_id
-        exact DFunLike.congr_fun (congrArg MonCat.Hom.hom h) x }
-  have hw (p : Piece (X := X) linear) : w (I.X.hom (gen p)) = gen p := by
-    have h := Under.w ee.hom
-    exact DFunLike.congr_fun (congrArg MonCat.Hom.hom h) (gen p)
-  refine ⟨I, wordMonoid, ?_, fun _ _ => rfl, rfl, ?_, ?_, ?_, ?_,
-    extend_interval, restrict_interval⟩
+  intro X _ linear
+  refine ⟨@Mon.trivial _ _ (OMA.S_mo_283072.pieceModelsMonoidal X linear), OMA.X283072.wordMonoid, ?_, fun p q => rfl, rfl, ?_, ?_, ?_,
+    OMA.X283072.word_ext_iff, OMA.X283072.interval_ext, OMA.X283072.word_interval⟩
   · intro M
-    letI : Unique (I ⟶ M) := inferInstanceAs (Unique (Mon.trivial _ ⟶ M))
-    exact ⟨default, trivial, fun f _ => Unique.eq_default f⟩
-  · refine ⟨w.trans wordEquiv, fun p => ?_⟩
-    change (encode (w (I.X.hom (gen p)))).val = p.val
-    rw [hw]
-    exact encode_gen p
-  · intro M f hf
-    let k := PresentedMonoid.lift f hf
-    refine ⟨k.comp w.toMonoidHom, ?_, ?_⟩
+    exact ⟨default, trivial, fun g _ => Subsingleton.elim _ _⟩
+  · refine ⟨(OMA.X283072.eR X linear).trans (OMA.X283072.phiEquiv X linear), fun p => ?_⟩
+    have := OMA.X283072.eR_hom X linear (PresentedMonoid.of _ p)
+    exact congrArg (fun z => ((OMA.X283072.phiEquiv X linear) z).val) this
+  · intro M f hf0
+    have hf : ∀ a b, OMA.S_mo_283072.CutRelation X linear a b →
+        FreeMonoid.lift f a = FreeMonoid.lift f b := hf0
+    refine ⟨(PresentedMonoid.lift f hf).comp (OMA.X283072.eR X linear).toMonoidHom, ?_, ?_⟩
     · intro p
-      change k (w (I.X.hom (gen p))) = f p
-      rw [hw]
-      exact PresentedMonoid.lift_of f hf
-    · intro j hj
-      have he : j.comp w.symm.toMonoidHom = k := by
+      have := OMA.X283072.eR_hom X linear (PresentedMonoid.of _ p)
+      exact congrArg (PresentedMonoid.lift f hf) this
+    · intro k hk
+      have h1 : k.comp (OMA.X283072.eR X linear).symm.toMonoidHom = PresentedMonoid.lift f hf := by
         apply PresentedMonoid.ext
         intro p
-        have hp : w.symm (gen p) = I.X.hom (gen p) := by
-          calc
-            w.symm (gen p) = w.symm (w (I.X.hom (gen p))) := congrArg w.symm (hw p).symm
-            _ = _ := w.symm_apply_apply _
-        change j (w.symm (gen p)) = k (gen p)
-        rw [hp, hj]
-        exact (PresentedMonoid.lift_of f hf).symm
-      ext x
-      have h := DFunLike.congr_fun he (w x)
-      simpa only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply] using h
-  · refine ⟨letters, letters_injective, fun x => ?_⟩
-    change (FreeMonoid.lift letterWord (FreeMonoid.of x)).val.time = 1 ∧ _
-    rw [FreeMonoid.lift_eval_of]
-    exact ⟨letter_time x, letter_path x⟩
-  · intro p q
-    constructor
-    · rintro rfl
-      exact ⟨rfl, fun _ _ => rfl⟩
-    · rintro ⟨h, hp⟩
-      exact word_ext p q h hp
+        have := OMA.X283072.eR_hom X linear (PresentedMonoid.of _ p)
+        refine (congrArg (fun z => k ((OMA.X283072.eR X linear).symm z)) this).symm.trans ?_
+        refine (congrArg k ((OMA.X283072.eR X linear).symm_apply_apply _)).trans ?_
+        exact hk p
+      ext y
+      rw [← h1]
+      exact (congrArg k ((OMA.X283072.eR X linear).symm_apply_apply y)).symm
+  · exact ⟨OMA.X283072.jmap, OMA.X283072.jmap_injective, fun x => ⟨rfl, fun t ht => by
+      show (max 0 (min 1 t)) • OMA.S_mo_283072.axis x = _
+      rw [min_eq_right ht.2, max_eq_right ht.1]⟩⟩

@@ -1,133 +1,126 @@
 import OMAStatements.S_mo_131272
 import Mathlib
-/- Finite checks by decide; the GL_2 part: an upper-triangular conjugate gives an eigenvector (x, y) of s with eigenvalue l = q x + p d y, so d = l * l. -/
 
-namespace OMA.P_mo_131272
 open OMA.S_mo_131272
 
-theorem gl2 (K : Type) [CommRing K]
-    (hdom : ∀ x y : K, x * y = 0 → x = 0 ∨ y = 0)
-    (h10 : (1 : K) ≠ 0) (d : K) (hnonsq : ∀ t : K, t * t ≠ d)
-    (g gInv : Fin 2 → Fin 2 → K) (h1 : mat2Mul g gInv = mat2One)
-    (h2 : mat2Mul gInv g = mat2One) :
-    ¬ isUpperTri2 (mat2Mul (mat2Mul g (ellipticS d)) gInv) := by
-  intro hup
-  have A : gInv 1 0 * g 0 0 + gInv 1 1 * g 1 0 = 0 := by
-    have e := congrFun (congrFun h2 1) 0; simpa [mat2Mul, mat2One, mat2] using e
-  have B : gInv 1 0 * g 0 1 + gInv 1 1 * g 1 1 = 1 := by
-    have e := congrFun (congrFun h2 1) 1; simpa [mat2Mul, mat2One, mat2] using e
-  have C : gInv 0 0 * g 0 0 + gInv 0 1 * g 1 0 = 1 := by
-    have e := congrFun (congrFun h2 0) 0; simpa [mat2Mul, mat2One, mat2] using e
-  have D : gInv 0 0 * g 0 1 + gInv 0 1 * g 1 1 = 0 := by
-    have e := congrFun (congrFun h2 0) 1; simpa [mat2Mul, mat2One, mat2] using e
-  have E : g 0 0 * gInv 0 0 + g 0 1 * gInv 1 0 = 1 := by
-    have e := congrFun (congrFun h1 0) 0; simpa [mat2Mul, mat2One, mat2] using e
-  have H : g 1 1 * gInv 0 0 + g 1 0 * d * gInv 1 0 = 0 := by
-    have e := hup
-    simp [isUpperTri2, mat2Mul, ellipticS, mat2] at e
-    linear_combination e
-  set p := g 0 0
-  set q := g 0 1
-  set r := g 1 0
-  set u := g 1 1
-  set x := gInv 0 0
-  set z := gInv 0 1
-  set y := gInv 1 0
-  set w := gInv 1 1
-  have g1 : x = (q * x + p * d * y) * y := by
-    linear_combination (-x) * B + w * H - d * y * A
-  have g2 : d * y = (q * x + p * d * y) * x := by
-    linear_combination (-d * y) * C + z * H + (-x) * D
-  have hy : y ≠ 0 := by
-    intro hy0
-    rw [hy0, mul_zero] at g1
-    rw [g1, hy0] at E
-    simp at E
-    exact h10 E.symm
-  have : (d - (q * x + p * d * y) * (q * x + p * d * y)) * y = 0 := by
-    linear_combination g2 + (q * x + p * d * y) * g1
-  rcases hdom _ _ this with h | h
-  · exact hnonsq (q * x + p * d * y) (by linear_combination -h)
-  · exact hy h
+namespace CentralizerProof
 
-end OMA.P_mo_131272
+variable {K : Type} [CommRing K]
 
-open OMA.S_mo_131272 OMA.P_mo_131272 in
+lemma assoc2 (A B C : Fin 2 → Fin 2 → K) :
+    mat2Mul (mat2Mul A B) C = mat2Mul A (mat2Mul B C) := by
+  funext i j
+  unfold mat2Mul
+  ring
+
+lemma one2 (A : Fin 2 → Fin 2 → K) : mat2Mul mat2One A = A := by
+  funext i j
+  fin_cases i <;> simp [mat2Mul, mat2One, mat2, Fin.ext_iff]
+
+lemma square2 (d : K) (g h : Fin 2 → Fin 2 → K)
+    (gh : mat2Mul g h = mat2One) (hg : mat2Mul h g = mat2One) :
+    let T := mat2Mul (mat2Mul g (ellipticS d)) h
+    mat2Mul T T 0 0 = d := by
+  dsimp only
+  rw [assoc2, ← assoc2 h, ← assoc2 h, hg, one2, assoc2 g]
+  have e := congrFun (congrFun gh 0) 0
+  simp [mat2Mul, mat2One, mat2] at e
+  simp [mat2Mul, ellipticS, mat2]
+  linear_combination d * e
+
+lemma diagonal (M : Fin 4 → Fin 4 → K) (d : Fin 4 → K) :
+    commutes4 M (diag4 d) ↔ ∀ i j, (d i - d j) * M i j = 0 := by
+  have l (i j) : mat4Mul M (diag4 d) i j = M i j * d j := by
+    fin_cases j <;> simp [mat4Mul, diag4, Fin.ext_iff]
+  have r (i j) : mat4Mul (diag4 d) M i j = d i * M i j := by
+    fin_cases i <;> simp [mat4Mul, diag4, Fin.ext_iff]
+  simp only [commutes4, funext_iff, l, r, sub_mul, sub_eq_zero]
+  constructor
+  · intro H i j
+    rw [← H i j, mul_comm]
+  · intro H i j
+    rw [H i j, mul_comm]
+
+end CentralizerProof
+
+open CentralizerProof
+
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_131272.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro n f g h w wInv
-    refine ⟨rfl, rfl, rfl, fun hw hw' => ⟨?_, ?_⟩⟩
-    · funext x
-      have := congrFun hw' (g (wInv x))
-      simp only [permConj, permComp, permId] at this ⊢
-      rw [this]
-    · funext x
-      have := congrFun hw x
-      simpa [permConj, permComp, permId] using this
-  · intro K _ hdom h10 d hnonsq
-    refine ⟨fun a b a' b' => ⟨?_, ?_⟩, fun g gInv h1 h2 => gl2 K hdom h10 d hnonsq g gInv h1 h2⟩
-    · funext i j
-      fin_cases i <;> fin_cases j <;> simp [mat2Mul, ellipticTorusElem, ellipticS, mat2] <;> ring
-    · funext i j
-      fin_cases i <;> fin_cases j <;> simp [mat2Mul, ellipticTorusElem, ellipticS, mat2] <;> ring
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · refine ⟨by decide, by decide, ?_⟩
-      unfold inW_s1s3
-      rintro x (rfl|rfl|rfl|rfl) <;> decide
-    · refine ⟨by decide, by decide, ?_⟩
-      unfold inW_s1s3
-      rintro x (rfl|rfl|rfl|rfl) <;> decide
-    · unfold inW_s1s3; decide
-    · intro x hx
-      exact ⟨hx, rfl⟩
-    · intro x
-      unfold fixedByConj inW_s1s3
-      constructor
-      · rintro ⟨(rfl|rfl|rfl|rfl), h⟩ <;> revert h <;> decide
-      · rintro (rfl|rfl) <;> decide
-    · unfold fixedByConj inW_s1s3; decide
-    · unfold fixedByConj inW_s1s3; decide
-  · refine ⟨?_, ?_, by decide, by decide, ?_⟩
-    · intro K _ a b c hab hac hbc
-      intro ds ds'
-      refine ⟨fun M hM => ?_, ?_, ?_⟩
-      · have m01 : M 0 1 = 0 := hab _ (by
-          have := congrFun (congrFun hM 0) 1
-          simp [mat4Mul, diag4, ds] at this
-          first | linear_combination this | linear_combination -this)
-        have m10 : M 1 0 = 0 := hab _ (by
-          have := congrFun (congrFun hM 1) 0
-          simp [mat4Mul, diag4, ds] at this
-          first | linear_combination this | linear_combination -this)
-        have m02 : M 0 2 = 0 := hac _ (by
-          have := congrFun (congrFun hM 0) 2
-          simp [mat4Mul, diag4, ds] at this
-          first | linear_combination this | linear_combination -this)
-        have m20 : M 2 0 = 0 := hac _ (by
-          have := congrFun (congrFun hM 2) 0
-          simp [mat4Mul, diag4, ds] at this
-          first | linear_combination this | linear_combination -this)
-        have m03 : M 0 3 = 0 := hac _ (by
-          have := congrFun (congrFun hM 0) 3
-          simp [mat4Mul, diag4, ds] at this
-          first | linear_combination this | linear_combination -this)
-        have m30 : M 3 0 = 0 := hac _ (by
-          have := congrFun (congrFun hM 3) 0
-          simp [mat4Mul, diag4, ds] at this
-          first | linear_combination this | linear_combination -this)
-        funext i j
-        fin_cases i <;> fin_cases j <;> simp [mat4Mul, diag4, ds', m01, m10, m02, m20, m03, m30] <;> ring
-      · funext i j
-        fin_cases i <;> fin_cases j <;> simp [mat4Mul, diag4, ds', witnessE12]
-      · intro h
-        have := congrFun (congrFun h 1) 2
-        simp [mat4Mul, diag4, ds, witnessE12] at this
-        exact hbc this.symm
-    · unfold rootSetJ1 rootSetJ23
+  · intro n f g h w v
+    refine ⟨rfl, rfl, rfl, fun hw hv => ⟨?_, hw⟩⟩
+    funext x
+    have e : v (w (g (v x))) = g (v x) := congrFun hv _
+    simp only [permConj, permComp, e]
+  · intro K inst _ _ d hn
+    constructor
+    · intro a b a' b'
+      constructor <;> funext i j <;> fin_cases i <;> fin_cases j <;>
+        simp [mat2Mul, ellipticTorusElem, ellipticS, mat2] <;> ring
+    · intro g h gh hg ht
+      apply hn (mat2Mul (mat2Mul g (ellipticS d)) h 0 0)
+      have e := square2 d g h gh hg
+      change mat2Mul (mat2Mul g (ellipticS d)) h ⟨1, Nat.one_lt_two⟩ 0 = 0 at ht
+      dsimp only at e
+      rw [mat2Mul, ht, mul_zero, add_zero] at e
+      exact e
+  · have inv : permComp s4_swapBlocks s4_swapBlocks = permId 4 := by
+      funext i
+      fin_cases i <;> rfl
+    have n1 : permConj s4_swapBlocks s4_swapBlocks s4_s1 ≠ s4_s1 := by
       intro h
-      have := h 0 rfl
-      simp at this
-    · unfold inW_s1 inW_s2s3
-      rintro x (rfl|rfl)
-      · exact ⟨by decide, permId 4, by decide, by decide⟩
-      · exact ⟨by decide, s4_s3, by decide, by decide⟩
+      exact absurd (congrFun h 0) (by decide)
+    have n3 : permConj s4_swapBlocks s4_swapBlocks s4_s3 ≠ s4_s3 := by
+      intro h
+      exact absurd (congrFun h 0) (by decide)
+    refine ⟨⟨rfl, rfl, fun _ h => h⟩, ⟨inv, inv, ?_⟩, ?_, fun _ h => ⟨h, rfl⟩,
+      ?_, fun h => n1 h.2, fun h => n3 h.2⟩
+    · rintro x (rfl | rfl | rfl | rfl)
+      · exact Or.inl inv
+      · right; right; left; funext i; fin_cases i <;> rfl
+      · right; left; funext i; fin_cases i <;> rfl
+      · right; right; right; funext i; fin_cases i <;> rfl
+    · rintro (h | h | h | h) <;> exact absurd (congrFun h 0) (by decide)
+    · intro x
+      constructor
+      · rintro ⟨(rfl | rfl | rfl | rfl), h⟩
+        · exact Or.inl rfl
+        · exact (n1 h).elim
+        · exact (n3 h).elim
+        · exact Or.inr rfl
+      · rintro (rfl | rfl)
+        · exact ⟨Or.inl rfl, inv⟩
+        · refine ⟨Or.inr (Or.inr (Or.inr rfl)), ?_⟩
+          funext i
+          fin_cases i <;> rfl
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro K inst a b c hab hac hbc ds dt
+      refine ⟨?_, ?_, ?_⟩
+      · intro M h
+        rw [diagonal] at h ⊢
+        intro i j
+        specialize h i j
+        have hba (x : K) (e : (b - a) * x = 0) : x = 0 := by
+          apply hab
+          linear_combination -e
+        dsimp only [ds, dt] at h ⊢
+        split_ifs at h ⊢ <;> first | assumption | rw [sub_self, zero_mul] | rw [hab _ h, mul_zero] | rw [hba _ h, mul_zero]
+      · rw [diagonal]
+        intro i j
+        dsimp only [dt, witnessE12]
+        split_ifs <;> try simp
+        all_goals exfalso; omega
+      · rw [diagonal]
+        intro h
+        have e := h 1 2
+        simp [ds, witnessE12, sub_eq_zero, hbc] at e
+    · intro h
+      exact absurd (h 0 rfl) (by unfold rootSetJ23; decide)
+    · funext i
+      fin_cases i <;> rfl
+    · funext i
+      fin_cases i <;> rfl
+    · rintro x (rfl | rfl)
+      · refine ⟨rfl, permId 4, ?_, ?_⟩ <;> funext i <;> fin_cases i <;> rfl
+      · refine ⟨rfl, s4_s3, ?_, ?_⟩ <;> funext i <;> fin_cases i <;> rfl

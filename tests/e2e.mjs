@@ -93,13 +93,17 @@ await phone.close();
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
 const page = await ctx.newPage();
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
+// With NEXT_PUBLIC_SEARCH=1 the box sends to /search, and the list below keeps its tabs and its order; without it the box filters that list.
+const sends = await page.locator("form.home-search").count() > 0;
 await page.fill("input.q", "Collatz");
-await page.waitForFunction(() => document.querySelector(".count")?.textContent?.includes("results") && [...document.querySelectorAll(".row h3")].some((h) => /collatz/i.test(h.textContent)), null, { timeout: 15000 }).catch(() => {});
+if (sends) { await page.press("input.q", "Enter"); await page.waitForURL("**/search?q=Collatz", { timeout: 15000 }).catch(() => {}); }
+await page.waitForFunction(() => /results|problem/.test(document.querySelector(".count")?.textContent ?? "") && [...document.querySelectorAll(".row h3")].some((h) => /collatz/i.test(h.textContent)), null, { timeout: 15000 }).catch(() => {});
 ok("search finds Collatz", await page.locator(".row h3", { hasText: /Collatz/i }).count() > 0);
+if (sends) await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await page.click("button.tab:has-text('not yet in Lean')");
 await page.waitForTimeout(1500);
 ok("tab switches to problems not yet in Lean", (await page.locator(".row .badge.unformalized").count()) > 0);
-await page.fill("input.q", "");
+if (!sends) await page.fill("input.q", "");
 await page.selectOption("select[aria-label=Sort]", "easiest");
 await page.waitForTimeout(1500);
 ok("sort select works", (await page.locator(".row").count()) > 0);

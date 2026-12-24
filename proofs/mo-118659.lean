@@ -1,1426 +1,674 @@
 import OMAStatements.S_mo_118659
+import Mathlib
+-- Credit: @pankajarm
+-- Kock's strength/enrichment correspondence (A. Kock, Strong functors and monoidal monads, 1972), written out directly.
 
-/-!
-# Proof of MathOverflow 118659: Compatibility between strength and costrength of a monoidal monad
-
-Constructive proof (zero `Classical.choice`) of all four clauses of `OMA.S_mo_118659.main`:
-1. Kock's bijection `TensorialStrength T ≃ KockEnrichment T`.
-2. Costrength-mate bijection `CotensorialStrength T ≃ CotensorialMate T`.
-3. Exact mate equivalences `CompatDiamond ↔ MateDiamond` and `CompatHeart ↔ MateHeart`.
-4. Non-degenerate positive and negative witnesses (`z2Monoid`, `leftZeroMonoid`, `gradedBit3Monad`).
--/
-
-namespace OMA.S_mo_118659.Proof
+namespace OMA.X155B
 
 open OMA.S_mo_118659
 
-/-! ### 1. Right-Closed Monoidal Calculus -/
+variable (C : ClosedMonoidalCat)
 
-namespace CMC
+lemma reas {X Y Z W : C.Obj} {a : C.Hom Y Z} {b : C.Hom X Y} {c : C.Hom Y' Z} {d : C.Hom X Y'}
+    (h : C.comp a b = C.comp c d) (x : C.Hom W X) :
+    C.comp a (C.comp b x) = C.comp c (C.comp d x) := by
+  rw [← C.comp_assoc, h, C.comp_assoc]
 
-variable {C : ClosedMonoidalCat}
+lemma unc_inj {X A B : C.Obj} {g1 g2 : C.Hom X (C.ihom A B)}
+    (h : C.uncurry g1 = C.uncurry g2) : g1 = g2 := by
+  rw [← C.curry_uncurry g1, h, C.curry_uncurry]
 
-private theorem curry_inj {X A B : C.Obj} {f₁ f₂ : C.Hom (C.tensor X A) B}
-    (h : C.curry f₁ = C.curry f₂) : f₁ = f₂ := by
-  have := congrArg C.uncurry h
-  rwa [C.uncurry_curry, C.uncurry_curry] at this
+lemma unc_nat {X Y A B : C.Obj} (g : C.Hom Y (C.ihom A B)) (h : C.Hom X Y) :
+    C.uncurry (C.comp g h) = C.comp (C.uncurry g) (C.tensorHom h (C.id A)) := by
+  have := C.curry_nat_left (C.uncurry g) h
+  rw [C.curry_uncurry] at this
+  rw [← this, C.uncurry_curry]
 
-private theorem uncurry_inj {X A B : C.Obj} {g₁ g₂ : C.Hom X (C.ihom A B)}
-    (h : C.uncurry g₁ = C.uncurry g₂) : g₁ = g₂ := by
-  have := congrArg C.curry h
-  rwa [C.curry_uncurry, C.curry_uncurry] at this
-
-private theorem uncurry_eq {X A B : C.Obj} (g : C.Hom X (C.ihom A B)) :
+lemma unc_eq {X A B : C.Obj} (g : C.Hom X (C.ihom A B)) :
     C.uncurry g = C.comp (C.ev A B) (C.tensorHom g (C.id A)) := by
-  apply curry_inj
-  rw [C.curry_uncurry, C.curry_nat_left]
-  unfold ClosedMonoidalCat.ev
-  rw [C.curry_uncurry, C.id_comp]
+  have := unc_nat C (C.id _) g
+  rw [C.id_comp] at this
+  exact this
 
-private theorem ev_curry {X A B : C.Obj} (f : C.Hom (C.tensor X A) B) :
+lemma ev_curry {X A B : C.Obj} (f : C.Hom (C.tensor X A) B) :
     C.comp (C.ev A B) (C.tensorHom (C.curry f) (C.id A)) = f := by
-  rw [← uncurry_eq, C.uncurry_curry]
+  rw [← unc_eq, C.uncurry_curry]
 
-private theorem ev_curry_comp {X Y A B : C.Obj} (f : C.Hom (C.tensor Y A) B) (g : C.Hom X Y) :
-    C.comp (C.ev A B) (C.tensorHom (C.comp (C.curry f) g) (C.id A)) =
-    C.comp f (C.tensorHom g (C.id A)) := by
-  rw [← C.curry_nat_left, ev_curry]
+lemma tens_swap {A1 A2 B1 B2 : C.Obj} (f : C.Hom A1 A2) (g : C.Hom B1 B2) :
+    C.comp (C.tensorHom (C.id A2) g) (C.tensorHom f (C.id B1)) =
+    C.comp (C.tensorHom f (C.id B2)) (C.tensorHom (C.id A1) g) := by
+  rw [← C.tensor_comp, ← C.tensor_comp, C.id_comp, C.comp_id, C.id_comp, C.comp_id]
 
-private theorem ev_curry_tensor {X Y A₁ A₂ B : C.Obj}
-    (f : C.Hom (C.tensor Y A₂) B) (g : C.Hom X Y) (h : C.Hom A₁ A₂) :
-    C.comp (C.ev A₂ B) (C.tensorHom (C.comp (C.curry f) g) h) =
-    C.comp f (C.tensorHom g h) := by
-  calc C.comp (C.ev A₂ B) (C.tensorHom (C.comp (C.curry f) g) h)
-      = C.comp (C.ev A₂ B) (C.tensorHom (C.comp (C.curry f) g) (C.comp (C.id A₂) h)) := by
-          rw [C.id_comp]
-    _ = C.comp (C.ev A₂ B) (C.comp (C.tensorHom (C.curry f) (C.id A₂)) (C.tensorHom g h)) := by
-          rw [C.tensor_comp]
-    _ = C.comp (C.comp (C.ev A₂ B) (C.tensorHom (C.curry f) (C.id A₂))) (C.tensorHom g h) := by
-          rw [← C.comp_assoc]
-    _ = C.comp f (C.tensorHom g h) := by rw [ev_curry]
+lemma tens_split {A1 A2 B1 B2 : C.Obj} (f : C.Hom A1 A2) (g : C.Hom B1 B2) :
+    C.tensorHom f g = C.comp (C.tensorHom f (C.id B2)) (C.tensorHom (C.id A1) g) := by
+  rw [← C.tensor_comp, C.id_comp, C.comp_id]
 
-private theorem ev_coev {X A : C.Obj} :
-    C.comp (C.ev A (C.tensor X A)) (C.tensorHom (C.coev X A) (C.id A)) = C.id (C.tensor X A) :=
-  ev_curry (C.id (C.tensor X A))
+lemma tens_split' {A1 A2 B1 B2 : C.Obj} (f : C.Hom A1 A2) (g : C.Hom B1 B2) :
+    C.tensorHom f g = C.comp (C.tensorHom (C.id A2) g) (C.tensorHom f (C.id B1)) := by
+  rw [← C.tensor_comp, C.id_comp, C.comp_id]
 
-private theorem ev_ihomMap {A₁ A₂ B₁ B₂ : C.Obj} (f : C.Hom A₁ A₂) (g : C.Hom B₁ B₂) :
-    C.comp (C.ev A₁ B₂) (C.tensorHom (C.ihomMap f g) (C.id A₁)) =
-    C.comp g (C.comp (C.ev A₂ B₁) (C.tensorHom (C.id (C.ihom A₂ B₁)) f)) :=
-  ev_curry _
+lemma unc_ihomMap {X A1 A2 B1 B2 : C.Obj} (f : C.Hom A1 A2) (k : C.Hom B1 B2)
+    (g : C.Hom X (C.ihom A2 B1)) :
+    C.uncurry (C.comp (C.ihomMap f k) g) =
+      C.comp k (C.comp (C.uncurry g) (C.tensorHom (C.id X) f)) := by
+  rw [unc_nat, unc_eq C (C.ihomMap f k), ClosedMonoidalCat.ihomMap, ev_curry]
+  simp only [C.comp_assoc]
+  rw [tens_swap, unc_eq C g, C.comp_assoc]
 
-private theorem ev_ihomMap_comp {X A₁ A₂ B₁ B₂ : C.Obj}
-    (f : C.Hom A₁ A₂) (g : C.Hom B₁ B₂) (h : C.Hom X (C.ihom A₂ B₁)) :
-    C.comp (C.ev A₁ B₂) (C.tensorHom (C.comp (C.ihomMap f g) h) (C.id A₁)) =
-    C.comp g (C.comp (C.ev A₂ B₁) (C.tensorHom h f)) := by
-  calc C.comp (C.ev A₁ B₂) (C.tensorHom (C.comp (C.ihomMap f g) h) (C.id A₁))
-      = C.comp (C.ev A₁ B₂) (C.comp (C.tensorHom (C.ihomMap f g) (C.id A₁)) (C.tensorHom h (C.id A₁))) := by
-          rw [← C.tensor_comp, C.id_comp]
-    _ = C.comp (C.comp (C.ev A₁ B₂) (C.tensorHom (C.ihomMap f g) (C.id A₁))) (C.tensorHom h (C.id A₁)) := by
-          rw [← C.comp_assoc]
-    _ = C.comp (C.comp g (C.comp (C.ev A₂ B₁) (C.tensorHom (C.id (C.ihom A₂ B₁)) f))) (C.tensorHom h (C.id A₁)) := by
-          rw [ev_ihomMap]
-    _ = C.comp g (C.comp (C.ev A₂ B₁) (C.comp (C.tensorHom (C.id (C.ihom A₂ B₁)) f) (C.tensorHom h (C.id A₁)))) := by
-          rw [C.comp_assoc, C.comp_assoc]
-    _ = C.comp g (C.comp (C.ev A₂ B₁) (C.tensorHom h f)) := by
-          rw [← C.tensor_comp, C.id_comp, C.comp_id]
+lemma unc_ihomMap_id {X A B1 B2 : C.Obj} (k : C.Hom B1 B2) (g : C.Hom X (C.ihom A B1)) :
+    C.uncurry (C.comp (C.ihomMap (C.id A) k) g) = C.comp k (C.uncurry g) := by
+  rw [unc_ihomMap, C.tensor_id, C.comp_id]
 
-private theorem ev_ihomMap_tensor {X A₀ A₁ A₂ B₁ B₂ : C.Obj}
-    (f : C.Hom A₁ A₂) (g : C.Hom B₁ B₂) (h : C.Hom X (C.ihom A₂ B₁)) (k : C.Hom A₀ A₁) :
-    C.comp (C.ev A₁ B₂) (C.tensorHom (C.comp (C.ihomMap f g) h) k) =
-    C.comp g (C.comp (C.ev A₂ B₁) (C.tensorHom h (C.comp f k))) := by
-  calc C.comp (C.ev A₁ B₂) (C.tensorHom (C.comp (C.ihomMap f g) h) k)
-      = C.comp (C.ev A₁ B₂) (C.comp (C.tensorHom (C.comp (C.ihomMap f g) h) (C.id A₁)) (C.tensorHom (C.id X) k)) := by
-          rw [← C.tensor_comp, C.comp_id, C.id_comp]
-    _ = C.comp (C.comp (C.ev A₁ B₂) (C.tensorHom (C.comp (C.ihomMap f g) h) (C.id A₁))) (C.tensorHom (C.id X) k) := by
-          rw [← C.comp_assoc]
-    _ = C.comp (C.comp g (C.comp (C.ev A₂ B₁) (C.tensorHom h f))) (C.tensorHom (C.id X) k) := by
-          rw [ev_ihomMap_comp]
-    _ = C.comp g (C.comp (C.ev A₂ B₁) (C.comp (C.tensorHom h f) (C.tensorHom (C.id X) k))) := by
-          rw [C.comp_assoc, C.comp_assoc]
-    _ = C.comp g (C.comp (C.ev A₂ B₁) (C.tensorHom h (C.comp f k))) := by
-          rw [← C.tensor_comp, C.comp_id]
+lemma unc_curry_comp {X Y A B : C.Obj} (f : C.Hom (C.tensor Y A) B) (h : C.Hom X Y) :
+    C.uncurry (C.comp (C.curry f) h) = C.comp f (C.tensorHom h (C.id A)) := by
+  rw [unc_nat, C.uncurry_curry]
 
-private theorem curry_comp_ihomMap {X A₁ A₂ B₁ B₂ : C.Obj}
-    (f : C.Hom (C.tensor X A₂) B₁) (p : C.Hom A₁ A₂) (q : C.Hom B₁ B₂) :
-    C.comp (C.ihomMap p q) (C.curry f) =
-    C.curry (C.comp q (C.comp f (C.tensorHom (C.id X) p))) := by
-  apply uncurry_inj
-  rw [uncurry_eq, ev_ihomMap_comp, C.uncurry_curry]
-  calc C.comp q (C.comp (C.ev A₂ B₁) (C.tensorHom (C.curry f) p))
-      = C.comp q (C.comp (C.ev A₂ B₁) (C.comp (C.tensorHom (C.curry f) (C.id A₂)) (C.tensorHom (C.id X) p))) := by
-          rw [← C.tensor_comp, C.comp_id, C.id_comp]
-    _ = C.comp q (C.comp (C.comp (C.ev A₂ B₁) (C.tensorHom (C.curry f) (C.id A₂))) (C.tensorHom (C.id X) p)) := by
-          rw [← C.comp_assoc (C.ev A₂ B₁)]
-    _ = C.comp q (C.comp f (C.tensorHom (C.id X) p)) := by rw [ev_curry]
+lemma unc_coev {X A : C.Obj} : C.uncurry (C.coev X A) = C.id _ := by
+  rw [ClosedMonoidalCat.coev, C.uncurry_curry]
 
-private theorem ev_iid {A : C.Obj} :
-    C.comp (C.ev A A) (C.tensorHom (C.iid A) (C.id A)) = C.leftUnitHom A :=
-  ev_curry _
+lemma unc_icompose {X Y A B D : C.Obj} (h1 : C.Hom X (C.ihom B D)) (h2 : C.Hom Y (C.ihom A B)) :
+    C.uncurry (C.comp (C.icompose A B D) (C.tensorHom h1 h2)) =
+    C.comp (C.uncurry h1) (C.comp (C.tensorHom (C.id X) (C.uncurry h2)) (C.assocHom X Y A)) := by
+  rw [unc_nat, ClosedMonoidalCat.icompose, C.uncurry_curry, C.comp_assoc, C.comp_assoc,
+    C.assoc_nat, ← C.comp_assoc (C.tensorHom (C.id _) (C.ev A B)), ← C.tensor_comp, C.id_comp,
+    tens_split C h1, ← unc_eq, C.comp_assoc, ← C.comp_assoc (C.ev B D), ← unc_eq, unc_eq C h2]
 
-private theorem ev_icompose {A B D : C.Obj} :
-    C.comp (C.ev A D) (C.tensorHom (C.icompose A B D) (C.id A)) =
-    C.comp (C.ev B D) (C.comp (C.tensorHom (C.id (C.ihom B D)) (C.ev A B))
-      (C.assocHom (C.ihom B D) (C.ihom A B) A)) :=
-  ev_curry _
+lemma unc_unc_curryIhom {X A B D : C.Obj} (h : C.Hom X (C.ihom (C.tensor A B) D)) :
+    C.uncurry (C.uncurry (C.comp (C.curryIhomHom A B D) h)) =
+      C.comp (C.uncurry h) (C.assocHom X A B) := by
+  rw [unc_nat, ClosedMonoidalCat.curryIhomHom, C.uncurry_curry, ← C.curry_nat_left,
+    C.uncurry_curry, C.comp_assoc, C.assoc_nat, C.tensor_id, ← C.comp_assoc, ← unc_eq]
 
-private theorem ev_unitIhomHom {B : C.Obj} :
-    C.comp (C.ev C.unitObj B) (C.tensorHom (C.unitIhomHom B) (C.id C.unitObj)) = C.rightUnitHom B :=
-  ev_curry _
+lemma unc_unc_inj {X A B D : C.Obj} {g1 g2 : C.Hom X (C.ihom A (C.ihom B D))}
+    (h : C.uncurry (C.uncurry g1) = C.uncurry (C.uncurry g2)) : g1 = g2 :=
+  unc_inj C (unc_inj C h)
 
-private theorem ev_curryIhomHom_1 {A B D : C.Obj} :
-    C.comp (C.ev A (C.ihom B D)) (C.tensorHom (C.curryIhomHom A B D) (C.id A)) =
-    C.curry (C.comp (C.ev (C.tensor A B) D) (C.assocHom (C.ihom (C.tensor A B) D) A B)) :=
-  ev_curry _
+end OMA.X155B
 
-private theorem ev_curryIhomHom_2 {A B D : C.Obj} :
-    C.comp (C.ev B D)
-      (C.tensorHom (C.comp (C.ev A (C.ihom B D)) (C.tensorHom (C.curryIhomHom A B D) (C.id A))) (C.id B)) =
-    C.comp (C.ev (C.tensor A B) D) (C.assocHom (C.ihom (C.tensor A B) D) A B) := by
-  rw [ev_curryIhomHom_1, ev_curry]
+namespace OMA.X155B
 
-private theorem curry_eq_of_ev_eq {X A B : C.Obj} {g₁ g₂ : C.Hom X (C.ihom A B)}
-    (h : C.comp (C.ev A B) (C.tensorHom g₁ (C.id A)) =
-         C.comp (C.ev A B) (C.tensorHom g₂ (C.id A))) : g₁ = g₂ := by
-  apply uncurry_inj
-  rw [uncurry_eq, uncurry_eq, h]
+open OMA.S_mo_118659
 
-private theorem double_curry_eq_of_ev_eq {X A B D : C.Obj} {g₁ g₂ : C.Hom X (C.ihom A (C.ihom B D))}
-    (h : C.comp (C.ev B D)
-           (C.tensorHom (C.comp (C.ev A (C.ihom B D)) (C.tensorHom g₁ (C.id A))) (C.id B)) =
-         C.comp (C.ev B D)
-           (C.tensorHom (C.comp (C.ev A (C.ihom B D)) (C.tensorHom g₂ (C.id A))) (C.id B))) :
-    g₁ = g₂ := by
-  apply curry_eq_of_ev_eq
-  apply curry_eq_of_ev_eq
-  exact h
-
-end CMC
-
-/-! ### 2. Clause 1: Kock's Bijection `TensorialStrength T ≃ KockEnrichment T` -/
-
-section Clause1
+section P1
 
 variable {C : ClosedMonoidalCat} {T : MonadOn C}
 
-private theorem ev_strengthToTau (S : TensorialStrength T) (A B : C.Obj) :
-    C.comp (C.ev (T.onObj A) (T.onObj B)) (C.tensorHom (strengthToTau S A B) (C.id (T.onObj A))) =
-    C.comp (T.onHom (C.ev A B)) (S.σ (C.ihom A B) A) :=
-  CMC.ev_curry _
+lemma unc_ihomMap0 {A1 A2 B1 B2 : C.Obj} (f : C.Hom A1 A2) (k : C.Hom B1 B2) :
+    C.uncurry (C.ihomMap f k) =
+      C.comp k (C.comp (C.ev A2 B1) (C.tensorHom (C.id (C.ihom A2 B1)) f)) := by
+  rw [ClosedMonoidalCat.ihomMap, C.uncurry_curry]
 
-private theorem ev_strengthToTau_tensor (S : TensorialStrength T) {X A₁ A₂ B : C.Obj}
-    (h : C.Hom X (C.ihom A₂ B)) (k : C.Hom A₁ (T.onObj A₂)) :
-    C.comp (C.ev (T.onObj A₂) (T.onObj B)) (C.tensorHom (C.comp (strengthToTau S A₂ B) h) k) =
-    C.comp (T.onHom (C.ev A₂ B)) (C.comp (S.σ (C.ihom A₂ B) A₂) (C.tensorHom h k)) := by
-  calc C.comp (C.ev (T.onObj A₂) (T.onObj B)) (C.tensorHom (C.comp (strengthToTau S A₂ B) h) k)
-      = C.comp (C.ev (T.onObj A₂) (T.onObj B))
-          (C.comp (C.tensorHom (strengthToTau S A₂ B) (C.id (T.onObj A₂))) (C.tensorHom h k)) := by
-          rw [← C.tensor_comp, C.id_comp]
-    _ = C.comp (C.comp (C.ev (T.onObj A₂) (T.onObj B)) (C.tensorHom (strengthToTau S A₂ B) (C.id (T.onObj A₂))))
-          (C.tensorHom h k) := by rw [← C.comp_assoc]
-    _ = C.comp (T.onHom (C.ev A₂ B)) (C.comp (S.σ (C.ihom A₂ B) A₂) (C.tensorHom h k)) := by
-          rw [ev_strengthToTau, C.comp_assoc]
+lemma tens_id_comp {A B1 B2 B3 : C.Obj} (g : C.Hom B2 B3) (f : C.Hom B1 B2) :
+    C.tensorHom (C.id A) (C.comp g f) = C.comp (C.tensorHom (C.id A) g) (C.tensorHom (C.id A) f) := by
+  rw [← C.tensor_comp, C.id_comp]
 
-private def strengthToEnrichment (S : TensorialStrength T) : KockEnrichment T where
+lemma comp_tens_id {A B1 B2 B3 : C.Obj} (g : C.Hom B2 B3) (f : C.Hom B1 B2) :
+    C.tensorHom (C.comp g f) (C.id A) = C.comp (C.tensorHom g (C.id A)) (C.tensorHom f (C.id A)) := by
+  rw [← C.tensor_comp, C.id_comp]
+
+lemma Tunc {W X A B : C.Obj} (h : C.Hom X (C.ihom A B)) (x : C.Hom W (T.onObj (C.tensor X A))) :
+    C.comp (T.onHom (C.ev A B)) (C.comp (T.onHom (C.tensorHom h (C.id A))) x) =
+      C.comp (T.onHom (C.uncurry h)) x := by
+  rw [unc_eq C h, T.map_comp, C.comp_assoc]
+
+lemma sNatL (S : TensorialStrength T) {A1 A2 : C.Obj} (B : C.Obj) (f : C.Hom A1 A2) :
+    C.comp (S.σ A2 B) (C.tensorHom f (C.id (T.onObj B))) =
+      C.comp (T.onHom (C.tensorHom f (C.id B))) (S.σ A1 B) := by
+  rw [S.σ_nat, T.map_id]
+
+lemma sNatR (S : TensorialStrength T) (A : C.Obj) {B1 B2 : C.Obj} (g : C.Hom B1 B2) :
+    C.comp (S.σ A B2) (C.tensorHom (C.id A) (T.onHom g)) =
+      C.comp (T.onHom (C.tensorHom (C.id A) g)) (S.σ A B1) := by
+  rw [S.σ_nat]
+
+lemma unc_tau (S : TensorialStrength T) (A B : C.Obj) :
+    C.uncurry (strengthToTau S A B) = C.comp (T.onHom (C.ev A B)) (S.σ (C.ihom A B) A) := by
+  rw [strengthToTau, C.uncurry_curry]
+
+def kockOf (S : TensorialStrength T) : KockEnrichment T where
   τ := strengthToTau S
-  τ_nat {A₁ A₂ B₁ B₂} f g := by
-    apply CMC.curry_eq_of_ev_eq
-    rw [CMC.ev_ihomMap_comp, ev_strengthToTau_tensor]
-    calc C.comp (T.onHom g)
-            (C.comp (C.ev (T.onObj A₂) (T.onObj B₁)) (C.tensorHom (strengthToTau S A₂ B₁) (T.onHom f)))
-        = C.comp (T.onHom g)
-            (C.comp (C.ev (T.onObj A₂) (T.onObj B₁))
-              (C.comp (C.tensorHom (strengthToTau S A₂ B₁) (C.id (T.onObj A₂)))
-                (C.tensorHom (C.id (C.ihom A₂ B₁)) (T.onHom f)))) := by
-            rw [← C.tensor_comp, C.comp_id, C.id_comp]
-      _ = C.comp (T.onHom g)
-            (C.comp (C.comp (C.ev (T.onObj A₂) (T.onObj B₁))
-              (C.tensorHom (strengthToTau S A₂ B₁) (C.id (T.onObj A₂))))
-              (C.tensorHom (C.id (C.ihom A₂ B₁)) (T.onHom f))) := by
-            rw [← C.comp_assoc (C.ev (T.onObj A₂) (T.onObj B₁))]
-      _ = C.comp (T.onHom g)
-            (C.comp (T.onHom (C.ev A₂ B₁))
-              (C.comp (S.σ (C.ihom A₂ B₁) A₂) (C.tensorHom (C.id (C.ihom A₂ B₁)) (T.onHom f)))) := by
-            rw [ev_strengthToTau, C.comp_assoc]
-      _ = C.comp (T.onHom (C.comp g (C.comp (C.ev A₂ B₁) (C.tensorHom (C.id (C.ihom A₂ B₁)) f))))
-            (S.σ (C.ihom A₂ B₁) A₁) := by
-            rw [← S.σ_nat, ← C.comp_assoc, ← C.comp_assoc, ← T.map_comp, ← T.map_comp, C.comp_assoc]
-      _ = C.comp (T.onHom (C.comp (C.ev A₁ B₂) (C.tensorHom (C.ihomMap f g) (C.id A₁))))
-            (S.σ (C.ihom A₂ B₁) A₁) := by
-            rw [CMC.ev_ihomMap]
-      _ = C.comp (T.onHom (C.ev A₁ B₂))
-            (C.comp (T.onHom (C.tensorHom (C.ihomMap f g) (C.id A₁))) (S.σ (C.ihom A₂ B₁) A₁)) := by
-            rw [T.map_comp, C.comp_assoc]
-      _ = C.comp (T.onHom (C.ev A₁ B₂))
-            (C.comp (S.σ (C.ihom A₁ B₂) A₁) (C.tensorHom (C.ihomMap f g) (C.id (T.onObj A₁)))) := by
-            rw [S.σ_nat, T.map_id]
-  τ_id A := by
-    apply CMC.curry_eq_of_ev_eq
-    rw [ev_strengthToTau_tensor, CMC.ev_iid]
-    calc C.comp (T.onHom (C.ev A A)) (C.comp (S.σ (C.ihom A A) A) (C.tensorHom (C.iid A) (C.id (T.onObj A))))
-        = C.comp (T.onHom (C.ev A A)) (C.comp (S.σ (C.ihom A A) A) (C.tensorHom (C.iid A) (T.onHom (C.id A)))) := by
-            rw [T.map_id]
-      _ = C.comp (T.onHom (C.ev A A)) (C.comp (T.onHom (C.tensorHom (C.iid A) (C.id A))) (S.σ C.unitObj A)) := by
-            rw [← S.σ_nat]
-      _ = C.comp (T.onHom (C.comp (C.ev A A) (C.tensorHom (C.iid A) (C.id A)))) (S.σ C.unitObj A) := by
-            rw [← C.comp_assoc, ← T.map_comp]
-      _ = C.comp (T.onHom (C.leftUnitHom A)) (S.σ C.unitObj A) := by rw [CMC.ev_iid]
-      _ = C.leftUnitHom (T.onObj A) := S.σ_leftUnit A
-  τ_comp A B D := by
-    apply CMC.curry_eq_of_ev_eq
-    rw [ev_strengthToTau_tensor]
-    calc C.comp (T.onHom (C.ev A D))
-            (C.comp (S.σ (C.ihom A D) A) (C.tensorHom (C.icompose A B D) (C.id (T.onObj A))))
-        = C.comp (T.onHom (C.ev A D))
-            (C.comp (S.σ (C.ihom A D) A) (C.tensorHom (C.icompose A B D) (T.onHom (C.id A)))) := by
-            rw [T.map_id]
-      _ = C.comp (T.onHom (C.comp (C.ev A D) (C.tensorHom (C.icompose A B D) (C.id A))))
-            (S.σ (C.tensor (C.ihom B D) (C.ihom A B)) A) := by
-            rw [← S.σ_nat, ← C.comp_assoc, ← T.map_comp]
-      _ = C.comp (T.onHom (C.comp (C.ev B D) (C.comp (C.tensorHom (C.id (C.ihom B D)) (C.ev A B))
-            (C.assocHom (C.ihom B D) (C.ihom A B) A))))
-            (S.σ (C.tensor (C.ihom B D) (C.ihom A B)) A) := by
-            rw [CMC.ev_icompose]
-      _ = C.comp (T.onHom (C.ev B D))
-            (C.comp (T.onHom (C.tensorHom (C.id (C.ihom B D)) (C.ev A B)))
-              (C.comp (T.onHom (C.assocHom (C.ihom B D) (C.ihom A B) A))
-                (S.σ (C.tensor (C.ihom B D) (C.ihom A B)) A))) := by
-            rw [T.map_comp, T.map_comp, C.comp_assoc, C.comp_assoc]
-      _ = C.comp (T.onHom (C.ev B D))
-            (C.comp (T.onHom (C.tensorHom (C.id (C.ihom B D)) (C.ev A B)))
-              (C.comp (S.σ (C.ihom B D) (C.tensor (C.ihom A B) A))
-                (C.comp (C.tensorHom (C.id (C.ihom B D)) (S.σ (C.ihom A B) A))
-                  (C.assocHom (C.ihom B D) (C.ihom A B) (T.onObj A))))) := by
-            rw [S.σ_assoc]
-      _ = C.comp (T.onHom (C.ev B D))
-            (C.comp (S.σ (C.ihom B D) B)
-              (C.comp (C.tensorHom (C.id (C.ihom B D)) (T.onHom (C.ev A B)))
-                (C.comp (C.tensorHom (C.id (C.ihom B D)) (S.σ (C.ihom A B) A))
-                  (C.assocHom (C.ihom B D) (C.ihom A B) (T.onObj A))))) := by
-            rw [← C.comp_assoc (T.onHom (C.tensorHom _ _)), S.σ_nat, C.comp_assoc]
-      _ = C.comp (T.onHom (C.ev B D))
-            (C.comp (S.σ (C.ihom B D) B)
-              (C.comp (C.tensorHom (C.id (C.ihom B D))
-                  (C.comp (T.onHom (C.ev A B)) (S.σ (C.ihom A B) A)))
-                (C.assocHom (C.ihom B D) (C.ihom A B) (T.onObj A)))) := by
-            rw [← C.comp_assoc (C.tensorHom _ _), ← C.tensor_comp, C.id_comp]
-      _ = C.comp (T.onHom (C.ev B D))
-            (C.comp (S.σ (C.ihom B D) B)
-              (C.comp (C.tensorHom (C.id (C.ihom B D))
-                  (C.comp (C.ev (T.onObj A) (T.onObj B))
-                    (C.tensorHom (strengthToTau S A B) (C.id (T.onObj A)))))
-                (C.assocHom (C.ihom B D) (C.ihom A B) (T.onObj A)))) := by
-            rw [ev_strengthToTau]
-      _ = C.comp (C.comp (T.onHom (C.ev B D)) (S.σ (C.ihom B D) B))
-            (C.comp (C.tensorHom (C.id (C.ihom B D)) (C.ev (T.onObj A) (T.onObj B)))
-              (C.comp (C.tensorHom (C.id (C.ihom B D))
-                  (C.tensorHom (strengthToTau S A B) (C.id (T.onObj A))))
-                (C.assocHom (C.ihom B D) (C.ihom A B) (T.onObj A)))) := by
-            rw [← C.comp_assoc (C.tensorHom (C.id (C.ihom B D)) _), ← C.tensor_comp, C.id_comp, ← C.comp_assoc (T.onHom (C.ev B D))]
-      _ = C.comp (C.ev (T.onObj B) (T.onObj D))
-            (C.comp (C.tensorHom (strengthToTau S B D) (C.id (T.onObj B)))
-              (C.comp (C.tensorHom (C.id (C.ihom B D)) (C.ev (T.onObj A) (T.onObj B)))
-                (C.comp (C.tensorHom (C.id (C.ihom B D))
-                    (C.tensorHom (strengthToTau S A B) (C.id (T.onObj A))))
-                  (C.assocHom (C.ihom B D) (C.ihom A B) (T.onObj A))))) := by
-            rw [← ev_strengthToTau, C.comp_assoc]
-      _ = C.comp (C.ev (T.onObj B) (T.onObj D))
-            (C.comp (C.tensorHom (C.id (C.ihom (T.onObj B) (T.onObj D))) (C.ev (T.onObj A) (T.onObj B)))
-              (C.comp (C.tensorHom (strengthToTau S B D)
-                  (C.tensorHom (strengthToTau S A B) (C.id (T.onObj A))))
-                (C.assocHom (C.ihom B D) (C.ihom A B) (T.onObj A)))) := by
-            rw [← C.comp_assoc (C.tensorHom (strengthToTau S B D) _), ← C.tensor_comp,
-                C.comp_id, C.id_comp,
-                ← C.comp_assoc (C.tensorHom (strengthToTau S B D) _), ← C.tensor_comp, C.comp_id]
-            conv =>
-              rhs
-              rw [← C.comp_assoc (C.tensorHom (C.id _) _), ← C.tensor_comp, C.id_comp]
-      _ = C.comp (C.ev (T.onObj B) (T.onObj D))
-            (C.comp (C.tensorHom (C.id (C.ihom (T.onObj B) (T.onObj D))) (C.ev (T.onObj A) (T.onObj B)))
-              (C.comp (C.assocHom (C.ihom (T.onObj B) (T.onObj D)) (C.ihom (T.onObj A) (T.onObj B)) (T.onObj A))
-                (C.tensorHom (C.tensorHom (strengthToTau S B D) (strengthToTau S A B)) (C.id (T.onObj A))))) := by
-            rw [← C.assoc_nat]
-      _ = C.comp (C.ev (T.onObj A) (T.onObj D))
-            (C.tensorHom (C.comp (C.icompose (T.onObj A) (T.onObj B) (T.onObj D))
-              (C.tensorHom (strengthToTau S B D) (strengthToTau S A B))) (C.id (T.onObj A))) := by
-            rw [← C.id_comp (C.id (T.onObj A)), C.tensor_comp, ← C.comp_assoc (C.ev (T.onObj A) (T.onObj D)), CMC.ev_icompose, C.comp_assoc, C.comp_assoc, C.id_comp]
-  τ_eta A B := by
-    apply CMC.curry_eq_of_ev_eq
-    rw [CMC.ev_ihomMap_comp, CMC.ev_ihomMap, C.id_comp]
-    calc C.comp (C.ev (T.onObj A) (T.onObj B)) (C.tensorHom (strengthToTau S A B) (T.eta A))
-        = C.comp (C.ev (T.onObj A) (T.onObj B))
-            (C.comp (C.tensorHom (strengthToTau S A B) (C.id (T.onObj A)))
-              (C.tensorHom (C.id (C.ihom A B)) (T.eta A))) := by
-            rw [← C.tensor_comp, C.comp_id, C.id_comp]
-      _ = C.comp (T.onHom (C.ev A B))
-            (C.comp (S.σ (C.ihom A B) A) (C.tensorHom (C.id (C.ihom A B)) (T.eta A))) := by
-            rw [← C.comp_assoc, ev_strengthToTau, C.comp_assoc]
-      _ = C.comp (T.onHom (C.ev A B)) (T.eta (C.tensor (C.ihom A B) A)) := by rw [S.σ_eta]
-      _ = C.comp (T.eta B) (C.ev A B) := T.eta_nat (C.ev A B)
-      _ = C.comp (T.eta B) (C.comp (C.ev A B) (C.tensorHom (C.id (C.ihom A B)) (C.id A))) := by
-            rw [C.tensor_id, C.comp_id]
-  τ_mu A B := by
-    apply CMC.curry_eq_of_ev_eq
-    rw [CMC.ev_ihomMap_comp, C.id_comp, CMC.ev_ihomMap_comp]
-    calc C.comp (C.ev (T.onObj A) (T.onObj B)) (C.tensorHom (strengthToTau S A B) (T.mu A))
-        = C.comp (C.ev (T.onObj A) (T.onObj B))
-            (C.comp (C.tensorHom (strengthToTau S A B) (C.id (T.onObj A)))
-              (C.tensorHom (C.id (C.ihom A B)) (T.mu A))) := by
-            rw [← C.tensor_comp, C.comp_id, C.id_comp]
-      _ = C.comp (T.onHom (C.ev A B))
-            (C.comp (S.σ (C.ihom A B) A) (C.tensorHom (C.id (C.ihom A B)) (T.mu A))) := by
-            rw [← C.comp_assoc, ev_strengthToTau, C.comp_assoc]
-      _ = C.comp (T.onHom (C.ev A B))
-            (C.comp (T.mu (C.tensor (C.ihom A B) A))
-              (C.comp (T.onHom (S.σ (C.ihom A B) A)) (S.σ (C.ihom A B) (T.onObj A)))) := by
-            rw [S.σ_mu]
-      _ = C.comp (T.mu B)
-            (C.comp (T.onHom (C.comp (T.onHom (C.ev A B)) (S.σ (C.ihom A B) A)))
-              (S.σ (C.ihom A B) (T.onObj A))) := by
-            rw [← C.comp_assoc (T.onHom (C.ev A B)), T.mu_nat, C.comp_assoc, ← C.comp_assoc (T.onHom (T.onHom _)),
-                ← T.map_comp]
-      _ = C.comp (T.mu B)
-            (C.comp (T.onHom (C.comp (C.ev (T.onObj A) (T.onObj B))
-                (C.tensorHom (strengthToTau S A B) (C.id (T.onObj A)))))
-              (S.σ (C.ihom A B) (T.onObj A))) := by
-            rw [ev_strengthToTau]
-      _ = C.comp (T.mu B)
-            (C.comp (T.onHom (C.ev (T.onObj A) (T.onObj B)))
-              (C.comp (S.σ (C.ihom (T.onObj A) (T.onObj B)) (T.onObj A))
-                (C.tensorHom (strengthToTau S A B) (C.id (T.onObj (T.onObj A)))))) := by
-            rw [T.map_comp, C.comp_assoc, S.σ_nat, T.map_id]
-      _ = C.comp (T.mu B)
-            (C.comp (C.ev (T.onObj (T.onObj A)) (T.onObj (T.onObj B)))
-              (C.tensorHom (C.comp (strengthToTau S (T.onObj A) (T.onObj B)) (strengthToTau S A B))
-                (C.id (T.onObj (T.onObj A))))) := by
-            rw [← ev_strengthToTau_tensor]
+  τ_nat := by
+    intro A₁ A₂ B₁ B₂ f g
+    apply unc_inj
+    rw [unc_ihomMap, unc_nat, unc_tau, unc_tau]
+    simp only [C.comp_assoc]
+    rw [sNatR, sNatL, Tunc, unc_ihomMap0]
+    simp only [T.map_comp, C.comp_assoc]
+  τ_id := by
+    intro A
+    apply unc_inj
+    rw [unc_nat, unc_tau, ClosedMonoidalCat.iid, ClosedMonoidalCat.iid, C.uncurry_curry]
+    simp only [C.comp_assoc]
+    rw [sNatL, Tunc, C.uncurry_curry, S.σ_leftUnit]
+  τ_comp := by
+    intro A B D
+    apply unc_inj
+    rw [unc_nat, unc_tau, unc_icompose, unc_tau, unc_tau]
+    simp only [C.comp_assoc]
+    rw [sNatL, Tunc, ClosedMonoidalCat.icompose, C.uncurry_curry, tens_id_comp]
+    simp only [C.comp_assoc]
+    rw [reas C (sNatR S _ _), ← S.σ_assoc]
+    simp only [T.map_comp, C.comp_assoc]
+  τ_eta := by
+    intro A B
+    apply unc_inj
+    rw [unc_ihomMap, unc_tau, unc_ihomMap0, C.tensor_id, C.comp_id]
+    simp only [C.id_comp, C.comp_assoc]
+    rw [S.σ_eta, T.eta_nat]
+  τ_mu := by
+    intro A B
+    apply unc_inj
+    rw [unc_ihomMap, unc_ihomMap_id, unc_nat, unc_tau, unc_tau]
+    simp only [C.id_comp, C.comp_assoc]
+    rw [S.σ_mu, ← C.comp_assoc (T.onHom _) (T.mu _), T.mu_nat, sNatL, Tunc, unc_tau]
+    simp only [T.map_comp, C.comp_assoc]
 
-private def enrichmentToSigma (E : KockEnrichment T) (A B : C.Obj) :
-    C.Hom (C.tensor A (T.onObj B)) (T.onObj (C.tensor A B)) :=
-  C.comp (C.ev (T.onObj B) (T.onObj (C.tensor A B)))
-    (C.tensorHom (C.comp (E.τ B (C.tensor A B)) (C.coev A B)) (C.id (T.onObj B)))
+/-- extension of `h : X → [D,E]` along an enrichment -/
+def ext (K : KockEnrichment T) {X D E : C.Obj} (h : C.Hom X (C.ihom D E)) :
+    C.Hom (C.tensor X (T.onObj D)) (T.onObj E) :=
+  C.uncurry (C.comp (K.τ D E) h)
 
-private theorem enrichmentToSigma_eq_ev (E : KockEnrichment T) (A B : C.Obj) :
-    enrichmentToSigma E A B =
-    C.uncurry (C.comp (E.τ B (C.tensor A B)) (C.coev A B)) :=
-  (CMC.uncurry_eq _).symm
+lemma E1 (K : KockEnrichment T) {W X D E : C.Obj} (h : C.Hom X (C.ihom D E)) (k : C.Hom W X) :
+    ext K (C.comp h k) = C.comp (ext K h) (C.tensorHom k (C.id _)) := by
+  rw [ext, ext, ← C.comp_assoc, unc_nat]
 
-private theorem enrichment_ev_sigma (E : KockEnrichment T) (A B : C.Obj) :
-    C.comp (T.onHom (C.ev A B)) (enrichmentToSigma E (C.ihom A B) A) =
-    C.comp (C.ev (T.onObj A) (T.onObj B)) (C.tensorHom (E.τ A B) (C.id (T.onObj A))) := by
-  unfold enrichmentToSigma
-  have h1 : C.comp (C.ihomMap (C.id A) (C.ev A B)) (C.coev (C.ihom A B) A) = C.id (C.ihom A B) := by
-    apply CMC.curry_eq_of_ev_eq
-    rw [CMC.ev_ihomMap_comp, CMC.ev_coev, C.comp_id, C.tensor_id, C.comp_id]
-  calc C.comp (T.onHom (C.ev A B))
-          (C.comp (C.ev (T.onObj A) (T.onObj (C.tensor (C.ihom A B) A)))
-            (C.tensorHom (C.comp (E.τ A (C.tensor (C.ihom A B) A)) (C.coev (C.ihom A B) A)) (C.id (T.onObj A))))
-      = C.comp (C.ev (T.onObj A) (T.onObj B))
-          (C.tensorHom
-            (C.comp (C.ihomMap (C.id (T.onObj A)) (T.onHom (C.ev A B)))
-              (C.comp (E.τ A (C.tensor (C.ihom A B) A)) (C.coev (C.ihom A B) A)))
-            (C.id (T.onObj A))) := by
-          rw [CMC.ev_ihomMap_comp]
-    _ = C.comp (C.ev (T.onObj A) (T.onObj B))
-          (C.tensorHom
-            (C.comp (C.comp (C.ihomMap (T.onHom (C.id A)) (T.onHom (C.ev A B)))
-              (E.τ A (C.tensor (C.ihom A B) A))) (C.coev (C.ihom A B) A))
-            (C.id (T.onObj A))) := by
-          rw [T.map_id, C.comp_assoc]
-    _ = C.comp (C.ev (T.onObj A) (T.onObj B))
-          (C.tensorHom
-            (C.comp (E.τ A B) (C.comp (C.ihomMap (C.id A) (C.ev A B)) (C.coev (C.ihom A B) A)))
-            (C.id (T.onObj A))) := by
-          rw [E.τ_nat, C.comp_assoc]
-    _ = C.comp (C.ev (T.onObj A) (T.onObj B)) (C.tensorHom (E.τ A B) (C.id (T.onObj A))) := by
-          rw [h1, C.comp_id]
+lemma E2 (K : KockEnrichment T) {X D E E' : C.Obj} (h : C.Hom X (C.ihom D E)) (g : C.Hom E E') :
+    C.comp (T.onHom g) (ext K h) = ext K (C.comp (C.ihomMap (C.id D) g) h) := by
+  rw [ext, ext, ← C.comp_assoc, ← K.τ_nat, T.map_id, C.comp_assoc, unc_ihomMap_id]
 
-private def enrichmentToStrength (E : KockEnrichment T) : TensorialStrength T where
-  σ := enrichmentToSigma E
-  σ_nat {A₁ A₂ B₁ B₂} f g := by
-    have hcoev : C.comp (C.ihomMap (C.id B₁) (C.tensorHom f g)) (C.coev A₁ B₁) =
-        C.comp (C.ihomMap g (C.id (C.tensor A₂ B₂))) (C.comp (C.coev A₂ B₂) f) := by
-      apply CMC.curry_eq_of_ev_eq
-      rw [CMC.ev_ihomMap_comp, CMC.ev_coev, C.comp_id, CMC.ev_ihomMap_comp, C.id_comp]
-      calc C.tensorHom f g
-          = C.comp (C.id (C.tensor A₂ B₂)) (C.tensorHom f g) := (C.id_comp _).symm
-        _ = C.comp (C.ev B₂ (C.tensor A₂ B₂))
-              (C.comp (C.tensorHom (C.coev A₂ B₂) (C.id B₂)) (C.tensorHom f g)) := by
-              rw [← CMC.ev_coev, C.comp_assoc]
-        _ = C.comp (C.ev B₂ (C.tensor A₂ B₂)) (C.tensorHom (C.comp (C.coev A₂ B₂) f) g) := by
-              rw [← C.tensor_comp, C.id_comp]
-    unfold enrichmentToSigma
-    calc C.comp (T.onHom (C.tensorHom f g))
-            (C.comp (C.ev (T.onObj B₁) (T.onObj (C.tensor A₁ B₁)))
-              (C.tensorHom (C.comp (E.τ B₁ (C.tensor A₁ B₁)) (C.coev A₁ B₁)) (C.id (T.onObj B₁))))
-        = C.comp (C.ev (T.onObj B₁) (T.onObj (C.tensor A₂ B₂)))
-            (C.tensorHom
-              (C.comp (C.ihomMap (T.onHom (C.id B₁)) (T.onHom (C.tensorHom f g)))
-                (C.comp (E.τ B₁ (C.tensor A₁ B₁)) (C.coev A₁ B₁)))
-              (C.id (T.onObj B₁))) := by
-            rw [T.map_id, CMC.ev_ihomMap_comp]
-      _ = C.comp (C.ev (T.onObj B₁) (T.onObj (C.tensor A₂ B₂)))
-            (C.tensorHom
-              (C.comp (E.τ B₁ (C.tensor A₂ B₂))
-                (C.comp (C.ihomMap (C.id B₁) (C.tensorHom f g)) (C.coev A₁ B₁)))
-              (C.id (T.onObj B₁))) := by
-            rw [← C.comp_assoc (C.ihomMap _ _), E.τ_nat, C.comp_assoc]
-      _ = C.comp (C.ev (T.onObj B₁) (T.onObj (C.tensor A₂ B₂)))
-            (C.tensorHom
-              (C.comp (E.τ B₁ (C.tensor A₂ B₂))
-                (C.comp (C.ihomMap g (C.id (C.tensor A₂ B₂))) (C.comp (C.coev A₂ B₂) f)))
-              (C.id (T.onObj B₁))) := by
-            rw [hcoev]
-      _ = C.comp (C.ev (T.onObj B₁) (T.onObj (C.tensor A₂ B₂)))
-            (C.tensorHom
-              (C.comp (C.ihomMap (T.onHom g) (C.id (T.onObj (C.tensor A₂ B₂))))
-                (C.comp (E.τ B₂ (C.tensor A₂ B₂)) (C.comp (C.coev A₂ B₂) f)))
-              (C.id (T.onObj B₁))) := by
-            rw [← C.comp_assoc (E.τ _ _), ← E.τ_nat, T.map_id, C.comp_assoc]
-      _ = C.comp (C.ev (T.onObj B₂) (T.onObj (C.tensor A₂ B₂)))
-            (C.tensorHom (C.comp (E.τ B₂ (C.tensor A₂ B₂)) (C.comp (C.coev A₂ B₂) f)) (T.onHom g)) := by
-            rw [CMC.ev_ihomMap_comp, C.id_comp]
-      _ = C.comp
-            (C.comp (C.ev (T.onObj B₂) (T.onObj (C.tensor A₂ B₂)))
-              (C.tensorHom (C.comp (E.τ B₂ (C.tensor A₂ B₂)) (C.coev A₂ B₂)) (C.id (T.onObj B₂))))
-            (C.tensorHom f (T.onHom g)) := by
-            rw [C.comp_assoc, ← C.tensor_comp, C.id_comp, ← C.comp_assoc]
-  σ_leftUnit B := by
-    have hcoev : C.comp (C.ihomMap (C.id B) (C.leftUnitHom B)) (C.coev C.unitObj B) = C.iid B := by
-      apply CMC.curry_eq_of_ev_eq
-      rw [CMC.ev_ihomMap_comp, CMC.ev_coev, C.comp_id, CMC.ev_iid]
-    unfold enrichmentToSigma
-    calc C.comp (T.onHom (C.leftUnitHom B))
-            (C.comp (C.ev (T.onObj B) (T.onObj (C.tensor C.unitObj B)))
-              (C.tensorHom (C.comp (E.τ B (C.tensor C.unitObj B)) (C.coev C.unitObj B)) (C.id (T.onObj B))))
-        = C.comp (C.ev (T.onObj B) (T.onObj B))
-            (C.tensorHom
-              (C.comp (C.ihomMap (T.onHom (C.id B)) (T.onHom (C.leftUnitHom B)))
-                (C.comp (E.τ B (C.tensor C.unitObj B)) (C.coev C.unitObj B)))
-              (C.id (T.onObj B))) := by
-            rw [T.map_id, CMC.ev_ihomMap_comp]
-      _ = C.comp (C.ev (T.onObj B) (T.onObj B))
-            (C.tensorHom (C.comp (E.τ B B) (C.iid B)) (C.id (T.onObj B))) := by
-            rw [← C.comp_assoc (C.ihomMap _ _), E.τ_nat, C.comp_assoc, hcoev]
-      _ = C.leftUnitHom (T.onObj B) := by rw [E.τ_id, CMC.ev_iid]
-  σ_assoc A B D := by
-    have hcoev :
-        C.comp (C.ihomMap (C.id D) (C.assocHom A B D)) (C.coev (C.tensor A B) D) =
-        C.comp (C.icompose D (C.tensor B D) (C.tensor A (C.tensor B D)))
-          (C.tensorHom (C.coev A (C.tensor B D)) (C.coev B D)) := by
-      apply CMC.curry_eq_of_ev_eq
-      rw [CMC.ev_ihomMap_comp, CMC.ev_coev, C.comp_id]
-      calc C.assocHom A B D
-          = C.comp (C.ev (C.tensor B D) (C.tensor A (C.tensor B D)))
-              (C.comp (C.tensorHom (C.coev A (C.tensor B D)) (C.id (C.tensor B D))) (C.assocHom A B D)) := by
-              rw [← C.comp_assoc, CMC.ev_coev, C.id_comp]
-        _ = C.comp (C.ev (C.tensor B D) (C.tensor A (C.tensor B D)))
-              (C.comp (C.tensorHom (C.id (C.ihom (C.tensor B D) (C.tensor A (C.tensor B D))))
-                  (C.ev D (C.tensor B D)))
-                (C.comp (C.tensorHom (C.coev A (C.tensor B D)) (C.tensorHom (C.coev B D) (C.id D)))
-                  (C.assocHom A B D))) := by
-              rw [← C.comp_assoc (C.tensorHom (C.id _) _), ← C.tensor_comp, C.id_comp, CMC.ev_coev]
-        _ = C.comp (C.ev (C.tensor B D) (C.tensor A (C.tensor B D)))
-              (C.comp (C.tensorHom (C.id (C.ihom (C.tensor B D) (C.tensor A (C.tensor B D))))
-                  (C.ev D (C.tensor B D)))
-                (C.comp (C.assocHom _ _ D)
-                  (C.tensorHom (C.tensorHom (C.coev A (C.tensor B D)) (C.coev B D)) (C.id D)))) := by
-              rw [← C.assoc_nat]
-        _ = C.comp (C.ev D (C.tensor A (C.tensor B D)))
-              (C.tensorHom
-                (C.comp (C.icompose D (C.tensor B D) (C.tensor A (C.tensor B D)))
-                  (C.tensorHom (C.coev A (C.tensor B D)) (C.coev B D)))
-                (C.id D)) := by
-              rw [← C.id_comp (C.id D), C.tensor_comp, ← C.comp_assoc (C.ev D _), CMC.ev_icompose, C.comp_assoc, C.comp_assoc, C.id_comp]
-    unfold enrichmentToSigma
-    calc C.comp (T.onHom (C.assocHom A B D))
-            (C.comp (C.ev (T.onObj D) (T.onObj (C.tensor (C.tensor A B) D)))
-              (C.tensorHom (C.comp (E.τ D (C.tensor (C.tensor A B) D)) (C.coev (C.tensor A B) D))
-                (C.id (T.onObj D))))
-        = C.comp (C.ev (T.onObj D) (T.onObj (C.tensor A (C.tensor B D))))
-            (C.tensorHom
-              (C.comp (C.ihomMap (T.onHom (C.id D)) (T.onHom (C.assocHom A B D)))
-                (C.comp (E.τ D (C.tensor (C.tensor A B) D)) (C.coev (C.tensor A B) D)))
-              (C.id (T.onObj D))) := by
-            rw [T.map_id, CMC.ev_ihomMap_comp]
-      _ = C.comp (C.ev (T.onObj D) (T.onObj (C.tensor A (C.tensor B D))))
-            (C.tensorHom
-              (C.comp (E.τ D (C.tensor A (C.tensor B D)))
-                (C.comp (C.icompose D (C.tensor B D) (C.tensor A (C.tensor B D)))
-                  (C.tensorHom (C.coev A (C.tensor B D)) (C.coev B D))))
-              (C.id (T.onObj D))) := by
-            rw [← C.comp_assoc (C.ihomMap _ _), E.τ_nat, C.comp_assoc, hcoev]
-      _ = C.comp (C.ev (T.onObj D) (T.onObj (C.tensor A (C.tensor B D))))
-            (C.tensorHom
-              (C.comp (C.icompose (T.onObj D) (T.onObj (C.tensor B D)) (T.onObj (C.tensor A (C.tensor B D))))
-                (C.tensorHom
-                  (C.comp (E.τ (C.tensor B D) (C.tensor A (C.tensor B D))) (C.coev A (C.tensor B D)))
-                  (C.comp (E.τ D (C.tensor B D)) (C.coev B D))))
-              (C.id (T.onObj D))) := by
-            rw [← C.comp_assoc (E.τ _ _), E.τ_comp, C.comp_assoc, ← C.tensor_comp]
-      _ = C.comp (C.ev (T.onObj (C.tensor B D)) (T.onObj (C.tensor A (C.tensor B D))))
-            (C.comp (C.tensorHom (C.id _) (C.ev (T.onObj D) (T.onObj (C.tensor B D))))
-              (C.comp (C.assocHom _ _ (T.onObj D))
-                (C.tensorHom
-                  (C.tensorHom
-                    (C.comp (E.τ (C.tensor B D) (C.tensor A (C.tensor B D))) (C.coev A (C.tensor B D)))
-                    (C.comp (E.τ D (C.tensor B D)) (C.coev B D)))
-                  (C.id (T.onObj D))))) := by
-            rw [← C.id_comp (C.id (T.onObj D)), C.tensor_comp, ← C.comp_assoc, CMC.ev_icompose,
-                C.comp_assoc, C.comp_assoc, C.id_comp]
-      _ = C.comp (C.ev (T.onObj (C.tensor B D)) (T.onObj (C.tensor A (C.tensor B D))))
-            (C.comp (C.tensorHom (C.id _) (C.ev (T.onObj D) (T.onObj (C.tensor B D))))
-              (C.comp
-                (C.tensorHom
-                  (C.comp (E.τ (C.tensor B D) (C.tensor A (C.tensor B D))) (C.coev A (C.tensor B D)))
-                  (C.tensorHom (C.comp (E.τ D (C.tensor B D)) (C.coev B D)) (C.id (T.onObj D))))
-                (C.assocHom A B (T.onObj D)))) := by
-            rw [C.assoc_nat]
-      _ = C.comp
-            (C.comp (C.ev (T.onObj (C.tensor B D)) (T.onObj (C.tensor A (C.tensor B D))))
-              (C.tensorHom (C.comp (E.τ (C.tensor B D) (C.tensor A (C.tensor B D))) (C.coev A (C.tensor B D)))
-                (C.id (T.onObj (C.tensor B D)))))
-            (C.comp
-              (C.tensorHom (C.id A)
-                (C.comp (C.ev (T.onObj D) (T.onObj (C.tensor B D)))
-                  (C.tensorHom (C.comp (E.τ D (C.tensor B D)) (C.coev B D)) (C.id (T.onObj D)))))
-              (C.assocHom A B (T.onObj D))) := by
-            rw [← C.comp_assoc (C.tensorHom (C.id _) _), ← C.tensor_comp, C.id_comp]
-            rw [C.comp_assoc (C.ev _ _), ← C.comp_assoc (C.tensorHom _ (C.id _)), ← C.tensor_comp,
-                C.comp_id, C.id_comp]
-  σ_eta A B := by
-    unfold enrichmentToSigma
-    calc C.comp
-            (C.comp (C.ev (T.onObj B) (T.onObj (C.tensor A B)))
-              (C.tensorHom (C.comp (E.τ B (C.tensor A B)) (C.coev A B)) (C.id (T.onObj B))))
-            (C.tensorHom (C.id A) (T.eta B))
-        = C.comp (C.ev (T.onObj B) (T.onObj (C.tensor A B)))
-            (C.tensorHom (C.comp (E.τ B (C.tensor A B)) (C.coev A B)) (T.eta B)) := by
-            rw [C.comp_assoc, ← C.tensor_comp, C.comp_id, C.id_comp]
-      _ = C.comp (C.ev B (T.onObj (C.tensor A B)))
-            (C.tensorHom
-              (C.comp (C.ihomMap (T.eta B) (C.id (T.onObj (C.tensor A B))))
-                (C.comp (E.τ B (C.tensor A B)) (C.coev A B)))
-              (C.id B)) := by
-            rw [CMC.ev_ihomMap_comp, C.id_comp]
-      _ = C.comp (C.ev B (T.onObj (C.tensor A B)))
-            (C.tensorHom
-              (C.comp (C.ihomMap (C.id B) (T.eta (C.tensor A B))) (C.coev A B))
-              (C.id B)) := by
-            rw [← C.comp_assoc, E.τ_eta]
-      _ = T.eta (C.tensor A B) := by
-            rw [CMC.ev_ihomMap_comp, CMC.ev_coev, C.comp_id]
-  σ_mu A B := by
-    unfold enrichmentToSigma
-    calc C.comp
-            (C.comp (C.ev (T.onObj B) (T.onObj (C.tensor A B)))
-              (C.tensorHom (C.comp (E.τ B (C.tensor A B)) (C.coev A B)) (C.id (T.onObj B))))
-            (C.tensorHom (C.id A) (T.mu B))
-        = C.comp (C.ev (T.onObj B) (T.onObj (C.tensor A B)))
-            (C.tensorHom (C.comp (E.τ B (C.tensor A B)) (C.coev A B)) (T.mu B)) := by
-            rw [C.comp_assoc, ← C.tensor_comp, C.comp_id, C.id_comp]
-      _ = C.comp (C.ev (T.onObj (T.onObj B)) (T.onObj (C.tensor A B)))
-            (C.tensorHom
-              (C.comp (C.ihomMap (T.mu B) (C.id (T.onObj (C.tensor A B))))
-                (C.comp (E.τ B (C.tensor A B)) (C.coev A B)))
-              (C.id (T.onObj (T.onObj B)))) := by
-            rw [CMC.ev_ihomMap_comp, C.id_comp]
-      _ = C.comp (T.mu (C.tensor A B))
-            (C.comp (C.ev (T.onObj (T.onObj B)) (T.onObj (T.onObj (C.tensor A B))))
-              (C.tensorHom
-                (C.comp (E.τ (T.onObj B) (T.onObj (C.tensor A B)))
-                  (C.comp (E.τ B (C.tensor A B)) (C.coev A B)))
-                (C.id (T.onObj (T.onObj B))))) := by
-            rw [← C.comp_assoc, E.τ_mu, C.comp_assoc, C.comp_assoc, CMC.ev_ihomMap_comp]
-      _ = C.comp (T.mu (C.tensor A B))
-            (C.comp (T.onHom (C.comp (C.ev (T.onObj B) (T.onObj (C.tensor A B)))
-                (C.tensorHom (C.comp (E.τ B (C.tensor A B)) (C.coev A B)) (C.id (T.onObj B)))))
-              (C.comp (C.ev (T.onObj (T.onObj B)) (T.onObj (C.tensor A (T.onObj B))))
-                (C.tensorHom (C.comp (E.τ (T.onObj B) (C.tensor A (T.onObj B))) (C.coev A (T.onObj B)))
-                  (C.id (T.onObj (T.onObj B)))))) := by
-            have hcoev :
-                C.comp (C.ihomMap (C.id (T.onObj B))
-                    (C.comp (C.ev (T.onObj B) (T.onObj (C.tensor A B)))
-                      (C.tensorHom (C.comp (E.τ B (C.tensor A B)) (C.coev A B)) (C.id (T.onObj B)))))
-                  (C.coev A (T.onObj B)) =
-                C.comp (E.τ B (C.tensor A B)) (C.coev A B) := by
-              apply CMC.curry_eq_of_ev_eq
-              rw [CMC.ev_ihomMap_comp, CMC.ev_coev, C.comp_id]
-            congr 1
-            calc C.comp (C.ev (T.onObj (T.onObj B)) (T.onObj (T.onObj (C.tensor A B))))
-                    (C.tensorHom
-                      (C.comp (E.τ (T.onObj B) (T.onObj (C.tensor A B)))
-                        (C.comp (E.τ B (C.tensor A B)) (C.coev A B)))
-                      (C.id (T.onObj (T.onObj B))))
-                = C.comp (C.ev (T.onObj (T.onObj B)) (T.onObj (T.onObj (C.tensor A B))))
-                    (C.tensorHom
-                      (C.comp (E.τ (T.onObj B) (T.onObj (C.tensor A B)))
-                        (C.comp (C.ihomMap (C.id (T.onObj B))
-                            (C.comp (C.ev (T.onObj B) (T.onObj (C.tensor A B)))
-                              (C.tensorHom (C.comp (E.τ B (C.tensor A B)) (C.coev A B)) (C.id (T.onObj B)))))
-                          (C.coev A (T.onObj B))))
-                      (C.id (T.onObj (T.onObj B)))) := by rw [hcoev]
-              _ = C.comp (C.ev (T.onObj (T.onObj B)) (T.onObj (T.onObj (C.tensor A B))))
-                    (C.tensorHom
-                      (C.comp (C.ihomMap (T.onHom (C.id (T.onObj B)))
-                          (T.onHom (C.comp (C.ev (T.onObj B) (T.onObj (C.tensor A B)))
-                            (C.tensorHom (C.comp (E.τ B (C.tensor A B)) (C.coev A B)) (C.id (T.onObj B))))))
-                        (C.comp (E.τ (T.onObj B) (C.tensor A (T.onObj B))) (C.coev A (T.onObj B))))
-                      (C.id (T.onObj (T.onObj B)))) := by
-                    rw [← C.comp_assoc (E.τ _ _), ← E.τ_nat, C.comp_assoc]
-              _ = _ := by rw [T.map_id, CMC.ev_ihomMap_comp]
+lemma E3 (K : KockEnrichment T) {X D D' E : C.Obj} (h : C.Hom X (C.ihom D E)) (f : C.Hom D' D) :
+    C.comp (ext K h) (C.tensorHom (C.id X) (T.onHom f)) = ext K (C.comp (C.ihomMap f (C.id E)) h) := by
+  rw [ext, ext, ← C.comp_assoc, ← K.τ_nat, T.map_id, C.comp_assoc, unc_ihomMap, C.id_comp]
 
-private theorem strength_ext {S₁ S₂ : TensorialStrength T}
-    (h : ∀ A B, S₁.σ A B = S₂.σ A B) : S₁ = S₂ := by
-  cases S₁; cases S₂
-  have hfn : (fun A B => _) = (fun A B => _) := funext fun A => funext fun B => h A B
+lemma E4 (K : KockEnrichment T) {X Y A B D : C.Obj} (h1 : C.Hom X (C.ihom B D))
+    (h2 : C.Hom Y (C.ihom A B)) :
+    ext K (C.comp (C.icompose A B D) (C.tensorHom h1 h2)) =
+      C.comp (ext K h1) (C.comp (C.tensorHom (C.id X) (ext K h2)) (C.assocHom X Y _)) := by
+  rw [ext, ← C.comp_assoc, K.τ_comp, C.comp_assoc, ← C.tensor_comp, unc_icompose]
+  rfl
+
+lemma E5 (K : KockEnrichment T) (A : C.Obj) : ext K (C.iid A) = C.leftUnitHom (T.onObj A) := by
+  rw [ext, K.τ_id, ClosedMonoidalCat.iid, C.uncurry_curry]
+
+lemma E6 (K : KockEnrichment T) {X D E : C.Obj} (h : C.Hom X (C.ihom D E)) :
+    C.comp (ext K h) (C.tensorHom (C.id X) (T.eta D)) = C.comp (T.eta E) (C.uncurry h) := by
+  have := unc_ihomMap C (T.eta D) (C.id (T.onObj E)) (C.comp (K.τ D E) h)
+  rw [C.id_comp, ← C.comp_assoc, K.τ_eta, unc_ihomMap_id] at this
+  rw [ext, ← this]
+
+lemma E7 (K : KockEnrichment T) {X D E : C.Obj} (h : C.Hom X (C.ihom D E)) :
+    C.comp (ext K h) (C.tensorHom (C.id X) (T.mu D)) =
+      C.comp (T.mu E) (ext K (C.comp (K.τ D E) h)) := by
+  have := unc_ihomMap C (T.mu D) (C.id (T.onObj E)) (C.comp (K.τ D E) h)
+  rw [C.id_comp, ← C.comp_assoc, K.τ_mu, C.comp_assoc, unc_ihomMap_id] at this
+  rw [ext, ← this, ext, C.comp_assoc]
+
+def strOf (K : KockEnrichment T) : TensorialStrength T where
+  σ A B := ext K (C.coev A B)
+  σ_nat := by
+    intro A₁ A₂ B₁ B₂ f g
+    rw [E2, tens_split C f (T.onHom g), ← C.comp_assoc, ← E1, E3]
+    congr 1
+    apply unc_inj
+    rw [unc_ihomMap_id, unc_coev, C.comp_id, unc_ihomMap, C.id_comp, unc_nat, unc_coev, C.id_comp,
+      ← C.tensor_comp, C.id_comp, C.comp_id]
+  σ_leftUnit := by
+    intro B
+    rw [E2]
+    have : C.comp (C.ihomMap (C.id B) (C.leftUnitHom B)) (C.coev C.unitObj B) = C.iid B := by
+      apply unc_inj
+      rw [unc_ihomMap_id, unc_coev, C.comp_id, ClosedMonoidalCat.iid, C.uncurry_curry]
+    rw [this, E5]
+  σ_assoc := by
+    intro A B D
+    rw [E2, ← E4]
+    congr 1
+    apply unc_inj
+    rw [unc_ihomMap_id, unc_coev, C.comp_id, unc_icompose, unc_coev, unc_coev, C.tensor_id,
+      C.id_comp, C.id_comp]
+  σ_eta := by
+    intro A B
+    rw [E6, unc_coev, C.comp_id]
+  σ_mu := by
+    intro A B
+    rw [E7, E2]
+    congr 2
+    apply unc_inj
+    rw [unc_ihomMap_id, unc_coev, C.comp_id]
+    rfl
+
+lemma str_ext {S1 S2 : TensorialStrength T} (h : ∀ A B, S1.σ A B = S2.σ A B) : S1 = S2 := by
+  cases S1; cases S2
   congr
+  funext A B
+  exact h A B
 
-private theorem enrichment_ext {E₁ E₂ : KockEnrichment T}
-    (h : ∀ A B, E₁.τ A B = E₂.τ A B) : E₁ = E₂ := by
-  cases E₁; cases E₂
-  have hfn : (fun A B => _) = (fun A B => _) := funext fun A => funext fun B => h A B
+lemma kock_ext {K1 K2 : KockEnrichment T} (h : ∀ A B, K1.τ A B = K2.τ A B) : K1 = K2 := by
+  cases K1; cases K2
   congr
+  funext A B
+  exact h A B
 
-private def strengthEquivEnrichment : TensorialStrength T ≃ KockEnrichment T where
-  toFun := strengthToEnrichment
-  invFun := enrichmentToStrength
-  left_inv S := by
-    apply strength_ext; intro A B
-    change C.comp (C.ev (T.onObj B) (T.onObj (C.tensor A B)))
-      (C.tensorHom (C.comp (strengthToTau S B (C.tensor A B)) (C.coev A B)) (C.id (T.onObj B))) = S.σ A B
-    rw [ev_strengthToTau_tensor, ← T.map_id B, ← S.σ_nat, ← C.comp_assoc, ← T.map_comp,
-        CMC.ev_coev, T.map_id, C.id_comp]
-  right_inv E := by
-    apply enrichment_ext; intro A B
-    apply CMC.curry_eq_of_ev_eq
-    dsimp only [strengthToEnrichment, enrichmentToStrength]
-    rw [ev_strengthToTau, enrichment_ev_sigma]
+def equiv1 (T : MonadOn C) : TensorialStrength T ≃ KockEnrichment T where
+  toFun := kockOf
+  invFun := strOf
+  left_inv := by
+    intro S
+    apply str_ext
+    intro A B
+    show C.uncurry (C.comp (strengthToTau S _ _) (C.coev A B)) = S.σ A B
+    rw [unc_nat, unc_tau, C.comp_assoc, sNatL, Tunc, unc_coev, T.map_id, C.id_comp]
+  right_inv := by
+    intro K
+    apply kock_ext
+    intro A B
+    show strengthToTau (strOf K) A B = K.τ A B
+    apply unc_inj
+    rw [unc_tau]
+    show C.comp (T.onHom (C.ev A B)) (ext K (C.coev (C.ihom A B) A)) = _
+    rw [E2]
+    have : C.comp (C.ihomMap (C.id A) (C.ev A B)) (C.coev (C.ihom A B) A) = C.id _ := by
+      apply unc_inj
+      rw [unc_ihomMap_id, unc_coev, C.comp_id, ClosedMonoidalCat.ev]
+    rw [this, ext, C.comp_id]
 
-end Clause1
+end P1
 
-/-! ### 3. Clause 2: Bijection `CotensorialStrength T ≃ CotensorialMate T` -/
+end OMA.X155B
 
-section Clause2
+namespace OMA.X155B
+
+open OMA.S_mo_118659
+
+section P2
 
 variable {C : ClosedMonoidalCat} {T : MonadOn C}
 
-private theorem ev_costrengthToTau' (S' : CotensorialStrength T) (A B : C.Obj) :
-    C.comp (C.ev A (T.onObj B)) (C.tensorHom (costrengthToTau' S' A B) (C.id A)) =
-    C.comp (T.onHom (C.ev A B)) (S'.σ' (C.ihom A B) A) :=
-  CMC.ev_curry _
+lemma s'NatL (S' : CotensorialStrength T) {A1 A2 : C.Obj} (B : C.Obj) (f : C.Hom A1 A2) :
+    C.comp (S'.σ' A2 B) (C.tensorHom (T.onHom f) (C.id B)) =
+      C.comp (T.onHom (C.tensorHom f (C.id B))) (S'.σ' A1 B) := by
+  rw [S'.σ'_nat]
 
-private theorem ev_costrengthToTau'_tensor (S' : CotensorialStrength T) {X A₁ A₂ B : C.Obj}
-    (h : C.Hom X (T.onObj (C.ihom A₂ B))) (k : C.Hom A₁ A₂) :
-    C.comp (C.ev A₂ (T.onObj B)) (C.tensorHom (C.comp (costrengthToTau' S' A₂ B) h) k) =
-    C.comp (T.onHom (C.ev A₂ B)) (C.comp (S'.σ' (C.ihom A₂ B) A₂) (C.tensorHom h k)) := by
-  calc C.comp (C.ev A₂ (T.onObj B)) (C.tensorHom (C.comp (costrengthToTau' S' A₂ B) h) k)
-      = C.comp (C.ev A₂ (T.onObj B))
-          (C.comp (C.tensorHom (costrengthToTau' S' A₂ B) (C.id A₂)) (C.tensorHom h k)) := by
-          rw [← C.tensor_comp, C.id_comp]
-    _ = C.comp (C.comp (C.ev A₂ (T.onObj B)) (C.tensorHom (costrengthToTau' S' A₂ B) (C.id A₂)))
-          (C.tensorHom h k) := by rw [← C.comp_assoc]
-    _ = C.comp (T.onHom (C.ev A₂ B)) (C.comp (S'.σ' (C.ihom A₂ B) A₂) (C.tensorHom h k)) := by
-          rw [ev_costrengthToTau', C.comp_assoc]
+lemma s'NatR (S' : CotensorialStrength T) (A : C.Obj) {B1 B2 : C.Obj} (g : C.Hom B1 B2) :
+    C.comp (S'.σ' A B2) (C.tensorHom (C.id (T.onObj A)) g) =
+      C.comp (T.onHom (C.tensorHom (C.id A) g)) (S'.σ' A B1) := by
+  rw [S'.σ'_nat, T.map_id]
 
-private def costrengthToMate (S' : CotensorialStrength T) : CotensorialMate T where
+lemma unc_tau' (S' : CotensorialStrength T) (A B : C.Obj) :
+    C.uncurry (costrengthToTau' S' A B) = C.comp (T.onHom (C.ev A B)) (S'.σ' (C.ihom A B) A) := by
+  rw [costrengthToTau', C.uncurry_curry]
+
+lemma uu_curryIhom (A B D : C.Obj) :
+    C.uncurry (C.uncurry (C.curryIhomHom A B D)) =
+      C.comp (C.ev (C.tensor A B) D) (C.assocHom (C.ihom (C.tensor A B) D) A B) := by
+  have := unc_unc_curryIhom C (C.id (C.ihom (C.tensor A B) D))
+  rw [C.comp_id] at this
+  rw [this]
+  rfl
+
+def mateOf (S' : CotensorialStrength T) : CotensorialMate T where
   τ' := costrengthToTau' S'
-  τ'_nat {A₁ A₂ B₁ B₂} f g := by
-    apply CMC.curry_eq_of_ev_eq
-    rw [CMC.ev_ihomMap_comp, ev_costrengthToTau'_tensor]
-    calc C.comp (T.onHom g)
-            (C.comp (C.ev A₂ (T.onObj B₁)) (C.tensorHom (costrengthToTau' S' A₂ B₁) f))
-        = C.comp (T.onHom g)
-            (C.comp (C.ev A₂ (T.onObj B₁))
-              (C.comp (C.tensorHom (costrengthToTau' S' A₂ B₁) (C.id A₂))
-                (C.tensorHom (C.id (T.onObj (C.ihom A₂ B₁))) f))) := by
-            rw [← C.tensor_comp, C.comp_id, C.id_comp]
-      _ = C.comp (T.onHom g)
-            (C.comp (T.onHom (C.ev A₂ B₁))
-              (C.comp (S'.σ' (C.ihom A₂ B₁) A₂) (C.tensorHom (T.onHom (C.id (C.ihom A₂ B₁))) f))) := by
-            rw [← C.comp_assoc (C.ev _ _), ev_costrengthToTau', T.map_id, C.comp_assoc]
-      _ = C.comp (T.onHom (C.comp g (C.comp (C.ev A₂ B₁) (C.tensorHom (C.id (C.ihom A₂ B₁)) f))))
-            (S'.σ' (C.ihom A₂ B₁) A₁) := by
-            rw [← S'.σ'_nat, ← C.comp_assoc, ← C.comp_assoc, ← T.map_comp, ← T.map_comp, C.comp_assoc]
-      _ = C.comp (T.onHom (C.comp (C.ev A₁ B₂) (C.tensorHom (C.ihomMap f g) (C.id A₁))))
-            (S'.σ' (C.ihom A₂ B₁) A₁) := by
-            rw [CMC.ev_ihomMap]
-      _ = C.comp (T.onHom (C.ev A₁ B₂))
-            (C.comp (S'.σ' (C.ihom A₁ B₂) A₁) (C.tensorHom (T.onHom (C.ihomMap f g)) (C.id A₁))) := by
-            rw [T.map_comp, C.comp_assoc, S'.σ'_nat]
-  τ'_unit B := by
-    apply CMC.curry_eq_of_ev_eq
-    rw [ev_costrengthToTau'_tensor, CMC.ev_unitIhomHom, ← S'.σ'_nat,
-        ← C.comp_assoc, ← T.map_comp, CMC.ev_unitIhomHom, S'.σ'_rightUnit]
-  τ'_curry A B D := by
-    apply CMC.double_curry_eq_of_ev_eq
-    calc C.comp (C.ev B (T.onObj D))
-            (C.tensorHom
-              (C.comp (C.ev A (C.ihom B (T.onObj D)))
-                (C.tensorHom (C.comp (C.curryIhomHom A B (T.onObj D)) (costrengthToTau' S' (C.tensor A B) D)) (C.id A)))
-              (C.id B))
-        = C.comp (C.ev B (T.onObj D))
-            (C.tensorHom
-              (C.comp (C.comp (C.ev A (C.ihom B (T.onObj D))) (C.tensorHom (C.curryIhomHom A B (T.onObj D)) (C.id A)))
-                (C.tensorHom (costrengthToTau' S' (C.tensor A B) D) (C.id A)))
-              (C.id B)) := by
-            rw [← C.id_comp (C.id A), C.tensor_comp, ← C.comp_assoc, C.id_comp]
-      _ = C.comp (C.comp (C.ev B (T.onObj D))
-            (C.tensorHom (C.comp (C.ev A (C.ihom B (T.onObj D))) (C.tensorHom (C.curryIhomHom A B (T.onObj D)) (C.id A)))
-              (C.id B)))
-            (C.tensorHom (C.tensorHom (costrengthToTau' S' (C.tensor A B) D) (C.id A)) (C.id B)) := by
-            rw [← C.id_comp (C.id B), C.tensor_comp, ← C.comp_assoc, C.id_comp]
-      _ = C.comp (C.ev (C.tensor A B) (T.onObj D))
-            (C.comp (C.assocHom (C.ihom (C.tensor A B) (T.onObj D)) A B)
-              (C.tensorHom (C.tensorHom (costrengthToTau' S' (C.tensor A B) D) (C.id A)) (C.id B))) := by
-            rw [CMC.ev_curryIhomHom_2, C.comp_assoc]
-      _ = C.comp (C.ev (C.tensor A B) (T.onObj D))
-            (C.comp (C.tensorHom (costrengthToTau' S' (C.tensor A B) D) (C.id (C.tensor A B)))
-              (C.assocHom (T.onObj (C.ihom (C.tensor A B) D)) A B)) := by
-            rw [C.assoc_nat, C.tensor_id]
-      _ = C.comp (T.onHom (C.ev (C.tensor A B) D))
-            (C.comp (S'.σ' (C.ihom (C.tensor A B) D) (C.tensor A B))
-              (C.assocHom (T.onObj (C.ihom (C.tensor A B) D)) A B)) := by
-            rw [← C.comp_assoc, ev_costrengthToTau', C.comp_assoc]
-      _ = C.comp (T.onHom (C.comp (C.ev (C.tensor A B) D) (C.assocHom (C.ihom (C.tensor A B) D) A B)))
-            (C.comp (S'.σ' (C.tensor (C.ihom (C.tensor A B) D) A) B)
-              (C.tensorHom (S'.σ' (C.ihom (C.tensor A B) D) A) (C.id B))) := by
-            rw [← S'.σ'_assoc, ← C.comp_assoc (T.onHom (C.ev _ _)), ← T.map_comp]
-      _ = C.comp (T.onHom (C.comp (C.ev B D)
-            (C.tensorHom (C.comp (C.ev A (C.ihom B D)) (C.tensorHom (C.curryIhomHom A B D) (C.id A))) (C.id B))))
-            (C.comp (S'.σ' (C.tensor (C.ihom (C.tensor A B) D) A) B)
-              (C.tensorHom (S'.σ' (C.ihom (C.tensor A B) D) A) (C.id B))) := by
-            rw [CMC.ev_curryIhomHom_2]
-      _ = C.comp (T.onHom (C.ev B D))
-            (C.comp (S'.σ' (C.ihom B D) B)
-              (C.tensorHom
-                (C.comp (T.onHom (C.ev A (C.ihom B D)))
-                  (C.comp (T.onHom (C.tensorHom (C.curryIhomHom A B D) (C.id A)))
-                    (S'.σ' (C.ihom (C.tensor A B) D) A)))
-                (C.id B))) := by
-            rw [T.map_comp, C.comp_assoc, ← C.comp_assoc (T.onHom (C.tensorHom _ _)), S'.σ'_nat,
-                C.comp_assoc, ← C.tensor_comp, C.id_comp, T.map_comp, C.comp_assoc]
-      _ = C.comp (C.ev B (T.onObj D))
-            (C.tensorHom
-              (C.comp (costrengthToTau' S' B D)
-                (C.comp (C.ev A (T.onObj (C.ihom B D)))
-                  (C.tensorHom (C.comp (costrengthToTau' S' A (C.ihom B D)) (T.onHom (C.curryIhomHom A B D)))
-                    (C.id A))))
-              (C.id B)) := by
-            rw [S'.σ'_nat, ← ev_costrengthToTau'_tensor, ← ev_costrengthToTau'_tensor]
-      _ = C.comp (C.ev B (T.onObj D))
-            (C.tensorHom
-              (C.comp (C.ev A (C.ihom B (T.onObj D)))
-                (C.tensorHom
-                  (C.comp (C.ihomMap (C.id A) (costrengthToTau' S' B D))
-                    (C.comp (costrengthToTau' S' A (C.ihom B D)) (T.onHom (C.curryIhomHom A B D))))
-                  (C.id A)))
-              (C.id B)) := by
-            rw [CMC.ev_ihomMap_comp]
-  τ'_eta A B := by
-    apply CMC.curry_eq_of_ev_eq
-    rw [ev_costrengthToTau'_tensor, S'.σ'_eta, T.eta_nat, CMC.ev_ihomMap, C.tensor_id, C.comp_id]
-  τ'_mu A B := by
-    apply CMC.curry_eq_of_ev_eq
-    rw [ev_costrengthToTau'_tensor, S'.σ'_mu, ← C.comp_assoc (T.onHom (C.ev A B)), T.mu_nat,
-        C.comp_assoc, ← C.comp_assoc (T.onHom (T.onHom _)), ← T.map_comp,
-        ← ev_costrengthToTau', T.map_comp, C.comp_assoc, S'.σ'_nat,
-        ← ev_costrengthToTau'_tensor, ← CMC.ev_ihomMap_comp]
+  τ'_nat := by
+    intro A₁ A₂ B₁ B₂ f g
+    apply unc_inj
+    rw [unc_ihomMap, unc_nat, unc_tau', unc_tau']
+    simp only [C.comp_assoc]
+    rw [s'NatR, s'NatL, Tunc, unc_ihomMap0]
+    simp only [T.map_comp, C.comp_assoc]
+  τ'_unit := by
+    intro B
+    apply unc_inj
+    rw [unc_nat, unc_tau', ClosedMonoidalCat.unitIhomHom, ClosedMonoidalCat.unitIhomHom,
+      C.uncurry_curry]
+    simp only [C.comp_assoc]
+    rw [s'NatL, Tunc, C.uncurry_curry, S'.σ'_rightUnit]
+  τ'_curry := by
+    intro A B D
+    apply unc_unc_inj
+    rw [unc_unc_curryIhom, unc_tau', unc_ihomMap_id, unc_nat C (costrengthToTau' S' A _), unc_tau']
+    simp only [C.comp_assoc]
+    rw [s'NatL, Tunc, ← C.comp_assoc (costrengthToTau' S' B D), unc_nat, unc_nat, unc_tau']
+    simp only [C.comp_assoc]
+    rw [reas C (s'NatL S' _ _), Tunc, uu_curryIhom, T.map_comp, C.comp_assoc, S'.σ'_assoc]
+  τ'_eta := by
+    intro A B
+    apply unc_inj
+    rw [unc_nat, unc_tau', unc_ihomMap0, C.tensor_id, C.comp_id]
+    simp only [C.comp_assoc]
+    rw [S'.σ'_eta, T.eta_nat]
+  τ'_mu := by
+    intro A B
+    apply unc_inj
+    rw [unc_nat, unc_tau', unc_ihomMap_id, unc_nat, unc_tau']
+    simp only [C.comp_assoc]
+    rw [S'.σ'_mu, ← C.comp_assoc (T.onHom _) (T.mu _), T.mu_nat, s'NatL, Tunc, unc_tau']
+    simp only [T.map_comp, C.comp_assoc]
 
-private def mateToSigma' (M : CotensorialMate T) (A B : C.Obj) :
-    C.Hom (C.tensor (T.onObj A) B) (T.onObj (C.tensor A B)) :=
-  C.comp (C.ev B (T.onObj (C.tensor A B)))
-    (C.tensorHom (C.comp (M.τ' B (C.tensor A B)) (T.onHom (C.coev A B))) (C.id B))
+def ext' (M : CotensorialMate T) {X D E : C.Obj} (h : C.Hom X (C.ihom D E)) :
+    C.Hom (C.tensor (T.onObj X) D) (T.onObj E) :=
+  C.uncurry (C.comp (M.τ' D E) (T.onHom h))
 
-private theorem mate_ev_sigma' (M : CotensorialMate T) (A B : C.Obj) :
-    C.comp (T.onHom (C.ev A B)) (mateToSigma' M (C.ihom A B) A) =
-    C.comp (C.ev A (T.onObj B)) (C.tensorHom (M.τ' A B) (C.id A)) := by
-  have h1 : C.comp (C.ihomMap (C.id A) (C.ev A B)) (C.coev (C.ihom A B) A) = C.id (C.ihom A B) := by
-    apply CMC.curry_eq_of_ev_eq
-    rw [CMC.ev_ihomMap_comp, CMC.ev_coev, C.comp_id, C.tensor_id, C.comp_id]
-  unfold mateToSigma'
-  calc C.comp (T.onHom (C.ev A B))
-          (C.comp (C.ev A (T.onObj (C.tensor (C.ihom A B) A)))
-            (C.tensorHom (C.comp (M.τ' A (C.tensor (C.ihom A B) A)) (T.onHom (C.coev (C.ihom A B) A)))
-              (C.id A)))
-      = C.comp (C.ev A (T.onObj B))
-          (C.tensorHom
-            (C.comp (C.ihomMap (C.id A) (T.onHom (C.ev A B)))
-              (C.comp (M.τ' A (C.tensor (C.ihom A B) A)) (T.onHom (C.coev (C.ihom A B) A))))
-            (C.id A)) := by rw [CMC.ev_ihomMap_comp]
-    _ = C.comp (C.ev A (T.onObj B))
-          (C.tensorHom
-            (C.comp (M.τ' A B)
-              (T.onHom (C.comp (C.ihomMap (C.id A) (C.ev A B)) (C.coev (C.ihom A B) A))))
-            (C.id A)) := by
-          rw [← C.comp_assoc (C.ihomMap _ _), M.τ'_nat, C.comp_assoc, ← T.map_comp]
-    _ = C.comp (C.ev A (T.onObj B)) (C.tensorHom (M.τ' A B) (C.id A)) := by
-          rw [h1, T.map_id, C.comp_id]
+lemma F1 (M : CotensorialMate T) {W X D E : C.Obj} (h : C.Hom X (C.ihom D E)) (k : C.Hom W X) :
+    ext' M (C.comp h k) = C.comp (ext' M h) (C.tensorHom (T.onHom k) (C.id _)) := by
+  rw [ext', ext', T.map_comp, ← C.comp_assoc, unc_nat]
 
-private def mateToCostrength (M : CotensorialMate T) : CotensorialStrength T where
-  σ' := mateToSigma' M
-  σ'_nat {A₁ A₂ B₁ B₂} f g := by
-    have hcoev : C.comp (C.ihomMap (C.id B₁) (C.tensorHom f g)) (C.coev A₁ B₁) =
-        C.comp (C.ihomMap g (C.id (C.tensor A₂ B₂))) (C.comp (C.coev A₂ B₂) f) := by
-      apply CMC.curry_eq_of_ev_eq
-      rw [CMC.ev_ihomMap_comp, CMC.ev_coev, C.comp_id, CMC.ev_ihomMap_comp, C.id_comp]
-      calc C.tensorHom f g
-          = C.comp (C.ev B₂ (C.tensor A₂ B₂))
-              (C.comp (C.tensorHom (C.coev A₂ B₂) (C.id B₂)) (C.tensorHom f g)) := by
-              rw [← C.comp_assoc, CMC.ev_coev, C.id_comp]
-        _ = C.comp (C.ev B₂ (C.tensor A₂ B₂)) (C.tensorHom (C.comp (C.coev A₂ B₂) f) g) := by
-              rw [← C.tensor_comp, C.id_comp]
-    unfold mateToSigma'
-    calc C.comp (T.onHom (C.tensorHom f g))
-            (C.comp (C.ev B₁ (T.onObj (C.tensor A₁ B₁)))
-              (C.tensorHom (C.comp (M.τ' B₁ (C.tensor A₁ B₁)) (T.onHom (C.coev A₁ B₁))) (C.id B₁)))
-        = C.comp (C.ev B₁ (T.onObj (C.tensor A₂ B₂)))
-            (C.tensorHom
-              (C.comp (C.ihomMap (C.id B₁) (T.onHom (C.tensorHom f g)))
-                (C.comp (M.τ' B₁ (C.tensor A₁ B₁)) (T.onHom (C.coev A₁ B₁))))
-              (C.id B₁)) := by rw [CMC.ev_ihomMap_comp]
-      _ = C.comp (C.ev B₁ (T.onObj (C.tensor A₂ B₂)))
-            (C.tensorHom
-              (C.comp (M.τ' B₁ (C.tensor A₂ B₂))
-                (T.onHom (C.comp (C.ihomMap (C.id B₁) (C.tensorHom f g)) (C.coev A₁ B₁))))
-              (C.id B₁)) := by
-            rw [← C.comp_assoc (C.ihomMap _ _), M.τ'_nat, C.comp_assoc, ← T.map_comp]
-      _ = C.comp (C.ev B₁ (T.onObj (C.tensor A₂ B₂)))
-            (C.tensorHom
-              (C.comp (C.ihomMap g (C.id (T.onObj (C.tensor A₂ B₂))))
-                (C.comp (M.τ' B₂ (C.tensor A₂ B₂)) (C.comp (T.onHom (C.coev A₂ B₂)) (T.onHom f))))
-              (C.id B₁)) := by
-            rw [hcoev, T.map_comp, T.map_comp, ← C.comp_assoc (M.τ' _ _), ← M.τ'_nat, T.map_id,
-                C.comp_assoc]
-      _ = C.comp
-            (C.comp (C.ev B₂ (T.onObj (C.tensor A₂ B₂)))
-              (C.tensorHom (C.comp (M.τ' B₂ (C.tensor A₂ B₂)) (T.onHom (C.coev A₂ B₂))) (C.id B₂)))
-            (C.tensorHom (T.onHom f) g) := by
-            rw [CMC.ev_ihomMap_comp, C.id_comp, C.comp_assoc, ← C.tensor_comp, C.id_comp, ← C.comp_assoc]
-  σ'_rightUnit A := by
-    have hcoev : C.comp (C.ihomMap (C.id C.unitObj) (C.rightUnitHom A)) (C.coev A C.unitObj) =
+lemma F2 (M : CotensorialMate T) {X D E E' : C.Obj} (h : C.Hom X (C.ihom D E)) (g : C.Hom E E') :
+    C.comp (T.onHom g) (ext' M h) = ext' M (C.comp (C.ihomMap (C.id D) g) h) := by
+  rw [ext', ext', T.map_comp, ← C.comp_assoc, ← M.τ'_nat, C.comp_assoc, unc_ihomMap_id]
+
+lemma F3 (M : CotensorialMate T) {X D D' E : C.Obj} (h : C.Hom X (C.ihom D E)) (f : C.Hom D' D) :
+    C.comp (ext' M h) (C.tensorHom (C.id _) f) = ext' M (C.comp (C.ihomMap f (C.id E)) h) := by
+  rw [ext', ext', T.map_comp, ← C.comp_assoc, ← M.τ'_nat, T.map_id, C.comp_assoc, unc_ihomMap,
+    C.id_comp]
+
+lemma F4 (M : CotensorialMate T) {X A B E : C.Obj} (h : C.Hom X (C.ihom (C.tensor A B) E)) :
+    C.comp (ext' M h) (C.assocHom (T.onObj X) A B) =
+      C.uncurry (C.comp (M.τ' B E) (ext' M (C.comp (C.curryIhomHom A B E) h))) := by
+  rw [ext', ← unc_unc_curryIhom, ← C.comp_assoc, M.τ'_curry, C.comp_assoc, unc_ihomMap_id, ext',
+    T.map_comp, C.comp_assoc]
+
+lemma F6 (M : CotensorialMate T) {X D E : C.Obj} (h : C.Hom X (C.ihom D E)) :
+    C.comp (ext' M h) (C.tensorHom (T.eta X) (C.id D)) = C.comp (T.eta E) (C.uncurry h) := by
+  rw [ext', ← unc_nat, C.comp_assoc, T.eta_nat, ← C.comp_assoc, M.τ'_eta, unc_ihomMap_id]
+
+lemma F7 (M : CotensorialMate T) {X D E : C.Obj} (h : C.Hom X (C.ihom D E)) :
+    C.comp (ext' M h) (C.tensorHom (T.mu X) (C.id D)) =
+      C.comp (T.mu E) (ext' M (C.comp (M.τ' D E) (T.onHom h))) := by
+  rw [ext', ← unc_nat, C.comp_assoc, T.mu_nat, ← C.comp_assoc, M.τ'_mu, C.comp_assoc,
+    C.comp_assoc, unc_ihomMap_id, ext', T.map_comp]
+
+def strOf' (M : CotensorialMate T) : CotensorialStrength T where
+  σ' A B := ext' M (C.coev A B)
+  σ'_nat := by
+    intro A₁ A₂ B₁ B₂ f g
+    rw [F2, tens_split' C (T.onHom f) g, ← C.comp_assoc, F3, ← F1, C.comp_assoc]
+    congr 1
+    apply unc_inj
+    rw [unc_ihomMap_id, unc_coev, C.comp_id, unc_ihomMap, C.id_comp, unc_nat, unc_coev, C.id_comp,
+      ← C.tensor_comp, C.id_comp, C.comp_id]
+  σ'_rightUnit := by
+    intro A
+    rw [F2]
+    have : C.comp (C.ihomMap (C.id C.unitObj) (C.rightUnitHom A)) (C.coev A C.unitObj) =
         C.unitIhomHom A := by
-      apply CMC.curry_eq_of_ev_eq
-      rw [CMC.ev_ihomMap_comp, CMC.ev_coev, C.comp_id, CMC.ev_unitIhomHom]
-    unfold mateToSigma'
-    calc C.comp (T.onHom (C.rightUnitHom A))
-            (C.comp (C.ev C.unitObj (T.onObj (C.tensor A C.unitObj)))
-              (C.tensorHom (C.comp (M.τ' C.unitObj (C.tensor A C.unitObj)) (T.onHom (C.coev A C.unitObj)))
-                (C.id C.unitObj)))
-        = C.comp (C.ev C.unitObj (T.onObj A))
-            (C.tensorHom
-              (C.comp (C.ihomMap (C.id C.unitObj) (T.onHom (C.rightUnitHom A)))
-                (C.comp (M.τ' C.unitObj (C.tensor A C.unitObj)) (T.onHom (C.coev A C.unitObj))))
-              (C.id C.unitObj)) := by rw [CMC.ev_ihomMap_comp]
-      _ = C.comp (C.ev C.unitObj (T.onObj A))
-            (C.tensorHom (C.comp (M.τ' C.unitObj A) (T.onHom (C.unitIhomHom A))) (C.id C.unitObj)) := by
-            rw [← C.comp_assoc (C.ihomMap _ _), M.τ'_nat, C.comp_assoc, ← T.map_comp, hcoev]
-      _ = C.rightUnitHom (T.onObj A) := by rw [M.τ'_unit, CMC.ev_unitIhomHom]
-  σ'_assoc A B D := by
-    have hcoev :
-        C.comp (C.curryIhomHom B D (C.tensor A (C.tensor B D))) (C.coev A (C.tensor B D)) =
-        C.comp (C.ihomMap (C.id B) (C.ihomMap (C.id D) (C.assocHom A B D)))
-          (C.comp (C.ihomMap (C.id B) (C.coev (C.tensor A B) D)) (C.coev A B)) := by
-      apply CMC.double_curry_eq_of_ev_eq
-      calc C.comp (C.ev D (C.tensor A (C.tensor B D)))
-              (C.tensorHom
-                (C.comp (C.ev B (C.ihom D (C.tensor A (C.tensor B D))))
-                  (C.tensorHom (C.comp (C.curryIhomHom B D (C.tensor A (C.tensor B D))) (C.coev A (C.tensor B D))) (C.id B)))
-                (C.id D))
-          = C.comp (C.comp (C.ev D (C.tensor A (C.tensor B D)))
-              (C.tensorHom
-                (C.comp (C.ev B (C.ihom D (C.tensor A (C.tensor B D))))
-                  (C.tensorHom (C.curryIhomHom B D (C.tensor A (C.tensor B D))) (C.id B)))
-                (C.id D)))
-              (C.tensorHom (C.tensorHom (C.coev A (C.tensor B D)) (C.id B)) (C.id D)) := by
-              rw [← C.id_comp (C.id B), C.tensor_comp, ← C.comp_assoc, C.id_comp,
-                  ← C.id_comp (C.id D), C.tensor_comp, ← C.comp_assoc, C.id_comp]
-        _ = C.comp (C.ev (C.tensor B D) (C.tensor A (C.tensor B D)))
-              (C.comp (C.tensorHom (C.coev A (C.tensor B D)) (C.id (C.tensor B D))) (C.assocHom A B D)) := by
-              rw [CMC.ev_curryIhomHom_2, C.comp_assoc, C.assoc_nat, C.tensor_id]
-        _ = C.assocHom A B D := by rw [← C.comp_assoc, CMC.ev_coev, C.id_comp]
-        _ = C.comp (C.ev D (C.tensor A (C.tensor B D)))
-              (C.tensorHom
-                (C.comp (C.ihomMap (C.id D) (C.assocHom A B D))
-                  (C.comp (C.coev (C.tensor A B) D)
-                    (C.comp (C.ev B (C.tensor A B)) (C.tensorHom (C.coev A B) (C.id B)))))
-                (C.id D)) := by
-              rw [CMC.ev_coev, C.comp_id, CMC.ev_ihomMap_comp, CMC.ev_coev, C.comp_id]
-        _ = C.comp (C.ev D (C.tensor A (C.tensor B D)))
-              (C.tensorHom
-                (C.comp (C.ev B (C.ihom D (C.tensor A (C.tensor B D))))
-                  (C.tensorHom
-                    (C.comp (C.ihomMap (C.id B) (C.ihomMap (C.id D) (C.assocHom A B D)))
-                      (C.comp (C.ihomMap (C.id B) (C.coev (C.tensor A B) D)) (C.coev A B)))
-                    (C.id B)))
-                (C.id D)) := by
-              rw [CMC.ev_ihomMap_comp, CMC.ev_ihomMap_comp, CMC.ev_ihomMap_comp, CMC.ev_ihomMap_comp]
-    have hStep :
-        C.comp (C.ev D (T.onObj (C.tensor A (C.tensor B D))))
-          (C.tensorHom
-            (C.comp (C.ev B (C.ihom D (T.onObj (C.tensor A (C.tensor B D)))))
-              (C.tensorHom
-                (C.comp (C.curryIhomHom B D (T.onObj (C.tensor A (C.tensor B D))))
-                  (C.comp (M.τ' (C.tensor B D) (C.tensor A (C.tensor B D))) (T.onHom (C.coev A (C.tensor B D)))))
-                (C.id B)))
-            (C.id D)) =
-        C.comp (mateToSigma' M A (C.tensor B D)) (C.assocHom (T.onObj A) B D) := by
-      unfold mateToSigma'
-      calc C.comp (C.ev D (T.onObj (C.tensor A (C.tensor B D))))
-              (C.tensorHom
-                (C.comp (C.ev B (C.ihom D (T.onObj (C.tensor A (C.tensor B D)))))
-                  (C.tensorHom
-                    (C.comp (C.curryIhomHom B D (T.onObj (C.tensor A (C.tensor B D))))
-                      (C.comp (M.τ' (C.tensor B D) (C.tensor A (C.tensor B D))) (T.onHom (C.coev A (C.tensor B D)))))
-                    (C.id B)))
-                (C.id D))
-          = C.comp (C.comp (C.ev D (T.onObj (C.tensor A (C.tensor B D))))
-              (C.tensorHom
-                (C.comp (C.ev B (C.ihom D (T.onObj (C.tensor A (C.tensor B D)))))
-                  (C.tensorHom (C.curryIhomHom B D (T.onObj (C.tensor A (C.tensor B D)))) (C.id B)))
-                (C.id D)))
-              (C.tensorHom
-                (C.tensorHom (C.comp (M.τ' (C.tensor B D) (C.tensor A (C.tensor B D)))
-                  (T.onHom (C.coev A (C.tensor B D)))) (C.id B))
-                (C.id D)) := by
-              rw [← C.id_comp (C.id B), C.tensor_comp, ← C.comp_assoc, C.id_comp,
-                  ← C.id_comp (C.id D), C.tensor_comp, ← C.comp_assoc, C.id_comp]
-        _ = C.comp (C.ev (C.tensor B D) (T.onObj (C.tensor A (C.tensor B D))))
-              (C.comp (C.tensorHom (C.comp (M.τ' (C.tensor B D) (C.tensor A (C.tensor B D)))
-                  (T.onHom (C.coev A (C.tensor B D)))) (C.id (C.tensor B D)))
-                (C.assocHom (T.onObj A) B D)) := by
-              rw [CMC.ev_curryIhomHom_2, C.comp_assoc, C.assoc_nat, C.tensor_id]
-        _ = _ := by rw [← C.comp_assoc]
-    rw [← hStep, ← C.comp_assoc (C.curryIhomHom _ _ _), M.τ'_curry]
-    calc C.comp (T.onHom (C.assocHom A B D))
-            (C.comp (mateToSigma' M (C.tensor A B) D) (C.tensorHom (mateToSigma' M A B) (C.id D)))
-        = C.comp (C.ev D (T.onObj (C.tensor A (C.tensor B D))))
-            (C.tensorHom
-              (C.comp (C.ihomMap (C.id D) (T.onHom (C.assocHom A B D)))
-                (C.comp (M.τ' D (C.tensor (C.tensor A B) D))
-                  (C.comp (T.onHom (C.coev (C.tensor A B) D)) (mateToSigma' M A B))))
-              (C.id D)) := by
-            unfold mateToSigma'
-            rw [CMC.ev_ihomMap_comp, C.comp_assoc (C.ev D _), ← C.tensor_comp, C.id_comp, C.comp_assoc (M.τ' D _)]
-      _ = C.comp (C.ev D (T.onObj (C.tensor A (C.tensor B D))))
-            (C.tensorHom
-              (C.comp (M.τ' D (C.tensor A (C.tensor B D)))
-                (C.comp (T.onHom (C.comp (C.ihomMap (C.id D) (C.assocHom A B D)) (C.coev (C.tensor A B) D)))
-                  (mateToSigma' M A B)))
-              (C.id D)) := by
-            rw [← C.comp_assoc (C.ihomMap _ _), M.τ'_nat, C.comp_assoc,
-                ← C.comp_assoc (T.onHom (C.ihomMap _ _)), ← T.map_comp]
-      _ = C.comp (C.ev D (T.onObj (C.tensor A (C.tensor B D))))
-            (C.tensorHom
-              (C.comp (M.τ' D (C.tensor A (C.tensor B D)))
-                (C.comp (C.ev B (T.onObj (C.ihom D (C.tensor A (C.tensor B D)))))
-                  (C.tensorHom
-                    (C.comp (M.τ' B (C.ihom D (C.tensor A (C.tensor B D))))
-                      (T.onHom (C.comp (C.ihomMap (C.id B)
-                          (C.comp (C.ihomMap (C.id D) (C.assocHom A B D)) (C.coev (C.tensor A B) D)))
-                        (C.coev A B))))
-                    (C.id B))))
-              (C.id D)) := by
-            unfold mateToSigma'
-            rw [← CMC.ev_ihomMap_comp, ← C.comp_assoc (C.ihomMap _ _),
-                M.τ'_nat, C.comp_assoc, ← T.map_comp]
-      _ = C.comp (C.ev D (T.onObj (C.tensor A (C.tensor B D))))
-            (C.tensorHom
-              (C.comp (C.ev B (C.ihom D (T.onObj (C.tensor A (C.tensor B D)))))
-                (C.tensorHom
-                  (C.comp (C.ihomMap (C.id B) (M.τ' D (C.tensor A (C.tensor B D))))
-                    (C.comp (M.τ' B (C.ihom D (C.tensor A (C.tensor B D))))
-                      (C.comp (T.onHom (C.curryIhomHom B D (C.tensor A (C.tensor B D))))
-                        (T.onHom (C.coev A (C.tensor B D))))))
-                  (C.id B)))
-              (C.id D)) := by
-            have hMap :
-                C.comp (C.ihomMap (C.id B)
-                    (C.comp (C.ihomMap (C.id D) (C.assocHom A B D)) (C.coev (C.tensor A B) D)))
-                  (C.coev A B) =
-                C.comp (C.curryIhomHom B D (C.tensor A (C.tensor B D))) (C.coev A (C.tensor B D)) := by
-              rw [hcoev]; apply CMC.curry_eq_of_ev_eq
-              rw [CMC.ev_ihomMap_comp, CMC.ev_ihomMap_comp, CMC.ev_ihomMap_comp, C.comp_assoc]
-            rw [hMap, T.map_comp, CMC.ev_ihomMap_comp]
-      _ = _ := by rw [C.comp_assoc, C.comp_assoc]
-  σ'_eta A B := by
-    unfold mateToSigma'
-    calc C.comp
-            (C.comp (C.ev B (T.onObj (C.tensor A B)))
-              (C.tensorHom (C.comp (M.τ' B (C.tensor A B)) (T.onHom (C.coev A B))) (C.id B)))
-            (C.tensorHom (T.eta A) (C.id B))
-        = C.comp (C.ev B (T.onObj (C.tensor A B)))
-            (C.tensorHom (C.comp (M.τ' B (C.tensor A B)) (C.comp (T.onHom (C.coev A B)) (T.eta A))) (C.id B)) := by
-            rw [C.comp_assoc, ← C.tensor_comp, C.id_comp, ← C.comp_assoc, C.comp_assoc]
-      _ = C.comp (C.ev B (T.onObj (C.tensor A B)))
-            (C.tensorHom (C.comp (C.ihomMap (C.id B) (T.eta (C.tensor A B))) (C.coev A B)) (C.id B)) := by
-            rw [T.eta_nat, ← C.comp_assoc, M.τ'_eta]
-      _ = T.eta (C.tensor A B) := by rw [CMC.ev_ihomMap_comp, CMC.ev_coev, C.comp_id]
-  σ'_mu A B := by
-    unfold mateToSigma'
-    calc C.comp
-            (C.comp (C.ev B (T.onObj (C.tensor A B)))
-              (C.tensorHom (C.comp (M.τ' B (C.tensor A B)) (T.onHom (C.coev A B))) (C.id B)))
-            (C.tensorHom (T.mu A) (C.id B))
-        = C.comp (C.ev B (T.onObj (C.tensor A B)))
-            (C.tensorHom
-              (C.comp (C.comp (M.τ' B (C.tensor A B)) (T.mu (C.ihom B (C.tensor A B))))
-                (T.onHom (T.onHom (C.coev A B))))
-              (C.id B)) := by
-            rw [C.comp_assoc, ← C.tensor_comp, C.id_comp, C.comp_assoc (M.τ' _ _),
-                T.mu_nat, ← C.comp_assoc (M.τ' _ _)]
-      _ = C.comp (T.mu (C.tensor A B))
-            (C.comp (C.ev B (T.onObj (T.onObj (C.tensor A B))))
-              (C.tensorHom
-                (C.comp (M.τ' B (T.onObj (C.tensor A B)))
-                  (T.onHom (C.comp (M.τ' B (C.tensor A B)) (T.onHom (C.coev A B)))))
-                (C.id B))) := by
-            rw [M.τ'_mu, C.comp_assoc, C.comp_assoc, ← T.map_comp, CMC.ev_ihomMap_comp]
-      _ = C.comp (T.mu (C.tensor A B))
-            (C.comp (T.onHom (C.comp (C.ev B (T.onObj (C.tensor A B)))
-                (C.tensorHom (C.comp (M.τ' B (C.tensor A B)) (T.onHom (C.coev A B))) (C.id B))))
-              (C.comp (C.ev B (T.onObj (C.tensor (T.onObj A) B)))
-                (C.tensorHom (C.comp (M.τ' B (C.tensor (T.onObj A) B)) (T.onHom (C.coev (T.onObj A) B)))
-                  (C.id B)))) := by
-            have hcoev :
-                C.comp (C.ihomMap (C.id B)
-                    (C.comp (C.ev B (T.onObj (C.tensor A B)))
-                      (C.tensorHom (C.comp (M.τ' B (C.tensor A B)) (T.onHom (C.coev A B))) (C.id B))))
-                  (C.coev (T.onObj A) B) =
-                C.comp (M.τ' B (C.tensor A B)) (T.onHom (C.coev A B)) := by
-              apply CMC.curry_eq_of_ev_eq
-              rw [CMC.ev_ihomMap_comp, CMC.ev_coev, C.comp_id]
-            conv => lhs; rw [← hcoev]
-            rw [T.map_comp, ← C.comp_assoc (M.τ' _ _), ← M.τ'_nat, C.comp_assoc,
-                CMC.ev_ihomMap_comp]
+      apply unc_inj
+      rw [unc_ihomMap_id, unc_coev, C.comp_id, ClosedMonoidalCat.unitIhomHom, C.uncurry_curry]
+    rw [this, ext', M.τ'_unit, ClosedMonoidalCat.unitIhomHom, C.uncurry_curry]
+  σ'_assoc := by
+    intro A B D
+    show _ = C.comp (ext' M (C.coev A (C.tensor B D))) _
+    rw [F4]
+    have e1 : C.comp (C.curryIhomHom B D (C.tensor A (C.tensor B D))) (C.coev A (C.tensor B D)) =
+        C.comp (C.ihomMap (C.id B) (C.curry (C.assocHom A B D))) (C.coev A B) := by
+      apply unc_unc_inj
+      rw [unc_unc_curryIhom, unc_coev, C.id_comp, unc_ihomMap_id, unc_coev, C.comp_id,
+        C.uncurry_curry]
+    have e2 : C.curry (C.assocHom A B D) =
+        C.comp (C.ihomMap (C.id D) (C.assocHom A B D)) (C.coev (C.tensor A B) D) := by
+      apply unc_inj
+      rw [unc_ihomMap_id, unc_coev, C.comp_id, C.uncurry_curry]
+    rw [e1, ← F2, ← C.comp_assoc (M.τ' _ _), unc_nat]
+    show _ = C.comp (ext' M (C.curry (C.assocHom A B D))) _
+    rw [e2, ← F2]
+    simp only [C.comp_assoc]
+  σ'_eta := by
+    intro A B
+    rw [F6, unc_coev, C.comp_id]
+  σ'_mu := by
+    intro A B
+    rw [F7, F2]
+    congr 2
+    apply unc_inj
+    rw [unc_ihomMap_id, unc_coev, C.comp_id]
+    rfl
 
-private theorem costrength_ext {S₁ S₂ : CotensorialStrength T}
-    (h : ∀ A B, S₁.σ' A B = S₂.σ' A B) : S₁ = S₂ := by
-  cases S₁; cases S₂
-  have hfn : (fun A B => _) = (fun A B => _) := funext fun A => funext fun B => h A B
+lemma str'_ext {S1 S2 : CotensorialStrength T} (h : ∀ A B, S1.σ' A B = S2.σ' A B) : S1 = S2 := by
+  cases S1; cases S2
   congr
+  funext A B
+  exact h A B
 
-private theorem mate_ext {M₁ M₂ : CotensorialMate T}
-    (h : ∀ A B, M₁.τ' A B = M₂.τ' A B) : M₁ = M₂ := by
-  cases M₁; cases M₂
-  have hfn : (fun A B => _) = (fun A B => _) := funext fun A => funext fun B => h A B
+lemma mate_ext {K1 K2 : CotensorialMate T} (h : ∀ A B, K1.τ' A B = K2.τ' A B) : K1 = K2 := by
+  cases K1; cases K2
   congr
+  funext A B
+  exact h A B
 
-private def costrengthEquivMate : CotensorialStrength T ≃ CotensorialMate T where
-  toFun := costrengthToMate
-  invFun := mateToCostrength
-  left_inv S' := by
-    apply costrength_ext; intro A B
-    change C.comp (C.ev B (T.onObj (C.tensor A B)))
-      (C.tensorHom (C.comp (costrengthToTau' S' B (C.tensor A B)) (T.onHom (C.coev A B))) (C.id B)) = S'.σ' A B
-    rw [ev_costrengthToTau'_tensor, ← S'.σ'_nat, ← C.comp_assoc, ← T.map_comp,
-        CMC.ev_coev, T.map_id, C.id_comp]
-  right_inv M := by
-    apply mate_ext; intro A B
-    apply CMC.curry_eq_of_ev_eq
-    dsimp only [costrengthToMate, mateToCostrength]
-    rw [ev_costrengthToTau', mate_ev_sigma']
+def equiv2 (T : MonadOn C) : CotensorialStrength T ≃ CotensorialMate T where
+  toFun := mateOf
+  invFun := strOf'
+  left_inv := by
+    intro S
+    apply str'_ext
+    intro A B
+    show C.uncurry (C.comp (costrengthToTau' S _ _) (T.onHom (C.coev A B))) = S.σ' A B
+    rw [unc_nat, unc_tau', C.comp_assoc, s'NatL, Tunc, unc_coev, T.map_id, C.id_comp]
+  right_inv := by
+    intro K
+    apply mate_ext
+    intro A B
+    show costrengthToTau' (strOf' K) A B = K.τ' A B
+    apply unc_inj
+    rw [unc_tau']
+    show C.comp (T.onHom (C.ev A B)) (ext' K (C.coev (C.ihom A B) A)) = _
+    rw [F2]
+    have : C.comp (C.ihomMap (C.id A) (C.ev A B)) (C.coev (C.ihom A B) A) = C.id _ := by
+      apply unc_inj
+      rw [unc_ihomMap_id, unc_coev, C.comp_id, ClosedMonoidalCat.ev]
+    rw [this, ext', T.map_id, C.comp_id]
 
-end Clause2
+end P2
 
-/-! ### 4. Clause 3: Exact Mate Equivalences for `(diamond)` and `(heart)` -/
+end OMA.X155B
 
-section Clause3
+namespace OMA.X155B
+
+open OMA.S_mo_118659
+
+section P3
 
 variable {C : ClosedMonoidalCat} {T : MonadOn C}
-variable (S : TensorialStrength T) (S' : CotensorialStrength T)
 
-private theorem compatDiamond_iff_mateDiamond :
+def DL (S : TensorialStrength T) (S' : CotensorialStrength T) (A B : C.Obj) :
+    C.Hom (C.tensor (T.onObj A) (T.onObj B)) (T.onObj (C.tensor A B)) :=
+  C.comp (T.mu (C.tensor A B)) (C.comp (T.onHom (S'.σ' A B)) (S.σ (T.onObj A) B))
+
+def DR (S : TensorialStrength T) (S' : CotensorialStrength T) (A B : C.Obj) :
+    C.Hom (C.tensor (T.onObj A) (T.onObj B)) (T.onObj (C.tensor A B)) :=
+  C.comp (T.mu (C.tensor A B)) (C.comp (T.onHom (S.σ A B)) (S'.σ' A (T.onObj B)))
+
+lemma muN {A B W : C.Obj} (f : C.Hom A B) (x : C.Hom W (T.onObj (T.onObj A))) :
+    C.comp (T.onHom f) (C.comp (T.mu A) x) = C.comp (T.mu B) (C.comp (T.onHom (T.onHom f)) x) := by
+  rw [← C.comp_assoc, T.mu_nat, C.comp_assoc]
+
+lemma DL_nat (S : TensorialStrength T) (S' : CotensorialStrength T) {A A' : C.Obj} (B : C.Obj)
+    (f : C.Hom A A') :
+    C.comp (T.onHom (C.tensorHom f (C.id B))) (DL S S' A B) =
+      C.comp (DL S S' A' B) (C.tensorHom (T.onHom f) (C.id _)) := by
+  unfold DL
+  rw [muN, ← C.comp_assoc (T.onHom (T.onHom _)), ← T.map_comp, ← s'NatL, T.map_comp, C.comp_assoc,
+    ← sNatL]
+  simp only [C.comp_assoc]
+
+lemma DR_nat (S : TensorialStrength T) (S' : CotensorialStrength T) {A A' : C.Obj} (B : C.Obj)
+    (f : C.Hom A A') :
+    C.comp (T.onHom (C.tensorHom f (C.id B))) (DR S S' A B) =
+      C.comp (DR S S' A' B) (C.tensorHom (T.onHom f) (C.id _)) := by
+  unfold DR
+  rw [muN, ← C.comp_assoc (T.onHom (T.onHom _)), ← T.map_comp, ← sNatL, T.map_comp, C.comp_assoc,
+    ← s'NatL]
+  simp only [C.comp_assoc]
+
+lemma recov_gen {A B : C.Obj}
+    (G : ∀ X : C.Obj, C.Hom (C.tensor (T.onObj X) (T.onObj B)) (T.onObj (C.tensor X B)))
+    (hG : ∀ {X X' : C.Obj} (f : C.Hom X X'),
+      C.comp (T.onHom (C.tensorHom f (C.id B))) (G X) = C.comp (G X') (C.tensorHom (T.onHom f) (C.id _))) :
+    G A = C.comp (T.onHom (C.ev B (C.tensor A B)))
+      (C.comp (G (C.ihom B (C.tensor A B))) (C.tensorHom (T.onHom (C.coev A B)) (C.id _))) := by
+  rw [← hG, Tunc, unc_coev, T.map_id, C.id_comp]
+
+lemma unc_mateL (S : TensorialStrength T) (S' : CotensorialStrength T) (A B : C.Obj) :
+    C.uncurry (C.comp (C.ihomMap (C.id (T.onObj A)) (T.mu B))
+      (C.comp (costrengthToTau' S' (T.onObj A) (T.onObj B)) (T.onHom (strengthToTau S A B)))) =
+    C.comp (T.onHom (C.ev A B)) (DR S S' (C.ihom A B) A) := by
+  rw [unc_ihomMap_id, unc_nat, unc_tau', C.comp_assoc, s'NatL, Tunc, unc_tau, DR]
+  simp only [T.map_comp, C.comp_assoc]
+  rw [← muN]
+
+lemma unc_mateR (S : TensorialStrength T) (S' : CotensorialStrength T) (A B : C.Obj) :
+    C.uncurry (C.comp (C.ihomMap (C.id (T.onObj A)) (T.mu B))
+      (C.comp (strengthToTau S A (T.onObj B)) (costrengthToTau' S' A B))) =
+    C.comp (T.onHom (C.ev A B)) (DL S S' (C.ihom A B) A) := by
+  rw [unc_ihomMap_id, unc_nat, unc_tau, C.comp_assoc, sNatL, Tunc, unc_tau', DL]
+  simp only [T.map_comp, C.comp_assoc]
+  rw [← muN]
+
+lemma diamond_iff (S : TensorialStrength T) (S' : CotensorialStrength T) :
     CompatDiamond S S' ↔ MateDiamond (strengthToTau S) (costrengthToTau' S') := by
   constructor
-  · intro hD A B
-    apply CMC.curry_eq_of_ev_eq
-    rw [CMC.ev_ihomMap_comp, CMC.ev_ihomMap_comp]
-    rw [ev_costrengthToTau'_tensor, ← S'.σ'_nat, ← C.comp_assoc (T.onHom (C.ev _ _)),
-        ← T.map_comp, ev_strengthToTau, T.map_comp, C.comp_assoc]
-    rw [ev_strengthToTau_tensor, ← T.map_id A, ← S.σ_nat, ← C.comp_assoc (T.onHom (C.ev _ _)),
-        ← T.map_comp, ev_costrengthToTau', T.map_comp, C.comp_assoc]
-    rw [← C.comp_assoc (T.mu B), ← T.mu_nat, C.comp_assoc,
-        ← C.comp_assoc (T.mu B), ← T.mu_nat, C.comp_assoc]
-    have hD_inst := hD (C.ihom A B) A
-    rw [← C.comp_assoc (T.mu _), ← C.comp_assoc (T.mu _)] at hD_inst
-    calc C.comp (T.onHom (C.ev A B))
-            (C.comp (T.mu (C.tensor (C.ihom A B) A))
-              (C.comp (T.onHom (S.σ (C.ihom A B) A)) (S'.σ' (C.ihom A B) (T.onObj A))))
-        = C.comp (T.onHom (C.ev A B))
-            (C.comp (C.comp (T.mu (C.tensor (C.ihom A B) A)) (T.onHom (S.σ (C.ihom A B) A)))
-              (S'.σ' (C.ihom A B) (T.onObj A))) := by rw [← C.comp_assoc (T.mu _)]
-      _ = C.comp (T.onHom (C.ev A B))
-            (C.comp (C.comp (T.mu (C.tensor (C.ihom A B) A)) (T.onHom (S'.σ' (C.ihom A B) A)))
-              (S.σ (T.onObj (C.ihom A B)) A)) := by rw [← hD_inst]
-      _ = _ := by rw [C.comp_assoc]
-  · intro hM A B
-    have hM_ev := congrArg (fun g => C.comp (C.ev (T.onObj B) (T.onObj (C.tensor A B)))
-      (C.tensorHom (C.comp g (T.onHom (C.coev A B))) (C.id (T.onObj B)))) (hM B (C.tensor A B))
-    have hL :
-        C.comp (C.ev (T.onObj B) (T.onObj (C.tensor A B)))
-          (C.tensorHom
-            (C.comp
-              (C.comp (C.ihomMap (C.id (T.onObj B)) (T.mu (C.tensor A B)))
-                (C.comp (costrengthToTau' S' (T.onObj B) (T.onObj (C.tensor A B)))
-                  (T.onHom (strengthToTau S B (C.tensor A B)))))
-              (T.onHom (C.coev A B)))
-            (C.id (T.onObj B))) =
-        C.comp (T.mu (C.tensor A B)) (C.comp (T.onHom (S.σ A B)) (S'.σ' A (T.onObj B))) := by
-      rw [C.comp_assoc, C.comp_assoc, CMC.ev_ihomMap_comp,
-          ev_costrengthToTau'_tensor, ← T.map_comp, ← S'.σ'_nat,
-          ← C.comp_assoc (T.onHom (C.ev _ _)), ← T.map_comp,
-          ev_strengthToTau_tensor, ← T.map_id B, ← S.σ_nat,
-          ← C.comp_assoc (T.onHom (C.ev _ _)), ← T.map_comp, CMC.ev_coev, T.map_id, C.id_comp]
-    have hR :
-        C.comp (C.ev (T.onObj B) (T.onObj (C.tensor A B)))
-          (C.tensorHom
-            (C.comp
-              (C.comp (C.ihomMap (C.id (T.onObj B)) (T.mu (C.tensor A B)))
-                (C.comp (strengthToTau S B (T.onObj (C.tensor A B)))
-                  (costrengthToTau' S' B (C.tensor A B))))
-              (T.onHom (C.coev A B)))
-            (C.id (T.onObj B))) =
-        C.comp (T.mu (C.tensor A B)) (C.comp (T.onHom (S'.σ' A B)) (S.σ (T.onObj A) B)) := by
-      rw [C.comp_assoc, C.comp_assoc, CMC.ev_ihomMap_comp,
-          ev_strengthToTau_tensor, ← T.map_id B, ← S.σ_nat,
-          ← C.comp_assoc (T.onHom (C.ev _ _)), ← T.map_comp,
-          ev_costrengthToTau'_tensor, ← S'.σ'_nat,
-          ← C.comp_assoc (T.onHom (C.ev _ _)), ← T.map_comp, CMC.ev_coev, T.map_id, C.id_comp]
-    rw [hL, hR] at hM_ev
-    exact hM_ev.symm
+  · intro h A B
+    apply unc_inj
+    rw [unc_mateL, unc_mateR]
+    have := h (C.ihom A B) A
+    change DL S S' _ _ = DR S S' _ _ at this
+    rw [this]
+  · intro h A B
+    change DL S S' A B = DR S S' A B
+    have h1 := congrArg C.uncurry (h B (C.tensor A B))
+    rw [unc_mateL, unc_mateR] at h1
+    rw [recov_gen (A := A) (B := B) (fun X => DL S S' X B) (fun f => DL_nat S S' B f),
+      recov_gen (A := A) (B := B) (fun X => DR S S' X B) (fun f => DR_nat S S' B f),
+      ← C.comp_assoc, ← C.comp_assoc, h1]
 
-private theorem compatHeart_iff_mateHeart :
+end P3
+
+end OMA.X155B
+
+namespace OMA.X155B
+
+open OMA.S_mo_118659
+
+section P4
+
+variable {C : ClosedMonoidalCat} {T : MonadOn C}
+
+def HL (S : TensorialStrength T) (S' : CotensorialStrength T) (A B D : C.Obj) :
+    C.Hom (C.tensor (C.tensor A (T.onObj B)) D) (T.onObj (C.tensor A (C.tensor B D))) :=
+  C.comp (T.onHom (C.assocHom A B D))
+    (C.comp (S'.σ' (C.tensor A B) D) (C.tensorHom (S.σ A B) (C.id D)))
+
+def HR (S : TensorialStrength T) (S' : CotensorialStrength T) (A B D : C.Obj) :
+    C.Hom (C.tensor (C.tensor A (T.onObj B)) D) (T.onObj (C.tensor A (C.tensor B D))) :=
+  C.comp (S.σ A (C.tensor B D))
+    (C.comp (C.tensorHom (C.id A) (S'.σ' B D)) (C.assocHom A (T.onObj B) D))
+
+lemma assoc_natL {A A' B D : C.Obj} (f : C.Hom A A') :
+    C.comp (C.assocHom A' B D) (C.tensorHom (C.tensorHom f (C.id B)) (C.id D)) =
+      C.comp (C.tensorHom f (C.id (C.tensor B D))) (C.assocHom A B D) := by
+  rw [C.assoc_nat, C.tensor_id]
+
+lemma HL_nat (S : TensorialStrength T) (S' : CotensorialStrength T) {A A' : C.Obj} (B D : C.Obj)
+    (f : C.Hom A A') :
+    C.comp (T.onHom (C.tensorHom f (C.id (C.tensor B D)))) (HL S S' A B D) =
+      C.comp (HL S S' A' B D) (C.tensorHom (C.tensorHom f (C.id _)) (C.id D)) := by
+  unfold HL
+  rw [← C.comp_assoc, ← T.map_comp, ← assoc_natL, T.map_comp, C.comp_assoc,
+    ← C.comp_assoc (T.onHom (C.tensorHom (C.tensorHom f (C.id B)) (C.id D))), ← s'NatL,
+    C.comp_assoc, ← comp_tens_id, ← sNatL, comp_tens_id]
+  simp only [C.comp_assoc]
+
+lemma HR_nat (S : TensorialStrength T) (S' : CotensorialStrength T) {A A' : C.Obj} (B D : C.Obj)
+    (f : C.Hom A A') :
+    C.comp (T.onHom (C.tensorHom f (C.id (C.tensor B D)))) (HR S S' A B D) =
+      C.comp (HR S S' A' B D) (C.tensorHom (C.tensorHom f (C.id _)) (C.id D)) := by
+  unfold HR
+  rw [← C.comp_assoc, ← sNatL, C.comp_assoc, ← C.comp_assoc (C.tensorHom f _), ← tens_swap,
+    C.comp_assoc, ← assoc_natL]
+  simp only [C.comp_assoc]
+
+lemma unc_heartL (S : TensorialStrength T) (S' : CotensorialStrength T) (B D E : C.Obj) :
+    C.uncurry (C.uncurry (C.comp (C.curryIhomHom (T.onObj B) D (T.onObj E))
+      (C.comp (C.ihomMap (S'.σ' B D) (C.id (T.onObj E))) (strengthToTau S (C.tensor B D) E)))) =
+    C.comp (T.onHom (C.ev (C.tensor B D) E)) (HR S S' (C.ihom (C.tensor B D) E) B D) := by
+  rw [unc_unc_curryIhom, unc_ihomMap, C.id_comp, unc_tau, HR]
+  simp only [C.comp_assoc]
+
+lemma unc_heartR (S : TensorialStrength T) (S' : CotensorialStrength T) (B D E : C.Obj) :
+    C.uncurry (C.uncurry (C.comp (C.ihomMap (C.id (T.onObj B)) (costrengthToTau' S' D E))
+      (C.comp (strengthToTau S B (C.ihom D E)) (C.curryIhomHom B D E)))) =
+    C.comp (T.onHom (C.ev (C.tensor B D) E)) (HL S S' (C.ihom (C.tensor B D) E) B D) := by
+  rw [unc_ihomMap_id, unc_nat C (strengthToTau S B _), unc_tau, C.comp_assoc, sNatL, Tunc,
+    ← C.comp_assoc (costrengthToTau' S' D E), unc_nat, unc_nat, unc_tau']
+  simp only [C.comp_assoc]
+  rw [reas C (s'NatL S' _ _), Tunc, uu_curryIhom, HL, T.map_comp, C.comp_assoc]
+
+lemma recov_heart {A B D : C.Obj}
+    (G : ∀ X : C.Obj, C.Hom (C.tensor (C.tensor X (T.onObj B)) D) (T.onObj (C.tensor X (C.tensor B D))))
+    (hG : ∀ {X X' : C.Obj} (f : C.Hom X X'),
+      C.comp (T.onHom (C.tensorHom f (C.id (C.tensor B D)))) (G X) =
+        C.comp (G X') (C.tensorHom (C.tensorHom f (C.id _)) (C.id D))) :
+    G A = C.comp (T.onHom (C.ev (C.tensor B D) (C.tensor A (C.tensor B D))))
+      (C.comp (G (C.ihom (C.tensor B D) (C.tensor A (C.tensor B D))))
+        (C.tensorHom (C.tensorHom (C.coev A (C.tensor B D)) (C.id _)) (C.id D))) := by
+  rw [← hG, Tunc, unc_coev, T.map_id, C.id_comp]
+
+lemma heart_iff (S : TensorialStrength T) (S' : CotensorialStrength T) :
     CompatHeart S S' ↔ MateHeart (strengthToTau S) (costrengthToTau' S') S' := by
   constructor
-  · intro hH B D E
-    apply CMC.double_curry_eq_of_ev_eq
-    have hLHS :
-        C.comp (C.ev D (T.onObj E))
-          (C.tensorHom
-            (C.comp (C.ev (T.onObj B) (C.ihom D (T.onObj E)))
-              (C.tensorHom
-                (C.comp (C.curryIhomHom (T.onObj B) D (T.onObj E))
-                  (C.comp (C.ihomMap (S'.σ' B D) (C.id (T.onObj E))) (strengthToTau S (C.tensor B D) E)))
-                (C.id (T.onObj B))))
-            (C.id D)) =
-        C.comp (T.onHom (C.ev (C.tensor B D) E))
-          (C.comp (S.σ (C.ihom (C.tensor B D) E) (C.tensor B D))
-            (C.comp (C.tensorHom (C.id (C.ihom (C.tensor B D) E)) (S'.σ' B D))
-              (C.assocHom (C.ihom (C.tensor B D) E) (T.onObj B) D))) := by
-      calc C.comp (C.ev D (T.onObj E))
-              (C.tensorHom
-                (C.comp (C.ev (T.onObj B) (C.ihom D (T.onObj E)))
-                  (C.tensorHom
-                    (C.comp (C.curryIhomHom (T.onObj B) D (T.onObj E))
-                      (C.comp (C.ihomMap (S'.σ' B D) (C.id (T.onObj E))) (strengthToTau S (C.tensor B D) E)))
-                    (C.id (T.onObj B))))
-                (C.id D))
-          = C.comp (C.comp (C.ev D (T.onObj E))
-              (C.tensorHom
-                (C.comp (C.ev (T.onObj B) (C.ihom D (T.onObj E)))
-                  (C.tensorHom (C.curryIhomHom (T.onObj B) D (T.onObj E)) (C.id (T.onObj B))))
-                (C.id D)))
-              (C.tensorHom
-                (C.tensorHom
-                  (C.comp (C.ihomMap (S'.σ' B D) (C.id (T.onObj E))) (strengthToTau S (C.tensor B D) E))
-                  (C.id (T.onObj B)))
-                (C.id D)) := by
-              rw [← C.id_comp (C.id (T.onObj B)), C.tensor_comp, ← C.comp_assoc, C.id_comp,
-                  ← C.id_comp (C.id D), C.tensor_comp, ← C.comp_assoc, C.id_comp]
-        _ = C.comp (C.ev (C.tensor (T.onObj B) D) (T.onObj E))
-              (C.comp (C.tensorHom
-                  (C.comp (C.ihomMap (S'.σ' B D) (C.id (T.onObj E))) (strengthToTau S (C.tensor B D) E))
-                  (C.id (C.tensor (T.onObj B) D)))
-                (C.assocHom (C.ihom (C.tensor B D) E) (T.onObj B) D)) := by
-              rw [CMC.ev_curryIhomHom_2, C.comp_assoc, C.assoc_nat, C.tensor_id]
-        _ = C.comp (C.ev (T.onObj (C.tensor B D)) (T.onObj E))
-              (C.comp (C.tensorHom (strengthToTau S (C.tensor B D) E) (S'.σ' B D))
-                (C.assocHom (C.ihom (C.tensor B D) E) (T.onObj B) D)) := by
-              rw [← C.comp_assoc (C.ev _ _), CMC.ev_ihomMap_comp, C.id_comp, C.comp_assoc]
-        _ = _ := by
-              rw [← C.comp_assoc (C.ev _ _),
-                  show C.tensorHom (strengthToTau S (C.tensor B D) E) (S'.σ' B D) =
-                    C.comp (C.tensorHom (strengthToTau S (C.tensor B D) E) (C.id (T.onObj (C.tensor B D))))
-                      (C.tensorHom (C.id (C.ihom (C.tensor B D) E)) (S'.σ' B D)) by
-                    rw [← C.tensor_comp, C.comp_id, C.id_comp],
-                  ← C.comp_assoc (C.ev _ _), ev_strengthToTau, C.comp_assoc, C.comp_assoc]
-    have hRHS :
-        C.comp (C.ev D (T.onObj E))
-          (C.tensorHom
-            (C.comp (C.ev (T.onObj B) (C.ihom D (T.onObj E)))
-              (C.tensorHom
-                (C.comp (C.ihomMap (C.id (T.onObj B)) (costrengthToTau' S' D E))
-                  (C.comp (strengthToTau S B (C.ihom D E)) (C.curryIhomHom B D E)))
-                (C.id (T.onObj B))))
-            (C.id D)) =
-        C.comp (T.onHom (C.ev (C.tensor B D) E))
-          (C.comp (T.onHom (C.assocHom (C.ihom (C.tensor B D) E) B D))
-            (C.comp (S'.σ' (C.tensor (C.ihom (C.tensor B D) E) B) D)
-              (C.tensorHom (S.σ (C.ihom (C.tensor B D) E) B) (C.id D)))) := by
-      rw [CMC.ev_ihomMap_comp, ev_strengthToTau_tensor, ← T.map_id B, ← S.σ_nat]
-      rw [← C.comp_assoc (T.onHom (C.ev _ _)), ← T.map_comp, CMC.ev_curryIhomHom_1]
-      rw [ev_costrengthToTau'_tensor, ← C.id_comp (C.id D), C.tensor_comp, ← C.comp_assoc (S'.σ' _ _),
-          ← S'.σ'_nat, ← C.comp_assoc (T.onHom (C.ev D E)), ← C.comp_assoc (T.onHom (C.ev D E)),
-          ← T.map_comp, CMC.ev_curry, T.map_comp, C.comp_assoc, C.comp_assoc, C.id_comp]
-    rw [hLHS, hRHS, hH]
-  · intro hM A B D
-    have hcoev :
-        C.comp (C.curryIhomHom B D (C.tensor A (C.tensor B D))) (C.coev A (C.tensor B D)) =
-        C.comp (C.ihomMap (C.id B) (C.ihomMap (C.id D) (C.assocHom A B D)))
-          (C.comp (C.ihomMap (C.id B) (C.coev (C.tensor A B) D)) (C.coev A B)) := by
-      apply CMC.double_curry_eq_of_ev_eq
-      calc C.comp (C.ev D (C.tensor A (C.tensor B D)))
-              (C.tensorHom
-                (C.comp (C.ev B (C.ihom D (C.tensor A (C.tensor B D))))
-                  (C.tensorHom (C.comp (C.curryIhomHom B D (C.tensor A (C.tensor B D))) (C.coev A (C.tensor B D))) (C.id B)))
-                (C.id D))
-          = C.comp (C.comp (C.ev D (C.tensor A (C.tensor B D)))
-              (C.tensorHom
-                (C.comp (C.ev B (C.ihom D (C.tensor A (C.tensor B D))))
-                  (C.tensorHom (C.curryIhomHom B D (C.tensor A (C.tensor B D))) (C.id B)))
-                (C.id D)))
-              (C.tensorHom (C.tensorHom (C.coev A (C.tensor B D)) (C.id B)) (C.id D)) := by
-              rw [← C.id_comp (C.id B), C.tensor_comp, ← C.comp_assoc, C.id_comp,
-                  ← C.id_comp (C.id D), C.tensor_comp, ← C.comp_assoc, C.id_comp]
-        _ = C.comp (C.ev (C.tensor B D) (C.tensor A (C.tensor B D)))
-              (C.comp (C.tensorHom (C.coev A (C.tensor B D)) (C.id (C.tensor B D))) (C.assocHom A B D)) := by
-              rw [CMC.ev_curryIhomHom_2, C.comp_assoc, C.assoc_nat, C.tensor_id]
-        _ = C.assocHom A B D := by rw [← C.comp_assoc, CMC.ev_coev, C.id_comp]
-        _ = C.comp (C.ev D (C.tensor A (C.tensor B D)))
-              (C.tensorHom
-                (C.comp (C.ihomMap (C.id D) (C.assocHom A B D))
-                  (C.comp (C.coev (C.tensor A B) D)
-                    (C.comp (C.ev B (C.tensor A B)) (C.tensorHom (C.coev A B) (C.id B)))))
-                (C.id D)) := by
-              rw [CMC.ev_coev, C.comp_id, CMC.ev_ihomMap_comp, CMC.ev_coev, C.comp_id]
-        _ = C.comp (C.ev D (C.tensor A (C.tensor B D)))
-              (C.tensorHom
-                (C.comp (C.ev B (C.ihom D (C.tensor A (C.tensor B D))))
-                  (C.tensorHom
-                    (C.comp (C.ihomMap (C.id B) (C.ihomMap (C.id D) (C.assocHom A B D)))
-                      (C.comp (C.ihomMap (C.id B) (C.coev (C.tensor A B) D)) (C.coev A B)))
-                    (C.id B)))
-                (C.id D)) := by
-              rw [CMC.ev_ihomMap_comp, CMC.ev_ihomMap_comp, CMC.ev_ihomMap_comp, CMC.ev_ihomMap_comp]
-    have hM_ev := congrArg
-      (fun g => C.comp (C.ev D (T.onObj (C.tensor A (C.tensor B D))))
-        (C.tensorHom
-          (C.comp (C.ev (T.onObj B) (C.ihom D (T.onObj (C.tensor A (C.tensor B D)))))
-            (C.tensorHom (C.comp g (C.coev A (C.tensor B D))) (C.id (T.onObj B))))
-          (C.id D)))
-      (hM B D (C.tensor A (C.tensor B D)))
-    have hL :
-        C.comp (C.ev D (T.onObj (C.tensor A (C.tensor B D))))
-          (C.tensorHom
-            (C.comp (C.ev (T.onObj B) (C.ihom D (T.onObj (C.tensor A (C.tensor B D)))))
-              (C.tensorHom
-                (C.comp
-                  (C.comp (C.curryIhomHom (T.onObj B) D (T.onObj (C.tensor A (C.tensor B D))))
-                    (C.comp (C.ihomMap (S'.σ' B D) (C.id (T.onObj (C.tensor A (C.tensor B D)))))
-                      (strengthToTau S (C.tensor B D) (C.tensor A (C.tensor B D)))))
-                  (C.coev A (C.tensor B D)))
-                (C.id (T.onObj B))))
-            (C.id D)) =
-        C.comp (S.σ A (C.tensor B D))
-          (C.comp (C.tensorHom (C.id A) (S'.σ' B D)) (C.assocHom A (T.onObj B) D)) := by
-      calc _ = C.comp (C.comp (C.ev D (T.onObj (C.tensor A (C.tensor B D))))
-                (C.tensorHom
-                  (C.comp (C.ev (T.onObj B) (C.ihom D (T.onObj (C.tensor A (C.tensor B D)))))
-                    (C.tensorHom (C.curryIhomHom (T.onObj B) D (T.onObj (C.tensor A (C.tensor B D))))
-                      (C.id (T.onObj B))))
-                  (C.id D)))
-                (C.tensorHom
-                  (C.tensorHom
-                    (C.comp (C.ihomMap (S'.σ' B D) (C.id (T.onObj (C.tensor A (C.tensor B D)))))
-                      (C.comp (strengthToTau S (C.tensor B D) (C.tensor A (C.tensor B D)))
-                        (C.coev A (C.tensor B D))))
-                    (C.id (T.onObj B)))
-                  (C.id D)) := by
-              rw [C.comp_assoc (C.curryIhomHom _ _ _), C.comp_assoc (C.ihomMap _ _),
-                  ← C.id_comp (C.id (T.onObj B)), C.tensor_comp, ← C.comp_assoc, C.id_comp,
-                  ← C.id_comp (C.id D), C.tensor_comp, ← C.comp_assoc, C.id_comp]
-        _ = C.comp (C.ev (C.tensor (T.onObj B) D) (T.onObj (C.tensor A (C.tensor B D))))
-              (C.comp
-                (C.tensorHom
-                  (C.comp (C.ihomMap (S'.σ' B D) (C.id (T.onObj (C.tensor A (C.tensor B D)))))
-                    (C.comp (strengthToTau S (C.tensor B D) (C.tensor A (C.tensor B D)))
-                      (C.coev A (C.tensor B D))))
-                  (C.id (C.tensor (T.onObj B) D)))
-                (C.assocHom A (T.onObj B) D)) := by
-              rw [CMC.ev_curryIhomHom_2, C.comp_assoc, C.assoc_nat, C.tensor_id]
-        _ = C.comp (C.ev (T.onObj (C.tensor B D)) (T.onObj (C.tensor A (C.tensor B D))))
-              (C.comp
-                (C.tensorHom
-                  (C.comp (strengthToTau S (C.tensor B D) (C.tensor A (C.tensor B D)))
-                    (C.coev A (C.tensor B D)))
-                  (S'.σ' B D))
-                (C.assocHom A (T.onObj B) D)) := by
-              rw [← C.comp_assoc (C.ev _ _), CMC.ev_ihomMap_comp, C.id_comp, C.comp_assoc]
-        _ = C.comp (T.onHom (C.ev (C.tensor B D) (C.tensor A (C.tensor B D))))
-              (C.comp (S.σ (C.ihom (C.tensor B D) (C.tensor A (C.tensor B D))) (C.tensor B D))
-                (C.comp (C.tensorHom (C.coev A (C.tensor B D)) (S'.σ' B D))
-                  (C.assocHom A (T.onObj B) D))) := by
-              rw [← C.comp_assoc (C.ev _ _), ev_strengthToTau_tensor, C.comp_assoc, C.comp_assoc]
-        _ = C.comp (S.σ A (C.tensor B D))
-              (C.comp (C.tensorHom (C.id A) (S'.σ' B D)) (C.assocHom A (T.onObj B) D)) := by
-              have hsplit : C.tensorHom (C.coev A (C.tensor B D)) (S'.σ' B D) =
-                  C.comp (C.tensorHom (C.coev A (C.tensor B D)) (T.onHom (C.id (C.tensor B D))))
-                    (C.tensorHom (C.id A) (S'.σ' B D)) := by
-                rw [T.map_id, ← C.tensor_comp, C.comp_id, C.id_comp]
-              rw [hsplit, ← C.comp_assoc (S.σ _ _), ← C.comp_assoc (S.σ _ _), ← S.σ_nat,
-                  ← C.comp_assoc (T.onHom (C.ev _ _)), ← C.comp_assoc (T.onHom (C.ev _ _)),
-                  ← C.comp_assoc (T.onHom (C.ev _ _)),
-                  ← T.map_comp, CMC.ev_coev, T.map_id, C.id_comp, C.comp_assoc]
-    have hR :
-        C.comp (C.ev D (T.onObj (C.tensor A (C.tensor B D))))
-          (C.tensorHom
-            (C.comp (C.ev (T.onObj B) (C.ihom D (T.onObj (C.tensor A (C.tensor B D)))))
-              (C.tensorHom
-                (C.comp
-                  (C.comp (C.ihomMap (C.id (T.onObj B)) (costrengthToTau' S' D (C.tensor A (C.tensor B D))))
-                    (C.comp (strengthToTau S B (C.ihom D (C.tensor A (C.tensor B D))))
-                      (C.curryIhomHom B D (C.tensor A (C.tensor B D)))))
-                  (C.coev A (C.tensor B D)))
-                (C.id (T.onObj B))))
-            (C.id D)) =
-        C.comp (T.onHom (C.assocHom A B D))
-          (C.comp (S'.σ' (C.tensor A B) D) (C.tensorHom (S.σ A B) (C.id D))) := by
-      rw [C.comp_assoc, C.comp_assoc, hcoev, CMC.ev_ihomMap_comp, ev_strengthToTau_tensor,
-          ← T.map_id B, ← S.σ_nat, ← C.comp_assoc (T.onHom (C.ev _ _)), ← T.map_comp,
-          CMC.ev_ihomMap_comp, CMC.ev_ihomMap_comp, CMC.ev_coev, C.comp_id]
-      rw [ev_costrengthToTau'_tensor, ← C.id_comp (C.id D), C.tensor_comp, ← C.comp_assoc (S'.σ' _ _),
-          ← S'.σ'_nat, ← C.comp_assoc (T.onHom (C.ev _ _)), ← C.comp_assoc (T.onHom (C.ev _ _)),
-          ← T.map_comp, CMC.ev_ihomMap_comp, C.id_comp, CMC.ev_coev, C.comp_id, C.comp_assoc]
-    rw [hL, hR] at hM_ev
-    exact hM_ev.symm
+  · intro h B D E
+    apply unc_unc_inj
+    rw [unc_heartL, unc_heartR]
+    have := h (C.ihom (C.tensor B D) E) B D
+    change HL S S' _ _ _ = HR S S' _ _ _ at this
+    rw [this]
+  · intro h A B D
+    change HL S S' A B D = HR S S' A B D
+    have h1 := congrArg (fun g => C.uncurry (C.uncurry g)) (h B D (C.tensor A (C.tensor B D)))
+    rw [unc_heartL, unc_heartR] at h1
+    rw [recov_heart (A := A) (B := B) (D := D) (fun X => HL S S' X B D) (fun f => HL_nat S S' B D f),
+      recov_heart (A := A) (B := B) (D := D) (fun X => HR S S' X B D) (fun f => HR_nat S S' B D f),
+      ← C.comp_assoc, ← C.comp_assoc, h1]
 
-end Clause3
+end P4
 
-/-! ### 5. Clause 4: Positive and Negative Witnesses -/
+end OMA.X155B
 
-section Clause4
+namespace OMA.X155B
 
-private theorem z2_compatDiamond :
-    CompatDiamond (writerStrength z2Monoid) (writerCostrength z2Monoid) := by
+open OMA.S_mo_118659
+
+lemma z2_diamond : CompatDiamond (writerStrength z2Monoid) (writerCostrength z2Monoid) := by
   intro A B
-  funext ⟨⟨m₁, a⟩, ⟨m₂, b⟩⟩
-  change (xor m₂ m₁, (a, b)) = (xor m₁ m₂, (a, b))
-  cases m₁ <;> cases m₂ <;> rfl
+  funext p
+  obtain ⟨⟨m, a⟩, ⟨n, b⟩⟩ := p
+  cases m <;> cases n <;> rfl
 
-private theorem writer_compatHeart (M : SimpleMonoid) :
-    CompatHeart (writerStrength M) (writerCostrength M) := by
+lemma z2_heart : CompatHeart (writerStrength z2Monoid) (writerCostrength z2Monoid) := by
   intro A B D
   rfl
 
-private theorem leftZero_not_compatDiamond :
-    ¬ CompatDiamond (writerStrength leftZeroMonoid) (writerCostrength leftZeroMonoid) := by
-  intro hD
-  have h := congrFun (hD PUnit PUnit) ((some false, PUnit.unit), (some true, PUnit.unit))
-  have hfst := congrArg Prod.fst h
-  change (some true : Option Bool) = some false at hfst
-  exact Bool.noConfusion (Option.some.inj hfst)
+lemma lz_heart : CompatHeart (writerStrength leftZeroMonoid) (writerCostrength leftZeroMonoid) := by
+  intro A B D
+  rfl
 
-private theorem graded_not_compatHeart :
-    ¬ CompatHeart gradedPhiStrength gradedPsiCostrength := by
-  intro hH
-  let U : Bool → Type := fun _ => PUnit
-  let p : z2GradedClosedCat.tensor
-      (z2GradedClosedCat.tensor U (gradedBit3Monad.onObj U)) U true :=
-    ⟨false, true, ⟨rfl⟩,
-      ⟨true, true, ⟨rfl⟩, PUnit.unit, ((true, false, false), PUnit.unit)⟩,
+lemma lz_not_diamond : ¬ CompatDiamond (writerStrength leftZeroMonoid) (writerCostrength leftZeroMonoid) := by
+  intro h
+  have h1 := congrFun (h PUnit PUnit) ((some true, PUnit.unit), (some false, PUnit.unit))
+  have h2 : (some false : Option Bool) = some true := congrArg Prod.fst h1
+  cases h2
+
+lemma graded_not_heart : ¬ CompatHeart gradedPhiStrength gradedPsiCostrength := by
+  intro h
+  have h1 := congrFun (congrFun (h (fun _ => PUnit) (fun _ => PUnit) (fun _ => PUnit)) false)
+    ⟨true, true, ⟨rfl⟩, ⟨true, false, ⟨rfl⟩, PUnit.unit, ((true, false, false), PUnit.unit)⟩,
       PUnit.unit⟩
-  have h := congrFun (congrFun (hH U U U) true) p
-  have hfst := congrArg Prod.fst h
-  change ((false, false, true) : Bit3) = (false, true, false) at hfst
-  have h2 := congrArg (fun x : Bit3 => x.2.1) hfst
-  exact Bool.noConfusion h2
+  have h2 := congrArg Prod.fst h1
+  exact absurd h2 (by decide)
 
-end Clause4
-
-/-! ### 6. Main Theorem Assembly -/
-
-private theorem main_proof :
-    (∀ (C : ClosedMonoidalCat) (T : MonadOn C),
-      Nonempty (TensorialStrength T ≃ KockEnrichment T)) ∧
-    (∀ (C : ClosedMonoidalCat) (T : MonadOn C),
-      Nonempty (CotensorialStrength T ≃ CotensorialMate T)) ∧
-    (∀ (C : ClosedMonoidalCat) (T : MonadOn C)
-      (S : TensorialStrength T) (S' : CotensorialStrength T),
-      (CompatDiamond S S' ↔ MateDiamond (strengthToTau S) (costrengthToTau' S')) ∧
-      (CompatHeart S S' ↔ MateHeart (strengthToTau S) (costrengthToTau' S') S')) ∧
-    ((CompatDiamond (writerStrength z2Monoid) (writerCostrength z2Monoid) ∧
-      CompatHeart (writerStrength z2Monoid) (writerCostrength z2Monoid)) ∧
-     (CompatHeart (writerStrength leftZeroMonoid) (writerCostrength leftZeroMonoid) ∧
-      ¬ CompatDiamond (writerStrength leftZeroMonoid) (writerCostrength leftZeroMonoid)) ∧
-     ¬ CompatHeart gradedPhiStrength gradedPsiCostrength) :=
-  ⟨fun _ _ => ⟨strengthEquivEnrichment⟩,
-   fun _ _ => ⟨costrengthEquivMate⟩,
-   fun _ _ S S' => ⟨compatDiamond_iff_mateDiamond S S', compatHeart_iff_mateHeart S S'⟩,
-   ⟨⟨z2_compatDiamond, writer_compatHeart z2Monoid⟩,
-    ⟨writer_compatHeart leftZeroMonoid, leftZero_not_compatDiamond⟩,
-    graded_not_compatHeart⟩⟩
-
-end OMA.S_mo_118659.Proof
+end OMA.X155B
 
 theorem OMA.solution : type_of% @OMA.S_mo_118659.main :=
-  OMA.S_mo_118659.Proof.main_proof
+  ⟨fun _ T => ⟨OMA.X155B.equiv1 T⟩, fun _ T => ⟨OMA.X155B.equiv2 T⟩,
+    fun _ _ S S' => ⟨OMA.X155B.diamond_iff S S', OMA.X155B.heart_iff S S'⟩,
+    ⟨OMA.X155B.z2_diamond, OMA.X155B.z2_heart⟩, ⟨OMA.X155B.lz_heart, OMA.X155B.lz_not_diamond⟩,
+    OMA.X155B.graded_not_heart⟩

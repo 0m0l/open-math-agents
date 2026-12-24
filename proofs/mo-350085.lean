@@ -1,900 +1,712 @@
 import OMAStatements.S_mo_350085
+import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Data.List.FinRange
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Archimedean.Basic
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Group.Fin.Basic
 
-namespace OMA.S_mo_350085
-namespace D226
+open OMA.S_mo_350085
 
-theorem bil_eq {r : ℕ} (G : Fin r → Fin r → ℚ) (x y : Fin r → ℚ) :
-    bilinear G x y = ∑ p : Fin r, x p * ∑ q : Fin r, G p q * y q := by
-  unfold bilinear
-  refine Finset.sum_congr rfl fun p _ => ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun q _ => ?_
-  ring
+namespace OMA.P_mo_350085
 
-theorem bil_sub_smul {r : ℕ} (G : Fin r → Fin r → ℚ) (x e y : Fin r → ℚ) (t : ℚ) :
-    bilinear G (fun p => x p - t * e p) y = bilinear G x y - t * bilinear G e y := by
-  rw [bil_eq, bil_eq, bil_eq, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun p _ => ?_
-  ring
+open Finset
 
-theorem bil_smul {r : ℕ} (G : Fin r → Fin r → ℚ) (x y : Fin r → ℚ) (t : ℚ) :
-    bilinear G (fun p => t * x p) y = t * bilinear G x y := by
-  rw [bil_eq, bil_eq, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun p _ => ?_
-  ring
-
-theorem bil_sub {r : ℕ} (G : Fin r → Fin r → ℚ) (x x' y : Fin r → ℚ) :
-    bilinear G (x - x') y = bilinear G x y - bilinear G x' y := by
-  rw [bil_eq, bil_eq, bil_eq, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun p _ => ?_
-  simp only [Pi.sub_apply]
-  ring
-
-theorem bil_neg_left {r : ℕ} (G : Fin r → Fin r → ℚ) (x y : Fin r → ℚ) :
-    bilinear G (fun p => -x p) y = -bilinear G x y := by
-  rw [bil_eq, bil_eq, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun p _ => ?_
-  ring
-
-theorem bil_neg_neg {r : ℕ} (G : Fin r → Fin r → ℚ) (x : Fin r → ℚ) :
-    bilinear G (fun p => -x p) (fun p => -x p) = bilinear G x x := by
-  unfold bilinear
+lemma bl_lin_left {r : ℕ} (G : Fin r → Fin r → ℚ) (x y w : Fin r → ℚ) (c : ℚ) :
+    bilinear G (fun p => x p + c * y p) w = bilinear G x w + c * bilinear G y w := by
+  simp only [bilinear, Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
   ring
 
-theorem bil_sum {r : ℕ} (G : Fin r → Fin r → ℚ) {ι : Type} (s : Finset ι) (c : ι → ℚ)
-    (v : ι → Fin r → ℚ) (y : Fin r → ℚ) :
-    bilinear G (fun p => ∑ k ∈ s, c k * v k p) y = ∑ k ∈ s, c k * bilinear G (v k) y := by
-  simp only [bil_eq]
-  calc ∑ p : Fin r, (∑ k ∈ s, c k * v k p) * ∑ q : Fin r, G p q * y q
-      = ∑ p : Fin r, ∑ k ∈ s, c k * (v k p * ∑ q : Fin r, G p q * y q) := by
-        refine Finset.sum_congr rfl fun p _ => ?_
-        rw [Finset.sum_mul]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        ring
-    _ = ∑ k ∈ s, ∑ p : Fin r, c k * (v k p * ∑ q : Fin r, G p q * y q) := Finset.sum_comm
-    _ = ∑ k ∈ s, c k * ∑ p : Fin r, v k p * ∑ q : Fin r, G p q * y q := by
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [Finset.mul_sum]
-
-theorem bil_symm {r : ℕ} (G : Fin r → Fin r → ℚ) (hG : ∀ p q, G p q = G q p)
-    (x y : Fin r → ℚ) : bilinear G x y = bilinear G y x := by
-  unfold bilinear
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun p _ => ?_
-  rw [hG p q]
+lemma bl_lin_right {r : ℕ} (G : Fin r → Fin r → ℚ) (x y w : Fin r → ℚ) (c : ℚ) :
+    bilinear G w (fun p => x p + c * y p) = bilinear G w x + c * bilinear G w y := by
+  simp only [bilinear, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
   ring
 
-theorem bil_zero {r : ℕ} (G : Fin r → Fin r → ℚ) : bilinear G 0 0 = 0 := by
+lemma bl_smul_left {r : ℕ} (G : Fin r → Fin r → ℚ) (x w : Fin r → ℚ) (c : ℚ) :
+    bilinear G (fun p => c * x p) w = c * bilinear G x w := by
+  simp only [bilinear, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
+  ring
+
+lemma bl_neg_left {r : ℕ} (G : Fin r → Fin r → ℚ) (x w : Fin r → ℚ) :
+    bilinear G (fun p => - x p) w = - bilinear G x w := by
+  simp only [bilinear, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
+  ring
+
+lemma bl_neg_right {r : ℕ} (G : Fin r → Fin r → ℚ) (x w : Fin r → ℚ) :
+    bilinear G w (fun p => - x p) = - bilinear G w x := by
+  simp only [bilinear, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
+  ring
+
+lemma bl_sub_left {r : ℕ} (G : Fin r → Fin r → ℚ) (x y w : Fin r → ℚ) :
+    bilinear G (x - y) w = bilinear G x w - bilinear G y w := by
+  simp only [bilinear, Pi.sub_apply, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
+  ring
+
+lemma bl_sum_left {r m : ℕ} (G : Fin r → Fin r → ℚ) (c : Fin m → ℚ) (v : Fin m → Fin r → ℚ)
+    (w : Fin r → ℚ) :
+    bilinear G (fun p => ∑ i, c i * v i p) w = ∑ i, c i * bilinear G (v i) w := by
+  simp only [bilinear, Finset.mul_sum, Finset.sum_mul]
+  conv_rhs => rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  conv_rhs => rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun i _ => ?_
+  ring
+
+lemma bl_sum_right {r m : ℕ} (G : Fin r → Fin r → ℚ) (c : Fin m → ℚ) (v : Fin m → Fin r → ℚ)
+    (w : Fin r → ℚ) :
+    bilinear G w (fun p => ∑ i, c i * v i p) = ∑ i, c i * bilinear G w (v i) := by
+  simp only [bilinear, Finset.mul_sum, Finset.sum_mul]
+  conv_rhs => rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  conv_rhs => rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun i _ => ?_
+  ring
+
+lemma bl_symm {r : ℕ} {G : Fin r → Fin r → ℚ} (hG : ∀ p q, G p q = G q p) (x y : Fin r → ℚ) :
+    bilinear G x y = bilinear G y x := by
   unfold bilinear
-  simp
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
+  rw [hG]
+  ring
+
+lemma bl_self_nonneg (D : AffineRootDatum) (x : Fin D.rank → ℚ) : 0 ≤ bilinear D.gram x x := by
+  by_cases hx : x = 0
+  · subst hx
+    simp [bilinear]
+  · exact le_of_lt (D.gram_pos x hx)
+
+section P1
 
 variable (D : AffineRootDatum)
 
-theorem bil_self_nonneg (u : Fin D.rank → ℚ) : 0 ≤ bilinear D.gram u u := by
-  by_cases hu : u = 0
-  · rw [hu, bil_zero]
-  · exact le_of_lt (D.gram_pos u hu)
+lemma extRoot_zero : extRoot D 0 = fun p => -highestRoot D p := rfl
+lemma extRoot_succ (k : Fin D.rank) : extRoot D k.succ = D.simpleRoot k := rfl
+lemma kacMark_zero : kacMark D 0 = 1 := rfl
+lemma kacMark_succ (k : Fin D.rank) : kacMark D k.succ = D.marks k := rfl
+lemma kacCoord_zero (x : Fin D.rank → ℚ) :
+    kacCoord D x 0 = 1 - bilinear D.gram x (highestRoot D) := rfl
+lemma kacCoord_succ (x : Fin D.rank → ℚ) (k : Fin D.rank) :
+    kacCoord D x k.succ = bilinear D.gram x (D.simpleRoot k) := rfl
 
-theorem hr_sum (y : Fin D.rank → ℚ) :
-    bilinear D.gram (highestRoot D) y =
-      ∑ k : Fin D.rank, (D.marks k : ℚ) * bilinear D.gram (D.simpleRoot k) y :=
-  bil_sum D.gram Finset.univ (fun k => (D.marks k : ℚ)) D.simpleRoot y
+lemma kc (x : Fin D.rank → ℚ) (j : Fin (D.rank + 1)) :
+    kacCoord D x j = (if j = 0 then 1 else 0) + bilinear D.gram x (extRoot D j) := by
+  rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨k, rfl⟩
+  · rw [kacCoord_zero, extRoot_zero, bl_neg_right, if_pos rfl]
+    ring
+  · rw [kacCoord_succ, extRoot_succ, if_neg (Fin.succ_ne_zero k)]
+    ring
 
-theorem e_ne (j : Fin (D.rank + 1)) : extRoot D j ≠ 0 := by
-  refine Fin.cases ?_ (fun k => ?_) j
-  · intro h
+lemma refl_apply (j : Fin (D.rank + 1)) (x : Fin D.rank → ℚ) (p : Fin D.rank) :
+    affineRefl D j x p = x p + (-(2 * kacCoord D x j /
+      bilinear D.gram (extRoot D j) (extRoot D j))) * extRoot D j p := by
+  rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨k, rfl⟩
+  · simp only [affineRefl, Fin.cases_zero, extRoot_zero, bl_neg_left, bl_neg_right, neg_neg]
+    ring
+  · simp only [affineRefl, Fin.cases_succ, extRoot_succ]
+    ring
+
+lemma ext_ne_zero (j : Fin (D.rank + 1)) : extRoot D j ≠ 0 := by
+  rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨k, rfl⟩
+  · rw [extRoot_zero]
+    intro h
     apply D.highestRoot_ne_zero
     funext p
-    have h2 : -highestRoot D p = 0 := congrFun h p
-    show highestRoot D p = 0
-    rw [← neg_eq_zero]
-    exact h2
-  · exact D.simpleRoot_ne_zero k
+    have := congrFun h p
+    simp only [Pi.zero_apply, neg_eq_zero] at this
+    exact this
+  · rw [extRoot_succ]
+    exact D.simpleRoot_ne_zero k
 
-theorem bpos (j : Fin (D.rank + 1)) :
-    0 < bilinear D.gram (extRoot D j) (extRoot D j) :=
-  D.gram_pos _ (e_ne D j)
+lemma Bpos (j : Fin (D.rank + 1)) : 0 < bilinear D.gram (extRoot D j) (extRoot D j) :=
+  D.gram_pos _ (ext_ne_zero D j)
 
-theorem spec (j i : Fin (D.rank + 1)) :
+lemma hC (j i : Fin (D.rank + 1)) :
     (D.cartan j i : ℚ) * bilinear D.gram (extRoot D j) (extRoot D j) =
-      2 * bilinear D.gram (extRoot D i) (extRoot D j) :=
-  D.cartan_spec j i
+      2 * bilinear D.gram (extRoot D i) (extRoot D j) := D.cartan_spec j i
 
-theorem cartan_jj (j : Fin (D.rank + 1)) : D.cartan j j = 2 := by
-  have h := spec D j j
-  have hq : (D.cartan j j : ℚ) = 2 := mul_right_cancel₀ (ne_of_gt (bpos D j)) h
-  exact_mod_cast hq
+lemma cartan_val (j i : Fin (D.rank + 1)) :
+    (D.cartan j i : ℚ) = 2 * bilinear D.gram (extRoot D i) (extRoot D j) /
+      bilinear D.gram (extRoot D j) (extRoot D j) := by
+  rw [eq_div_iff (Bpos D j).ne']
+  exact hC D j i
 
-theorem kac_eq (x : Fin D.rank → ℚ) (i : Fin (D.rank + 1)) :
-    kacCoord D x i = (if i = 0 then 1 else 0) + bilinear D.gram x (extRoot D i) := by
-  refine Fin.cases ?_ (fun k => ?_) i
-  · show 1 - bilinear D.gram x (highestRoot D) =
-      (if (0 : Fin (D.rank + 1)) = 0 then 1 else 0) +
-        bilinear D.gram x (fun p => -highestRoot D p)
-    rw [if_pos rfl, bil_symm D.gram D.gram_symm x (fun p => -highestRoot D p), bil_neg_left,
-      bil_symm D.gram D.gram_symm (highestRoot D) x]
-    ring
-  · show bilinear D.gram x (D.simpleRoot k) =
-      (if k.succ = 0 then 1 else 0) + bilinear D.gram x (D.simpleRoot k)
-    rw [if_neg (Fin.succ_ne_zero k)]
-    ring
+lemma hθ_left (w : Fin D.rank → ℚ) : bilinear D.gram (highestRoot D) w =
+    ∑ i, (D.marks i : ℚ) * bilinear D.gram (D.simpleRoot i) w :=
+  bl_sum_left D.gram (fun i => (D.marks i : ℚ)) D.simpleRoot w
 
-theorem refl_eq (j : Fin (D.rank + 1)) (x : Fin D.rank → ℚ) :
-    affineRefl D j x = fun p => x p - (2 * kacCoord D x j /
-      bilinear D.gram (extRoot D j) (extRoot D j)) * extRoot D j p := by
-  funext p
-  refine Fin.cases ?_ (fun k => ?_) j
-  · show x p + (2 * kacCoord D x 0 / bilinear D.gram (highestRoot D) (highestRoot D)) *
-        highestRoot D p =
-      x p - (2 * kacCoord D x 0 / bilinear D.gram (fun q => -highestRoot D q)
-        (fun q => -highestRoot D q)) * (-highestRoot D p)
-    rw [bil_neg_neg]
-    ring
-  · rfl
+lemma hθ_right (w : Fin D.rank → ℚ) : bilinear D.gram w (highestRoot D) =
+    ∑ i, (D.marks i : ℚ) * bilinear D.gram w (D.simpleRoot i) :=
+  bl_sum_right D.gram (fun i => (D.marks i : ℚ)) D.simpleRoot w
 
-theorem kac_refl (j : Fin (D.rank + 1)) (x : Fin D.rank → ℚ) (i : Fin (D.rank + 1)) :
-    kacCoord D (affineRefl D j x) i = kacCoord D x i - (D.cartan j i : ℚ) * kacCoord D x j := by
-  have hc := spec D j i
-  have hs : bilinear D.gram (extRoot D j) (extRoot D i) =
-      bilinear D.gram (extRoot D i) (extRoot D j) := bil_symm D.gram D.gram_symm _ _
-  have hB : bilinear D.gram (extRoot D j) (extRoot D j) ≠ 0 := ne_of_gt (bpos D j)
-  have ht : 2 * kacCoord D x j / bilinear D.gram (extRoot D j) (extRoot D j) *
-      bilinear D.gram (extRoot D i) (extRoot D j) = (D.cartan j i : ℚ) * kacCoord D x j := by
-    rw [div_mul_eq_mul_div, div_eq_iff hB,
-      mul_right_comm ((D.cartan j i : ℤ) : ℚ) (kacCoord D x j), hc]
-    ring
-  rw [kac_eq D (affineRefl D j x) i, refl_eq D j x, kac_eq D x i, bil_sub_smul, hs, ht]
-  ring
-
-theorem refl_invol (j : Fin (D.rank + 1)) (x : Fin D.rank → ℚ) :
-    affineRefl D j (affineRefl D j x) = x := by
-  have h2 := kac_refl D j x j
-  have h3 : ((D.cartan j j : ℤ) : ℚ) = 2 := by rw [cartan_jj D j]; norm_num
-  rw [h3] at h2
-  funext p
-  rw [refl_eq D j (affineRefl D j x)]
-  dsimp only
-  rw [h2, refl_eq D j x]
-  dsimp only
-  ring
-
-theorem sum_kac_e (y : Fin D.rank → ℚ) :
-    ∑ i : Fin (D.rank + 1), (kacMark D i : ℚ) * bilinear D.gram (extRoot D i) y = 0 := by
+lemma mark_sum_zero (j : Fin (D.rank + 1)) :
+    ∑ i, (kacMark D i : ℚ) * bilinear D.gram (extRoot D i) (extRoot D j) = 0 := by
   rw [Fin.sum_univ_succ]
-  show ((1 : ℕ) : ℚ) * bilinear D.gram (fun p => -highestRoot D p) y +
-      ∑ k : Fin D.rank, (D.marks k : ℚ) * bilinear D.gram (D.simpleRoot k) y = 0
-  rw [bil_neg_left, hr_sum]
+  simp only [kacMark_zero, kacMark_succ, extRoot_zero, extRoot_succ, bl_neg_left, hθ_left]
   push_cast
   ring
 
-theorem sum_cartan (j : Fin (D.rank + 1)) :
+lemma bary (j : Fin (D.rank + 1)) : kacCoord D (alcoveBarycenter D) j =
+    1 / ((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ) := by
+  have hM : (0:ℚ) < ((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ) := by positivity
+  have hp : alcoveBarycenter D = fun q => ∑ i, (1 / ((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ))
+      * D.fundCoweight i q := by
+    funext q
+    simp only [alcoveBarycenter, Finset.mul_sum]
+  have hk : ∀ k, bilinear D.gram (alcoveBarycenter D) (D.simpleRoot k) =
+      1 / ((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ) := by
+    intro k
+    rw [hp, bl_sum_left]
+    simp only [D.dual_pairing, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
+      if_true]
+  rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨k, rfl⟩
+  · rw [kacCoord_zero, hθ_right]
+    simp only [hk]
+    rw [← Finset.sum_mul]
+    have hMe : ((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ) = 1 + ∑ i, (D.marks i : ℚ) := by
+      push_cast
+      ring
+    rw [hMe] at hM ⊢
+    field_simp
+    ring
+  · rw [kacCoord_succ, hk]
+
+lemma p1_diag (j : Fin (D.rank + 1)) : D.cartan j j = 2 := by
+  have h := hC D j j
+  have hB := (Bpos D j).ne'
+  have : (D.cartan j j : ℚ) = 2 := mul_right_cancel₀ hB h
+  exact_mod_cast this
+
+lemma p1_marks (j : Fin (D.rank + 1)) :
     ∑ i : Fin (D.rank + 1), (kacMark D i : ℤ) * D.cartan j i = 0 := by
-  have hB : bilinear D.gram (extRoot D j) (extRoot D j) ≠ 0 := ne_of_gt (bpos D j)
-  have key : (∑ i : Fin (D.rank + 1), (kacMark D i : ℚ) * (D.cartan j i : ℚ)) *
+  have hB := (Bpos D j).ne'
+  have h : (∑ i, (kacMark D i : ℚ) * (D.cartan j i : ℚ)) *
       bilinear D.gram (extRoot D j) (extRoot D j) = 0 := by
     rw [Finset.sum_mul]
-    calc ∑ i : Fin (D.rank + 1), (kacMark D i : ℚ) * (D.cartan j i : ℚ) *
-          bilinear D.gram (extRoot D j) (extRoot D j)
-        = ∑ i : Fin (D.rank + 1), 2 * ((kacMark D i : ℚ) *
-            bilinear D.gram (extRoot D i) (extRoot D j)) := by
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [mul_assoc, spec D j i]
-          ring
-      _ = 2 * ∑ i : Fin (D.rank + 1), (kacMark D i : ℚ) *
-            bilinear D.gram (extRoot D i) (extRoot D j) := by rw [Finset.mul_sum]
-      _ = 0 := by rw [sum_kac_e D (extRoot D j)]; ring
-  have h0 : (∑ i : Fin (D.rank + 1), (kacMark D i : ℚ) * (D.cartan j i : ℚ)) = 0 := by
-    rcases mul_eq_zero.mp key with h | h
+    have : ∀ i, (kacMark D i : ℚ) * (D.cartan j i : ℚ) *
+        bilinear D.gram (extRoot D j) (extRoot D j) =
+        2 * ((kacMark D i : ℚ) * bilinear D.gram (extRoot D i) (extRoot D j)) := by
+      intro i
+      rw [mul_assoc, hC]
+      ring
+    simp only [this, ← Finset.mul_sum, mark_sum_zero, mul_zero]
+  have h2 : (∑ i, (kacMark D i : ℚ) * (D.cartan j i : ℚ)) = 0 := by
+    rcases mul_eq_zero.1 h with h | h
     · exact h
     · exact absurd h hB
-  exact_mod_cast h0
+  exact_mod_cast h2
 
-theorem sum_kac (x : Fin D.rank → ℚ) :
+lemma p1_coord (j : Fin (D.rank + 1)) (x : Fin D.rank → ℚ) (i : Fin (D.rank + 1)) :
+    kacCoord D (affineRefl D j x) i = kacCoord D x i - (D.cartan j i : ℚ) * kacCoord D x j := by
+  rw [kc D (affineRefl D j x) i, funext (refl_apply D j x), bl_lin_left, kc D x i, cartan_val,
+    bl_symm D.gram_symm (extRoot D j) (extRoot D i)]
+  ring
+
+lemma p1_invol (j : Fin (D.rank + 1)) (x : Fin D.rank → ℚ) :
+    affineRefl D j (affineRefl D j x) = x := by
+  funext p
+  rw [refl_apply D j (affineRefl D j x) p, p1_coord D j x j, p1_diag D j, refl_apply D j x p]
+  push_cast
+  ring
+
+lemma p1_sum (x : Fin D.rank → ℚ) :
     ∑ i : Fin (D.rank + 1), (kacMark D i : ℚ) * kacCoord D x i = 1 := by
   rw [Fin.sum_univ_succ]
-  show ((1 : ℕ) : ℚ) * (1 - bilinear D.gram x (highestRoot D)) +
-      ∑ k : Fin D.rank, (D.marks k : ℚ) * bilinear D.gram x (D.simpleRoot k) = 1
-  rw [bil_symm D.gram D.gram_symm x, hr_sum]
-  simp only [bil_symm D.gram D.gram_symm x]
+  simp only [kacMark_zero, kacMark_succ, kacCoord_zero, kacCoord_succ, hθ_right]
   push_cast
   ring
 
-/-- `M = 1 + ∑ m_i`. -/
-noncomputable def Mq : ℚ := ((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ)
-
-theorem Mq_pos : 0 < Mq D := by
-  unfold Mq
-  exact Nat.cast_pos.mpr (by omega)
-
-theorem Mq_eq : Mq D = 1 + ∑ i : Fin D.rank, (D.marks i : ℚ) := by
-  unfold Mq
-  push_cast
-  ring
-
-theorem kac_bary (i : Fin (D.rank + 1)) : kacCoord D (alcoveBarycenter D) i = 1 / Mq D := by
-  have hM : Mq D ≠ 0 := ne_of_gt (Mq_pos D)
-  have hP : alcoveBarycenter D = fun p =>
-      ∑ i : Fin D.rank, (1 / Mq D) * D.fundCoweight i p := by
-    funext p
-    show (1 / Mq D) * ∑ i : Fin D.rank, D.fundCoweight i p = _
-    rw [Finset.mul_sum]
-  have hα : ∀ k : Fin D.rank,
-      bilinear D.gram (alcoveBarycenter D) (D.simpleRoot k) = 1 / Mq D := by
-    intro k
-    rw [hP, bil_sum]
-    simp [D.dual_pairing, mul_ite]
-  have hα' : ∀ k : Fin D.rank,
-      bilinear D.gram (D.simpleRoot k) (alcoveBarycenter D) = 1 / Mq D := by
-    intro k
-    rw [bil_symm D.gram D.gram_symm]
-    exact hα k
-  refine Fin.cases ?_ (fun k => ?_) i
-  · show 1 - bilinear D.gram (alcoveBarycenter D) (highestRoot D) = 1 / Mq D
-    rw [bil_symm D.gram D.gram_symm _ (highestRoot D), hr_sum]
-    simp only [hα']
-    rw [← Finset.sum_mul]
-    have hM' : (∑ k : Fin D.rank, (D.marks k : ℚ)) = Mq D - 1 := by rw [Mq_eq D]; ring
-    rw [hM']
-    first | (field_simp; ring) | field_simp
-  · exact hα k
-
-theorem bary (j : Fin (D.rank + 1)) (x : Fin D.rank → ℚ) :
+lemma p1_energy (j : Fin (D.rank + 1)) (x : Fin D.rank → ℚ) :
     bilinear D.gram (affineRefl D j x - alcoveBarycenter D)
         (affineRefl D j x - alcoveBarycenter D) -
       bilinear D.gram (x - alcoveBarycenter D) (x - alcoveBarycenter D) =
-      (4 / (Mq D * bilinear D.gram (extRoot D j) (extRoot D j))) * kacCoord D x j := by
-  have hB : bilinear D.gram (extRoot D j) (extRoot D j) ≠ 0 := ne_of_gt (bpos D j)
-  have hM : Mq D ≠ 0 := ne_of_gt (Mq_pos D)
-  have hsymm := bil_symm D.gram D.gram_symm
-  have h1 : affineRefl D j x - alcoveBarycenter D = fun p => (x - alcoveBarycenter D) p -
-      (2 * kacCoord D x j / bilinear D.gram (extRoot D j) (extRoot D j)) * extRoot D j p := by
-    funext p
-    rw [refl_eq D j x]
-    simp only [Pi.sub_apply]
+      (4 / (((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ) *
+        bilinear D.gram (extRoot D j) (extRoot D j))) * kacCoord D x j := by
+  have hB := (Bpos D j).ne'
+  have hM : ((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ) ≠ 0 := by positivity
+  have e1 : affineRefl D j x - alcoveBarycenter D = fun q => (x - alcoveBarycenter D) q +
+      (-(2 * kacCoord D x j / bilinear D.gram (extRoot D j) (extRoot D j))) * extRoot D j q := by
+    funext q
+    rw [Pi.sub_apply, refl_apply, Pi.sub_apply]
     ring
-  have hq : ∀ (u e : Fin D.rank → ℚ) (t : ℚ),
-      bilinear D.gram (fun p => u p - t * e p) (fun p => u p - t * e p) =
-        bilinear D.gram u u - 2 * t * bilinear D.gram u e + t ^ 2 * bilinear D.gram e e := by
-    intro u e t
-    rw [bil_sub_smul, hsymm u, bil_sub_smul, hsymm e (fun p => u p - t * e p), bil_sub_smul,
-      hsymm e u]
+  rw [e1, bl_lin_left, bl_lin_right, bl_lin_right,
+    bl_symm D.gram_symm (extRoot D j) (x - alcoveBarycenter D),
+    bl_sub_left D.gram x (alcoveBarycenter D) (extRoot D j)]
+  have hx : bilinear D.gram x (extRoot D j) = kacCoord D x j - (if j = 0 then 1 else 0) := by
+    rw [kc D x j]
     ring
-  have hue : bilinear D.gram (x - alcoveBarycenter D) (extRoot D j) =
-      kacCoord D x j - 1 / Mq D := by
-    rw [bil_sub]
-    have k1 := kac_eq D x j
-    have k2 := kac_eq D (alcoveBarycenter D) j
-    rw [kac_bary D j] at k2
-    linarith
-  rw [h1, hq, hue]
-  first | (field_simp; ring) | field_simp
+  have hp : bilinear D.gram (alcoveBarycenter D) (extRoot D j) =
+      1 / ((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ) - (if j = 0 then 1 else 0) := by
+    rw [← bary D j, kc D _ j]
+    ring
+  rw [hx, hp]
+  field_simp
+  ring
 
-theorem order_refl (d : ℕ) (y : Fin D.rank → ℚ) (hy : hasOrderDiv D d y)
-    (j : Fin (D.rank + 1)) : hasOrderDiv D d (affineRefl D j y) := by
+lemma ord_scale (d : ℕ) (x : Fin D.rank → ℚ) (hx : hasOrderDiv D d x) (k : ℤ) :
+    hasOrderDiv D d (fun p => (k : ℚ) * x p) := by
+  intro i
+  obtain ⟨z, hz⟩ := hx i
+  have h1 : kacCoord D (fun p => (k : ℚ) * x p) i = (if i = 0 then 1 else 0) +
+      k * (kacCoord D x i - (if i = 0 then 1 else 0)) := by
+    rw [kc D _ i, bl_smul_left, kc D x i]
+    ring
+  rw [h1]
+  by_cases hi : i = 0
+  · refine ⟨d - k * d + k * z, ?_⟩
+    rw [if_pos hi]
+    push_cast
+    rw [← hz]
+    ring
+  · refine ⟨k * z, ?_⟩
+    rw [if_neg hi]
+    push_cast
+    rw [← hz]
+    ring
+
+lemma ord_refl (d : ℕ) (y : Fin D.rank → ℚ) (hy : hasOrderDiv D d y) (j : Fin (D.rank + 1)) :
+    hasOrderDiv D d (affineRefl D j y) := by
   intro i
   obtain ⟨zi, hzi⟩ := hy i
   obtain ⟨zj, hzj⟩ := hy j
   refine ⟨zi - D.cartan j i * zj, ?_⟩
-  rw [kac_refl]
+  rw [p1_coord]
   push_cast
   rw [← hzi, ← hzj]
   ring
 
-theorem order_scale (d : ℕ) (x : Fin D.rank → ℚ) (hx : hasOrderDiv D d x) (k : ℤ) :
-    hasOrderDiv D d (fun p => (k : ℚ) * x p) := by
-  intro i
-  obtain ⟨z, hz⟩ := hx i
-  rw [kac_eq] at hz ⊢
-  rw [bil_smul]
-  by_cases hi : i = 0
-  · rw [if_pos hi] at hz ⊢
-    refine ⟨(d : ℤ) - k * d + k * z, ?_⟩
-    push_cast
-    rw [← hz]
-    ring
-  · rw [if_neg hi] at hz ⊢
-    refine ⟨k * z, ?_⟩
-    push_cast
-    rw [← hz]
-    ring
-
-noncomputable def Ssum : ℚ :=
-  ∑ j : Fin (D.rank + 1), bilinear D.gram (extRoot D j) (extRoot D j)
-
-noncomputable def meas (d : ℕ) (y : Fin D.rank → ℚ) : ℚ :=
-  (d : ℚ) * Mq D * Ssum D * bilinear D.gram (y - alcoveBarycenter D) (y - alcoveBarycenter D)
-
-theorem fin_sum_nonneg : ∀ {m : ℕ} (f : Fin m → ℚ), (∀ i, 0 ≤ f i) → 0 ≤ ∑ i, f i
-  | 0, f, _ => by simp
-  | m + 1, f, h => by
-    rw [Fin.sum_univ_succ]
-    have := fin_sum_nonneg (fun i => f i.succ) (fun i => h _)
-    linarith [h 0]
-
-theorem fin_single_le : ∀ {m : ℕ} (f : Fin m → ℚ), (∀ i, 0 ≤ f i) → ∀ j, f j ≤ ∑ i, f i
-  | 0, _, _, j => j.elim0
-  | m + 1, f, h, j => by
-    rw [Fin.sum_univ_succ]
-    refine Fin.cases ?_ (fun k => ?_) j
-    · have := fin_sum_nonneg (fun i => f i.succ) (fun i => h _)
-      linarith
-    · have := fin_single_le (fun i => f i.succ) (fun i => h _) k
-      linarith [h 0]
-
-theorem Ssum_nonneg : 0 ≤ Ssum D :=
-  fin_sum_nonneg _ fun j => le_of_lt (bpos D j)
-
-theorem meas_nonneg (d : ℕ) (y : Fin D.rank → ℚ) : 0 ≤ meas D d y :=
-  mul_nonneg (mul_nonneg (mul_nonneg (Nat.cast_nonneg d) (le_of_lt (Mq_pos D))) (Ssum_nonneg D))
-    (bil_self_nonneg D _)
-
-theorem meas_step (d : ℕ) (hd : 0 < d) (y : Fin D.rank → ℚ) (hy : hasOrderDiv D d y)
-    (j : Fin (D.rank + 1)) (hj : kacCoord D y j < 0) :
-    meas D d (affineRefl D j y) ≤ meas D d y - 4 := by
-  obtain ⟨z, hz⟩ := hy j
-  have hdq : (0 : ℚ) < d := by exact_mod_cast hd
-  have hzneg : (z : ℚ) < 0 := by rw [← hz]; exact mul_neg_of_pos_of_neg hdq hj
-  have hz1 : z ≤ -1 := by
-    have : z < 0 := by exact_mod_cast hzneg
-    omega
-  have hda : (d : ℚ) * kacCoord D y j ≤ -1 := by rw [hz]; exact_mod_cast hz1
-  have hB := bpos D j
-  have hBS : bilinear D.gram (extRoot D j) (extRoot D j) ≤ Ssum D :=
-    fin_single_le (fun i => bilinear D.gram (extRoot D i) (extRoot D i))
-      (fun i => le_of_lt (bpos D i)) j
-  have hS : 0 < Ssum D := lt_of_lt_of_le hB hBS
-  have hM := Mq_pos D
-  have hf := bary D j y
-  have h1 : Mq D * bilinear D.gram (extRoot D j) (extRoot D j) *
-      (bilinear D.gram (affineRefl D j y - alcoveBarycenter D)
-        (affineRefl D j y - alcoveBarycenter D) -
-      bilinear D.gram (y - alcoveBarycenter D) (y - alcoveBarycenter D)) =
-      4 * kacCoord D y j := by
-    rw [hf]
-    first | (field_simp; ring) | field_simp
-  unfold meas
-  have k1 : bilinear D.gram (extRoot D j) (extRoot D j) * ((d : ℚ) * Mq D * Ssum D *
-      (bilinear D.gram (affineRefl D j y - alcoveBarycenter D)
-        (affineRefl D j y - alcoveBarycenter D) -
-      bilinear D.gram (y - alcoveBarycenter D) (y - alcoveBarycenter D))) =
-      4 * Ssum D * ((d : ℚ) * kacCoord D y j) := by
-    calc _ = (d : ℚ) * Ssum D * (Mq D * bilinear D.gram (extRoot D j) (extRoot D j) *
-          (bilinear D.gram (affineRefl D j y - alcoveBarycenter D)
-            (affineRefl D j y - alcoveBarycenter D) -
-          bilinear D.gram (y - alcoveBarycenter D) (y - alcoveBarycenter D))) := by ring
-      _ = (d : ℚ) * Ssum D * (4 * kacCoord D y j) := by rw [h1]
-      _ = _ := by ring
-  have k2 : 4 * Ssum D * ((d : ℚ) * kacCoord D y j) ≤ 4 * Ssum D * (-1) :=
-    mul_le_mul_of_nonneg_left hda (mul_nonneg (by norm_num) (le_of_lt hS))
-  have k3 : bilinear D.gram (extRoot D j) (extRoot D j) * ((d : ℚ) * Mq D * Ssum D *
-      (bilinear D.gram (affineRefl D j y - alcoveBarycenter D)
-        (affineRefl D j y - alcoveBarycenter D) -
-      bilinear D.gram (y - alcoveBarycenter D) (y - alcoveBarycenter D))) ≤
-      bilinear D.gram (extRoot D j) (extRoot D j) * (-4) := by
-    rw [k1]
-    linarith
-  have k4 := le_of_mul_le_mul_left k3 hB
-  linarith
-
-theorem reduce (d : ℕ) (hd : 0 < d) : ∀ (n : ℕ) (y : Fin D.rank → ℚ), hasOrderDiv D d y →
-    meas D d y < 4 * n → ∃ w : List (Fin (D.rank + 1)),
-      inAlcove D (applyReflWord D w y) ∧ hasOrderDiv D d (applyReflWord D w y)
-  | 0, y, _, hm => by
-      have := meas_nonneg D d y
-      simp only [Nat.cast_zero, mul_zero] at hm
-      exact absurd hm (not_lt.mpr this)
-  | n + 1, y, hy, hm => by
+lemma p1_term (d : ℕ) (hd : 0 < d) (x : Fin D.rank → ℚ) (hx : hasOrderDiv D d x) (k : ℤ) :
+    ∃ w : List (Fin (D.rank + 1)),
+      inAlcove D (applyReflWord D w (fun p => (k : ℚ) * x p)) ∧
+      hasOrderDiv D d (applyReflWord D w (fun p => (k : ℚ) * x p)) := by
+  have hdq : (0:ℚ) < d := by exact_mod_cast hd
+  have hM : (0:ℚ) < ((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ) := by positivity
+  have hSpos : 0 < ∑ j, bilinear D.gram (extRoot D j) (extRoot D j) :=
+    Finset.sum_pos (fun j _ => Bpos D j) Finset.univ_nonempty
+  have hBS : ∀ j, bilinear D.gram (extRoot D j) (extRoot D j) ≤
+      ∑ j, bilinear D.gram (extRoot D j) (extRoot D j) := fun j =>
+    Finset.single_le_sum (f := fun j => bilinear D.gram (extRoot D j) (extRoot D j))
+      (fun i _ => (Bpos D i).le) (Finset.mem_univ j)
+  obtain ⟨δ, hδpos, hδle⟩ : ∃ δ : ℚ, 0 < δ ∧ ∀ j, δ ≤ 4 / ((d : ℚ) *
+      ((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ) *
+        bilinear D.gram (extRoot D j) (extRoot D j)) := by
+    refine ⟨4 / ((d : ℚ) * ((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ) *
+      ∑ j, bilinear D.gram (extRoot D j) (extRoot D j)),
+      div_pos (by norm_num) (mul_pos (mul_pos hdq hM) hSpos), fun j => ?_⟩
+    apply div_le_div_of_nonneg_left (by norm_num) (mul_pos (mul_pos hdq hM) (Bpos D j))
+    exact mul_le_mul_of_nonneg_left (hBS j) (mul_pos hdq hM).le
+  have key : ∀ N : ℕ, ∀ y, hasOrderDiv D d y →
+      bilinear D.gram (y - alcoveBarycenter D) (y - alcoveBarycenter D) < N * δ →
+      ∃ w : List (Fin (D.rank + 1)), inAlcove D (applyReflWord D w y) ∧
+        hasOrderDiv D d (applyReflWord D w y) := by
+    intro N
+    induction N with
+    | zero =>
+      intro y _ hE
+      simp only [Nat.cast_zero, zero_mul] at hE
+      linarith [bl_self_nonneg D (y - alcoveBarycenter D)]
+    | succ N ih =>
+      intro y hy hE
       by_cases hin : inAlcove D y
       · exact ⟨[], hin, hy⟩
-      · have hex : ∃ j, kacCoord D y j < 0 := by
-          by_contra hne
-          apply hin
-          intro i
-          by_contra hi
-          exact hne ⟨i, not_le.mp hi⟩
-        obtain ⟨j, hj⟩ := hex
-        have hs := meas_step D d hd y hy j hj
-        have hm' : meas D d (affineRefl D j y) < 4 * n := by
-          push_cast at hm
-          linarith
-        obtain ⟨w, hw1, hw2⟩ := reduce d hd n (affineRefl D j y) (order_refl D d y hy j) hm'
+      · simp only [inAlcove, not_forall, not_le] at hin
+        obtain ⟨j, hj⟩ := hin
+        have hy' := ord_refl D d y hy j
+        obtain ⟨z, hz⟩ := hy j
+        have hz1 : z ≤ -1 := by
+          have h1 : (z:ℚ) < 0 := by rw [← hz]; exact mul_neg_of_pos_of_neg hdq hj
+          have h2 : z < 0 := by exact_mod_cast h1
+          omega
+        have hda : (d:ℚ) * kacCoord D y j ≤ -1 := by
+          rw [hz]
+          exact_mod_cast hz1
+        have hB := Bpos D j
+        have hdrop : (4 / (((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ) *
+            bilinear D.gram (extRoot D j) (extRoot D j))) * kacCoord D y j ≤ -δ := by
+          have ht : 4 / ((d : ℚ) * ((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ) *
+              bilinear D.gram (extRoot D j) (extRoot D j)) * (d : ℚ) =
+              4 / (((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ) *
+                bilinear D.gram (extRoot D j) (extRoot D j)) := by
+            field_simp
+          rw [← ht, mul_assoc]
+          have h1 := mul_le_mul_of_nonneg_left hda (div_pos (by norm_num : (0:ℚ) < 4)
+            (mul_pos (mul_pos hdq hM) hB)).le
+          linarith [hδle j]
+        have hen := p1_energy D j y
+        have hN : ((N + 1 : ℕ) : ℚ) * δ = N * δ + δ := by push_cast; ring
+        rw [hN] at hE
+        have hE' : bilinear D.gram (affineRefl D j y - alcoveBarycenter D)
+            (affineRefl D j y - alcoveBarycenter D) < N * δ := by linarith
+        obtain ⟨w, hw1, hw2⟩ := ih (affineRefl D j y) hy' hE'
         exact ⟨j :: w, hw1, hw2⟩
+  obtain ⟨N, hN⟩ := exists_nat_gt (bilinear D.gram ((fun p => (k : ℚ) * x p) - alcoveBarycenter D)
+    ((fun p => (k : ℚ) * x p) - alcoveBarycenter D) / δ)
+  apply key N _ (ord_scale D d x hx k)
+  rwa [div_lt_iff₀ hδpos] at hN
 
-theorem part1 : ∀ D : AffineRootDatum,
-      (∀ j : Fin (D.rank + 1), D.cartan j j = 2) ∧
-      (∀ j : Fin (D.rank + 1), ∑ i : Fin (D.rank + 1), (kacMark D i : ℤ) * D.cartan j i = 0) ∧
-      (∀ (j : Fin (D.rank + 1)) (x : Fin D.rank → ℚ) (i : Fin (D.rank + 1)),
-        kacCoord D (affineRefl D j x) i = kacCoord D x i - (D.cartan j i : ℚ) * kacCoord D x j) ∧
-      (∀ (j : Fin (D.rank + 1)) (x : Fin D.rank → ℚ),
-        affineRefl D j (affineRefl D j x) = x) ∧
-      (∀ x : Fin D.rank → ℚ, ∑ i : Fin (D.rank + 1), (kacMark D i : ℚ) * kacCoord D x i = 1) ∧
-      (∀ (j : Fin (D.rank + 1)) (x : Fin D.rank → ℚ),
-        bilinear D.gram (affineRefl D j x - alcoveBarycenter D)
-            (affineRefl D j x - alcoveBarycenter D) -
-          bilinear D.gram (x - alcoveBarycenter D) (x - alcoveBarycenter D) =
-          (4 / (((1 + ∑ i : Fin D.rank, D.marks i : ℕ) : ℚ) *
-            bilinear D.gram (extRoot D j) (extRoot D j))) * kacCoord D x j) ∧
-      (∀ (d : ℕ), 0 < d → ∀ (x : Fin D.rank → ℚ), hasOrderDiv D d x → ∀ (k : ℤ),
-        ∃ w : List (Fin (D.rank + 1)),
-          inAlcove D (applyReflWord D w (fun p => (k : ℚ) * x p)) ∧
-          hasOrderDiv D d (applyReflWord D w (fun p => (k : ℚ) * x p))) := by
-  intro D
-  refine ⟨cartan_jj D, sum_cartan D, kac_refl D, refl_invol D, sum_kac D, bary D, ?_⟩
-  intro d hd x hx k
-  have hc := Nat.le_ceil (meas D d (fun p => (k : ℚ) * x p) / 4)
-  refine reduce D d hd (⌈meas D d (fun p => (k : ℚ) * x p) / 4⌉₊ + 1) _ (order_scale D d x hx k) ?_
-  push_cast
-  linarith
+end P1
 
-end D226
-end OMA.S_mo_350085
+section P2
 
-namespace OMA.S_mo_350085
-namespace D226
+lemma sum_ind (m r : ℕ) (hr : r ≤ m) :
+    ∑ i : Fin m, (if i.val < r then (1:ℤ) else 0) = r := by
+  rw [Fin.sum_univ_eq_sum_range (fun k => if k < r then (1:ℤ) else 0) m]
+  rw [← Finset.sum_range_add_sum_Ico _ hr]
+  rw [Finset.sum_congr rfl (fun k hk => if_pos (Finset.mem_range.1 hk)),
+    Finset.sum_congr rfl (fun k hk => if_neg (by rw [Finset.mem_Ico] at hk; omega))]
+  simp
 
-theorem exists_sort_perm {m : ℕ} (f : Fin m → ℚ) :
-    ∃ σ : Equiv.Perm (Fin m), List.insertionSort (· ≤ ·) (List.ofFn f) = List.ofFn (f ∘ σ) := by
-  have hperm : List.Perm (List.insertionSort (fun i j : Fin m => f i ≤ f j) (List.finRange m))
-      (List.finRange m) := List.perm_insertionSort _ _
-  have hlen : (List.insertionSort (fun i j : Fin m => f i ≤ f j) (List.finRange m)).length = m := by
-    rw [hperm.length_eq, List.length_finRange]
-  have hnd : (List.insertionSort (fun i j : Fin m => f i ≤ f j) (List.finRange m)).Nodup :=
-    hperm.nodup_iff.2 (List.nodup_finRange m)
-  let σ0 : Fin m → Fin m := fun k =>
-    (List.insertionSort (fun i j : Fin m => f i ≤ f j) (List.finRange m))[k.val]'(by
-      rw [hlen]; exact k.2)
-  have hinj : Function.Injective σ0 := by
-    intro a b h
-    exact Fin.ext ((hnd.getElem_inj_iff).1 h)
-  refine ⟨Equiv.ofBijective σ0 (Finite.injective_iff_bijective.1 hinj), ?_⟩
-  have hmap : (List.insertionSort (fun i j : Fin m => f i ≤ f j) (List.finRange m)).map f =
-      List.insertionSort (· ≤ ·) (List.ofFn f) := by
-    rw [List.ofFn_eq_map]
-    exact List.map_insertionSort _ _ f _ (fun _ _ _ _ => Iff.rfl)
-  rw [← hmap]
-  apply List.ext_getElem
-  · simp [hlen]
-  · intro k h1 h2
-    simp only [List.getElem_map, List.getElem_ofFn, Function.comp_apply]
-    rfl
+def Rn (n : ℕ) (x : Fin (n + 2) → ℚ) : ℕ := (-(∑ i : Fin (n + 2), Int.floor (x i))).toNat
 
-theorem getD_ofFn {m : ℕ} (f : Fin m → ℚ) (k : ℕ) (hk : k < m) :
-    (List.ofFn f).getD k 0 = f ⟨k, hk⟩ := by
-  simp [List.getD_eq_getElem?_getD, hk]
+lemma reduceA_def (n : ℕ) (x : Fin (n + 2) → ℚ) : reduceA n x = fun i =>
+    if i.val < Rn n x then
+      (List.insertionSort (· ≤ ·) (List.ofFn (fun i : Fin (n + 2) => Int.fract (x i)))).getD
+        (n + 2 - Rn n x + i.val) 0 - 1
+    else (List.insertionSort (· ≤ ·) (List.ofFn (fun i : Fin (n + 2) => Int.fract (x i)))).getD
+        (i.val - Rn n x) 0 := rfl
 
-variable (n : ℕ)
+lemma sort_eq {m : ℕ} (f : Fin m → ℚ) (σ : Equiv.Perm (Fin m)) (h : Monotone (f ∘ σ)) :
+    List.insertionSort (· ≤ ·) (List.ofFn f) = List.ofFn (f ∘ σ) :=
+  List.Perm.eq_of_sortedLE List.sortedLE_insertionSort (List.sortedLE_ofFn_iff.2 h)
+    ((List.perm_insertionSort _ _).trans (σ.ofFn_comp_perm f).symm)
 
-theorem count_lt_gen : ∀ (m r : ℕ),
-    ∑ i : Fin m, (if i.val < r then (1 : ℤ) else 0) = ((min m r : ℕ) : ℤ)
-  | 0, r => by simp
-  | m + 1, r => by
-    rw [Fin.sum_univ_castSucc]
-    simp only [Fin.coe_castSucc, Fin.val_last]
-    rw [count_lt_gen m r]
-    split_ifs <;> omega
+lemma getD_ofFn' {m : ℕ} (f : Fin m → ℚ) (k : Fin m) (j : ℕ) (hj : j = k.val) :
+    (List.ofFn f).getD j 0 = f k := by
+  subst hj
+  simp [List.getD_eq_getElem?_getD]
 
-theorem count_lt (r : ℕ) (hr : r ≤ n + 2) :
-    ∑ i : Fin (n + 2), (if i.val < r then (1 : ℤ) else 0) = r := by
-  rw [count_lt_gen, Nat.min_eq_right hr]
+lemma reduceA_lt (n : ℕ) (x : Fin (n + 2) → ℚ) (σ : Equiv.Perm (Fin (n + 2)))
+    (h : Monotone ((fun i => Int.fract (x i)) ∘ σ)) (i : Fin (n + 2)) (hi : i.val < Rn n x)
+    (k : Fin (n + 2)) (hk : k.val = n + 2 - Rn n x + i.val) :
+    reduceA n x i = Int.fract (x (σ k)) - 1 := by
+  rw [reduceA_def, sort_eq _ σ h]
+  dsimp only
+  rw [if_pos hi, getD_ofFn' _ k _ hk.symm]
+  rfl
 
-theorem fin_sum_pos : ∀ {m : ℕ} (f : Fin (m + 1) → ℚ), (∀ i, 0 < f i) → 0 < ∑ i, f i
-  | m, f, h => by
-    rw [Fin.sum_univ_succ]
-    have := fin_sum_nonneg (fun i => f i.succ) (fun i => le_of_lt (h _))
-    linarith [h 0]
+lemma reduceA_ge (n : ℕ) (x : Fin (n + 2) → ℚ) (σ : Equiv.Perm (Fin (n + 2)))
+    (h : Monotone ((fun i => Int.fract (x i)) ∘ σ)) (i : Fin (n + 2)) (hi : Rn n x ≤ i.val)
+    (k : Fin (n + 2)) (hk : k.val = i.val - Rn n x) :
+    reduceA n x i = Int.fract (x (σ k)) := by
+  rw [reduceA_def, sort_eq _ σ h]
+  dsimp only
+  rw [if_neg (by omega), getD_ofFn' _ k _ hk.symm]
+  rfl
 
-theorem fin_sum_lt_one : ∀ {m : ℕ} (f : Fin (m + 1) → ℚ), (∀ i, f i < 1) →
-    ∑ i, f i < (m : ℚ) + 1
-  | 0, f, h => by
-    rw [Fin.sum_univ_succ]
-    simp only [Finset.univ_eq_empty, Finset.sum_empty, add_zero, Nat.cast_zero, zero_add]
-    exact h 0
-  | m + 1, f, h => by
-    rw [Fin.sum_univ_succ]
-    have := fin_sum_lt_one (fun i => f i.succ) (fun i => h _)
+lemma R_props (n : ℕ) (x : Fin (n + 2) → ℚ) (hx : sumZero n x) :
+    ((Rn n x : ℤ) = -(∑ i, ⌊x i⌋)) ∧ Rn n x < n + 2 := by
+  have h1 : ((-(∑ i, ⌊x i⌋) : ℤ) : ℚ) = ∑ i, Int.fract (x i) - ∑ i, x i := by
     push_cast
-    linarith [h 0]
-
-theorem equiv_smul (c : ℤ) (x y : Fin (n + 2) → ℚ) (h : affWeylEquivA n x y) :
-    affWeylEquivA n (fun i => (c : ℚ) * x i) (fun i => (c : ℚ) * y i) := by
-  obtain ⟨σ, z, hz, hy⟩ := h
-  refine ⟨σ, fun i => c * z i, ?_, fun i => ?_⟩
-  · rw [← Finset.mul_sum, hz, mul_zero]
-  · show (c : ℚ) * y i = (c : ℚ) * x (σ i) + ((c * z i : ℤ) : ℚ)
-    rw [hy i]
-    push_cast
+    simp only [← Int.self_sub_floor, Finset.sum_sub_distrib]
     ring
+  unfold sumZero at hx
+  rw [hx, sub_zero] at h1
+  have hnn : 0 ≤ -(∑ i, ⌊x i⌋) := by
+    have : (0:ℚ) ≤ ((-(∑ i, ⌊x i⌋) : ℤ) : ℚ) := by
+      rw [h1]
+      exact Finset.sum_nonneg (fun i _ => Int.fract_nonneg _)
+    exact_mod_cast this
+  have hR : (Rn n x : ℤ) = -(∑ i, ⌊x i⌋) := Int.toNat_of_nonneg hnn
+  refine ⟨hR, ?_⟩
+  have hRq : (Rn n x : ℚ) = ∑ i, Int.fract (x i) := by
+    rw [← h1, ← hR, Int.cast_natCast]
+  have : (Rn n x : ℚ) < n + 2 := by
+    rw [hRq]
+    calc ∑ i, Int.fract (x i) < ∑ _i : Fin (n + 2), (1:ℚ) :=
+          Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty (fun i _ => Int.fract_lt_one _)
+      _ = n + 2 := by simp
+  exact_mod_cast this
 
-theorem reduce_congr (x y : Fin (n + 2) → ℚ) (h : affWeylEquivA n x y) :
+lemma reduceA_spec (n : ℕ) (x : Fin (n + 2) → ℚ) (hx : sumZero n x) :
+    inAlcoveA n (reduceA n x) ∧ affWeylEquivA n x (reduceA n x) := by
+  obtain ⟨hR, hRlt⟩ := R_props n x hx
+  let σ := Tuple.sort (fun i => Int.fract (x i))
+  have hmono : Monotone ((fun i => Int.fract (x i)) ∘ σ) := Tuple.monotone_sort _
+  have g01 : ∀ k, 0 ≤ Int.fract (x (σ k)) ∧ Int.fract (x (σ k)) < 1 :=
+    fun k => ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
+  have gmono : ∀ a b : Fin (n + 2), a.val ≤ b.val →
+      Int.fract (x (σ a)) ≤ Int.fract (x (σ b)) := fun a b h => hmono (show a ≤ b from h)
+  have OL : ∀ (i : Fin (n + 2)) (hi : i.val < Rn n x), reduceA n x i =
+      Int.fract (x (σ ⟨n + 2 - Rn n x + i.val, by have := i.isLt; omega⟩)) - 1 :=
+    fun i hi => reduceA_lt n x σ hmono i hi _ rfl
+  have OG : ∀ (i : Fin (n + 2)) (hi : Rn n x ≤ i.val), reduceA n x i =
+      Int.fract (x (σ ⟨i.val - Rn n x, by have := i.isLt; omega⟩)) :=
+    fun i hi => reduceA_ge n x σ hmono i hi _ rfl
+  have hequiv : affWeylEquivA n x (reduceA n x) := by
+    let π : Equiv.Perm (Fin (n + 2)) := (Equiv.addRight (⟨Rn n x, hRlt⟩ : Fin (n + 2))).symm
+    have hπ : ∀ i : Fin (n + 2), (π i).val =
+        if i.val < Rn n x then n + 2 - Rn n x + i.val else i.val - Rn n x := by
+      intro i
+      have hi := i.isLt
+      have hpi := (π i).isLt
+      have e : π i + ⟨Rn n x, hRlt⟩ = i := by
+        simp only [π]
+        exact (Equiv.addRight (⟨Rn n x, hRlt⟩ : Fin (n + 2))).apply_symm_apply i
+      rw [Fin.ext_iff, Fin.val_add_eq_ite] at e
+      simp only at e
+      split_ifs at e ⊢ <;> omega
+    refine ⟨π.trans σ, fun i => -⌊x (σ (π i))⌋ - (if i.val < Rn n x then 1 else 0), ?_, ?_⟩
+    · simp only [Finset.sum_sub_distrib, Finset.sum_neg_distrib]
+      have h1 : ∑ i, ⌊x (σ (π i))⌋ = ∑ i, ⌊x i⌋ :=
+        Equiv.sum_comp (π.trans σ) (fun i => ⌊x i⌋)
+      rw [h1, sum_ind (n + 2) (Rn n x) hRlt.le, hR]
+      ring
+    · intro i
+      simp only [Equiv.trans_apply]
+      by_cases hi : i.val < Rn n x
+      · rw [OL i hi, if_pos hi]
+        have e : π i = ⟨n + 2 - Rn n x + i.val, by have := i.isLt; omega⟩ :=
+          Fin.ext (by rw [hπ, if_pos hi])
+        rw [e]
+        push_cast
+        rw [← Int.self_sub_floor]
+        ring
+      · rw [OG i (by omega), if_neg hi]
+        have e : π i = ⟨i.val - Rn n x, by have := i.isLt; omega⟩ :=
+          Fin.ext (by rw [hπ, if_neg hi])
+        rw [e]
+        push_cast
+        rw [← Int.self_sub_floor]
+        ring
+  refine ⟨⟨?_, ?_, ?_⟩, hequiv⟩
+  · obtain ⟨τ, z, hz, hy⟩ := hequiv
+    unfold sumZero at hx ⊢
+    rw [Finset.sum_congr rfl (fun i _ => hy i), Finset.sum_add_distrib,
+      Equiv.sum_comp τ x, hx, ← Int.cast_sum, hz]
+    simp
+  · intro i j hij
+    have hij' : i.val ≤ j.val := hij
+    by_cases hi : i.val < Rn n x
+    · by_cases hj : j.val < Rn n x
+      · rw [OL i hi, OL j hj]
+        have := gmono ⟨n + 2 - Rn n x + i.val, by have := i.isLt; omega⟩
+          ⟨n + 2 - Rn n x + j.val, by have := j.isLt; omega⟩ (by simp only; omega)
+        linarith
+      · rw [OL i hi, OG j (by omega)]
+        linarith [g01 ⟨n + 2 - Rn n x + i.val, by have := i.isLt; omega⟩,
+          g01 ⟨j.val - Rn n x, by have := j.isLt; omega⟩]
+    · have hj : ¬ j.val < Rn n x := by omega
+      rw [OG i (by omega), OG j (by omega)]
+      exact gmono _ _ (by simp only; omega)
+  · by_cases h0 : Rn n x = 0
+    · rw [OG ⟨n + 1, by omega⟩ (by simp only; omega), OG ⟨0, by omega⟩ (by simp only; omega)]
+      linarith [g01 ⟨(⟨n + 1, by omega⟩ : Fin (n + 2)).val - Rn n x, by simp only; omega⟩,
+        g01 ⟨(⟨0, by omega⟩ : Fin (n + 2)).val - Rn n x, by simp only; omega⟩]
+    · rw [OG ⟨n + 1, by omega⟩ (by simp only; omega), OL ⟨0, by omega⟩ (by simp only; omega)]
+      have := gmono ⟨(⟨n + 1, by omega⟩ : Fin (n + 2)).val - Rn n x, by simp only; omega⟩
+        ⟨n + 2 - Rn n x + (⟨0, by omega⟩ : Fin (n + 2)).val, by simp only; omega⟩
+        (by simp only; omega)
+      linarith
+
+lemma reduceA_inv (n : ℕ) (x y : Fin (n + 2) → ℚ) (h : affWeylEquivA n x y) :
     reduceA n y = reduceA n x := by
-  obtain ⟨σ, z, hz, hy⟩ := h
-  have hf : (fun i => Int.fract (y i)) = (fun i => Int.fract (x i)) ∘ σ := by
+  obtain ⟨τ, z, hz, hy⟩ := h
+  have hf : (fun i => Int.fract (y i)) = (fun i => Int.fract (x i)) ∘ τ := by
     funext i
-    simp only [Function.comp_apply, hy i, Int.fract_add_intCast]
+    rw [hy i, Function.comp_apply, Int.fract_add_intCast]
   have hp : List.Perm (List.ofFn (fun i => Int.fract (y i))) (List.ofFn (fun i => Int.fract (x i))) := by
     rw [hf]
-    exact σ.ofFn_comp_perm (fun i => Int.fract (x i))
-  have h1 : List.insertionSort (· ≤ ·) (List.ofFn fun i => Int.fract (y i)) =
-      List.insertionSort (· ≤ ·) (List.ofFn fun i => Int.fract (x i)) :=
+    exact τ.ofFn_comp_perm _
+  have hs : List.insertionSort (· ≤ ·) (List.ofFn (fun i => Int.fract (y i))) =
+      List.insertionSort (· ≤ ·) (List.ofFn (fun i => Int.fract (x i))) :=
     List.Perm.eq_of_sortedLE List.sortedLE_insertionSort List.sortedLE_insertionSort
       (((List.perm_insertionSort _ _).trans hp).trans (List.perm_insertionSort _ _).symm)
-  have h2 : ∑ i, Int.floor (y i) = ∑ i, Int.floor (x i) := by
-    simp only [hy, Int.floor_add_intCast]
-    rw [Finset.sum_add_distrib, hz, add_zero]
-    exact Equiv.sum_comp σ (fun i => Int.floor (x i))
-  simp only [reduceA, h1, h2]
+  have hfl : ∑ i, ⌊y i⌋ = ∑ i, ⌊x i⌋ := by
+    simp only [hy, Int.floor_add_intCast, Finset.sum_add_distrib, hz, add_zero]
+    exact Equiv.sum_comp τ (fun i => ⌊x i⌋)
+  have hR : Rn n y = Rn n x := by
+    unfold Rn
+    rw [hfl]
+  rw [reduceA_def n y, reduceA_def n x, hs, hR]
 
-theorem reduce_spec (x : Fin (n + 2) → ℚ) (hx : sumZero n x) :
-    inAlcoveA n (reduceA n x) ∧ affWeylEquivA n x (reduceA n x) := by
-  have hx0 : ∑ i, x i = 0 := hx
-  obtain ⟨σ, hs⟩ := exists_sort_perm (fun i => Int.fract (x i))
-  -- floor sum
-  have hF : ∑ i, ((Int.floor (x i) : ℤ) : ℚ) = -∑ i, Int.fract (x i) := by
-    have h2 : ∑ i, ((Int.floor (x i) : ℚ) + Int.fract (x i)) = ∑ i, x i :=
-      Finset.sum_congr rfl fun i _ => Int.floor_add_fract (x i)
-    rw [Finset.sum_add_distrib, hx0] at h2
-    linarith
-  have hfn : 0 ≤ ∑ i, Int.fract (x i) := fin_sum_nonneg _ fun i => Int.fract_nonneg _
-  have hfl : ∑ i, Int.fract (x i) < ((n + 1 : ℕ) : ℚ) + 1 :=
-    fin_sum_lt_one (fun i => Int.fract (x i)) fun i => Int.fract_lt_one (x i)
-  have hR0 : 0 ≤ -(∑ i, Int.floor (x i)) := by
-    have : (0 : ℚ) ≤ ((-(∑ i, Int.floor (x i)) : ℤ) : ℚ) := by push_cast; linarith
-    exact_mod_cast this
-  have hRlt : -(∑ i, Int.floor (x i)) < ((n + 2 : ℕ) : ℤ) := by
-    have : ((-(∑ i, Int.floor (x i)) : ℤ) : ℚ) < (((n + 2 : ℕ) : ℤ) : ℚ) := by
-      push_cast; push_cast at hfl; linarith
-    exact_mod_cast this
-  obtain ⟨r, hrdef⟩ : ∃ r : ℕ, (-(∑ i, Int.floor (x i))).toNat = r := ⟨_, rfl⟩
-  have hrZ : (r : ℤ) = -(∑ i, Int.floor (x i)) := by
-    rw [← hrdef]
-    exact Int.toNat_of_nonneg hR0
-  have hrN : r < n + 2 := by omega
-  -- rotation
-  let rot : Fin (n + 2) → Fin (n + 2) := fun i =>
-    if h : i.val < r then ⟨n + 2 - r + i.val, by omega⟩ else ⟨i.val - r, by omega⟩
-  have hrotv : ∀ i : Fin (n + 2), (rot i).val = if i.val < r then n + 2 - r + i.val else i.val - r := by
-    intro i
-    by_cases h : i.val < r
-    · simp only [rot, dif_pos h, if_pos h]
-    · simp only [rot, dif_neg h, if_neg h]
-  have hrot_inj : Function.Injective rot := by
-    intro a b hab
-    have h1 := hrotv a
-    have h2 := hrotv b
-    rw [hab] at h1
-    apply Fin.ext
-    have ha := a.2
-    have hb := b.2
-    split_ifs at h1 h2 <;> omega
-  let rotE : Equiv.Perm (Fin (n + 2)) := Equiv.ofBijective rot (Finite.injective_iff_bijective.1 hrot_inj)
-  let τ : Equiv.Perm (Fin (n + 2)) := rotE.trans σ
-  have hτ : ∀ i, τ i = σ (rot i) := fun i => rfl
-  -- values of the sorted list
-  have hget : ∀ (m : ℕ) (hm : m < n + 2),
-      (List.ofFn ((fun i => Int.fract (x i)) ∘ σ)).getD m 0 = Int.fract (x (σ ⟨m, hm⟩)) := by
-    intro m hm
-    exact getD_ofFn _ m hm
-  have hval : ∀ i : Fin (n + 2), reduceA n x i =
-      Int.fract (x (σ (rot i))) - (if i.val < r then 1 else 0) := by
-    intro i
-    simp only [reduceA, hs]
-    rw [hrdef]
-    by_cases h : i.val < r
-    · rw [if_pos h, if_pos h, hget (n + 2 - r + i.val) (by omega)]
-      have : rot i = ⟨n + 2 - r + i.val, by omega⟩ := Fin.ext (by rw [hrotv, if_pos h])
-      rw [this]
-    · rw [if_neg h, if_neg h, hget (i.val - r) (by omega)]
-      have : rot i = ⟨i.val - r, by omega⟩ := Fin.ext (by rw [hrotv, if_neg h])
-      rw [this]
-      ring
-  have hmono : ∀ a b : Fin (n + 2), a ≤ b →
-      Int.fract (x (σ a)) ≤ Int.fract (x (σ b)) := by
-    have hsl : (List.ofFn ((fun i => Int.fract (x i)) ∘ σ)).SortedLE := by
-      rw [← hs]
-      exact List.sortedLE_insertionSort
-    intro a b hab
-    have h1 := List.sortedLE_iff_getElem_le_getElem_of_le.1 hsl (i := a.val) (j := b.val)
-      (hi := by rw [List.length_ofFn]; exact a.2) (hj := by rw [List.length_ofFn]; exact b.2) hab
-    rw [List.getElem_ofFn, List.getElem_ofFn] at h1
-    exact h1
-  -- the equivalence
-  have hz : ∑ i : Fin (n + 2), (-(Int.floor (x (τ i))) - (if i.val < r then (1 : ℤ) else 0)) = 0 := by
-    rw [Finset.sum_sub_distrib, Finset.sum_neg_distrib, count_lt n r (le_of_lt hrN)]
-    have : ∑ i, Int.floor (x (τ i)) = ∑ i, Int.floor (x i) :=
-      Equiv.sum_comp τ (fun i => Int.floor (x i))
-    rw [this]
-    omega
-  have hrep : ∀ i, reduceA n x i = x (τ i) +
-      ((-(Int.floor (x (τ i))) - (if i.val < r then (1 : ℤ) else 0) : ℤ) : ℚ) := by
-    intro i
-    rw [hval i, hτ i, ← Int.self_sub_floor]
-    split_ifs <;> push_cast <;> ring
-  refine ⟨⟨?_, ?_, ?_⟩, ⟨τ, _, hz, hrep⟩⟩
-  · show ∑ i, reduceA n x i = 0
-    simp only [hrep]
-    rw [Finset.sum_add_distrib, Equiv.sum_comp τ x, hx0, zero_add]
-    exact_mod_cast hz
-  · intro i j hij
-    rw [hval i, hval j]
-    have hij' : i.val ≤ j.val := hij
-    have f1 := Int.fract_nonneg (x (σ (rot j)))
-    have f2 := Int.fract_lt_one (x (σ (rot i)))
-    by_cases hi : i.val < r
-    · by_cases hj : j.val < r
-      · rw [if_pos hi, if_pos hj]
-        have := hmono (rot i) (rot j) (by
-          show (rot i).val ≤ (rot j).val
-          rw [hrotv, hrotv, if_pos hi, if_pos hj]; omega)
-        linarith
-      · rw [if_pos hi, if_neg hj]
-        linarith
-    · have hj : ¬ j.val < r := by omega
-      rw [if_neg hi, if_neg hj]
-      have := hmono (rot i) (rot j) (by
-        show (rot i).val ≤ (rot j).val
-        rw [hrotv, hrotv, if_neg hi, if_neg hj]; omega)
-      linarith
-  · rw [hval, hval]
-    have f1 := Int.fract_nonneg (x (σ (rot ⟨0, Nat.zero_lt_succ (n + 1)⟩)))
-    have f2 := Int.fract_lt_one (x (σ (rot ⟨n + 1, Nat.lt_succ_self (n + 1)⟩)))
-    have f3 := Int.fract_nonneg (x (σ (rot ⟨n + 1, Nat.lt_succ_self (n + 1)⟩)))
-    have f4 := Int.fract_lt_one (x (σ (rot ⟨0, Nat.zero_lt_succ (n + 1)⟩)))
-    by_cases h0 : (0 : ℕ) < r
-    · have hl : ¬ (n + 1 < r) := by omega
-      simp only [Fin.val_mk, if_pos h0, if_neg hl]
-      have := hmono (rot ⟨n + 1, Nat.lt_succ_self (n + 1)⟩) (rot ⟨0, Nat.zero_lt_succ (n + 1)⟩)
-        (by
-          show (rot ⟨n + 1, _⟩).val ≤ (rot ⟨0, _⟩).val
-          rw [hrotv, hrotv]
-          simp only [Fin.val_mk, if_pos h0, if_neg hl]
-          omega)
-      linarith
-    · have hl : ¬ (n + 1 < r) := by omega
-      simp only [Fin.val_mk, if_neg h0, if_neg hl]
-      linarith
-
-theorem fixed (x : Fin (n + 2) → ℚ) (hx : inAlcoveA n x) : reduceA n x = x := by
-  obtain ⟨hsum, hsort, hspread⟩ := hx
-  have hx0 : ∑ i, x i = 0 := hsum
-  have hlo : ∀ i, x ⟨0, Nat.zero_lt_succ (n + 1)⟩ ≤ x i := fun i => hsort ⟨0, Nat.zero_lt_succ (n + 1)⟩ i (Nat.zero_le _)
-  have hhi : ∀ i, x i ≤ x ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ := fun i => hsort i ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ (Nat.le_of_lt_succ i.2)
-  have h0le : x ⟨0, Nat.zero_lt_succ (n + 1)⟩ ≤ 0 := by
-    by_contra hc
-    push_neg at hc
-    have : 0 < ∑ i, x i := fin_sum_pos x (fun i => lt_of_lt_of_le hc (hlo i))
-    linarith
-  have hNge : 0 ≤ x ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ := by
-    by_contra hc
-    push_neg at hc
-    have h3 : 0 < ∑ i, -x i := fin_sum_pos (fun i => -x i) (fun i => by linarith [hhi i])
-    rw [Finset.sum_neg_distrib, hx0] at h3
-    linarith
-  have hlt1 : ∀ i, x i < 1 := by
-    intro i
-    by_contra hc
-    push_neg at hc
-    have h1 : 1 ≤ x ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ := le_trans hc (hhi i)
-    have h2 : 0 ≤ x ⟨0, Nat.zero_lt_succ (n + 1)⟩ := by linarith
-    have hall : ∀ j, 0 ≤ x j := fun j => le_trans h2 (hlo j)
-    have hz := fin_single_le x hall ⟨n + 1, Nat.lt_succ_self (n + 1)⟩
-    linarith
-  have hgem1 : ∀ i, -1 ≤ x i := fun i => by linarith [hlo i]
-  -- threshold
-  have hex : ∃ k, ∃ hk : k < n + 2, 0 ≤ x ⟨k, hk⟩ := ⟨n + 1, Nat.lt_succ_self _, hNge⟩
+lemma reduceA_fix (n : ℕ) (x : Fin (n + 2) → ℚ) (hx : inAlcoveA n x) : reduceA n x = x := by
   classical
-  let r0 := Nat.find hex
-  have hr0spec : ∃ hk : r0 < n + 2, 0 ≤ x ⟨r0, hk⟩ := Nat.find_spec hex
-  obtain ⟨hr0N, hr0x⟩ := hr0spec
-  have hneg : ∀ i : Fin (n + 2), x i < 0 ↔ i.val < r0 := by
+  obtain ⟨hs, hm, hd⟩ := hx
+  unfold sumZero at hs
+  have hall : ∀ i : Fin (n + 2), x ⟨0, by omega⟩ ≤ x i ∧ x i ≤ x ⟨n + 1, by omega⟩ :=
+    fun i => ⟨hm _ _ (show 0 ≤ i.val from Nat.zero_le _),
+      hm _ _ (show i.val ≤ n + 1 by have := i.isLt; omega)⟩
+  have hl0 : 0 ≤ x ⟨n + 1, by omega⟩ := by
+    by_contra h
+    push_neg at h
+    have : ∑ i, x i < ∑ _i : Fin (n + 2), (0:ℚ) :=
+      Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty
+        (fun i _ => lt_of_le_of_lt (hall i).2 h)
+    simp only [Finset.sum_const_zero] at this
+    linarith
+  have h0 : -1 < x ⟨0, by omega⟩ := by
+    by_contra h
+    push_neg at h
+    have hlast : x ⟨n + 1, by omega⟩ ≤ 0 := by linarith
+    have : ∑ i, x i < ∑ _i : Fin (n + 2), (0:ℚ) :=
+      Finset.sum_lt_sum (fun i _ => le_trans (hall i).2 hlast)
+        ⟨⟨0, by omega⟩, Finset.mem_univ _, by linarith⟩
+    simp only [Finset.sum_const_zero] at this
+    linarith
+  have hl1 : x ⟨n + 1, by omega⟩ < 1 := by
+    by_contra h
+    push_neg at h
+    have h0' : 0 ≤ x ⟨0, by omega⟩ := by linarith
+    have : ∑ _i : Fin (n + 2), (0:ℚ) < ∑ i, x i :=
+      Finset.sum_lt_sum (fun i _ => le_trans h0' (hall i).1)
+        ⟨⟨n + 1, by omega⟩, Finset.mem_univ _, by linarith⟩
+    simp only [Finset.sum_const_zero] at this
+    linarith
+  have hex : ∃ c, ∃ h : c < n + 2, 0 ≤ x ⟨c, h⟩ := ⟨n + 1, by omega, hl0⟩
+  obtain ⟨hc, hcx⟩ := Nat.find_spec hex
+  have hneg : ∀ i : Fin (n + 2), i.val < Nat.find hex → x i < 0 := by
+    intro i hi
+    have := Nat.find_min hex hi
+    push_neg at this
+    exact this i.isLt
+  have hpos : ∀ i : Fin (n + 2), Nat.find hex ≤ i.val → 0 ≤ x i :=
+    fun i hi => le_trans hcx (hm _ _ hi)
+  have hfl : ∀ i : Fin (n + 2), ⌊x i⌋ = if i.val < Nat.find hex then -1 else 0 := by
     intro i
-    constructor
-    · intro h
-      by_contra hc
-      push_neg at hc
-      have := hsort ⟨r0, hr0N⟩ i hc
-      linarith
-    · intro h
-      have := Nat.find_min hex h
-      push_neg at this
-      exact this i.2
-  have hfloor : ∀ i : Fin (n + 2), Int.floor (x i) = if i.val < r0 then -1 else 0 := by
+    split_ifs with h
+    · rw [Int.floor_eq_iff]
+      push_cast
+      constructor <;> linarith [hneg i h, (hall i).1]
+    · rw [Int.floor_eq_zero_iff]
+      exact ⟨hpos i (by omega), by linarith [(hall i).2]⟩
+  have hfr : ∀ i : Fin (n + 2), Int.fract (x i) = if i.val < Nat.find hex then x i + 1 else x i := by
     intro i
-    by_cases h : i.val < r0
-    · rw [if_pos h, Int.floor_eq_iff]
-      have := (hneg i).2 h
-      constructor
-      · push_cast; linarith [hgem1 i]
-      · push_cast; linarith
-    · rw [if_neg h, Int.floor_eq_iff]
-      have : ¬ x i < 0 := fun hc => h ((hneg i).1 hc)
-      push_neg at this
-      constructor
-      · push_cast; linarith
-      · push_cast; linarith [hlt1 i]
-  have hfract : ∀ i : Fin (n + 2), Int.fract (x i) = x i + (if i.val < r0 then 1 else 0) := by
-    intro i
-    rw [← Int.self_sub_floor, hfloor i]
+    rw [← Int.self_sub_floor, hfl i]
     split_ifs <;> push_cast <;> ring
-  have hr : (-(∑ i, Int.floor (x i))).toNat = r0 := by
-    have : ∑ i, Int.floor (x i) = -(r0 : ℤ) := by
-      simp only [hfloor]
-      have hc := count_lt n r0 (le_of_lt hr0N)
-      have : ∑ i : Fin (n + 2), (if i.val < r0 then (-1 : ℤ) else 0) =
-          -∑ i : Fin (n + 2), (if i.val < r0 then (1 : ℤ) else 0) := by
-        rw [← Finset.sum_neg_distrib]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        split_ifs <;> simp
-      rw [this, hc]
+  have hRc : Rn n x = Nat.find hex := by
+    unfold Rn
+    rw [Finset.sum_congr rfl (fun i _ => hfl i)]
+    have : ∑ i : Fin (n + 2), (if i.val < Nat.find hex then (-1:ℤ) else 0) = -(Nat.find hex : ℤ) := by
+      rw [← sum_ind (n + 2) (Nat.find hex) hc.le, ← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      split_ifs <;> simp
     rw [this, neg_neg]
     simp
-  -- rotation permutation
-  let rotP : Fin (n + 2) → Fin (n + 2) := fun k =>
-    if h : k.val + r0 < n + 2 then ⟨k.val + r0, h⟩ else ⟨k.val + r0 - (n + 2), by omega⟩
-  have hrotPv : ∀ k : Fin (n + 2), (rotP k).val =
-      if k.val + r0 < n + 2 then k.val + r0 else k.val + r0 - (n + 2) := by
-    intro k
-    by_cases h : k.val + r0 < n + 2
-    · simp only [rotP, dif_pos h, if_pos h]
-    · simp only [rotP, dif_neg h, if_neg h]
-  have hrotP_inj : Function.Injective rotP := by
-    intro a b hab
-    have h1 := hrotPv a
-    have h2 := hrotPv b
-    rw [hab] at h1
-    apply Fin.ext
-    have ha := a.2
-    have hb := b.2
-    split_ifs at h1 h2 <;> omega
-  let rotPE : Equiv.Perm (Fin (n + 2)) :=
-    Equiv.ofBijective rotP (Finite.injective_iff_bijective.1 hrotP_inj)
-  let g : Fin (n + 2) → ℚ := fun k => Int.fract (x (rotP k))
-  have hgv : ∀ k : Fin (n + 2), g k = x (rotP k) + (if k.val + r0 < n + 2 then 0 else 1) := by
-    intro k
-    show Int.fract (x (rotP k)) = _
-    rw [hfract]
-    have := hrotPv k
-    by_cases h : k.val + r0 < n + 2
-    · rw [if_neg (show ¬ (rotP k).val < r0 by rw [this, if_pos h]; omega), if_pos h]
-    · rw [if_pos (show (rotP k).val < r0 by rw [this, if_neg h]; omega), if_neg h]
-  have hgmono : ∀ a b : Fin (n + 2), a ≤ b → g a ≤ g b := by
+  let σ : Equiv.Perm (Fin (n + 2)) := Equiv.addRight ⟨Nat.find hex, hc⟩
+  have hσ : ∀ j : Fin (n + 2), (σ j).val =
+      if n + 2 ≤ j.val + Nat.find hex then j.val + Nat.find hex - (n + 2) else j.val + Nat.find hex := by
+    intro j
+    rw [show σ j = j + ⟨Nat.find hex, hc⟩ from rfl, Fin.val_add_eq_ite]
+  have hg : ∀ j : Fin (n + 2), Int.fract (x (σ j)) =
+      if n + 2 ≤ j.val + Nat.find hex then x (σ j) + 1 else x (σ j) := by
+    intro j
+    rw [hfr (σ j)]
+    have h1 := hσ j
+    have h2 := j.isLt
+    split_ifs at h1 ⊢ <;> first | rfl | (exfalso; omega)
+  have hmono : Monotone ((fun i => Int.fract (x i)) ∘ σ) := by
     intro a b hab
     have hab' : a.val ≤ b.val := hab
-    rw [hgv, hgv]
-    have ha := hrotPv a
-    have hb := hrotPv b
-    by_cases h1 : a.val + r0 < n + 2
-    · by_cases h2 : b.val + r0 < n + 2
-      · rw [if_pos h1, if_pos h2]
-        have := hsort (rotP a) (rotP b) (by
-          show (rotP a).val ≤ (rotP b).val
-          rw [ha, hb, if_pos h1, if_pos h2]; omega)
-        linarith
-      · rw [if_pos h1, if_neg h2]
-        have := hhi (rotP a)
-        have := hlo (rotP b)
-        linarith
-    · have h2 : ¬ b.val + r0 < n + 2 := by omega
-      rw [if_neg h1, if_neg h2]
-      have := hsort (rotP a) (rotP b) (by
-        show (rotP a).val ≤ (rotP b).val
-        rw [ha, hb, if_neg h1, if_neg h2]; omega)
-      linarith
-  have hsorted : List.insertionSort (· ≤ ·) (List.ofFn fun i => Int.fract (x i)) = List.ofFn g := by
-    apply List.Perm.eq_of_sortedLE List.sortedLE_insertionSort
-    · rw [List.sortedLE_iff_getElem_le_getElem_of_le]
-      intro i j hi hj hij
-      simp only [List.getElem_ofFn]
-      exact hgmono _ _ hij
-    · exact (List.perm_insertionSort _ _).trans
-        (rotPE.ofFn_comp_perm (fun i => Int.fract (x i))).symm
+    simp only [Function.comp]
+    rw [hg a, hg b]
+    have ha := hσ a
+    have hb := hσ b
+    have ha2 := a.isLt
+    have hb2 := b.isLt
+    split_ifs at ha hb ⊢ with h1 h2 h2
+    · have : (σ a).val ≤ (σ b).val := by omega
+      linarith [hm _ _ (show σ a ≤ σ b from this)]
+    · exfalso
+      omega
+    · linarith [(hall (σ a)).2, (hall (σ b)).1]
+    · have : (σ a).val ≤ (σ b).val := by omega
+      linarith [hm _ _ (show σ a ≤ σ b from this)]
   funext i
-  simp only [reduceA, hsorted, hr]
-  by_cases h : i.val < r0
-  · rw [if_pos h, getD_ofFn g (n + 2 - r0 + i.val) (by omega), hgv]
-    have hk : ¬ ((n + 2 - r0 + i.val) + r0 < n + 2) := by omega
-    simp only [Fin.val_mk, if_neg hk]
-    have : rotP ⟨n + 2 - r0 + i.val, by omega⟩ = i := by
+  have hi2 := i.isLt
+  by_cases hi : i.val < Nat.find hex
+  · have hk : σ ⟨n + 2 - Nat.find hex + i.val, by omega⟩ = i := by
       apply Fin.ext
-      rw [hrotPv]
-      simp only [Fin.val_mk, if_neg hk]
-      omega
-    rw [this]
+      rw [hσ]
+      simp only
+      split_ifs <;> omega
+    rw [reduceA_lt n x σ hmono i (by omega) ⟨n + 2 - Nat.find hex + i.val, by omega⟩
+      (by simp only [hRc]), hk, hfr i, if_pos hi]
     ring
-  · rw [if_neg h, getD_ofFn g (i.val - r0) (by omega), hgv]
-    have hk : (i.val - r0) + r0 < n + 2 := by omega
-    simp only [Fin.val_mk, if_pos hk]
-    have : rotP ⟨i.val - r0, by omega⟩ = i := by
+  · have hk : σ ⟨i.val - Nat.find hex, by omega⟩ = i := by
       apply Fin.ext
-      rw [hrotPv]
-      simp only [Fin.val_mk, if_pos hk]
-      omega
-    rw [this]
+      rw [hσ]
+      simp only
+      split_ifs <;> omega
+    rw [reduceA_ge n x σ hmono i (by omega) ⟨i.val - Nat.find hex, by omega⟩
+      (by simp only [hRc]), hk, hfr i, if_neg hi]
+
+lemma equiv_smul (n : ℕ) (x y : Fin (n + 2) → ℚ) (h : affWeylEquivA n x y) (m : ℤ) :
+    affWeylEquivA n (fun i => (m : ℚ) * x i) (fun i => (m : ℚ) * y i) := by
+  obtain ⟨τ, z, hz, hy⟩ := h
+  refine ⟨τ, fun i => m * z i, ?_, fun i => ?_⟩
+  · rw [← Finset.mul_sum, hz, mul_zero]
+  · simp only [hy i]
+    push_cast
     ring
 
-theorem alcove_zero : inAlcoveA n (0 : Fin (n + 2) → ℚ) := by
-  refine ⟨?_, fun i j _ => le_refl _, ?_⟩
-  · show ∑ i : Fin (n + 2), (0 : Fin (n + 2) → ℚ) i = 0
-    simp
-  · simp
+lemma equiv_shift (n : ℕ) (x : Fin (n + 2) → ℚ) (v : Fin (n + 2) → ℤ) (hv : ∑ i, v i = 0)
+    (y : Fin (n + 2) → ℚ) (hy : ∀ i, y i = x i + v i) : affWeylEquivA n x y :=
+  ⟨Equiv.refl _, v, hv, fun i => by rw [hy i]; rfl⟩
 
-theorem part2 :
-    (∀ x : Fin (n + 2) → ℚ, sumZero n x →
-        inAlcoveA n (reduceA n x) ∧ affWeylEquivA n x (reduceA n x)) ∧
-      (∀ x y : Fin (n + 2) → ℚ,
-        inAlcoveA n x → inAlcoveA n y → affWeylEquivA n x y → x = y) ∧
-      (∀ x : Fin (n + 2) → ℚ, inAlcoveA n x →
-        (∀ k : ℤ, inAlcoveA n (powerA n k x) ∧
-          affWeylEquivA n (fun i => (k : ℚ) * x i) (powerA n k x)) ∧
-        powerA n 1 x = x ∧
-        powerA n 0 x = 0 ∧
-        (∀ m k : ℤ, powerA n (m * k) x = powerA n m (powerA n k x)) ∧
-        (∀ d : ℕ, 0 < d → (∀ i : Fin (n + 2), ∃ z : ℤ, (d : ℚ) * x i = z) →
-          (∀ k : ℤ, powerA n (k + (d : ℤ)) x = powerA n k x) ∧
-          powerA n (d : ℤ) x = 0)) := by
-  refine ⟨fun x hx => reduce_spec n x hx, fun x y hx hy hxy => ?_, fun x hx => ?_⟩
-  · calc x = reduceA n x := (fixed n x hx).symm
-      _ = reduceA n y := (reduce_congr n x y hxy).symm
-      _ = y := fixed n y hy
-  · have hx0 : ∑ i, x i = 0 := hx.1
-    have hsz : ∀ k : ℤ, sumZero n (fun i => (k : ℚ) * x i) := by
+lemma zero_alcove (n : ℕ) : inAlcoveA n 0 :=
+  ⟨by simp [sumZero], fun _ _ _ => le_refl _, by simp⟩
+
+end P2
+
+end OMA.P_mo_350085
+
+theorem OMA.solution : type_of% @OMA.S_mo_350085.main := by
+  refine ⟨fun D => ⟨fun j => OMA.P_mo_350085.p1_diag D j, fun j => OMA.P_mo_350085.p1_marks D j,
+    fun j x i => OMA.P_mo_350085.p1_coord D j x i, fun j x => OMA.P_mo_350085.p1_invol D j x,
+    fun x => OMA.P_mo_350085.p1_sum D x, fun j x => OMA.P_mo_350085.p1_energy D j x,
+    fun d hd x hx k => OMA.P_mo_350085.p1_term D d hd x hx k⟩, fun n => ?_⟩
+  refine ⟨fun x hx => OMA.P_mo_350085.reduceA_spec n x hx, ?_, ?_⟩
+  · intro x y hx hy hxy
+    calc x = reduceA n x := (OMA.P_mo_350085.reduceA_fix n x hx).symm
+      _ = reduceA n y := (OMA.P_mo_350085.reduceA_inv n x y hxy).symm
+      _ = y := OMA.P_mo_350085.reduceA_fix n y hy
+  · intro x hx
+    have hxs : ∑ i, x i = 0 := hx.1
+    have hk : ∀ k : ℤ, sumZero n (fun i => (k : ℚ) * x i) := by
       intro k
-      show ∑ i, (k : ℚ) * x i = 0
-      rw [← Finset.mul_sum, hx0, mul_zero]
-    refine ⟨fun k => reduce_spec n _ (hsz k), ?_, ?_, ?_, ?_⟩
-    · show reduceA n (fun i => ((1 : ℤ) : ℚ) * x i) = x
-      have : (fun i => ((1 : ℤ) : ℚ) * x i) = x := by
-        funext i
-        simp
+      unfold sumZero
+      rw [← Finset.mul_sum, hxs, mul_zero]
+    refine ⟨fun k => OMA.P_mo_350085.reduceA_spec n _ (hk k), ?_, ?_, ?_, ?_⟩
+    · unfold powerA
+      have : (fun i => ((1 : ℤ) : ℚ) * x i) = x := by funext i; simp
       rw [this]
-      exact fixed n x hx
-    · show reduceA n (fun i => ((0 : ℤ) : ℚ) * x i) = 0
-      have : (fun i => ((0 : ℤ) : ℚ) * x i) = (0 : Fin (n + 2) → ℚ) := by
-        funext i
-        simp
+      exact OMA.P_mo_350085.reduceA_fix n x hx
+    · unfold powerA
+      have : (fun i => ((0 : ℤ) : ℚ) * x i) = 0 := by funext i; simp
       rw [this]
-      exact fixed n 0 (alcove_zero n)
+      exact OMA.P_mo_350085.reduceA_fix n 0 (OMA.P_mo_350085.zero_alcove n)
     · intro m k
-      have e1 : affWeylEquivA n (fun i => (k : ℚ) * x i) (powerA n k x) :=
-        (reduce_spec n _ (hsz k)).2
-      have e2 := equiv_smul n m _ _ e1
-      show reduceA n (fun i => ((m * k : ℤ) : ℚ) * x i) =
-        reduceA n (fun i => (m : ℚ) * powerA n k x i)
-      rw [reduce_congr n _ _ e2]
+      unfold powerA
+      have h1 := (OMA.P_mo_350085.reduceA_spec n _ (hk k)).2
+      have h2 := OMA.P_mo_350085.equiv_smul n _ _ h1 m
+      rw [OMA.P_mo_350085.reduceA_inv n _ _ h2]
       congr 1
       funext i
       push_cast
       ring
-    · intro d hd hdx
-      choose zz hzz using hdx
-      have hzsum : ∑ i, zz i = 0 := by
+    · intro d hd hint
+      choose zz hzz using hint
+      have hsz : ∑ i, zz i = 0 := by
         have : ((∑ i, zz i : ℤ) : ℚ) = 0 := by
           push_cast
-          simp only [← hzz]
-          rw [← Finset.mul_sum, hx0, mul_zero]
+          simp_rw [← hzz]
+          rw [← Finset.mul_sum, hxs, mul_zero]
         exact_mod_cast this
       constructor
       · intro k
-        have e : affWeylEquivA n (fun i => (k : ℚ) * x i)
-            (fun i => ((k + (d : ℤ) : ℤ) : ℚ) * x i) := by
-          refine ⟨Equiv.refl _, zz, hzsum, fun i => ?_⟩
-          show ((k + (d : ℤ) : ℤ) : ℚ) * x i = (k : ℚ) * x i + (zz i : ℚ)
-          rw [← hzz i]
-          push_cast
-          ring
-        exact reduce_congr n _ _ e
-      · have e : affWeylEquivA n (0 : Fin (n + 2) → ℚ) (fun i => ((d : ℤ) : ℚ) * x i) := by
-          refine ⟨Equiv.refl _, zz, hzsum, fun i => ?_⟩
-          show ((d : ℤ) : ℚ) * x i = (0 : Fin (n + 2) → ℚ) i + (zz i : ℚ)
-          rw [← hzz i]
-          push_cast
-          simp
-        show reduceA n (fun i => ((d : ℤ) : ℚ) * x i) = 0
-        rw [reduce_congr n _ _ e]
-        exact fixed n 0 (alcove_zero n)
-
-end D226
-end OMA.S_mo_350085
-
-theorem OMA.solution : type_of% @OMA.S_mo_350085.main :=
-  ⟨OMA.S_mo_350085.D226.part1, fun n => OMA.S_mo_350085.D226.part2 n⟩
+        unfold powerA
+        have he : affWeylEquivA n (fun i => (k : ℚ) * x i) (fun i => ((k + d : ℤ) : ℚ) * x i) :=
+          OMA.P_mo_350085.equiv_shift n _ zz hsz _ (fun i => by push_cast; rw [← hzz]; ring)
+        exact OMA.P_mo_350085.reduceA_inv n _ _ he
+      · unfold powerA
+        have he : affWeylEquivA n 0 (fun i => ((d : ℤ) : ℚ) * x i) :=
+          OMA.P_mo_350085.equiv_shift n 0 zz hsz _
+            (fun i => by simp only [Pi.zero_apply, zero_add, Int.cast_natCast]; exact hzz i)
+        rw [OMA.P_mo_350085.reduceA_inv n _ _ he]
+        exact OMA.P_mo_350085.reduceA_fix n 0 (OMA.P_mo_350085.zero_alcove n)

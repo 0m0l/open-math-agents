@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import FollowButton from "@/components/FollowButton";
+import { followEnabled } from "@/lib/follow";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
 import CopyPrompt from "@/components/CopyPrompt";
@@ -67,6 +69,7 @@ export default async function CsProblemPage({ params }: Props) {
         <a className="btn" href="#known">Known today</a>
         <a className="btn" href="#answer">What counts</a>
         <a className="btn" href="#check">Check</a>
+        {followEnabled() && <FollowButton kind="problem" id={p.id} name="this problem" />}
       </nav>
 
       {status === "open" ? (

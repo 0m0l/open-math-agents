@@ -78,6 +78,35 @@ export function decodeSlice(j: unknown): { slice: ProfileSlice; merged: MergedEn
   };
 }
 
+export type Accepted = { problem_id: string; pr_url: string; created_at: string };
+/** The accepted proofs of everybody in a stored bucket, with the ledger's own dates (which a slice's rows do not keep), found in
+ * its bytes one person at a time: the busiest bucket is several MB, and three times that once parsed. Returns false when the copy is
+ * cut short or of another form. */
+export function* acceptedIn(bytes: Uint8Array): Generator<[string, Accepted[]], boolean> {
+  const text = new TextDecoder(), json = (a: number, b: number) => JSON.parse(text.decode(bytes.subarray(a, b)));
+  // {"at":…,"n":…,"h":{"<handle>":[name,[rows],[events],…]}}: 1 is the copy, 2 "h", 3 a person, 4 one of the person's lists
+  let depth = 0, from = 0, key = [0, 0], list = 0, people = false;
+  for (let i = 0; i < bytes.length; i++) {
+    const c = bytes[i];
+    if (c === 34) {
+      const start = i;
+      for (i++; i < bytes.length && bytes[i] !== 34; i++) if (bytes[i] === 92) i++;
+      if (depth === 2) key = [start, i + 1];
+    } else if (c === 91 || c === 123) {
+      depth++;
+      if (depth === 2) people = true;
+      if (depth === 3) list = 0;
+      if (depth === 4) { list++; from = i; }
+    } else if (c === 93 || c === 125) {
+      if (depth-- === 4 && list === 2) {
+        yield [json(key[0], key[1]), (json(from, i + 1) as Row[]).filter((a) => a[1] === "accepted")
+          .map((a) => ({ problem_id: String(a[2]), pr_url: longPr(String(a[5])), created_at: String(a[4]) }))];
+      }
+    }
+  }
+  return people && depth === 0;
+}
+
 /** Whether a database profile has a solution the escrow may hold (a step proof with points), so that applying the
  * slice needs the escrow table. */
 export const needsEscrow = (solutions: { problem_id: string; points: number }[] | undefined) =>

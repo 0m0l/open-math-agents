@@ -1,97 +1,52 @@
 import OMAStatements.S_mo_449410
 import Mathlib
 
+namespace OMA.W2294
+
 open OMA.S_mo_449410
 
-theorem OMA.solution : type_of% @OMA.S_mo_449410.main := by
+theorem aux : type_of% @OMA.S_mo_449410.main := by
   intro n p q hp hq i j k hij hik hjk h
-  have ne : ∀ {f : Fin n → ℂ}, Function.Injective f → ∀ {x y : Fin n}, x ≠ y → f x - f y ≠ 0 :=
-    fun hf _ _ hxy => sub_ne_zero.mpr (hf.ne hxy)
-  set a := p i
-  set b := p j
-  set c := p k
-  set a' := q i
-  set b' := q j
-  set c' := q k
-  have hab := ne hp hij
-  have hac := ne hp hik
-  have hbc := ne hp hjk
-  have hab' := ne hq hij
-  have hac' := ne hq hik
-  have hbc' := ne hq hjk
-  refine ⟨-(a' * (b' - c') * (a - c)) + (a' - c') * b' * (b - c),
-    a' * (b' - c') * (a - c) * b - (a' - c') * b' * (b - c) * a,
-    -((b' - c') * (a - c)) + (a' - c') * (b - c),
-    (b' - c') * (a - c) * b - (a' - c') * (b - c) * a, ?_, ?_⟩
-  · have e : (-(a' * (b' - c') * (a - c)) + (a' - c') * b' * (b - c)) *
-        ((b' - c') * (a - c) * b - (a' - c') * (b - c) * a) -
-        (a' * (b' - c') * (a - c) * b - (a' - c') * b' * (b - c) * a) *
-        (-((b' - c') * (a - c)) + (a' - c') * (b - c)) =
-        (a - b) * (a - c) * (b - c) * ((a' - b') * (a' - c') * (b' - c')) := by ring
-    rw [e]
-    exact mul_ne_zero (mul_ne_zero (mul_ne_zero hab hac) hbc)
-      (mul_ne_zero (mul_ne_zero hab' hac') hbc')
-  intro l
-  by_cases hli : l = i
-  · subst hli
-    have e : -((b' - c') * (a - c)) * a + (a' - c') * (b - c) * a +
-        ((b' - c') * (a - c) * b - (a' - c') * (b - c) * a) = (b' - c') * (a - c) * (b - a) := by
-      ring
-    have hd : (b' - c') * (a - c) * (b - a) ≠ 0 :=
-      mul_ne_zero (mul_ne_zero hbc' hac) (fun h0 => hab (by linear_combination -h0))
-    refine ⟨?_, ?_⟩
-    · show (-((b' - c') * (a - c)) + (a' - c') * (b - c)) * a + _ ≠ 0
-      rw [add_mul, e]; exact hd
-    · show a' = _
-      rw [eq_div_iff (by rw [add_mul, e]; exact hd)]
-      ring
-  by_cases hlj : l = j
-  · subst hlj
-    have hd : -((a' - c') * (b - c) * (a - b)) ≠ 0 :=
-      neg_ne_zero.mpr (mul_ne_zero (mul_ne_zero hac' hbc) hab)
-    have e : (-((b' - c') * (a - c)) + (a' - c') * (b - c)) * b +
-        ((b' - c') * (a - c) * b - (a' - c') * (b - c) * a) = -((a' - c') * (b - c) * (a - b)) := by
-      ring
-    refine ⟨?_, ?_⟩
-    · show (-((b' - c') * (a - c)) + (a' - c') * (b - c)) * b + _ ≠ 0
-      rw [e]; exact hd
-    · show b' = _
-      rw [eq_div_iff (by rw [e]; exact hd)]
-      ring
-  by_cases hlk : l = k
-  · subst hlk
-    have hd : (b' - a') * (a - c) * (b - c) ≠ 0 :=
-      mul_ne_zero (mul_ne_zero (fun h0 => hab' (by linear_combination -h0)) hac) hbc
-    have e : (-((b' - c') * (a - c)) + (a' - c') * (b - c)) * c +
-        ((b' - c') * (a - c) * b - (a' - c') * (b - c) * a) = (b' - a') * (a - c) * (b - c) := by
-      ring
-    refine ⟨?_, ?_⟩
-    · show (-((b' - c') * (a - c)) + (a' - c') * (b - c)) * c + _ ≠ 0
-      rw [e]; exact hd
-    · show c' = _
-      rw [eq_div_iff (by rw [e]; exact hd)]
-      ring
-  have H := h l hli hlj hlk
-  set z := p l
-  set w := q l
-  have hza : a - z ≠ 0 := ne hp (Ne.symm hli)
-  have hzb : b - z ≠ 0 := ne hp (Ne.symm hlj)
-  have hwa : a' - w ≠ 0 := ne hq (Ne.symm hli)
-  have hwb : b' - w ≠ 0 := ne hq (Ne.symm hlj)
-  simp only [cr] at H
-  rw [div_eq_div_iff (mul_ne_zero hza hbc) (mul_ne_zero hwa hbc')] at H
-  have hDq : (b' - c') * (a' - w) ≠ 0 := mul_ne_zero hbc' hwa
-  have key : ((-((b' - c') * (a - c)) + (a' - c') * (b - c)) * z +
-      ((b' - c') * (a - c) * b - (a' - c') * (b - c) * a)) * ((b' - c') * (a' - w)) =
-      (b - c) * (a - z) * (b' - c') * (a' - c') * (b' - a') := by
-    linear_combination (b' - c') * H
-  have hden : (-((b' - c') * (a - c)) + (a' - c') * (b - c)) * z +
-      ((b' - c') * (a - c) * b - (a' - c') * (b - c) * a) ≠ 0 := by
-    intro h0
-    rw [h0, zero_mul] at key
-    exact (mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero hbc hza) hbc') hac')
-      (fun h1 => hab' (by linear_combination -h1))) key.symm
-  refine ⟨hden, ?_⟩
-  rw [eq_div_iff hden]
-  apply mul_right_cancel₀ hDq
-  linear_combination (w - a') * (b' - c') * H
+  have hpn : ∀ x y : Fin n, x ≠ y → p x - p y ≠ 0 := fun x y hxy => sub_ne_zero.2 (hp.ne hxy)
+  have hqn : ∀ x y : Fin n, x ≠ y → q x - q y ≠ 0 := fun x y hxy => sub_ne_zero.2 (hq.ne hxy)
+  set u : ℂ := (p i - p k) * (q j - q k) with hu
+  set v : ℂ := (q i - q k) * (p j - p k) with hv
+  have hu0 : u ≠ 0 := mul_ne_zero (hpn _ _ hik) (hqn _ _ hjk)
+  have hv0 : v ≠ 0 := mul_ne_zero (hqn _ _ hik) (hpn _ _ hjk)
+  set α : ℂ := u - v with hα
+  set β : ℂ := v * q j - u * q i with hβ
+  set γ : ℂ := v * p i - u * p j with hγ
+  set δ : ℂ := u * p j * q i - v * p i * q j with hδ
+  have hdet : α * δ - β * γ = u * v * (p i - p j) * (q i - q j) := by
+    simp only [hα, hβ, hγ, hδ]; ring
+  have hdet0 : α * δ - β * γ ≠ 0 := by
+    rw [hdet]
+    exact mul_ne_zero (mul_ne_zero (mul_ne_zero hu0 hv0) (hpn _ _ hij)) (hqn _ _ hij)
+  have key : ∀ l, α * p l * q l + β * p l + γ * q l + δ = 0 := by
+    intro l
+    by_cases hli : l = i
+    · rw [hli]; simp only [hα, hβ, hγ, hδ]; ring
+    by_cases hlj : l = j
+    · rw [hlj]; simp only [hα, hβ, hγ, hδ]; ring
+    by_cases hlk : l = k
+    · rw [hlk]; simp only [hα, hβ, hγ, hδ, hu, hv]; ring
+    have e := h l hli hlj hlk
+    unfold cr at e
+    rw [div_eq_div_iff (mul_ne_zero (hpn _ _ (Ne.symm hli)) (hpn _ _ hjk))
+      (mul_ne_zero (hqn _ _ (Ne.symm hli)) (hqn _ _ hjk))] at e
+    simp only [hα, hβ, hγ, hδ, hu, hv]
+    linear_combination e
+  refine ⟨-β, -δ, α, γ, ?_, fun l => ?_⟩
+  · intro h0; apply hdet0; linear_combination h0
+  · have hden : α * p l + γ ≠ 0 := by
+      intro h0
+      apply hdet0
+      have h1 : β * p l + δ = 0 := by linear_combination key l - q l * h0
+      linear_combination α * h1 - β * h0
+    refine ⟨hden, ?_⟩
+    rw [eq_div_iff hden]
+    linear_combination key l
+
+end OMA.W2294
+
+theorem OMA.solution : type_of% @OMA.S_mo_449410.main := OMA.W2294.aux

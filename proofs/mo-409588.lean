@@ -1,85 +1,77 @@
 import OMAStatements.S_mo_409588
-import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
+import Mathlib
 
-namespace OMA.IrrFlowProof
-
-open OMA.S_mo_409588
-
-private theorem exp_period {t : ℝ} (h : Complex.exp (Complex.I * (t : ℂ)) = 1) :
-    ∃ n : ℤ, t = (n : ℝ) * (2 * Real.pi) := by
-  obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.mp h
-  refine ⟨n, ?_⟩
-  have he := congrArg Complex.im hn
-  simpa [Complex.mul_im, Complex.mul_re] using he
-
-private theorem outside :
-    ((1 : ℂ), (-1 : ℂ)) ∉ Set.range (fun t : ℝ => irrFlow t (1, 1)) := by
+open OMA.S_mo_409588 in
+theorem OMA.notmem_aux : ((1 : ℂ), (-1 : ℂ)) ∉ Set.range (fun t : ℝ => irrFlow t (1, 1)) := by
   rintro ⟨t, ht⟩
-  have h₁ : Complex.exp (Complex.I * (t : ℂ)) = 1 := by
-    simpa [irrFlow] using congrArg Prod.fst ht
-  have h₂ : Complex.exp (Complex.I * ((Real.sqrt 2 * t : ℝ) : ℂ)) = -1 := by
-    simpa [irrFlow] using congrArg Prod.snd ht
-  have hs : Complex.exp (Complex.I * ((2 * (Real.sqrt 2 * t) : ℝ) : ℂ)) = 1 := by
-    rw [two_mul, Complex.ofReal_add, mul_add, Complex.exp_add, h₂]
-    norm_num
-  obtain ⟨n, hn⟩ := exp_period h₁
-  obtain ⟨m, hm⟩ := exp_period hs
-  have hn₀ : n ≠ 0 := by
-    intro hz
-    have ht₀ : t = 0 := by simpa [hz] using hn
-    norm_num [ht₀] at h₂
-  have hb : (2 * n : ℤ) ≠ 0 := mul_ne_zero (by decide) hn₀
-  apply (irrational_iff_ne_rational _).mp irrational_sqrt_two m (2 * n) hb
-  apply (eq_div_iff (by exact_mod_cast hb)).mpr
-  push_cast
-  apply mul_right_cancel₀ (show 2 * Real.pi ≠ 0 by positivity)
-  calc
-    Real.sqrt 2 * (2 * (n : ℝ)) * (2 * Real.pi)
-        = 2 * (Real.sqrt 2 * ((n : ℝ) * (2 * Real.pi))) := by ring
-    _ = m * (2 * Real.pi) := by rw [← hn, hm]
+  simp only [irrFlow, Prod.mk.injEq, mul_one] at ht
+  obtain ⟨h1, h2⟩ := ht
+  obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.mp h1
+  have h3 : Complex.exp (Complex.I * ((Real.sqrt 2 * t : ℝ) : ℂ) + Real.pi * Complex.I) = 1 := by
+    rw [Complex.exp_add, h2, Complex.exp_pi_mul_I]; norm_num
+  obtain ⟨m, hm⟩ := Complex.exp_eq_one_iff.mp h3
+  have e1 := congrArg Complex.im hn
+  have e2 := congrArg Complex.im hm
+  simp at e1 e2
+  have hpi := Real.pi_pos
+  have key : Real.sqrt 2 * ((2 * n : ℤ) : ℝ) = ((2 * m - 1 : ℤ) : ℝ) := by
+    push_cast
+    rw [e1] at e2
+    have : Real.pi * (Real.sqrt 2 * (2 * n) - (2 * m - 1)) = 0 := by linarith
+    rcases mul_eq_zero.mp this with h | h
+    · linarith
+    · linarith
+  by_cases hn0 : n = 0
+  · subst hn0
+    simp at key
+    have : ((2 * m - 1 : ℤ) : ℝ) = ((0 : ℤ) : ℝ) := by push_cast; linarith
+    have := Int.cast_injective this
+    omega
+  · have hirr : Irrational (Real.sqrt 2 * ((2 * n : ℤ) : ℝ)) :=
+      irrational_sqrt_two.mul_intCast (by omega)
+    exact hirr.ne_int _ key
 
-private theorem inOrbitClosure :
+open OMA.S_mo_409588 in
+theorem OMA.mem_closure_aux :
     ((1 : ℂ), (-1 : ℂ)) ∈ closure (Set.range (fun t : ℝ => irrFlow t (1, 1))) := by
-  let a : ℝ := Real.sqrt 2 * (2 * Real.pi)
-  have hp : (2 * Real.pi : ℝ) ≠ 0 := by positivity
-  have hd : DenseRange (fun n : ℤ => n • (a : AddCircle (2 * Real.pi))) := by
-    apply AddCircle.denseRange_zsmul_coe_iff.mpr
-    simpa [a, hp] using irrational_sqrt_two
-  let f : AddCircle (2 * Real.pi) → ℂ × ℂ :=
-    fun θ => (1, (Real.Angle.toCircle θ : ℂ))
-  have hf : Continuous f := by
-    apply isQuotientMap_quotient_mk'.continuous_iff.mpr
-    change Continuous (fun t : ℝ => ((1 : ℂ), (Circle.exp t : ℂ)))
-    exact continuous_const.prodMk (continuous_subtype_val.comp Circle.exp.continuous)
-  have hval (x : ℝ) : f (x : AddCircle (2 * Real.pi)) = (1, Complex.exp ((x : ℂ) * Complex.I)) := rfl
-  have hπ : f (Real.pi : AddCircle (2 * Real.pi)) = (1, -1) := by
-    rw [hval, Complex.exp_pi_mul_I]
-  rw [← hπ]
-  refine closure_mono ?_ (image_closure_subset_closure_image hf
-    ⟨(Real.pi : AddCircle (2 * Real.pi)), hd (Real.pi : AddCircle (2 * Real.pi)), rfl⟩)
-  rintro _ ⟨_, ⟨n, rfl⟩, rfl⟩
-  refine ⟨(n : ℝ) * (2 * Real.pi), ?_⟩
-  change irrFlow ((n : ℝ) * (2 * Real.pi)) (1, 1) =
-    f (n • (a : AddCircle (2 * Real.pi)))
-  rw [← AddCircle.coe_zsmul (p := 2 * Real.pi) (n := n) (x := a), hval]
-  simp only [irrFlow, mul_one]
-  have hfirst :
-      Complex.I * (((n : ℝ) * (2 * Real.pi) : ℝ) : ℂ) =
-        (n : ℂ) * (2 * Real.pi * Complex.I) := by push_cast; ring
-  have hsecond : Real.sqrt 2 * ((n : ℝ) * (2 * Real.pi)) = n • a := by
-    rw [zsmul_eq_mul]
-    dsimp [a]
-    ring
-  rw [hfirst, Complex.exp_int_mul_two_pi_mul_I, hsecond, mul_comm Complex.I]
+  let ψ : ℝ → ℂ × ℂ := fun u => ((1 : ℂ), Complex.exp (2 * Real.pi * Complex.I * (u : ℂ)))
+  have hψ : Continuous ψ := by fun_prop
+  have hd : Dense (AddSubgroup.closure {Real.sqrt 2, (1 : ℝ)} : Set ℝ) := by
+    rw [dense_addSubgroupClosure_pair_iff]
+    simpa using irrational_sqrt_two
+  have hsub : ψ '' (AddSubgroup.closure {Real.sqrt 2, (1 : ℝ)} : Set ℝ) ⊆
+      Set.range (fun t : ℝ => irrFlow t (1, 1)) := by
+    rintro _ ⟨g, hg, rfl⟩
+    obtain ⟨k, m, rfl⟩ := AddSubgroup.mem_closure_pair.mp hg
+    refine ⟨2 * Real.pi * k, ?_⟩
+    simp only [irrFlow, ψ, mul_one, Prod.mk.injEq]
+    constructor
+    · rw [Complex.exp_eq_one_iff]
+      exact ⟨k, by push_cast; ring⟩
+    · have : (2 * Real.pi * Complex.I * (((k • Real.sqrt 2 + m • (1:ℝ)) : ℝ) : ℂ)) =
+          Complex.I * ((Real.sqrt 2 * (2 * Real.pi * k) : ℝ) : ℂ) + m * (2 * Real.pi * Complex.I) := by
+        simp only [zsmul_eq_mul, mul_one]
+        push_cast; ring
+      rw [this, Complex.exp_add]
+      have hm1 : Complex.exp (m * (2 * Real.pi * Complex.I)) = 1 :=
+        Complex.exp_eq_one_iff.mpr ⟨m, rfl⟩
+      rw [hm1, mul_one]
+  have h1 := hψ.range_subset_closure_image_dense hd ⟨1/2, rfl⟩
+  have h2 : ψ (1/2) = ((1 : ℂ), (-1 : ℂ)) := by
+    simp only [ψ, Prod.mk.injEq, true_and]
+    have : (2 * Real.pi * Complex.I * (((1/2 : ℝ)) : ℂ)) = Real.pi * Complex.I := by
+      push_cast; ring
+    rw [this, Complex.exp_pi_mul_I]
+  rw [h2] at h1
+  exact closure_mono hsub h1
 
-end OMA.IrrFlowProof
-
+open OMA.S_mo_409588 in
 theorem OMA.solution : type_of% @OMA.S_mo_409588.main := by
-  open OMA.S_mo_409588 in
-  refine ⟨?_, ?_, OMA.IrrFlowProof.outside, OMA.IrrFlowProof.inOrbitClosure, ?_⟩
+  refine ⟨?_, ?_, OMA.notmem_aux, OMA.mem_closure_aux, ?_⟩
   · intro p
     simp [irrFlow]
   · intro s t p
-    simp [irrFlow, mul_add, Complex.exp_add, mul_assoc]
-  · intro h
-    exact OMA.IrrFlowProof.outside (h.closure_eq ▸ OMA.IrrFlowProof.inOrbitClosure)
+    simp only [irrFlow]
+    ext <;> simp only [← mul_assoc, ← Complex.exp_add] <;> congr 2 <;> push_cast <;> ring
+  · intro hc
+    exact OMA.notmem_aux (hc.closure_eq ▸ OMA.mem_closure_aux)

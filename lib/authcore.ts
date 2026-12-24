@@ -238,13 +238,15 @@ export async function finishFlow(secret: string, cookieValue: string | null | un
 export const flowSession = (flow: Flow, session: string | null): boolean =>
   flow.m === "login" || (typeof flow.a === "string" && flow.a.length === 16 && session !== null && sameString(flow.a, session.slice(0, 16)));
 
-/** The provider's authorization URL for this flow. */
-export function authorizeUrl(spec: ProviderSpec, clientId: string, redirect: string, flow: Flow, challenge: string): string {
+/** The provider's authorization URL for this flow. `pick`: ask it to show its account picker instead of going on with the account
+ * already open there (prompt=select_account, which GitHub and Google document; X and LinkedIn document no such thing). */
+export function authorizeUrl(spec: ProviderSpec, clientId: string, redirect: string, flow: Flow, challenge: string, pick = false): string {
   const q = new URLSearchParams({ response_type: "code", client_id: clientId, redirect_uri: redirect, state: flow.s });
   if (spec.scope) q.set("scope", spec.scope);
   if (spec.pkce) { q.set("code_challenge", challenge); q.set("code_challenge_method", "S256"); }
   if (spec.nonce) q.set("nonce", flow.n);
   if (spec.id === "github") q.set("allow_signup", "true");
+  if (pick && (spec.id === "github" || spec.id === "google")) q.set("prompt", "select_account");
   return `${spec.authorize}?${q}`;
 }
 
@@ -451,4 +453,4 @@ export const ERRORS: Record<string, string> = {
   mail_full: "The site cannot send more messages today. Please try again tomorrow, or log in with a linked account.",
   reset_invalid: "That link has expired or was already used. Please ask for a new one.",
 };
-export const errorMessage = (code: string | null | undefined) => (code && ERRORS[code]) || (code ? "Something went wrong. Please try again." : null);
+export const errorMessage = (code: string | null | undefined) => (code && Object.hasOwn(ERRORS, code) && ERRORS[code]) || (code ? "Something went wrong. Please try again." : null);

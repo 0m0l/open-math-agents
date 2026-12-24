@@ -1,122 +1,86 @@
 import OMAStatements.S_mo_51649
+import Mathlib.Algebra.Group.MinimalAxioms
+import Mathlib.Tactic.Abel
 
 open OMA.S_mo_51649
 
-namespace OMA_mo_51649
+namespace OMA.P_mo_51649
 
--- ============================================================================
--- Section 0: Groupoid & AbGroup Helpers
--- ============================================================================
+/-! ## Groupoids -/
 
-private lemma grpd_pi0_eq_iff {G : Grpd} {x y : G.Obj} :
-    (Quot.mk (fun a b : G.Obj => Nonempty (G.Hom a b)) x : Pi0 G) =
-    Quot.mk (fun a b : G.Obj => Nonempty (G.Hom a b)) y ↔ Nonempty (G.Hom x y) := by
+theorem pi0_exact {G : Grpd} {x y : G.Obj}
+    (h : (Quot.mk _ x : Pi0 G) = Quot.mk _ y) : Nonempty (G.Hom x y) := by
+  let P : Pi0 G → Prop := Quot.lift (fun z => Nonempty (G.Hom x z))
+    (fun a b hab => by
+      obtain ⟨u⟩ := hab
+      exact propext ⟨fun ⟨v⟩ => ⟨G.comp u v⟩, fun ⟨v⟩ => ⟨G.comp (G.inv u) v⟩⟩)
+  have h1 : P (Quot.mk _ x) := ⟨G.id x⟩
+  exact cast (congrArg P h) h1
+
+theorem pi0Map_inj_iff {G H : Grpd} (F : GrpdFun G H) :
+    Function.Injective (pi0Map F) ↔
+      ∀ x y : G.Obj, Nonempty (H.Hom (F.obj x) (F.obj y)) → Nonempty (G.Hom x y) := by
   constructor
-  · intro h
-    let s : Setoid G.Obj := {
-      r := fun a b => Nonempty (G.Hom a b)
-      iseqv := {
-        refl := fun a => ⟨G.id a⟩
-        symm := fun ⟨f⟩ => ⟨G.inv f⟩
-        trans := fun ⟨f⟩ ⟨g⟩ => ⟨G.comp g f⟩
-      }
-    }
-    exact Quotient.exact (s := s) (show Quotient.mk s x = Quotient.mk s y from h)
-  · intro h; exact Quot.sound h
+  · intro hinj x y hxy
+    apply pi0_exact
+    apply hinj
+    show (Quot.mk _ (F.obj x) : Pi0 H) = Quot.mk _ (F.obj y)
+    exact Quot.sound hxy
+  · intro h a b hab
+    obtain ⟨x, rfl⟩ := Quot.exists_rep a
+    obtain ⟨y, rfl⟩ := Quot.exists_rep b
+    exact Quot.sound (h x y (pi0_exact (G := H) (x := F.obj x) (y := F.obj y) hab))
 
-private lemma grpd_fun_ext {G H : Grpd} {F1 F2 : GrpdFun G H}
-    (hobj : F1.obj = F2.obj)
-    (hmap : ∀ {x y : G.Obj} (f : G.Hom x y),
-      HEq (F1.map f) (F2.map f)) : F1 = F2 := by
-  cases F1; cases F2
-  cases hobj
-  have hm : ∀ (x y : G.Obj) (f : G.Hom x y), _ = _ := fun x y f => eq_of_heq (hmap f)
-  have hm' : _ = _ := funext fun x => funext fun y => funext fun f => hm x y f
-  cases hm'
-  rfl
+theorem g_cancel_left (K : Grpd) {x y z : K.Obj} (a : K.Hom y z) (u v : K.Hom x y)
+    (h : K.comp a u = K.comp a v) : u = v := by
+  have hu : u = K.comp (K.inv a) (K.comp a u) := by
+    rw [← K.assoc (K.inv a) a u, K.inv_comp, K.id_comp]
+  rw [hu, h, ← K.assoc (K.inv a) a v, K.inv_comp, K.id_comp]
 
-private lemma grpd_prestack_mor_ext {C : SmallCat} {X Y : GrpdPrestack C}
-    {F1 F2 : GrpdPrestackMor X Y} (h : ∀ U, F1.app U = F2.app U) : F1 = F2 := by
-  cases F1; cases F2
-  have ha : _ = _ := funext h
-  cases ha
-  rfl
+theorem full_of_trunc {G K : Grpd} {F : GrpdFun G K} (hF : IsGrpdNegOneTrunc F)
+    {x y : G.Obj} (φ : K.Hom (F.obj x) (F.obj y)) : ∃ γ : G.Hom x y, F.map γ = φ := by
+  obtain ⟨δ⟩ := (pi0Map_inj_iff F).1 hF.1 x y ⟨φ⟩
+  obtain ⟨a, ha⟩ := (hF.2 x).2 (K.comp (K.inv (F.map δ)) φ)
+  refine ⟨G.comp δ a, ?_⟩
+  have ha' : F.map a = K.comp (K.inv (F.map δ)) φ := ha
+  rw [F.map_comp, ha', ← K.assoc (F.map δ) (K.inv (F.map δ)) φ, K.comp_inv, K.id_comp]
 
-private lemma ab_add_zero (A : AbGroup) (x : A.G) : A.add x A.zero = x := by
-  rw [A.add_comm, A.zero_add]
+theorem liftHom {G H K : Grpd} {F : GrpdFun G K} (J : GrpdFun H K) (hF : IsGrpdNegOneTrunc F)
+    (p q : TwoFiberObj F J) (β : H.Hom p.snd q.snd) : ∃ m : TwoFiberHom p q, m.snd = β := by
+  obtain ⟨γ, hγ⟩ := full_of_trunc hF (K.comp (K.inv q.iso) (K.comp (J.map β) p.iso))
+  refine ⟨⟨γ, β, ?_⟩, rfl⟩
+  rw [hγ, ← K.assoc q.iso (K.inv q.iso), K.comp_inv, K.id_comp]
 
-private lemma ab_add_right_neg (A : AbGroup) (x : A.G) : A.add x (A.neg x) = A.zero := by
-  rw [A.add_comm, A.add_left_neg]
+theorem tfh_ext {G H K : Grpd} {F : GrpdFun G K} {J : GrpdFun H K} {p q : TwoFiberObj F J}
+    (m m' : TwoFiberHom p q) (h1 : m.fst = m'.fst) (h2 : m.snd = m'.snd) : m = m' := by
+  cases m; cases m'; cases h1; cases h2; rfl
 
-private lemma ab_neg_zero (A : AbGroup) : A.neg A.zero = A.zero := by
-  have h := A.add_left_neg A.zero
-  rw [ab_add_zero] at h
-  exact h
+theorem proj2_trunc {G H K : Grpd} {F : GrpdFun G K} (J : GrpdFun H K)
+    (hF : IsGrpdNegOneTrunc F) : IsGrpdNegOneTrunc (twoFiberProj2 F J) := by
+  refine ⟨?_, fun p => ⟨?_, ?_⟩⟩
+  · rw [pi0Map_inj_iff]
+    intro p q hpq
+    obtain ⟨β⟩ := hpq
+    obtain ⟨m, -⟩ := liftHom J hF p q β
+    exact ⟨m⟩
+  · intro m m' hmm
+    have hs : m.snd = m'.snd := hmm
+    have c1 : K.comp (J.map m.snd) p.iso = K.comp p.iso (F.map m.fst) := m.comm
+    have c2 : K.comp (J.map m'.snd) p.iso = K.comp p.iso (F.map m'.fst) := m'.comm
+    rw [hs] at c1
+    rw [c1] at c2
+    have hf : m.fst = m'.fst := (hF.2 p.fst).1 (g_cancel_left K p.iso _ _ c2)
+    exact tfh_ext (p := p) (q := p) m m' hf hs
+  · intro β
+    obtain ⟨m, hm⟩ := liftHom J hF p p β
+    exact ⟨m, hm⟩
 
-private lemma ab_neg_neg (A : AbGroup) (x : A.G) : A.neg (A.neg x) = x := by
-  calc A.neg (A.neg x)
-      = A.add A.zero (A.neg (A.neg x)) := (A.zero_add _).symm
-    _ = A.add (A.add x (A.neg x)) (A.neg (A.neg x)) := by rw [ab_add_right_neg]
-    _ = A.add x (A.add (A.neg x) (A.neg (A.neg x))) := A.add_assoc _ _ _
-    _ = A.add x A.zero := by rw [ab_add_right_neg]
-    _ = x := ab_add_zero A x
+/-! ### Image factorization -/
 
-private lemma ab_neg_add (A : AbGroup) (x y : A.G) : A.neg (A.add x y) = A.add (A.neg x) (A.neg y) := by
-  have hsum : A.add (A.add (A.neg x) (A.neg y)) (A.add x y) = A.zero := by
-    rw [A.add_assoc, ← A.add_assoc (A.neg y), A.add_comm (A.neg y) x, A.add_assoc x,
-        A.add_left_neg, ab_add_zero, A.add_left_neg]
-  calc A.neg (A.add x y)
-      = A.add A.zero (A.neg (A.add x y)) := (A.zero_add _).symm
-    _ = A.add (A.add (A.add (A.neg x) (A.neg y)) (A.add x y)) (A.neg (A.add x y)) := by rw [hsum]
-    _ = A.add (A.add (A.neg x) (A.neg y)) (A.add (A.add x y) (A.neg (A.add x y))) := A.add_assoc _ _ _
-    _ = A.add (A.add (A.neg x) (A.neg y)) A.zero := by rw [ab_add_right_neg]
-    _ = A.add (A.neg x) (A.neg y) := ab_add_zero A _
-
-private lemma ab_hom_neg {A B : AbGroup} (h : AbHom A B) (x : A.G) :
-    h.toFun (A.neg x) = B.neg (h.toFun x) := by
-  have hsum : B.add (h.toFun (A.neg x)) (h.toFun x) = B.zero := by
-    rw [← h.map_add, A.add_left_neg, h.map_zero]
-  calc h.toFun (A.neg x)
-      = B.add B.zero (h.toFun (A.neg x)) := (B.zero_add _).symm
-    _ = B.add (B.add (B.neg (h.toFun x)) (h.toFun x)) (h.toFun (A.neg x)) := by rw [B.add_left_neg]
-    _ = B.add (B.neg (h.toFun x)) (B.add (h.toFun x) (h.toFun (A.neg x))) := B.add_assoc _ _ _
-    _ = B.add (B.neg (h.toFun x)) (B.add (h.toFun (A.neg x)) (h.toFun x)) := by rw [B.add_comm (h.toFun x)]
-    _ = B.add (B.neg (h.toFun x)) B.zero := by rw [hsum]
-    _ = B.neg (h.toFun x) := ab_add_zero B _
-
-private lemma homology_eq_iff {C : ChainCpx} {n : Nat} {a b : Cycle C n} :
-    (Quot.mk _ a : Homology C n) = Quot.mk _ b ↔
-      ∃ z : (C.obj (n + 1)).G, (C.d n).toFun z = (C.obj n).add a.1 ((C.obj n).neg b.1) := by
-  constructor
-  · intro h
-    let s : Setoid (Cycle C n) := {
-      r := fun x y => ∃ z : (C.obj (n + 1)).G, (C.d n).toFun z = (C.obj n).add x.1 ((C.obj n).neg y.1)
-      iseqv := {
-        refl := fun x => ⟨(C.obj (n + 1)).zero, by rw [(C.d n).map_zero, ab_add_right_neg]⟩
-        symm := fun {x y} ⟨z, hz⟩ => ⟨(C.obj (n + 1)).neg z, by
-          rw [ab_hom_neg, hz, ab_neg_add, ab_neg_neg, (C.obj n).add_comm]⟩
-        trans := fun {x y z} ⟨w1, hw1⟩ ⟨w2, hw2⟩ => ⟨(C.obj (n + 1)).add w1 w2, by
-          rw [(C.d n).map_add, hw1, hw2, (C.obj n).add_assoc,
-              ← (C.obj n).add_assoc ((C.obj n).neg y.1) y.1, (C.obj n).add_left_neg, (C.obj n).zero_add]⟩
-      }
-    }
-    exact Quotient.exact (s := s) (show Quotient.mk s a = Quotient.mk s b from h)
-  · intro h; exact Quot.sound h
-
-private def zeroCycle (C : ChainCpx) (n : Nat) : Cycle C n :=
-  ⟨(C.obj n).zero, by
-    cases n with
-    | zero => trivial
-    | succ m => exact (C.d m).map_zero⟩
-
--- ============================================================================
--- Section 1: Part (1) — Image Factorization & Pullback Stability on Groupoids
--- ============================================================================
-
-private def fullSubGrpd (G : Grpd) (P : G.Obj → Prop) : Grpd where
-  Obj := { y : G.Obj // P y }
-  Hom := fun a b => G.Hom a.1 b.1
-  id := fun a => G.id a.1
+def subGrpd (G : Grpd) (P : G.Obj → Prop) : Grpd where
+  Obj := {x // P x}
+  Hom := fun x y => G.Hom x.1 y.1
+  id := fun x => G.id x.1
   comp := fun g f => G.comp g f
   inv := fun f => G.inv f
   id_comp := fun f => G.id_comp f
@@ -125,783 +89,642 @@ private def fullSubGrpd (G : Grpd) (P : G.Obj → Prop) : Grpd where
   inv_comp := fun f => G.inv_comp f
   comp_inv := fun f => G.comp_inv f
 
-private def imagePrestack {C : SmallCat} {X Y : GrpdPrestack C} (F : GrpdPrestackMor X Y) :
+def subFun {G H : Grpd} (F : GrpdFun G H) (P : G.Obj → Prop) (Q : H.Obj → Prop)
+    (h : ∀ x, P x → Q (F.obj x)) : GrpdFun (subGrpd G P) (subGrpd H Q) where
+  obj := fun x => ⟨F.obj x.1, h x.1 x.2⟩
+  map := fun f => F.map f
+  map_id := fun x => F.map_id x.1
+  map_comp := fun g f => F.map_comp g f
+
+def coFun {G H : Grpd} (F : GrpdFun G H) (Q : H.Obj → Prop) (h : ∀ x, Q (F.obj x)) :
+    GrpdFun G (subGrpd H Q) where
+  obj := fun x => ⟨F.obj x, h x⟩
+  map := fun f => F.map f
+  map_id := fun x => F.map_id x
+  map_comp := fun g f => F.map_comp g f
+
+def valFun (G : Grpd) (P : G.Obj → Prop) : GrpdFun (subGrpd G P) G where
+  obj := fun x => x.1
+  map := fun f => f
+  map_id := fun _ => rfl
+  map_comp := fun _ _ => rfl
+
+theorem subFun_eq_id {G : Grpd} {F : GrpdFun G G} (e : F = GrpdFun.id G) (P : G.Obj → Prop)
+    (h : ∀ x, P x → P (F.obj x)) : subFun F P P h = GrpdFun.id (subGrpd G P) := by
+  subst e; rfl
+
+theorem subFun_eq_comp {G H K : Grpd} {F : GrpdFun G K} {F1 : GrpdFun G H} {F2 : GrpdFun H K}
+    (e : F = F2.comp F1) (P : G.Obj → Prop) (Q : H.Obj → Prop) (R : K.Obj → Prop)
+    (h : ∀ x, P x → R (F.obj x)) (h1 : ∀ x, P x → Q (F1.obj x)) (h2 : ∀ x, Q x → R (F2.obj x)) :
+    subFun F P R h = (subFun F2 Q R h2).comp (subFun F1 P Q h1) := by
+  subst e; rfl
+
+theorem coFun_nat {G H G' H' : Grpd} (A : GrpdFun G H) (B : GrpdFun G' G) (A' : GrpdFun G' H')
+    (B' : GrpdFun H' H) (e : A.comp B = B'.comp A') (Q : H.Obj → Prop) (Q' : H'.Obj → Prop)
+    (hA : ∀ x, Q (A.obj x)) (hA' : ∀ x, Q' (A'.obj x)) (hB' : ∀ y, Q' y → Q (B'.obj y)) :
+    (coFun A Q hA).comp B = (subFun B' Q' Q hB').comp (coFun A' Q' hA') := by
+  have key : ∀ (Z : GrpdFun G' H) (e' : A.comp B = Z) (hZ : ∀ x, Q (Z.obj x)),
+      (coFun A Q hA).comp B = coFun Z Q hZ := by
+    intro Z e' hZ; subst e'; rfl
+  exact key (B'.comp A') e (fun x => hB' _ (hA' x))
+
+def imgPred {C : SmallCat} {X Y : GrpdPrestack C} (F : GrpdPrestackMor X Y) (U : C.Obj) :
+    (Y.sec U).Obj → Prop := fun y => ∃ x, (F.app U).obj x = y
+
+theorem img_res {C : SmallCat} {X Y : GrpdPrestack C} (F : GrpdPrestackMor X Y) {U V : C.Obj}
+    (f : C.Hom U V) : ∀ y, imgPred F V y → imgPred F U ((Y.res f).obj y) := by
+  rintro y ⟨x, rfl⟩
+  exact ⟨(X.res f).obj x,
+    congrArg (fun H : GrpdFun (X.sec V) (Y.sec U) => H.obj x) (F.nat f)⟩
+
+def imgPrestack {C : SmallCat} {X Y : GrpdPrestack C} (F : GrpdPrestackMor X Y) :
     GrpdPrestack C where
-  sec := fun U => fullSubGrpd (Y.sec U) (fun y => ∃ x : (X.sec U).Obj, Nonempty ((Y.sec U).Hom ((F.app U).obj x) y))
-  res := fun {U V} f => {
-    obj := fun y => ⟨(Y.res f).obj y.1, by
-      rcases y.2 with ⟨x, ⟨h⟩⟩
-      refine ⟨(X.res f).obj x, ⟨?_⟩⟩
-      have hnat : ((F.app U).comp (X.res f)).obj x = ((Y.res f).comp (F.app V)).obj x :=
-        congrArg (fun φ : GrpdFun (X.sec V) (Y.sec U) => φ.obj x) (F.nat f)
-      exact hnat.symm ▸ (Y.res f).map h⟩
-    map := fun h => (Y.res f).map h
-    map_id := fun _ => (Y.res f).map_id _
-    map_comp := fun g h => (Y.res f).map_comp g h
-  }
-  res_id := fun U => by
-    apply grpd_fun_ext
-    · funext y
-      apply Subtype.ext
-      exact congrArg (fun φ : GrpdFun (Y.sec U) (Y.sec U) => φ.obj y.1) (Y.res_id U)
-    · intro a b h
-      have hrid := Y.res_id U
-      have hcast : ∀ (φ : GrpdFun (Y.sec U) (Y.sec U)) (hφ : φ = GrpdFun.id (Y.sec U)),
-          HEq (φ.map h) h := fun φ hφ => by cases hφ; exact HEq.rfl
-      exact hcast (Y.res (C.id U)) hrid
-  res_comp := fun {U V W} g f => by
-    apply grpd_fun_ext
-    · funext y
-      apply Subtype.ext
-      exact congrArg (fun φ : GrpdFun (Y.sec W) (Y.sec U) => φ.obj y.1) (Y.res_comp g f)
-    · intro a b h
-      have hrc := Y.res_comp g f
-      have hcast : ∀ (φ ψ : GrpdFun (Y.sec W) (Y.sec U)) (hφ : φ = ψ),
-          HEq (φ.map h) (ψ.map h) := fun φ ψ hφ => by cases hφ; exact HEq.rfl
-      exact hcast (Y.res (C.comp g f)) ((Y.res f).comp (Y.res g)) hrc
+  sec := fun U => subGrpd (Y.sec U) (imgPred F U)
+  res := fun {U V} f => subFun (Y.res f) (imgPred F V) (imgPred F U) (img_res F f)
+  res_id := fun U => subFun_eq_id (Y.res_id U) _ _
+  res_comp := fun g f => subFun_eq_comp (Y.res_comp g f) _ _ _ _ _ _
 
-private lemma part1_twoFiber_negOneTrunc {G H K : Grpd} (F : GrpdFun G K) (J : GrpdFun H K)
-    (hF : IsGrpdNegOneTrunc F) : IsGrpdNegOneTrunc (twoFiberProj2 F J) := by
+def imgE {C : SmallCat} {X Y : GrpdPrestack C} (F : GrpdPrestackMor X Y) :
+    GrpdPrestackMor X (imgPrestack F) where
+  app := fun U => coFun (F.app U) (imgPred F U) (fun x => ⟨x, rfl⟩)
+  nat := fun {U V} f => coFun_nat (F.app U) (X.res f) (F.app V) (Y.res f) (F.nat f) _ _ _ _ (img_res F f)
+
+def imgM {C : SmallCat} {X Y : GrpdPrestack C} (F : GrpdPrestackMor X Y) :
+    GrpdPrestackMor (imgPrestack F) Y where
+  app := fun U => valFun (Y.sec U) (imgPred F U)
+  nat := fun _ => rfl
+
+theorem img_comp_eq {C : SmallCat} {X Y : GrpdPrestack C} (F : GrpdPrestackMor X Y) :
+    (imgM F).comp (imgE F) = F := by
+  cases F; rfl
+
+theorem part1a {C : SmallCat} {X Y : GrpdPrestack C} (F : GrpdPrestackMor X Y) :
+    ∃ (I : GrpdPrestack C) (E : GrpdPrestackMor X I) (M : GrpdPrestackMor I Y),
+      IsPrestackZeroConn E ∧ IsPrestackNegOneTrunc M ∧ M.comp E = F := by
+  refine ⟨imgPrestack F, imgE F, imgM F, ?_, ?_, img_comp_eq F⟩
+  · intro U b
+    obtain ⟨⟨y, x, rfl⟩, rfl⟩ := Quot.exists_rep b
+    exact ⟨Quot.mk _ x, rfl⟩
+  · intro U
+    refine ⟨?_, fun p => ⟨fun a b h => h, fun b => ⟨b, rfl⟩⟩⟩
+    rw [pi0Map_inj_iff]
+    intro p q h
+    exact h
+
+theorem part1b {C : SmallCat} {X Y : GrpdPrestack C} (F : GrpdPrestackMor X Y) :
+    (IsPrestackZeroConn F ∧ IsPrestackNegOneTrunc F ↔ IsPrestackEquiv F) := by
   constructor
-  · intro q1 q2 heq
-    induction q1 using Quot.ind with
-    | _ p1 =>
-    induction q2 using Quot.ind with
-    | _ p2 =>
-    rcases grpd_pi0_eq_iff.mp heq with ⟨β⟩
-    -- K.comp (J.map β) p1.iso : F.obj p1.fst → J.obj p2.snd
-    -- K.comp (K.inv p2.iso) (K.comp (J.map β) p1.iso) : F.obj p1.fst → F.obj p2.fst
-    have hFiso : Nonempty (K.Hom (F.obj p1.fst) (F.obj p2.fst)) :=
-      ⟨K.comp (K.inv p2.iso) (K.comp (J.map β) p1.iso)⟩
-    have hGiso : Nonempty (G.Hom p1.fst p2.fst) :=
-      grpd_pi0_eq_iff.mp (hF.1 (grpd_pi0_eq_iff.mpr hFiso))
-    rcases hGiso with ⟨α0⟩
-    -- Twist α0 by a loop in Aut_G(p1.fst) so that F.map α = K.comp (K.inv p2.iso) (K.comp (J.map β) p1.iso)
-    let γ : K.Hom (F.obj p1.fst) (F.obj p1.fst) :=
-      K.comp (F.map (G.inv α0)) (K.comp (K.inv p2.iso) (K.comp (J.map β) p1.iso))
-    rcases (hF.2 p1.fst).2 γ with ⟨δ, hδ⟩
-    let α : G.Hom p1.fst p2.fst := G.comp α0 δ
-    apply grpd_pi0_eq_iff.mpr
-    refine ⟨{ fst := α, snd := β, comm := ?_ }⟩
-    have hFα : F.map α = K.comp (K.inv p2.iso) (K.comp (J.map β) p1.iso) := by
-      dsimp only [α]
-      dsimp only [pi1Map] at hδ
-      rw [F.map_comp, hδ]
-      dsimp only [γ]
-      rw [← K.assoc, ← F.map_comp, G.comp_inv, F.map_id, K.id_comp]
-    rw [hFα, ← K.assoc, K.comp_inv, K.id_comp]
-    rfl
-  · intro p
-    constructor
-    · intro m1 m2 heq
-      cases m1 with | mk f1 s1 c1 =>
-      cases m2 with | mk f2 s2 c2 =>
-      dsimp only [pi1Map, twoFiberProj2] at heq
-      subst heq
-      have hF_eq : F.map f1 = F.map f2 := by
-        have h1 : K.comp p.iso (F.map f1) = K.comp p.iso (F.map f2) := c1.symm.trans c2
-        have h2 := congrArg (K.comp (K.inv p.iso)) h1
-        rw [← K.assoc, ← K.assoc, K.inv_comp, K.id_comp, K.id_comp] at h2
-        exact h2
-      have hf : f1 = f2 := (hF.2 p.fst).1 hF_eq
-      subst hf
-      rfl
-    · intro β
-      let γ : K.Hom (F.obj p.fst) (F.obj p.fst) := K.comp (K.inv p.iso) (K.comp (J.map β) p.iso)
-      rcases (hF.2 p.fst).2 γ with ⟨α, hα⟩
-      refine ⟨{ fst := α, snd := β, comm := ?_ }, rfl⟩
-      dsimp only [pi1Map] at hα
-      rw [hα]
-      dsimp only [γ]
-      rw [← K.assoc, K.comp_inv, K.id_comp]
-      rfl
+  · rintro ⟨h0, h1⟩ U
+    exact ⟨⟨(h1 U).1, h0 U⟩, fun x => (h1 U).2 x⟩
+  · intro h
+    exact ⟨fun U => (h U).1.2, fun U => ⟨(h U).1.1, fun x => (h U).2 x⟩⟩
 
-private lemma part1 (C : SmallCat) (X Y : GrpdPrestack C) (F : GrpdPrestackMor X Y) :
-    (∃ (I : GrpdPrestack C) (E : GrpdPrestackMor X I) (M : GrpdPrestackMor I Y),
-      IsPrestackZeroConn E ∧ IsPrestackNegOneTrunc M ∧ M.comp E = F) ∧
-    (IsPrestackZeroConn F ∧ IsPrestackNegOneTrunc F ↔ IsPrestackEquiv F) ∧
-    (IsPrestackNegOneTrunc F → ∀ (Z : GrpdPrestack C) (J : GrpdPrestackMor Z Y) (U : C.Obj),
-      IsGrpdNegOneTrunc (twoFiberProj2 (F.app U) (J.app U))) := by
-  refine ⟨?_, ?_, fun hF Z J U => part1_twoFiber_negOneTrunc (F.app U) (J.app U) (hF U)⟩
-  · let I := imagePrestack F
-    let E : GrpdPrestackMor X I := {
-      app := fun U => {
-        obj := fun x => ⟨(F.app U).obj x, ⟨x, ⟨(Y.sec U).id ((F.app U).obj x)⟩⟩⟩
-        map := fun h => (F.app U).map h
-        map_id := fun x => (F.app U).map_id x
-        map_comp := fun g h => (F.app U).map_comp g h
-      }
-      nat := fun {U V} f => by
-        apply grpd_fun_ext
-        · funext x
-          apply Subtype.ext
-          exact congrArg (fun φ : GrpdFun (X.sec V) (Y.sec U) => φ.obj x) (F.nat f)
-        · intro a b h
-          have hnat := F.nat f
-          have hcast : ∀ (φ ψ : GrpdFun (X.sec V) (Y.sec U)) (hφ : φ = ψ),
-              HEq (φ.map h) (ψ.map h) := fun φ ψ hφ => by cases hφ; exact HEq.rfl
-          exact hcast ((F.app U).comp (X.res f)) ((Y.res f).comp (F.app V)) hnat
-    }
-    let M : GrpdPrestackMor I Y := {
-      app := fun U => {
-        obj := fun y => y.1
-        map := fun h => h
-        map_id := fun _ => rfl
-        map_comp := fun _ _ => rfl
-      }
-      nat := fun _ => rfl
-    }
-    refine ⟨I, E, M, ?_, ?_, ?_⟩
-    · intro U q
-      induction q using Quot.ind with
-      | _ y =>
-      rcases y.2 with ⟨x, ⟨h⟩⟩
-      exact ⟨Quot.mk _ x, grpd_pi0_eq_iff.mpr ⟨h⟩⟩
-    · intro U
-      refine ⟨?_, fun y => ⟨fun _ _ h => h, fun h => ⟨h, rfl⟩⟩⟩
-      intro q1 q2 heq
-      induction q1 using Quot.ind with
-      | _ y1 =>
-      induction q2 using Quot.ind with
-      | _ y2 =>
-      exact grpd_pi0_eq_iff.mpr ((grpd_pi0_eq_iff (G := Y.sec U)).mp heq)
-    · exact grpd_prestack_mor_ext fun U => rfl
-  · constructor
-    · rintro ⟨h0, h1⟩ U
-      exact ⟨⟨(h1 U).1, h0 U⟩, (h1 U).2⟩
-    · intro hEq
-      exact ⟨fun U => (hEq U).1.2, fun U => ⟨(hEq U).1.1, (hEq U).2⟩⟩
+def idMor {C : SmallCat} (Y : GrpdPrestack C) : GrpdPrestackMor Y Y where
+  app := fun U => GrpdFun.id (Y.sec U)
+  nat := fun _ => rfl
 
--- ============================================================================
--- Section 2: Part (2) — Universal π_*-Monomorphism ↔ (-1)-Truncated
--- ============================================================================
-
-private lemma part2 (C : SmallCat) (X Y : GrpdPrestack C) (F : GrpdPrestackMor X Y) :
+theorem part2 {C : SmallCat} {X Y : GrpdPrestack C} (F : GrpdPrestackMor X Y) :
     (∀ (Z : GrpdPrestack C) (J : GrpdPrestackMor Z Y) (U : C.Obj),
-      IsGrpdPiMono (twoFiberProj2 (F.app U) (J.app U))) ↔
-    IsPrestackNegOneTrunc F := by
+      IsGrpdPiMono (twoFiberProj2 (F.app U) (J.app U))) ↔ IsPrestackNegOneTrunc F := by
   constructor
-  · intro huniv U
-    -- First, F.app U is a π_*-mono by taking Z = Y, J = id_Y
-    let idY : GrpdPrestackMor Y Y := {
-      app := fun V => GrpdFun.id (Y.sec V)
-      nat := fun _ => rfl
-    }
-    have hY := huniv Y idY U
-    have hpi0_inj : Function.Injective (pi0Map (F.app U)) := by
-      intro q1 q2 heq
-      induction q1 using Quot.ind with
-      | _ x1 =>
-      induction q2 using Quot.ind with
-      | _ x2 =>
-      rcases grpd_pi0_eq_iff.mp heq with ⟨γ⟩
-      let p1 : TwoFiberObj (F.app U) (idY.app U) := ⟨x1, (F.app U).obj x1, (Y.sec U).id _⟩
-      let p2 : TwoFiberObj (F.app U) (idY.app U) := ⟨x2, (F.app U).obj x2, (Y.sec U).id _⟩
-      have hproj : pi0Map (twoFiberProj2 (F.app U) (idY.app U)) (Quot.mk _ p1) =
-          pi0Map (twoFiberProj2 (F.app U) (idY.app U)) (Quot.mk _ p2) :=
-        grpd_pi0_eq_iff.mpr ⟨γ⟩
-      rcases grpd_pi0_eq_iff.mp (hY.1 hproj) with ⟨m⟩
-      exact grpd_pi0_eq_iff.mpr ⟨m.fst⟩
-    have hpi1_inj : ∀ x : (X.sec U).Obj, Function.Injective (pi1Map (F.app U) x) := by
-      intro x f1 f2 heq
-      let p : TwoFiberObj (F.app U) (idY.app U) := ⟨x, (F.app U).obj x, (Y.sec U).id _⟩
-      let m1 : TwoFiberHom p p := ⟨f1, (F.app U).map f1, by dsimp only [p, idY, GrpdFun.id]; rw [(Y.sec U).id_comp, (Y.sec U).comp_id]⟩
-      let m2 : TwoFiberHom p p := ⟨f2, (F.app U).map f2, by dsimp only [p, idY, GrpdFun.id]; rw [(Y.sec U).id_comp, (Y.sec U).comp_id]⟩
-      have h1 : m1 = m2 := hY.2 p heq
-      exact congrArg TwoFiberHom.fst h1
-    -- Second, π_1(F.app U) is surjective by taking Z = X, J = F (self-pullback!)
-    have hpi1_surj : ∀ x : (X.sec U).Obj, Function.Surjective (pi1Map (F.app U) x) := by
-      intro x γ
-      have hX := huniv X F U
-      let p1 : TwoFiberObj (F.app U) (F.app U) := ⟨x, x, (Y.sec U).id _⟩
-      let p2 : TwoFiberObj (F.app U) (F.app U) := ⟨x, x, γ⟩
-      have hproj : pi0Map (twoFiberProj2 (F.app U) (F.app U)) (Quot.mk _ p1) =
-          pi0Map (twoFiberProj2 (F.app U) (F.app U)) (Quot.mk _ p2) := rfl
-      rcases grpd_pi0_eq_iff.mp (hX.1 hproj) with ⟨m⟩
-      -- m.comm : (F.app U).map m.snd ∘ id = γ ∘ (F.app U).map m.fst
-      refine ⟨(X.sec U).comp m.snd ((X.sec U).inv m.fst), ?_⟩
-      dsimp only [pi1Map]
-      have hc := m.comm
-      dsimp only [p1, p2] at hc
-      rw [(Y.sec U).comp_id] at hc
-      rw [(F.app U).map_comp, hc, (Y.sec U).assoc, ← (F.app U).map_comp,
-          (X.sec U).comp_inv, (F.app U).map_id, (Y.sec U).comp_id]
-    exact ⟨hpi0_inj, fun x => ⟨hpi1_inj x, hpi1_surj x⟩⟩
-  · intro hF Z J U
-    have hneg := part1_twoFiber_negOneTrunc (F.app U) (J.app U) (hF U)
-    exact ⟨hneg.1, fun p => (hneg.2 p).1⟩
+  · intro h U
+    have h1 := h Y (idMor Y) U
+    have h2 := h X F U
+    refine ⟨?_, fun x => ⟨?_, ?_⟩⟩
+    · rw [pi0Map_inj_iff]
+      intro x y hxy
+      obtain ⟨φ⟩ := hxy
+      obtain ⟨m⟩ := (pi0Map_inj_iff _).1 h1.1
+        (⟨x, (F.app U).obj x, (Y.sec U).id _⟩ : TwoFiberObj (F.app U) ((idMor Y).app U))
+        (⟨y, (F.app U).obj y, (Y.sec U).id _⟩ : TwoFiberObj (F.app U) ((idMor Y).app U)) ⟨φ⟩
+      exact ⟨m.fst⟩
+    · intro a a' haa
+      have hfa : (F.app U).map a = (F.app U).map a' := haa
+      let p : TwoFiberObj (F.app U) ((idMor Y).app U) := ⟨x, (F.app U).obj x, (Y.sec U).id _⟩
+      let m : TwoFiberHom p p := ⟨a, (F.app U).map a, by
+        show (Y.sec U).comp ((F.app U).map a) ((Y.sec U).id _) =
+          (Y.sec U).comp ((Y.sec U).id _) ((F.app U).map a)
+        rw [(Y.sec U).comp_id, (Y.sec U).id_comp]⟩
+      let m' : TwoFiberHom p p := ⟨a', (F.app U).map a', by
+        show (Y.sec U).comp ((F.app U).map a') ((Y.sec U).id _) =
+          (Y.sec U).comp ((Y.sec U).id _) ((F.app U).map a')
+        rw [(Y.sec U).comp_id, (Y.sec U).id_comp]⟩
+      have hmm : m = m' := (h1.2 p) (show m.snd = m'.snd from hfa)
+      exact congrArg TwoFiberHom.fst hmm
+    · intro φ
+      let p : TwoFiberObj (F.app U) (F.app U) := ⟨x, x, φ⟩
+      let q : TwoFiberObj (F.app U) (F.app U) := ⟨x, x, (Y.sec U).id _⟩
+      obtain ⟨m⟩ := (pi0Map_inj_iff _).1 h2.1 p q ⟨(X.sec U).id x⟩
+      refine ⟨(X.sec U).comp ((X.sec U).inv m.snd) m.fst, ?_⟩
+      have hc : (Y.sec U).comp ((F.app U).map m.snd) φ =
+          (Y.sec U).comp ((Y.sec U).id _) ((F.app U).map m.fst) := m.comm
+      rw [(Y.sec U).id_comp] at hc
+      show (F.app U).map ((X.sec U).comp ((X.sec U).inv m.snd) m.fst) = φ
+      rw [(F.app U).map_comp, ← hc, ← (Y.sec U).assoc, ← (F.app U).map_comp,
+        (X.sec U).inv_comp, (F.app U).map_id, (Y.sec U).id_comp]
+  · intro hT Z J U
+    have h := proj2_trunc (J.app U) (hT U)
+    exact ⟨h.1, fun x => (h.2 x).1⟩
 
--- ============================================================================
--- Section 3: Part (3) — Concrete Counterexample `* → B(ℤ/2)`
--- ============================================================================
+/-! ### The counterexample `* → B(ℤ/2)` -/
 
-private def unitGrpd : Grpd where
-  Obj := PUnit
-  Hom := fun _ _ => PUnit
-  id := fun _ => PUnit.unit
-  comp := fun _ _ => PUnit.unit
-  inv := fun _ => PUnit.unit
+def unitGrpd : Grpd where
+  Obj := Unit
+  Hom := fun _ _ => Unit
+  id := fun _ => ()
+  comp := fun _ _ => ()
+  inv := fun _ => ()
   id_comp := fun _ => rfl
   comp_id := fun _ => rfl
   assoc := fun _ _ _ => rfl
   inv_comp := fun _ => rfl
   comp_inv := fun _ => rfl
 
-private def bZ2Grpd : Grpd where
-  Obj := PUnit
+def bZ2Grpd : Grpd where
+  Obj := Unit
   Hom := fun _ _ => Bool
   id := fun _ => false
-  comp := xor
-  inv := fun b => b
-  id_comp := fun b => by cases b <;> rfl
-  comp_id := fun b => by cases b <;> rfl
-  assoc := fun a b c => by cases a <;> cases b <;> cases c <;> rfl
-  inv_comp := fun b => by cases b <;> rfl
-  comp_inv := fun b => by cases b <;> rfl
+  comp := fun g f => cond g (!f) f
+  inv := fun f => f
+  id_comp := fun f => by cases f <;> rfl
+  comp_id := fun f => by cases f <;> rfl
+  assoc := fun h g f => by cases h <;> cases g <;> cases f <;> rfl
+  inv_comp := fun f => by cases f <;> rfl
+  comp_inv := fun f => by cases f <;> rfl
 
-private def constPrestack (C : SmallCat) (G : Grpd) : GrpdPrestack C where
+def constPrestack (C : SmallCat) (G : Grpd) : GrpdPrestack C where
   sec := fun _ => G
   res := fun _ => GrpdFun.id G
   res_id := fun _ => rfl
   res_comp := fun _ _ => rfl
 
-private def ptToBZ2Fun : GrpdFun unitGrpd bZ2Grpd where
-  obj := fun _ => PUnit.unit
+def baseFun : GrpdFun unitGrpd bZ2Grpd where
+  obj := fun _ => ()
   map := fun _ => false
   map_id := fun _ => rfl
   map_comp := fun _ _ => rfl
 
-private lemma part3 (C : SmallCat) (hC : Nonempty C.Obj) :
-    ∃ (X Y : GrpdPrestack C) (i : GrpdPrestackMor X Y),
-      IsPrestackZeroConn i ∧
-      IsPrestackPiMono i ∧
-      ¬ IsPrestackEquiv i ∧
-      ¬ IsPrestackNegOneTrunc i ∧
-      ∃ U : C.Obj, ¬ IsGrpdPiMono (twoFiberProj2 (i.app U) (i.app U)) := by
-  let X := constPrestack C unitGrpd
-  let Y := constPrestack C bZ2Grpd
-  let i : GrpdPrestackMor X Y := {
-    app := fun _ => ptToBZ2Fun
-    nat := fun _ => rfl
-  }
-  rcases hC with ⟨U0⟩
-  refine ⟨X, Y, i, ?_, ?_, ?_, ?_, U0, ?_⟩
-  · intro U q
-    induction q using Quot.ind with
-    | _ _ => exact ⟨Quot.mk _ PUnit.unit, rfl⟩
-  · intro U
-    refine ⟨?_, fun _ _ _ _ => rfl⟩
-    intro q1 q2 _
-    induction q1 using Quot.ind with
-    | _ _ =>
-    induction q2 using Quot.ind with
-    | _ _ => rfl
-  · intro hEq
-    rcases (hEq U0).2 PUnit.unit |>.2 true with ⟨_, htrue⟩
-    exact Bool.noConfusion htrue
-  · intro hNeg
-    rcases (hNeg U0).2 PUnit.unit |>.2 true with ⟨_, htrue⟩
-    exact Bool.noConfusion htrue
-  · intro hpi
-    let p0 : TwoFiberObj ptToBZ2Fun ptToBZ2Fun := ⟨PUnit.unit, PUnit.unit, false⟩
-    let p1 : TwoFiberObj ptToBZ2Fun ptToBZ2Fun := ⟨PUnit.unit, PUnit.unit, true⟩
-    have heq : pi0Map (twoFiberProj2 ptToBZ2Fun ptToBZ2Fun) (Quot.mk _ p0) =
-        pi0Map (twoFiberProj2 ptToBZ2Fun ptToBZ2Fun) (Quot.mk _ p1) := rfl
-    rcases grpd_pi0_eq_iff.mp (hpi.1 heq) with ⟨m⟩
-    have hc := m.comm
-    exact Bool.noConfusion hc
+def iMor (C : SmallCat) : GrpdPrestackMor (constPrestack C unitGrpd) (constPrestack C bZ2Grpd) where
+  app := fun _ => baseFun
+  nat := fun _ => rfl
 
--- ============================================================================
--- Section 4: Part (4) — Higher Degrees `n : Nat` (Chain Complexes)
--- ============================================================================
+theorem part3 : ∀ (C : SmallCat), Nonempty C.Obj →
+      ∃ (X Y : GrpdPrestack C) (i : GrpdPrestackMor X Y),
+        IsPrestackZeroConn i ∧
+        IsPrestackPiMono i ∧
+        ¬ IsPrestackEquiv i ∧
+        ¬ IsPrestackNegOneTrunc i ∧
+        ∃ U : C.Obj, ¬ IsGrpdPiMono (twoFiberProj2 (i.app U) (i.app U)) := by
+  intro C hC
+  obtain ⟨U⟩ := hC
+  refine ⟨_, _, iMor C, ?_, ?_, ?_, ?_, U, ?_⟩
+  · intro V b
+    obtain ⟨y, rfl⟩ := Quot.exists_rep b
+    exact ⟨Quot.mk _ (), rfl⟩
+  · intro V
+    refine ⟨?_, fun x => ?_⟩
+    · intro a b _
+      obtain ⟨x, rfl⟩ := Quot.exists_rep a
+      obtain ⟨y, rfl⟩ := Quot.exists_rep b
+      rfl
+    · intro a b _
+      rfl
+  · intro h
+    obtain ⟨a, ha⟩ := ((h U).2 ()).2 true
+    exact Bool.false_ne_true ha
+  · intro h
+    obtain ⟨a, ha⟩ := ((h U).2 ()).2 true
+    exact Bool.false_ne_true ha
+  · intro h
+    obtain ⟨m⟩ := (pi0Map_inj_iff _).1 h.1
+      (⟨(), (), false⟩ : TwoFiberObj ((iMor C).app U) ((iMor C).app U))
+      (⟨(), (), true⟩ : TwoFiberObj ((iMor C).app U) ((iMor C).app U)) ⟨()⟩
+    exact Bool.false_ne_true m.comm
 
-private lemma part4_piMono_iff (C D : ChainCpx) (f : ChainMap C D) :
+/-! ## Chain complexes -/
+
+instance abACG (A : AbGroup) : AddCommGroup A.G :=
+  { @AddGroup.ofLeftAxioms A.G ⟨A.add⟩ ⟨A.neg⟩ ⟨A.zero⟩ A.add_assoc A.zero_add A.add_left_neg with
+    add_comm := A.add_comm }
+
+@[simp] theorem ab_add (A : AbGroup) (a b : A.G) : A.add a b = a + b := rfl
+@[simp] theorem ab_neg (A : AbGroup) (a : A.G) : A.neg a = -a := rfl
+@[simp] theorem ab_zero (A : AbGroup) : A.zero = 0 := rfl
+
+@[simp] theorem hom_zero {A B : AbGroup} (h : AbHom A B) : h.toFun 0 = 0 := h.map_zero
+@[simp] theorem hom_add {A B : AbGroup} (h : AbHom A B) (x y : A.G) :
+    h.toFun (x + y) = h.toFun x + h.toFun y := h.map_add x y
+@[simp] theorem hom_neg {A B : AbGroup} (h : AbHom A B) (x : A.G) :
+    h.toFun (-x) = -h.toFun x := by
+  apply eq_neg_of_add_eq_zero_left
+  rw [← hom_add, neg_add_cancel, hom_zero]
+
+@[simp] theorem z_apply (D : ChainCpx) (n : Nat) (x : (zeroChainCpx.obj n).G) :
+    ((zeroToChainMap D).map n).toFun x = 0 := rfl
+
+@[simp] theorem z_apply_unit (D : ChainCpx) (n : Nat) :
+    ((zeroToChainMap D).map n).toFun PUnit.unit = 0 := rfl
+
+theorem homol_eq {C : ChainCpx} {n : Nat} (a b : Cycle C n) :
+    (Quot.mk _ a : Homology C n) = Quot.mk _ b ↔ ∃ z, (C.d n).toFun z = a.1 + -b.1 := by
+  constructor
+  · intro h
+    let P : Homology C n → Prop :=
+      Quot.lift (fun b' : Cycle C n => ∃ z, (C.d n).toFun z = a.1 + -b'.1)
+        (fun u v huv => by
+          obtain ⟨w, hw⟩ := huv
+          have hw' : (C.d n).toFun w = u.1 + -v.1 := hw
+          apply propext
+          constructor
+          · rintro ⟨z, hz⟩
+            exact ⟨z + w, by rw [hom_add, hz, hw']; abel⟩
+          · rintro ⟨z, hz⟩
+            exact ⟨z + -w, by rw [hom_add, hom_neg, hz, hw']; abel⟩)
+    have h1 : P (Quot.mk _ a) := ⟨0, by
+      show (C.d n).toFun 0 = a.1 + -a.1
+      rw [hom_zero, add_neg_cancel]⟩
+    exact cast (congrArg P h) h1
+  · rintro ⟨z, hz⟩
+    exact Quot.sound ⟨z, hz⟩
+
+theorem cyc_zero (C : ChainCpx) (n : Nat) : IsCycle C n 0 := by
+  cases n with
+  | zero => trivial
+  | succ m => exact hom_zero (C.d m)
+
+theorem cyc_unit (n : Nat) : IsCycle zeroChainCpx n PUnit.unit := by
+  cases n with
+  | zero => trivial
+  | succ m => rfl
+
+theorem cyc_sub (C : ChainCpx) (n : Nat) (a b : (C.obj n).G) (ha : IsCycle C n a)
+    (hb : IsCycle C n b) : IsCycle C n (a + -b) := by
+  cases n with
+  | zero => trivial
+  | succ m =>
+    have ha' : (C.d m).toFun a = 0 := ha
+    have hb' : (C.d m).toFun b = 0 := hb
+    show (C.d m).toFun (a + -b) = 0
+    rw [hom_add, hom_neg, ha', hb', neg_zero, add_zero]
+
+theorem homZeroSub (n : Nat) : Subsingleton (Homology zeroChainCpx n) :=
+  ⟨fun x y => by
+    obtain ⟨a, rfl⟩ := Quot.exists_rep x
+    obtain ⟨b, rfl⟩ := Quot.exists_rep y
+    exact congrArg (Quot.mk _) (Subtype.ext (Subsingleton.elim (α := PUnit.{1}) _ _))⟩
+
+section PB
+variable {C D E : ChainCpx} (f : ChainMap C D) (g : ChainMap E D)
+
+def pfst : (n : Nat) → ((HomotopyPullback f g).obj n).G → (C.obj n).G
+  | 0, t => t.1.1
+  | _ + 1, t => t.1
+
+def psnd : (n : Nat) → ((HomotopyPullback f g).obj n).G → (E.obj n).G
+  | 0, t => t.1.2.1
+  | _ + 1, t => t.2.1
+
+def pthd : (n : Nat) → ((HomotopyPullback f g).obj n).G → (D.obj (n + 1)).G
+  | 0, t => t.1.2.2
+  | _ + 1, t => t.2.2
+
+@[simp] theorem pfst_succ (n : Nat) (z : ((HomotopyPullback f g).obj (n + 1)).G) :
+    pfst f g (n + 1) z = z.1 := rfl
+@[simp] theorem psnd_succ (n : Nat) (z : ((HomotopyPullback f g).obj (n + 1)).G) :
+    psnd f g (n + 1) z = z.2.1 := rfl
+@[simp] theorem pthd_succ (n : Nat) (z : ((HomotopyPullback f g).obj (n + 1)).G) :
+    pthd f g (n + 1) z = z.2.2 := rfl
+
+@[simp] theorem pfst_add (n : Nat) (a b : ((HomotopyPullback f g).obj n).G) :
+    pfst f g n (a + b) = pfst f g n a + pfst f g n b := by cases n <;> rfl
+@[simp] theorem psnd_add (n : Nat) (a b : ((HomotopyPullback f g).obj n).G) :
+    psnd f g n (a + b) = psnd f g n a + psnd f g n b := by cases n <;> rfl
+@[simp] theorem pthd_add (n : Nat) (a b : ((HomotopyPullback f g).obj n).G) :
+    pthd f g n (a + b) = pthd f g n a + pthd f g n b := by cases n <;> rfl
+@[simp] theorem pfst_neg (n : Nat) (a : ((HomotopyPullback f g).obj n).G) :
+    pfst f g n (-a) = -pfst f g n a := by cases n <;> rfl
+@[simp] theorem psnd_neg (n : Nat) (a : ((HomotopyPullback f g).obj n).G) :
+    psnd f g n (-a) = -psnd f g n a := by cases n <;> rfl
+@[simp] theorem pthd_neg (n : Nat) (a : ((HomotopyPullback f g).obj n).G) :
+    pthd f g n (-a) = -pthd f g n a := by cases n <;> rfl
+@[simp] theorem pfst_zero (n : Nat) : pfst f g n 0 = 0 := by cases n <;> rfl
+@[simp] theorem psnd_zero (n : Nat) : psnd f g n 0 = 0 := by cases n <;> rfl
+@[simp] theorem pthd_zero (n : Nat) : pthd f g n 0 = 0 := by cases n <;> rfl
+
+@[simp] theorem pfst_d (n : Nat) (z : ((HomotopyPullback f g).obj (n + 1)).G) :
+    pfst f g n (((HomotopyPullback f g).d n).toFun z) = (C.d n).toFun (pfst f g (n + 1) z) := by
+  cases n <;> rfl
+@[simp] theorem psnd_d (n : Nat) (z : ((HomotopyPullback f g).obj (n + 1)).G) :
+    psnd f g n (((HomotopyPullback f g).d n).toFun z) = (E.d n).toFun (psnd f g (n + 1) z) := by
+  cases n <;> rfl
+@[simp] theorem pthd_d (n : Nat) (z : ((HomotopyPullback f g).obj (n + 1)).G) :
+    pthd f g n (((HomotopyPullback f g).d n).toFun z) =
+      (f.map (n + 1)).toFun (pfst f g (n + 1) z) + -(g.map (n + 1)).toFun (psnd f g (n + 1) z) +
+        -(D.d (n + 1)).toFun (pthd f g (n + 1) z) := by
+  cases n <;> rfl
+
+theorem pext (n : Nat) (a b : ((HomotopyPullback f g).obj n).G)
+    (h1 : pfst f g n a = pfst f g n b) (h2 : psnd f g n a = psnd f g n b)
+    (h3 : pthd f g n a = pthd f g n b) : a = b := by
+  cases n with
+  | zero => exact Subtype.ext (Prod.ext h1 (Prod.ext h2 h3))
+  | succ m => exact Prod.ext h1 (Prod.ext h2 h3)
+
+theorem pcyc_iff (n : Nat) (t : ((HomotopyPullback f g).obj n).G) :
+    IsCycle (HomotopyPullback f g) n t ↔
+      IsCycle C n (pfst f g n t) ∧ IsCycle E n (psnd f g n t) ∧
+      (f.map n).toFun (pfst f g n t) + -(g.map n).toFun (psnd f g n t) =
+        (D.d n).toFun (pthd f g n t) := by
+  cases n with
+  | zero => exact ⟨fun _ => ⟨trivial, trivial, t.2⟩, fun _ => trivial⟩
+  | succ m =>
+    constructor
+    · intro h
+      have h' : ((HomotopyPullback f g).d m).toFun t = 0 := h
+      have h1 := congrArg (pfst f g m) h'
+      have h2 := congrArg (psnd f g m) h'
+      have h3 := congrArg (pthd f g m) h'
+      rw [pfst_d, pfst_zero] at h1
+      rw [psnd_d, psnd_zero] at h2
+      rw [pthd_d, pthd_zero] at h3
+      exact ⟨h1, h2, (add_neg_eq_zero).1 h3⟩
+    · rintro ⟨h1, h2, h3⟩
+      have h1' : (C.d m).toFun (pfst f g (m + 1) t) = 0 := h1
+      have h2' : (E.d m).toFun (psnd f g (m + 1) t) = 0 := h2
+      show ((HomotopyPullback f g).d m).toFun t = 0
+      apply pext f g m
+      · rw [pfst_d, pfst_zero]; exact h1'
+      · rw [psnd_d, psnd_zero]; exact h2'
+      · rw [pthd_d, pthd_zero]; exact (add_neg_eq_zero).2 h3
+
+def pmk : (n : Nat) → (c : (C.obj n).G) → (e : (E.obj n).G) → (y : (D.obj (n + 1)).G) →
+    (f.map n).toFun c + -(g.map n).toFun e = (D.d n).toFun y → ((HomotopyPullback f g).obj n).G
+  | 0, c, e, y, h => ⟨(c, e, y), h⟩
+  | _ + 1, c, e, y, _ => (c, e, y)
+
+theorem pmk_fst (n : Nat) (c e y h) : pfst f g n (pmk f g n c e y h) = c := by cases n <;> rfl
+theorem pmk_snd (n : Nat) (c e y h) : psnd f g n (pmk f g n c e y h) = e := by cases n <;> rfl
+theorem pmk_thd (n : Nat) (c e y h) : pthd f g n (pmk f g n c e y h) = y := by cases n <;> rfl
+
+theorem exists_pcyc (n : Nat) (c : (C.obj n).G) (e : (E.obj n).G) (y : (D.obj (n + 1)).G)
+    (hc : IsCycle C n c) (he : IsCycle E n e)
+    (h : (f.map n).toFun c + -(g.map n).toFun e = (D.d n).toFun y) :
+    ∃ t : Cycle (HomotopyPullback f g) n,
+      pfst f g n t.1 = c ∧ psnd f g n t.1 = e ∧ pthd f g n t.1 = y := by
+  refine ⟨⟨pmk f g n c e y h, (pcyc_iff f g n _).2 ⟨?_, ?_, ?_⟩⟩,
+    pmk_fst f g n c e y h, pmk_snd f g n c e y h, pmk_thd f g n c e y h⟩
+  · rw [pmk_fst]; exact hc
+  · rw [pmk_snd]; exact he
+  · rw [pmk_fst, pmk_snd, pmk_thd]; exact h
+
+def ptrip (n : Nat) (c : (C.obj (n + 1)).G) (e : (E.obj (n + 1)).G) (y : (D.obj (n + 1 + 1)).G) :
+    ((HomotopyPullback f g).obj (n + 1)).G := (c, e, y)
+
+@[simp] theorem ptrip_fst (n : Nat) (c e y) : pfst f g (n + 1) (ptrip f g n c e y) = c := rfl
+@[simp] theorem ptrip_snd (n : Nat) (c e y) : psnd f g (n + 1) (ptrip f g n c e y) = e := rfl
+@[simp] theorem ptrip_thd (n : Nat) (c e y) : pthd f g (n + 1) (ptrip f g n c e y) = y := rfl
+
+theorem proj2_apply (n : Nat) (t : ((HomotopyPullback f g).obj n).G) :
+    ((homotopyPullbackProj2 f g).map n).toFun t = psnd f g n t := by cases n <;> rfl
+
+end PB
+
+theorem conn_mk {C D : ChainCpx} (f : ChainMap C D) (n : Nat) (w : Cycle D (n + 1)) :
+    ∃ s : Cycle (HomotopyPullback f (zeroToChainMap D)) n,
+      connectingMap f n (Quot.mk _ w) = Quot.mk _ s ∧
+      pfst f (zeroToChainMap D) n s.1 = 0 ∧ pthd f (zeroToChainMap D) n s.1 = w.1 := by
+  obtain ⟨yv, hy⟩ := w
+  cases n with
+  | zero => exact ⟨_, rfl, rfl, rfl⟩
+  | succ m => exact ⟨_, rfl, rfl, rfl⟩
+
+theorem fib_fst_bd {C D : ChainCpx} (f : ChainMap C D)
+    (hinj : ∀ n, Function.Injective (homologyMap f n))
+    (n : Nat) (t : Cycle (HomotopyPullback f (zeroToChainMap D)) n) :
+    ∃ c' : (C.obj (n + 1)).G, (C.d n).toFun c' = pfst f (zeroToChainMap D) n t.1 := by
+  obtain ⟨hc, -, h⟩ := (pcyc_iff f (zeroToChainMap D) n t.1).1 t.2
+  rw [z_apply, neg_zero, add_zero] at h
+  have key : (Quot.mk _ ⟨_, hc⟩ : Homology C n) = Quot.mk _ ⟨0, cyc_zero C n⟩ := by
+    apply hinj n
+    exact (homol_eq (C := D) _ _).2 ⟨pthd f (zeroToChainMap D) n t.1, by simpa using h.symm⟩
+  obtain ⟨c', hc'⟩ := (homol_eq _ _).1 key
+  exact ⟨c', by simpa using hc'⟩
+
+theorem fib_y_cyc {C D : ChainCpx} (f : ChainMap C D) (n : Nat)
+    (t : Cycle (HomotopyPullback f (zeroToChainMap D)) n) (c' : (C.obj (n + 1)).G)
+    (hc' : (C.d n).toFun c' = pfst f (zeroToChainMap D) n t.1) :
+    IsCycle D (n + 1) (pthd f (zeroToChainMap D) n t.1 + -(f.map (n + 1)).toFun c') := by
+  obtain ⟨-, -, h⟩ := (pcyc_iff f (zeroToChainMap D) n t.1).1 t.2
+  rw [z_apply, neg_zero, add_zero] at h
+  show (D.d n).toFun _ = 0
+  rw [hom_add, hom_neg, f.comm n c', hc', h, add_neg_cancel]
+
+theorem L4a {C D : ChainCpx} (f : ChainMap C D) :
     IsChainPiMono f ↔ ∀ n : Nat, Function.Surjective (connectingMap f n) := by
   constructor
-  · intro hmono n q
-    induction q using Quot.ind with
-    | _ a =>
-    cases n with
-    | zero =>
-      -- a : Cycle (HomotopyFiber f) 0, so a.1 : { t : C_0 × PUnit × D_1 // d_0 t.2.2 = f_0 t.1 - 0 }
-      -- Hence (D.d 0).toFun a.1.1.2.2 = (f.map 0).toFun a.1.1.1, so [f_0 a.1.1.1] = [0] in H_0(D)!
-      let c0 : Cycle C 0 := ⟨a.1.1.1, trivial⟩
-      have hf0 : homologyMap f 0 (Quot.mk _ c0) = homologyMap f 0 (Quot.mk _ (zeroCycle C 0)) := by
-        apply homology_eq_iff.mpr
-        refine ⟨a.1.1.2.2, ?_⟩
-        have hprop := a.1.2.symm
-        change (D.d 0).toFun a.1.1.2.2 = (D.obj 0).add ((f.map 0).toFun a.1.1.1) ((D.obj 0).neg (D.obj 0).zero) at hprop
-        dsimp only [c0, zeroCycle]
-        rw [(f.map 0).map_zero, hprop]
-      have hc0 : (Quot.mk _ c0 : Homology C 0) = Quot.mk _ (zeroCycle C 0) := hmono 0 hf0
-      rcases homology_eq_iff.mp hc0 with ⟨c1, hc1⟩
-      dsimp only [c0, zeroCycle] at hc1
-      rw [ab_neg_zero, ab_add_zero] at hc1
-      -- Now y = a.1.1.2.2 - f_1 c1 is a 1-cycle in D!
-      let yv : (D.obj 1).G := (D.obj 1).add a.1.1.2.2 ((D.obj 1).neg ((f.map 1).toFun c1))
-      have hy : IsCycle D 1 yv := by
-        show (D.d 0).toFun yv = (D.obj 0).zero
-        dsimp only [yv]
-        rw [(D.d 0).map_add, ab_hom_neg, f.comm 0 c1, hc1]
-        have hprop := a.1.2.symm
-        change (D.d 0).toFun a.1.1.2.2 = (D.obj 0).add ((f.map 0).toFun a.1.1.1) ((D.obj 0).neg (D.obj 0).zero) at hprop
-        rw [hprop, ab_neg_zero, ab_add_zero, ab_add_right_neg]
-      refine ⟨Quot.mk _ ⟨yv, hy⟩, ?_⟩
-      apply homology_eq_iff.mpr
-      refine ⟨((C.obj 1).neg c1, PUnit.unit, (D.obj 2).zero), ?_⟩
-      apply Subtype.ext
-      refine Prod.ext ?_ (Prod.ext rfl ?_)
-      · show (C.d 0).toFun ((C.obj 1).neg c1) = (C.obj 0).add (C.obj 0).zero ((C.obj 0).neg a.1.1.1)
-        rw [ab_hom_neg, hc1, (C.obj 0).zero_add]
-      · show (D.obj 1).add ((D.obj 1).add ((f.map 1).toFun ((C.obj 1).neg c1)) ((D.obj 1).neg (D.obj 1).zero))
-            ((D.obj 1).neg ((D.d 1).toFun (D.obj 2).zero)) =
-            (D.obj 1).add yv ((D.obj 1).neg a.1.1.2.2)
-        rw [ab_hom_neg, ab_neg_zero, ab_add_zero, (D.d 1).map_zero, ab_neg_zero, ab_add_zero]
-        dsimp only [yv]
-        rw [(D.obj 1).add_comm a.1.1.2.2, (D.obj 1).add_assoc, ab_add_right_neg, ab_add_zero]
-    | succ m =>
-      -- a : Cycle (HomotopyFiber f) (m + 1)
-      -- a.1 : C_{m+1} × PUnit × D_{m+2}
-      -- a.2 : d_{m+1}(a.1) = 0, i.e., C.d m a.1.1 = 0 AND f_{m+1} a.1.1 - D.d (m+1) a.1.2.2 = 0!
-      have hc_cyc : IsCycle C (m + 1) a.1.1 := by
-        cases m with
-        | zero => exact congrArg (fun t => t.1.1) a.2
-        | succ m' => exact congrArg Prod.fst a.2
-      have hd_eq : (D.obj (m + 1)).add ((D.obj (m + 1)).add ((f.map (m + 1)).toFun a.1.1) ((D.obj (m + 1)).neg (D.obj (m + 1)).zero))
-          ((D.obj (m + 1)).neg ((D.d (m + 1)).toFun a.1.2.2)) = (D.obj (m + 1)).zero := by
-        cases m with
-        | zero => exact congrArg (fun t => t.1.2.2) a.2
-        | succ m' => exact congrArg (fun t => t.2.2) a.2
-      rw [ab_neg_zero, ab_add_zero] at hd_eq
-      have hfd : (D.d (m + 1)).toFun a.1.2.2 = (f.map (m + 1)).toFun a.1.1 := by
-        have h1 := congrArg (fun t => (D.obj (m + 1)).add t ((D.d (m + 1)).toFun a.1.2.2)) hd_eq
-        rw [(D.obj (m + 1)).add_assoc, (D.obj (m + 1)).add_left_neg, ab_add_zero, (D.obj (m + 1)).zero_add] at h1
-        exact h1.symm
-      let cm : Cycle C (m + 1) := ⟨a.1.1, hc_cyc⟩
-      have hfm : homologyMap f (m + 1) (Quot.mk _ cm) = homologyMap f (m + 1) (Quot.mk _ (zeroCycle C (m + 1))) := by
-        apply homology_eq_iff.mpr
-        refine ⟨a.1.2.2, ?_⟩
-        dsimp only [cm, zeroCycle]
-        rw [(f.map (m + 1)).map_zero, ab_neg_zero, ab_add_zero, hfd]
-      have hcm : (Quot.mk _ cm : Homology C (m + 1)) = Quot.mk _ (zeroCycle C (m + 1)) := hmono (m + 1) hfm
-      rcases homology_eq_iff.mp hcm with ⟨c2, hc2⟩
-      dsimp only [cm, zeroCycle] at hc2
-      rw [ab_neg_zero, ab_add_zero] at hc2
-      let yv : (D.obj (m + 2)).G := (D.obj (m + 2)).add a.1.2.2 ((D.obj (m + 2)).neg ((f.map (m + 2)).toFun c2))
-      have hy : IsCycle D (m + 2) yv := by
-        show (D.d (m + 1)).toFun yv = (D.obj (m + 1)).zero
-        dsimp only [yv]
-        rw [(D.d (m + 1)).map_add, ab_hom_neg, f.comm (m + 1) c2, hc2, hfd, ab_add_right_neg]
-      refine ⟨Quot.mk _ ⟨yv, hy⟩, ?_⟩
-      apply homology_eq_iff.mpr
-      refine ⟨((C.obj (m + 2)).neg c2, PUnit.unit, (D.obj (m + 3)).zero), ?_⟩
-      refine Prod.ext ?_ (Prod.ext rfl ?_)
-      · show (C.d (m + 1)).toFun ((C.obj (m + 2)).neg c2) = (C.obj (m + 1)).add (C.obj (m + 1)).zero ((C.obj (m + 1)).neg a.1.1)
-        rw [ab_hom_neg, hc2, (C.obj (m + 1)).zero_add]
-      · show (D.obj (m + 2)).add ((D.obj (m + 2)).add ((f.map (m + 2)).toFun ((C.obj (m + 2)).neg c2)) ((D.obj (m + 2)).neg (D.obj (m + 2)).zero))
-            ((D.obj (m + 2)).neg ((D.d (m + 2)).toFun (D.obj (m + 3)).zero)) =
-            (D.obj (m + 2)).add yv ((D.obj (m + 2)).neg a.1.2.2)
-        rw [ab_hom_neg, ab_neg_zero, ab_add_zero, (D.d (m + 2)).map_zero, ab_neg_zero, ab_add_zero]
-        dsimp only [yv]
-        rw [(D.obj (m + 2)).add_comm a.1.2.2, (D.obj (m + 2)).add_assoc, ab_add_right_neg, ab_add_zero]
-  · intro hsurj n q1 q2 heq
-    induction q1 using Quot.ind with
-    | _ a =>
-    induction q2 using Quot.ind with
-    | _ b =>
-    rcases homology_eq_iff.mp heq with ⟨w, hw⟩
-    -- w ∈ D_{n+1} with D.d n w = f_n a - f_n b = f_n (a - b)
-    let ab : (C.obj n).G := (C.obj n).add a.1 ((C.obj n).neg b.1)
-    have hfw : (D.d n).toFun w = (f.map n).toFun ab := by
-      dsimp only [ab]
-      rw [(f.map n).map_add, ab_hom_neg, hw]
-    cases n with
-    | zero =>
-      let cyc : Cycle (HomotopyFiber f) 0 :=
-        ⟨⟨(ab, PUnit.unit, w), by
-          show (D.obj 0).add ((f.map 0).toFun ab) ((D.obj 0).neg (D.obj 0).zero) = (D.d 0).toFun w
-          rw [ab_neg_zero, ab_add_zero, hfw]⟩, trivial⟩
-      rcases hsurj 0 (Quot.mk _ cyc) with ⟨qy, hqy⟩
-      induction qy using Quot.ind with
-      | _ y =>
-      rcases homology_eq_iff.mp hqy with ⟨z, hz⟩
-      -- First coordinate of hz: (C.d 0).toFun z.1 = 0 - ab = -ab, so (C.d 0).toFun (-z.1) = ab!
-      have hz1 : (C.d 0).toFun z.1 = (C.obj 0).add (C.obj 0).zero ((C.obj 0).neg ab) :=
-        congrArg (fun t => t.1.1) hz
-      rw [(C.obj 0).zero_add] at hz1
-      apply homology_eq_iff.mpr
-      refine ⟨(C.obj 1).neg z.1, ?_⟩
-      rw [ab_hom_neg, hz1, ab_neg_neg]
-    | succ m =>
-      have hab_cyc : (C.d m).toFun ab = (C.obj m).zero := by
-        dsimp only [ab]
-        rw [(C.d m).map_add, ab_hom_neg, a.2, b.2, ab_neg_zero, (C.obj m).zero_add]
-      let cyc : Cycle (HomotopyFiber f) (m + 1) :=
-        ⟨(ab, PUnit.unit, w), by
-          cases m with
-          | zero =>
-            apply Subtype.ext
-            refine Prod.ext hab_cyc (Prod.ext rfl ?_)
-            show (D.obj 1).add ((D.obj 1).add ((f.map 1).toFun ab) ((D.obj 1).neg (D.obj 1).zero))
-                ((D.obj 1).neg ((D.d 1).toFun w)) = (D.obj 1).zero
-            rw [ab_neg_zero, ab_add_zero, hfw, ab_add_right_neg]
-          | succ m' =>
-            refine Prod.ext hab_cyc (Prod.ext rfl ?_)
-            show (D.obj (m' + 2)).add ((D.obj (m' + 2)).add ((f.map (m' + 2)).toFun ab) ((D.obj (m' + 2)).neg (D.obj (m' + 2)).zero))
-                ((D.obj (m' + 2)).neg ((D.d (m' + 2)).toFun w)) = (D.obj (m' + 2)).zero
-            rw [ab_neg_zero, ab_add_zero, hfw, ab_add_right_neg]⟩
-      rcases hsurj (m + 1) (Quot.mk _ cyc) with ⟨qy, hqy⟩
-      induction qy using Quot.ind with
-      | _ y =>
-      rcases homology_eq_iff.mp hqy with ⟨z, hz⟩
-      have hz1 : (C.d (m + 1)).toFun z.1 = (C.obj (m + 1)).add (C.obj (m + 1)).zero ((C.obj (m + 1)).neg ab) :=
-        congrArg Prod.fst hz
-      rw [(C.obj (m + 1)).zero_add] at hz1
-      apply homology_eq_iff.mpr
-      refine ⟨(C.obj (m + 2)).neg z.1, ?_⟩
-      rw [ab_hom_neg, hz1, ab_neg_neg]
+  · intro hinj n X
+    obtain ⟨t, rfl⟩ := Quot.exists_rep X
+    obtain ⟨c', hc'⟩ := fib_fst_bd f hinj n t
+    have hy' := fib_y_cyc f n t c' hc'
+    obtain ⟨s, hs, hs1, hs3⟩ := conn_mk f n ⟨_, hy'⟩
+    refine ⟨Quot.mk _ ⟨_, hy'⟩, ?_⟩
+    rw [hs]
+    apply (homol_eq (C := HomotopyPullback f (zeroToChainMap D)) _ _).2
+    refine ⟨ptrip f (zeroToChainMap D) n (-c') 0 0, ?_⟩
+    apply pext f (zeroToChainMap D) n
+    · simp only [pfst_d, ptrip_fst, pfst_add, pfst_neg, hs1, hom_neg, hc', zero_add]
+    · rfl
+    · simp only [pthd_d, ptrip_fst, ptrip_snd, ptrip_thd, pthd_add, pthd_neg, hs3, z_apply,
+        hom_neg, hom_zero, neg_zero, add_zero]
+      abel
+  · intro hsurj n X Y hXY
+    obtain ⟨a, rfl⟩ := Quot.exists_rep X
+    obtain ⟨b, rfl⟩ := Quot.exists_rep Y
+    obtain ⟨y, hy⟩ := (homol_eq (C := D) _ _).1 hXY
+    dsimp only at hy
+    obtain ⟨t, ht1, -, -⟩ := exists_pcyc f (zeroToChainMap D) n (a.1 + -b.1) PUnit.unit y
+      (cyc_sub _ _ _ _ a.2 b.2) (cyc_unit n)
+      (by rw [z_apply_unit, neg_zero, add_zero, hom_add, hom_neg]; exact hy.symm)
+    obtain ⟨W, hW⟩ := hsurj n (Quot.mk _ t)
+    obtain ⟨w, rfl⟩ := Quot.exists_rep W
+    obtain ⟨s, hs, hs1, -⟩ := conn_mk f n w
+    rw [hs] at hW
+    obtain ⟨z, hz⟩ := (homol_eq (C := HomotopyPullback f (zeroToChainMap D)) _ _).1 hW
+    have e1 := congrArg (pfst f (zeroToChainMap D) n) hz
+    simp only [pfst_d, pfst_succ, pfst_add, pfst_neg, hs1, ht1, zero_add] at e1
+    apply (homol_eq (C := C) _ _).2
+    exact ⟨-z.1, by rw [hom_neg, e1]; abel⟩
 
-private lemma part4_negOneTrunc_iff_acyclic (C D : ChainCpx) (f : ChainMap C D) :
-    IsChainNegOneTrunc f ↔ ∀ n : Nat, Subsingleton (Homology (HomotopyFiber f) n) := by
-  constructor
-  · rintro ⟨h0, hsucc⟩ n
-    have hmono : IsChainPiMono f := fun k => by
-      cases k with
-      | zero => exact h0
-      | succ k => exact (hsucc k).1
-    have hsurj_conn := (part4_piMono_iff C D f).mp hmono n
-    refine ⟨fun q1 q2 => ?_⟩
-    -- Enough to show every q equals connectingMap f n (zeroCycle) = [0]!
-    have hall0 : ∀ q : Homology (HomotopyFiber f) n, q = Quot.mk _ (zeroCycle (HomotopyFiber f) n) := by
-      intro q
-      rcases hsurj_conn q with ⟨qy, rfl⟩
-      rcases (hsucc n).2 qy with ⟨qx, hqx⟩
-      rw [← hqx]
-      induction qx using Quot.ind with
-      | _ x =>
-      -- connectingMap f n (homologyMap f (n + 1) [x]) = [0]!
-      apply homology_eq_iff.mpr
-      refine ⟨(x.1, PUnit.unit, (D.obj (n + 2)).zero), ?_⟩
-      cases n with
-      | zero =>
-        apply Subtype.ext
-        refine Prod.ext ?_ (Prod.ext rfl ?_)
-        · show (C.d 0).toFun x.1 = (C.obj 0).add (C.obj 0).zero ((C.obj 0).neg (C.obj 0).zero)
-          rw [x.2, ab_neg_zero, (C.obj 0).zero_add]
-        · show (D.obj 1).add ((D.obj 1).add ((f.map 1).toFun x.1) ((D.obj 1).neg (D.obj 1).zero))
-              ((D.obj 1).neg ((D.d 1).toFun (D.obj 2).zero)) =
-              (D.obj 1).add ((f.map 1).toFun x.1) ((D.obj 1).neg (D.obj 1).zero)
-          rw [(D.d 1).map_zero, ab_neg_zero, ab_add_zero]
-      | succ m =>
-        refine Prod.ext ?_ (Prod.ext rfl ?_)
-        · show (C.d (m + 1)).toFun x.1 = (C.obj (m + 1)).add (C.obj (m + 1)).zero ((C.obj (m + 1)).neg (C.obj (m + 1)).zero)
-          rw [x.2, ab_neg_zero, (C.obj (m + 1)).zero_add]
-        · show (D.obj (m + 2)).add ((D.obj (m + 2)).add ((f.map (m + 2)).toFun x.1) ((D.obj (m + 2)).neg (D.obj (m + 2)).zero))
-              ((D.obj (m + 2)).neg ((D.d (m + 2)).toFun (D.obj (m + 3)).zero)) =
-              (D.obj (m + 2)).add ((f.map (m + 2)).toFun x.1) ((D.obj (m + 2)).neg (D.obj (m + 2)).zero)
-          rw [(D.d (m + 2)).map_zero, ab_neg_zero, ab_add_zero]
-    rw [hall0 q1, hall0 q2]
-  · intro hacyc
-    have hsurj_conn : ∀ n, Function.Surjective (connectingMap f n) := fun n q =>
-      ⟨Quot.mk _ (zeroCycle D (n + 1)), (hacyc n).elim _ _⟩
-    have hmono : IsChainPiMono f := (part4_piMono_iff C D f).mpr hsurj_conn
-    refine ⟨hmono 0, fun n => ⟨hmono (n + 1), fun qy => ?_⟩⟩
-    induction qy using Quot.ind with
-    | _ y =>
-    -- connectingMap f n [y] = [0] since Homology (HomotopyFiber f) n is Subsingleton!
-    have h0 : connectingMap f n (Quot.mk _ y) = Quot.mk _ (zeroCycle (HomotopyFiber f) n) :=
-      (hacyc n).elim _ _
-    rcases homology_eq_iff.mp h0 with ⟨z, hz⟩
+theorem L4b_to {C D : ChainCpx} (f : ChainMap C D) (hT : IsChainNegOneTrunc f) (n : Nat) :
+    Subsingleton (Homology (HomotopyFiber f) n) := by
+  have hinj : ∀ n, Function.Injective (homologyMap f n) := fun n => by
     cases n with
-    | zero =>
-      have hc_cyc : IsCycle C 1 z.1 := by
-        have h1 : (C.d 0).toFun z.1 = (C.obj 0).add (C.obj 0).zero ((C.obj 0).neg (C.obj 0).zero) :=
-          congrArg (fun t => t.1.1) hz
-        rw [ab_neg_zero, (C.obj 0).zero_add] at h1
-        exact h1
-      have hd_eq : (D.obj 1).add ((D.obj 1).add ((f.map 1).toFun z.1) ((D.obj 1).neg (D.obj 1).zero))
-          ((D.obj 1).neg ((D.d 1).toFun z.2.2)) = (D.obj 1).add y.1 ((D.obj 1).neg (D.obj 1).zero) :=
-        congrArg (fun t => t.1.2.2) hz
-      rw [ab_neg_zero, ab_add_zero, ab_add_zero] at hd_eq
-      refine ⟨Quot.mk _ ⟨z.1, hc_cyc⟩, ?_⟩
-      apply homology_eq_iff.mpr
-      refine ⟨z.2.2, ?_⟩
-      have h1 := congrArg (fun t => (D.obj 1).add ((D.obj 1).add t ((D.d 1).toFun z.2.2)) ((D.obj 1).neg y.1)) hd_eq
-      rw [(D.obj 1).add_assoc ((f.map 1).toFun z.1), (D.obj 1).add_left_neg, ab_add_zero,
-          (D.obj 1).add_comm y.1, (D.obj 1).add_assoc, ab_add_right_neg, ab_add_zero] at h1
-      exact h1.symm
-    | succ m =>
-      have hc_cyc : IsCycle C (m + 2) z.1 := by
-        have h1 : (C.d (m + 1)).toFun z.1 = (C.obj (m + 1)).add (C.obj (m + 1)).zero ((C.obj (m + 1)).neg (C.obj (m + 1)).zero) :=
-          congrArg Prod.fst hz
-        rw [ab_neg_zero, (C.obj (m + 1)).zero_add] at h1
-        exact h1
-      have hd_eq : (D.obj (m + 2)).add ((D.obj (m + 2)).add ((f.map (m + 2)).toFun z.1) ((D.obj (m + 2)).neg (D.obj (m + 2)).zero))
-          ((D.obj (m + 2)).neg ((D.d (m + 2)).toFun z.2.2)) = (D.obj (m + 2)).add y.1 ((D.obj (m + 2)).neg (D.obj (m + 2)).zero) :=
-        congrArg (fun t => t.2.2) hz
-      rw [ab_neg_zero, ab_add_zero, ab_add_zero] at hd_eq
-      refine ⟨Quot.mk _ ⟨z.1, hc_cyc⟩, ?_⟩
-      apply homology_eq_iff.mpr
-      refine ⟨z.2.2, ?_⟩
-      have h1 := congrArg (fun t => (D.obj (m + 2)).add ((D.obj (m + 2)).add t ((D.d (m + 2)).toFun z.2.2)) ((D.obj (m + 2)).neg y.1)) hd_eq
-      rw [(D.obj (m + 2)).add_assoc ((f.map (m + 2)).toFun z.1), (D.obj (m + 2)).add_left_neg, ab_add_zero,
-          (D.obj (m + 2)).add_comm y.1, (D.obj (m + 2)).add_assoc, ab_add_right_neg, ab_add_zero] at h1
-      exact h1.symm
+    | zero => exact hT.1
+    | succ m => exact (hT.2 m).1
+  have key : ∀ t : Cycle (HomotopyPullback f (zeroToChainMap D)) n,
+      (Quot.mk _ t : Homology (HomotopyPullback f (zeroToChainMap D)) n) =
+        Quot.mk _ (⟨0, cyc_zero _ n⟩ : Cycle (HomotopyPullback f (zeroToChainMap D)) n) := by
+    intro t
+    obtain ⟨c', hc'⟩ := fib_fst_bd f hinj n t
+    have hy' := fib_y_cyc f n t c' hc'
+    obtain ⟨X, hX⟩ := (hT.2 n).2 (Quot.mk _ ⟨_, hy'⟩)
+    obtain ⟨c'', rfl⟩ := Quot.exists_rep X
+    obtain ⟨w, hw⟩ := (homol_eq (C := D) _ _).1 hX
+    dsimp only at hw
+    have hc'' : (C.d n).toFun c''.1 = 0 := c''.2
+    apply (homol_eq (C := HomotopyPullback f (zeroToChainMap D)) _ _).2
+    refine ⟨ptrip f (zeroToChainMap D) n (c' + c''.1) 0 w, ?_⟩
+    apply pext f (zeroToChainMap D) n
+    · simp only [pfst_d, ptrip_fst, hom_add, hc', hc'', pfst_add, pfst_neg, pfst_zero,
+        neg_zero, add_zero]
+    · rfl
+    · simp only [pthd_d, ptrip_fst, ptrip_snd, ptrip_thd, z_apply, hom_add, hw, pthd_add,
+        pthd_neg, pthd_zero, neg_zero, add_zero]
+      abel
+  show Subsingleton (Homology (HomotopyPullback f (zeroToChainMap D)) n)
+  exact ⟨fun x y => by
+    obtain ⟨a, rfl⟩ := Quot.exists_rep x
+    obtain ⟨b, rfl⟩ := Quot.exists_rep y
+    rw [key a, key b]⟩
 
-private lemma part4_pullback_iff (C D : ChainCpx) (f : ChainMap C D) :
-    (∀ (E : ChainCpx) (g : ChainMap E D), IsChainPiMono (homotopyPullbackProj2 f g)) ↔
+theorem L4b_from {C D : ChainCpx} (f : ChainMap C D)
+    (hS : ∀ n, Subsingleton (Homology (HomotopyFiber f) n)) : IsChainNegOneTrunc f := by
+  have hinj : ∀ n, Function.Injective (homologyMap f n) := by
+    intro n X Y hXY
+    obtain ⟨a, rfl⟩ := Quot.exists_rep X
+    obtain ⟨b, rfl⟩ := Quot.exists_rep Y
+    obtain ⟨y, hy⟩ := (homol_eq (C := D) _ _).1 hXY
+    dsimp only at hy
+    obtain ⟨t, ht1, -, -⟩ := exists_pcyc f (zeroToChainMap D) n (a.1 + -b.1) PUnit.unit y
+      (cyc_sub _ _ _ _ a.2 b.2) (cyc_unit n)
+      (by rw [z_apply_unit, neg_zero, add_zero, hom_add, hom_neg]; exact hy.symm)
+    have h0 : (Quot.mk _ t : Homology (HomotopyPullback f (zeroToChainMap D)) n) =
+        Quot.mk _ (⟨0, cyc_zero _ n⟩ : Cycle (HomotopyPullback f (zeroToChainMap D)) n) :=
+      @Subsingleton.elim _ (hS n) _ _
+    obtain ⟨z, hz⟩ := (homol_eq (C := HomotopyPullback f (zeroToChainMap D)) _ _).1 h0
+    have e1 := congrArg (pfst f (zeroToChainMap D) n) hz
+    simp only [pfst_d, pfst_succ, pfst_add, pfst_neg, pfst_zero, ht1, neg_zero,
+      add_zero] at e1
+    exact (homol_eq (C := C) _ _).2 ⟨_, e1⟩
+  refine ⟨hinj 0, fun n => ⟨hinj (n + 1), ?_⟩⟩
+  intro Y
+  obtain ⟨y, rfl⟩ := Quot.exists_rep Y
+  have hy : (D.d n).toFun y.1 = 0 := y.2
+  obtain ⟨t, ht1, -, ht3⟩ := exists_pcyc f (zeroToChainMap D) n 0 PUnit.unit y.1
+    (cyc_zero _ n) (cyc_unit n) (by rw [hom_zero, z_apply_unit, neg_zero, add_zero, hy])
+  have h0 : (Quot.mk _ t : Homology (HomotopyPullback f (zeroToChainMap D)) n) =
+      Quot.mk _ (⟨0, cyc_zero _ n⟩ : Cycle (HomotopyPullback f (zeroToChainMap D)) n) :=
+    @Subsingleton.elim _ (hS n) _ _
+  obtain ⟨z, hz⟩ := (homol_eq (C := HomotopyPullback f (zeroToChainMap D)) _ _).1 h0
+  have e1 := congrArg (pfst f (zeroToChainMap D) n) hz
+  have e3 := congrArg (pthd f (zeroToChainMap D) n) hz
+  simp only [pfst_d, pfst_succ, pfst_add, pfst_neg, pfst_zero, ht1, neg_zero, add_zero] at e1
+  simp only [pthd_d, pfst_succ, psnd_succ, pthd_succ, pthd_add, pthd_neg, pthd_zero, ht3,
+    z_apply, neg_zero, add_zero] at e3
+  refine ⟨Quot.mk _ ⟨z.1, e1⟩, ?_⟩
+  apply (homol_eq (C := D) _ _).2
+  refine ⟨z.2.2, ?_⟩
+  dsimp only
+  rw [← e3]
+  abel
+
+theorem L4c_from {C D : ChainCpx} (f : ChainMap C D) (hT : IsChainNegOneTrunc f)
+    (E : ChainCpx) (g : ChainMap E D) : IsChainPiMono (homotopyPullbackProj2 f g) := by
+  intro n X Y hXY
+  obtain ⟨a, rfl⟩ := Quot.exists_rep X
+  obtain ⟨b, rfl⟩ := Quot.exists_rep Y
+  obtain ⟨z, hz⟩ := (homol_eq (C := E) _ _).1 hXY
+  simp only [proj2_apply] at hz
+  obtain ⟨ha1, -, ha3⟩ := (pcyc_iff f g n a.1).1 a.2
+  obtain ⟨hb1, -, hb3⟩ := (pcyc_iff f g n b.1).1 b.2
+  have hS := L4b_to f hT n
+  obtain ⟨s, hs1, -, hs3⟩ := exists_pcyc f (zeroToChainMap D) n
+    (pfst f g n a.1 + -pfst f g n b.1) PUnit.unit
+    (pthd f g n a.1 + -pthd f g n b.1 + (g.map (n + 1)).toFun z)
+    (cyc_sub _ _ _ _ ha1 hb1) (cyc_unit n) (by
+      simp only [z_apply_unit, neg_zero, add_zero, hom_add, hom_neg]
+      rw [← ha3, ← hb3, g.comm n z, hz]
+      simp only [hom_add, hom_neg]
+      abel)
+  have h0 : (Quot.mk _ s : Homology (HomotopyPullback f (zeroToChainMap D)) n) =
+      Quot.mk _ (⟨0, cyc_zero _ n⟩ : Cycle (HomotopyPullback f (zeroToChainMap D)) n) :=
+    @Subsingleton.elim _ hS _ _
+  obtain ⟨Z, hZ⟩ := (homol_eq (C := HomotopyPullback f (zeroToChainMap D)) _ _).1 h0
+  have e1 := congrArg (pfst f (zeroToChainMap D) n) hZ
+  have e3 := congrArg (pthd f (zeroToChainMap D) n) hZ
+  simp only [pfst_d, pfst_succ, pfst_add, pfst_neg, pfst_zero, hs1, neg_zero, add_zero] at e1
+  simp only [pthd_d, pfst_succ, psnd_succ, pthd_succ, pthd_add, pthd_neg, pthd_zero, hs3,
+    z_apply, neg_zero, add_zero] at e3
+  apply (homol_eq (C := HomotopyPullback f g) _ _).2
+  refine ⟨ptrip f g n Z.1 z Z.2.2, ?_⟩
+  apply pext f g n
+  · simp only [pfst_d, ptrip_fst, pfst_add, pfst_neg]
+    exact e1
+  · simp only [psnd_d, ptrip_snd, psnd_add, psnd_neg]
+    exact hz
+  · simp only [pthd_d, ptrip_fst, ptrip_snd, ptrip_thd, pthd_add, pthd_neg]
+    calc (f.map (n + 1)).toFun Z.1 + -(g.map (n + 1)).toFun z + -(D.d (n + 1)).toFun Z.2.2
+        = ((f.map (n + 1)).toFun Z.1 + -(D.d (n + 1)).toFun Z.2.2) +
+            -(g.map (n + 1)).toFun z := by abel
+      _ = pthd f g n a.1 + -pthd f g n b.1 := by rw [e3]; abel
+
+theorem L4c_to {C D : ChainCpx} (f : ChainMap C D)
+    (h : ∀ (E : ChainCpx) (g : ChainMap E D), IsChainPiMono (homotopyPullbackProj2 f g)) :
     IsChainNegOneTrunc f := by
-  constructor
-  · intro huniv
-    apply (part4_negOneTrunc_iff_acyclic C D f).mpr
-    intro n
-    have h0 := huniv zeroChainCpx (zeroToChainMap D) n
-    refine ⟨fun q1 q2 => h0 ?_⟩
-    induction q1 using Quot.ind with
-    | _ _ =>
-    induction q2 using Quot.ind with
-    | _ _ => rfl
-  · intro htrunc E g n q1 q2 heq
-    have hacyc := (part4_negOneTrunc_iff_acyclic C D f).mp htrunc
-    induction q1 using Quot.ind with
-    | _ a =>
-    induction q2 using Quot.ind with
-    | _ b =>
-    rcases homology_eq_iff.mp heq with ⟨e1, he1⟩
-    -- e1 ∈ E_{n+1} with E.d n e1 = a_E - b_E!
-    -- Subtract d(0, e1, 0) from (a - b) to get a cycle in HomotopyFiber f!
-    cases n with
-    | zero =>
-      let c0 : (C.obj 0).G := (C.obj 0).add a.1.1.1 ((C.obj 0).neg b.1.1.1)
-      let d1 : (D.obj 1).G := (D.obj 1).add ((D.obj 1).add a.1.1.2.2 ((D.obj 1).neg b.1.1.2.2)) ((g.map 1).toFun e1)
-      have hprop : (D.d 0).toFun d1 = (D.obj 0).add ((f.map 0).toFun c0) ((D.obj 0).neg (D.obj 0).zero) := by
-        dsimp only [d1, c0]
-        rw [(D.d 0).map_add, (D.d 0).map_add, ab_hom_neg, g.comm 0 e1, he1,
-            ← a.1.2, ← b.1.2, (f.map 0).map_add, ab_hom_neg, ab_neg_zero, ab_add_zero]
-        -- (f a - g a) - (f b - g b) + (g a - g b) = f a - f b
-        rw [ab_neg_add, ab_neg_neg, (g.map 0).map_add, ab_hom_neg]
-        let A := D.obj 0
-        let fa := (f.map 0).toFun a.1.1.1; let fb := (f.map 0).toFun b.1.1.1
-        let ga := (g.map 0).toFun a.1.1.2.1; let gb := (g.map 0).toFun b.1.1.2.1
-        show A.add (A.add (A.add fa (A.neg ga)) (A.add (A.neg fb) gb)) (A.add ga (A.neg gb)) = A.add fa (A.neg fb)
-        rw [A.add_assoc (A.add fa (A.neg ga)), A.add_assoc (A.neg fb) gb,
-            ← A.add_assoc gb ga, A.add_comm gb ga, A.add_assoc ga gb, ab_add_right_neg, ab_add_zero,
-            A.add_comm (A.neg fb) ga, ← A.add_assoc (A.add fa (A.neg ga)),
-            A.add_assoc fa (A.neg ga) ga, A.add_left_neg, ab_add_zero]
-      let fibCyc : Cycle (HomotopyFiber f) 0 := ⟨⟨(c0, PUnit.unit, d1), hprop.symm⟩, trivial⟩
-      have hfib0 : (Quot.mk _ fibCyc : Homology (HomotopyFiber f) 0) = Quot.mk _ (zeroCycle (HomotopyFiber f) 0) :=
-        (hacyc 0).elim _ _
-      rcases homology_eq_iff.mp hfib0 with ⟨z, hz⟩
-      have hz1 : (C.d 0).toFun z.1 = c0 := by
-        have h := congrArg (fun t => t.1.1) hz
-        change (C.d 0).toFun z.1 = (C.obj 0).add c0 ((C.obj 0).neg (C.obj 0).zero) at h
-        rwa [ab_neg_zero, ab_add_zero] at h
-      have hz3 : (D.obj 1).add ((D.obj 1).add ((f.map 1).toFun z.1) ((D.obj 1).neg (D.obj 1).zero))
-          ((D.obj 1).neg ((D.d 1).toFun z.2.2)) = d1 := by
-        have h := congrArg (fun t => t.1.2.2) hz
-        change _ = (D.obj 1).add d1 ((D.obj 1).neg (D.obj 1).zero) at h
-        rwa [ab_neg_zero, ab_add_zero] at h
-      rw [ab_neg_zero, ab_add_zero] at hz3
-      apply homology_eq_iff.mpr
-      refine ⟨(z.1, e1, z.2.2), ?_⟩
-      apply Subtype.ext
-      refine Prod.ext hz1 (Prod.ext he1 ?_)
-      show (D.obj 1).add ((D.obj 1).add ((f.map 1).toFun z.1) ((D.obj 1).neg ((g.map 1).toFun e1)))
-          ((D.obj 1).neg ((D.d 1).toFun z.2.2)) = (D.obj 1).add a.1.1.2.2 ((D.obj 1).neg b.1.1.2.2)
-      -- From hz3: f_1 z.1 - d_1 z.2.2 = (a_D - b_D) + g_1 e1
-      have hrearr : (D.obj 1).add ((D.obj 1).add ((f.map 1).toFun z.1) ((D.obj 1).neg ((g.map 1).toFun e1)))
-          ((D.obj 1).neg ((D.d 1).toFun z.2.2)) =
-          (D.obj 1).add ((D.obj 1).add ((f.map 1).toFun z.1) ((D.obj 1).neg ((D.d 1).toFun z.2.2)))
-            ((D.obj 1).neg ((g.map 1).toFun e1)) := by
-        rw [(D.obj 1).add_assoc, (D.obj 1).add_comm ((D.obj 1).neg ((g.map 1).toFun e1)), ← (D.obj 1).add_assoc]
-      rw [hrearr, hz3]
-      dsimp only [d1]
-      rw [(D.obj 1).add_assoc, ab_add_right_neg, ab_add_zero]
-    | succ m =>
-      let c1 : (C.obj (m + 1)).G := (C.obj (m + 1)).add a.1.1 ((C.obj (m + 1)).neg b.1.1)
-      let d2 : (D.obj (m + 2)).G := (D.obj (m + 2)).add ((D.obj (m + 2)).add a.1.2.2 ((D.obj (m + 2)).neg b.1.2.2)) ((g.map (m + 2)).toFun e1)
-      have ha1 : (C.d m).toFun a.1.1 = (C.obj m).zero := by
-        cases m with | zero => exact congrArg (fun t => t.1.1) a.2 | succ _ => exact congrArg Prod.fst a.2
-      have hb1 : (C.d m).toFun b.1.1 = (C.obj m).zero := by
-        cases m with | zero => exact congrArg (fun t => t.1.1) b.2 | succ _ => exact congrArg Prod.fst b.2
-      have ha3 : (D.obj (m + 1)).add ((D.obj (m + 1)).add ((f.map (m + 1)).toFun a.1.1) ((D.obj (m + 1)).neg ((g.map (m + 1)).toFun a.1.2.1)))
-          ((D.obj (m + 1)).neg ((D.d (m + 1)).toFun a.1.2.2)) = (D.obj (m + 1)).zero := by
-        cases m with | zero => exact congrArg (fun t => t.1.2.2) a.2 | succ _ => exact congrArg (fun t => t.2.2) a.2
-      have hb3 : (D.obj (m + 1)).add ((D.obj (m + 1)).add ((f.map (m + 1)).toFun b.1.1) ((D.obj (m + 1)).neg ((g.map (m + 1)).toFun b.1.2.1)))
-          ((D.obj (m + 1)).neg ((D.d (m + 1)).toFun b.1.2.2)) = (D.obj (m + 1)).zero := by
-        cases m with | zero => exact congrArg (fun t => t.1.2.2) b.2 | succ _ => exact congrArg (fun t => t.2.2) b.2
-      have hc1_cyc : (C.d m).toFun c1 = (C.obj m).zero := by
-        dsimp only [c1]; rw [(C.d m).map_add, ab_hom_neg, ha1, hb1, ab_neg_zero, (C.obj m).zero_add]
-      have hd2_eq : (D.obj (m + 1)).add ((D.obj (m + 1)).add ((f.map (m + 1)).toFun c1) ((D.obj (m + 1)).neg (D.obj (m + 1)).zero))
-          ((D.obj (m + 1)).neg ((D.d (m + 1)).toFun d2)) = (D.obj (m + 1)).zero := by
-        dsimp only [c1, d2]
-        rw [ab_neg_zero, ab_add_zero, (f.map (m + 1)).map_add, ab_hom_neg,
-            (D.d (m + 1)).map_add, (D.d (m + 1)).map_add, ab_hom_neg, g.comm (m + 1) e1, he1,
-            (g.map (m + 1)).map_add, ab_hom_neg, ab_neg_add, ab_neg_add, ab_neg_add, ab_neg_neg, ab_neg_neg]
-        -- Combine ha3 - hb3!
-        let A := D.obj (m + 1)
-        have ha3' : A.add ((f.map (m + 1)).toFun a.1.1) (A.neg ((D.d (m + 1)).toFun a.1.2.2)) = (g.map (m + 1)).toFun a.1.2.1 := by
-          have h2 : A.add (A.add ((f.map (m + 1)).toFun a.1.1) (A.neg ((D.d (m + 1)).toFun a.1.2.2)))
-              (A.neg ((g.map (m + 1)).toFun a.1.2.1)) = A.zero := by
-            rw [A.add_assoc, A.add_comm (A.neg ((D.d (m + 1)).toFun a.1.2.2)), ← A.add_assoc]
-            exact ha3
-          have h3 := congrArg (fun t => A.add t ((g.map (m + 1)).toFun a.1.2.1)) h2
-          rw [A.zero_add, A.add_assoc, A.add_left_neg, ab_add_zero] at h3
-          exact h3
-        have hb3' : A.add ((f.map (m + 1)).toFun b.1.1) (A.neg ((D.d (m + 1)).toFun b.1.2.2)) = (g.map (m + 1)).toFun b.1.2.1 := by
-          have h2 : A.add (A.add ((f.map (m + 1)).toFun b.1.1) (A.neg ((D.d (m + 1)).toFun b.1.2.2)))
-              (A.neg ((g.map (m + 1)).toFun b.1.2.1)) = A.zero := by
-            rw [A.add_assoc, A.add_comm (A.neg ((D.d (m + 1)).toFun b.1.2.2)), ← A.add_assoc]
-            exact hb3
-          have h3 := congrArg (fun t => A.add t ((g.map (m + 1)).toFun b.1.2.1)) h2
-          rw [A.zero_add, A.add_assoc, A.add_left_neg, ab_add_zero] at h3
-          exact h3
-        let fa := (f.map (m + 1)).toFun a.1.1; let fb := (f.map (m + 1)).toFun b.1.1
-        let da := (D.d (m + 1)).toFun a.1.2.2; let db := (D.d (m + 1)).toFun b.1.2.2
-        let ga := (g.map (m + 1)).toFun a.1.2.1; let gb := (g.map (m + 1)).toFun b.1.2.1
-        show A.add (A.add fa (A.neg fb)) (A.add (A.add (A.neg da) db) (A.add (A.neg ga) gb)) = A.zero
-        have hstep : A.add (A.add fa (A.neg fb)) (A.add (A.neg da) db) = A.add ga (A.neg gb) := by
-          dsimp only [ga, gb]
-          rw [← ha3', ← hb3', ab_neg_add, ab_neg_neg]
-          rw [A.add_assoc fa (A.neg fb), ← A.add_assoc (A.neg fb) (A.neg da),
-              A.add_comm (A.neg fb) (A.neg da), A.add_assoc (A.neg da), ← A.add_assoc fa]
-        rw [← A.add_assoc, hstep, A.add_assoc, ← A.add_assoc (A.neg gb) (A.neg ga),
-            A.add_comm (A.neg gb) (A.neg ga), A.add_assoc (A.neg ga), A.add_left_neg, ab_add_zero, ab_add_right_neg]
-      let fibCyc : Cycle (HomotopyFiber f) (m + 1) :=
-        ⟨(c1, PUnit.unit, d2), by
-          cases m with
-          | zero => exact Subtype.ext (Prod.ext hc1_cyc (Prod.ext rfl hd2_eq))
-          | succ _ => exact Prod.ext hc1_cyc (Prod.ext rfl hd2_eq)⟩
-      have hfib0 : (Quot.mk _ fibCyc : Homology (HomotopyFiber f) (m + 1)) =
-          Quot.mk _ (zeroCycle (HomotopyFiber f) (m + 1)) := (hacyc (m + 1)).elim _ _
-      rcases homology_eq_iff.mp hfib0 with ⟨z, hz⟩
-      have hz1 : (C.d (m + 1)).toFun z.1 = c1 := by
-        have h := congrArg Prod.fst hz
-        change (C.d (m + 1)).toFun z.1 = (C.obj (m + 1)).add c1 ((C.obj (m + 1)).neg (C.obj (m + 1)).zero) at h
-        rwa [ab_neg_zero, ab_add_zero] at h
-      have hz3 : (D.obj (m + 2)).add ((D.obj (m + 2)).add ((f.map (m + 2)).toFun z.1) ((D.obj (m + 2)).neg (D.obj (m + 2)).zero))
-          ((D.obj (m + 2)).neg ((D.d (m + 2)).toFun z.2.2)) = d2 := by
-        have h := congrArg (fun t => t.2.2) hz
-        change _ = (D.obj (m + 2)).add d2 ((D.obj (m + 2)).neg (D.obj (m + 2)).zero) at h
-        rwa [ab_neg_zero, ab_add_zero] at h
-      rw [ab_neg_zero, ab_add_zero] at hz3
-      apply homology_eq_iff.mpr
-      refine ⟨(z.1, e1, z.2.2), ?_⟩
-      refine Prod.ext hz1 (Prod.ext he1 ?_)
-      show (D.obj (m + 2)).add ((D.obj (m + 2)).add ((f.map (m + 2)).toFun z.1) ((D.obj (m + 2)).neg ((g.map (m + 2)).toFun e1)))
-          ((D.obj (m + 2)).neg ((D.d (m + 2)).toFun z.2.2)) = (D.obj (m + 2)).add a.1.2.2 ((D.obj (m + 2)).neg b.1.2.2)
-      have hrearr : (D.obj (m + 2)).add ((D.obj (m + 2)).add ((f.map (m + 2)).toFun z.1) ((D.obj (m + 2)).neg ((g.map (m + 2)).toFun e1)))
-          ((D.obj (m + 2)).neg ((D.d (m + 2)).toFun z.2.2)) =
-          (D.obj (m + 2)).add ((D.obj (m + 2)).add ((f.map (m + 2)).toFun z.1) ((D.obj (m + 2)).neg ((D.d (m + 2)).toFun z.2.2)))
-            ((D.obj (m + 2)).neg ((g.map (m + 2)).toFun e1)) := by
-        rw [(D.obj (m + 2)).add_assoc, (D.obj (m + 2)).add_comm ((D.obj (m + 2)).neg ((g.map (m + 2)).toFun e1)), ← (D.obj (m + 2)).add_assoc]
-      rw [hrearr, hz3]
-      dsimp only [d2]
-      rw [(D.obj (m + 2)).add_assoc, ab_add_right_neg, ab_add_zero]
+  apply L4b_from f
+  intro n
+  have hi := h zeroChainCpx (zeroToChainMap D) n
+  exact ⟨fun x y => hi (@Subsingleton.elim _ (homZeroSub n) _ _)⟩
 
--- ============================================================================
--- Section 5: Part (5) — Higher-Degree Counterexamples `0 → K(ℤ/2, m + 1)`
--- ============================================================================
+/-! ### The counterexample `0 → K(ℤ/2, ·)` -/
 
-private def z2AbGroup : AbGroup where
+def boolAb : AbGroup where
   G := Bool
   zero := false
-  add := xor
-  neg := fun b => b
+  add := fun a b => cond a (!b) b
+  neg := fun a => a
   add_assoc := fun a b c => by cases a <;> cases b <;> cases c <;> rfl
   zero_add := fun a => by cases a <;> rfl
   add_left_neg := fun a => by cases a <;> rfl
   add_comm := fun a b => by cases a <;> cases b <;> rfl
 
-private def kz2Cpx (k : Nat) : ChainCpx where
-  obj := fun n => if n = k then z2AbGroup else zeroAbGroup
-  d := fun n => {
-    toFun := fun _ => (if n = k then z2AbGroup else zeroAbGroup).zero
-    map_zero := rfl
-    map_add := fun _ _ => ((if n = k then z2AbGroup else zeroAbGroup).zero_add _).symm
-  }
+def boolCpx : ChainCpx where
+  obj := fun _ => boolAb
+  d := fun _ => { toFun := fun _ => false, map_zero := rfl, map_add := fun _ _ => rfl }
   dd := fun _ _ => rfl
 
-private lemma part5 (m : Nat) :
-    ∃ D : ChainCpx,
+theorem part5 : ∀ m : Nat, ∃ D : ChainCpx,
       IsChainPiMono (zeroToChainMap D) ∧
       ¬ IsChainNegOneTrunc (zeroToChainMap D) ∧
       ¬ Subsingleton (Homology (HomotopyFiber (zeroToChainMap D)) m) ∧
       ¬ IsChainPiMono (homotopyPullbackProj2 (zeroToChainMap D) (zeroToChainMap D)) := by
-  let D := kz2Cpx (m + 1)
-  have hmono : IsChainPiMono (zeroToChainMap D) := by
-    intro n q1 q2 _
-    induction q1 using Quot.ind with
-    | _ a =>
-    induction q2 using Quot.ind with
-    | _ b =>
-    cases a with | mk a ha =>
-    cases b with | mk b hb =>
-    cases a; cases b; rfl
-  have hnotSub : ¬ Subsingleton (Homology (HomotopyFiber (zeroToChainMap D)) m) := by
-    intro hsub
-    -- Construct a nontrivial cycle in HomotopyFiber (zeroToChainMap D) at degree m with true in D_{m+1}!
-    have hobj : D.obj (m + 1) = z2AbGroup := if_pos rfl
-    let tBool : (D.obj (m + 1)).G := hobj.symm ▸ (true : Bool)
-    let fBool : (D.obj (m + 1)).G := (D.obj (m + 1)).zero
-    have hne : tBool ≠ fBool := by
-      have h : ∀ (B : AbGroup) (e : B = z2AbGroup), (e.symm ▸ (true : Bool) : B.G) ≠ B.zero := by
-        intro B e; subst e; exact Bool.noConfusion
-      exact h (D.obj (m + 1)) hobj
-    cases m with
-    | zero =>
-      let c1 : Cycle (HomotopyFiber (zeroToChainMap D)) 0 :=
-        ⟨⟨(PUnit.unit, PUnit.unit, tBool), rfl⟩, trivial⟩
-      let c0 : Cycle (HomotopyFiber (zeroToChainMap D)) 0 := zeroCycle (HomotopyFiber (zeroToChainMap D)) 0
-      rcases homology_eq_iff.mp (hsub.elim (Quot.mk _ c1) (Quot.mk _ c0)) with ⟨z, hz⟩
-      have h3 : (D.obj 1).add ((D.obj 1).add (D.obj 1).zero ((D.obj 1).neg (D.obj 1).zero))
-          ((D.obj 1).neg ((D.d 1).toFun z.2.2)) = (D.obj 1).add tBool ((D.obj 1).neg fBool) :=
-        congrArg (fun t => t.1.2.2) hz
-      have hd0 : (D.d 1).toFun z.2.2 = (D.obj 1).zero := rfl
-      rw [hd0, ab_neg_zero, (D.obj 1).zero_add, ab_add_zero, ab_add_zero] at h3
-      exact hne h3.symm
-    | succ m' =>
-      let c1 : Cycle (HomotopyFiber (zeroToChainMap D)) (m' + 1) :=
-        ⟨(PUnit.unit, PUnit.unit, tBool), by
-          cases m' with
-          | zero =>
-            apply Subtype.ext
-            refine Prod.ext rfl (Prod.ext rfl ?_)
-            change (D.obj 1).add ((D.obj 1).add (D.obj 1).zero ((D.obj 1).neg (D.obj 1).zero))
-              ((D.obj 1).neg (D.obj 1).zero) = (D.obj 1).zero
-            rw [ab_neg_zero, (D.obj 1).zero_add, (D.obj 1).zero_add]
-          | succ m'' =>
-            refine Prod.ext rfl (Prod.ext rfl ?_)
-            change (D.obj (m'' + 2)).add ((D.obj (m'' + 2)).add (D.obj (m'' + 2)).zero ((D.obj (m'' + 2)).neg (D.obj (m'' + 2)).zero))
-              ((D.obj (m'' + 2)).neg (D.obj (m'' + 2)).zero) = (D.obj (m'' + 2)).zero
-            rw [ab_neg_zero, (D.obj (m'' + 2)).zero_add, (D.obj (m'' + 2)).zero_add]⟩
-      let c0 : Cycle (HomotopyFiber (zeroToChainMap D)) (m' + 1) := zeroCycle (HomotopyFiber (zeroToChainMap D)) (m' + 1)
-      rcases homology_eq_iff.mp (hsub.elim (Quot.mk _ c1) (Quot.mk _ c0)) with ⟨z, hz⟩
-      have h3 : (D.obj (m' + 2)).add ((D.obj (m' + 2)).add (D.obj (m' + 2)).zero ((D.obj (m' + 2)).neg (D.obj (m' + 2)).zero))
-          ((D.obj (m' + 2)).neg ((D.d (m' + 2)).toFun z.2.2)) = (D.obj (m' + 2)).add tBool ((D.obj (m' + 2)).neg fBool) :=
-        congrArg (fun t => t.2.2) hz
-      have hd0 : (D.d (m' + 2)).toFun z.2.2 = (D.obj (m' + 2)).zero := rfl
-      rw [hd0, ab_neg_zero, (D.obj (m' + 2)).zero_add, ab_add_zero, ab_add_zero] at h3
-      exact hne h3.symm
-  have hnotTrunc : ¬ IsChainNegOneTrunc (zeroToChainMap D) := fun h =>
-    hnotSub ((part4_negOneTrunc_iff_acyclic zeroChainCpx D (zeroToChainMap D)).mp h m)
-  have hnotPB : ¬ IsChainPiMono (homotopyPullbackProj2 (zeroToChainMap D) (zeroToChainMap D)) := by
-    intro hpb
-    apply hnotSub
-    refine ⟨fun q1 q2 => hpb m ?_⟩
-    induction q1 using Quot.ind with
-    | _ _ =>
-    induction q2 using Quot.ind with
-    | _ _ => rfl
-  exact ⟨D, hmono, hnotTrunc, hnotSub, hnotPB⟩
+  intro m
+  have hns : ¬ Subsingleton (Homology (HomotopyFiber (zeroToChainMap boolCpx)) m) := by
+    intro hS
+    obtain ⟨t, -, -, ht3⟩ := exists_pcyc (zeroToChainMap boolCpx) (zeroToChainMap boolCpx) m
+      PUnit.unit PUnit.unit true (cyc_unit m) (cyc_unit m) rfl
+    have h0 : (Quot.mk _ t : Homology (HomotopyPullback (zeroToChainMap boolCpx)
+        (zeroToChainMap boolCpx)) m) =
+        Quot.mk _ (⟨0, cyc_zero _ m⟩ : Cycle (HomotopyPullback (zeroToChainMap boolCpx)
+          (zeroToChainMap boolCpx)) m) := @Subsingleton.elim _ hS _ _
+    obtain ⟨z, hz⟩ := (homol_eq (C := HomotopyPullback (zeroToChainMap boolCpx)
+      (zeroToChainMap boolCpx)) _ _).1 h0
+    have e3 := congrArg (pthd (zeroToChainMap boolCpx) (zeroToChainMap boolCpx) m) hz
+    rw [pthd_d, pthd_add, pthd_neg, pthd_zero, ht3] at e3
+    exact Bool.false_ne_true e3
+  refine ⟨boolCpx, ?_, fun h => hns (L4b_to _ h m), hns, ?_⟩
+  · intro n X Y _
+    exact @Subsingleton.elim _ (homZeroSub n) X Y
+  · intro h
+    apply hns
+    exact ⟨fun x y => h m (@Subsingleton.elim _ (homZeroSub m) _ _)⟩
 
-end OMA_mo_51649
+end OMA.P_mo_51649
+
+open OMA.P_mo_51649
 
 theorem OMA.solution : type_of% @OMA.S_mo_51649.main := by
-  exact ⟨OMA_mo_51649.part1,
-         OMA_mo_51649.part2,
-         OMA_mo_51649.part3,
-         fun C D f => ⟨OMA_mo_51649.part4_piMono_iff C D f,
-                       OMA_mo_51649.part4_negOneTrunc_iff_acyclic C D f,
-                       OMA_mo_51649.part4_pullback_iff C D f⟩,
-         OMA_mo_51649.part5⟩
+  refine ⟨fun C X Y F => ⟨part1a F, part1b F, fun hF Z J U => proj2_trunc (J.app U) (hF U)⟩,
+    fun C X Y F => part2 F, part3,
+    fun C D f => ⟨L4a f, ⟨L4b_to f, L4b_from f⟩, ⟨L4c_to f, fun h E g => L4c_from f h E g⟩⟩,
+    part5⟩

@@ -1,35 +1,30 @@
 import OMAStatements.S_mo_471923
 
 open CategoryTheory CategoryTheory.Limits
+open OMA.S_mo_471923
 
 theorem OMA.solution : type_of% @OMA.S_mo_471923.main := by
-  intro C inst
+  intro C _category
   constructor
-  · intro X Y i si
-    have h : i ≫ 𝟙 Y = i ≫ (retraction i ≫ i) := by
-      rw [← Category.assoc]
-      simp
-    refine ⟨h, ⟨Fork.IsLimit.mk _ (fun s => s.ι ≫ retraction i) ?_ ?_⟩⟩
+  · intro X Y i _splitMono
+    refine ⟨by simp, ⟨?_⟩⟩
+    refine Fork.IsLimit.mk _ (fun s => s.ι ≫ retraction i) ?_ ?_
     · intro s
       change (s.ι ≫ retraction i) ≫ i = s.ι
-      rw [Category.assoc, ← s.condition, Category.comp_id]
-    · intro s m w
-      change m ≫ i = s.ι at w
-      change m = s.ι ≫ retraction i
-      rw [← w, Category.assoc]
+      simpa only [Category.comp_id, Category.assoc] using s.condition.symm
+    · intro s m hm
+      change m ≫ i = s.ι at hm
+      rw [← hm]
       simp
-  · intro X Y Z i f g h hl
-    obtain ⟨t⟩ := hl
-    letI : Mono i := mono_of_isLimit_fork t
-    refine ⟨inferInstance, ?_⟩
-    intro A B e he u v sq
-    have hv : v ≫ f = v ≫ g := by
+  · rintro X Y Z i f g h ⟨limitFork⟩
+    haveI monoI : Mono i := Fork.IsLimit.mono limitFork
+    refine ⟨monoI, ?_⟩
+    intro A B e _epi u v square
+    have equalizes : v ≫ f = v ≫ g := by
       apply (cancel_epi e).mp
-      rw [← Category.assoc, ← Category.assoc, sq, Category.assoc, Category.assoc, h]
-    let d : B ⟶ X := Fork.IsLimit.lift t v hv
-    have hd : d ≫ i = v := Fork.IsLimit.lift_ι' t v hv
-    refine ⟨d, ⟨?_, hd⟩, ?_⟩
-    · apply (cancel_mono i).mp
-      rw [Category.assoc, hd, sq]
-    · intro d' hd'
-      exact (cancel_mono i).mp (hd'.2.trans hd.symm)
+      simpa only [← Category.assoc, square] using congrArg (fun k => u ≫ k) h
+    obtain ⟨d, hd, unique⟩ := Fork.IsLimit.existsUnique limitFork v equalizes
+    change d ≫ i = v at hd
+    refine ⟨d, ⟨?_, hd⟩, fun m hm => unique m hm.2⟩
+    apply (cancel_mono i).mp
+    rw [Category.assoc, hd, square]

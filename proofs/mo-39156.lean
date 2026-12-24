@@ -1,124 +1,88 @@
 import OMAStatements.S_mo_39156
+import Mathlib
 
-open OMA.S_mo_39156
-
-namespace OMA.P_mo_39156
-
-open Polynomial Finset
-open scoped BigOperators
-
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {l : ℕ}
-
-noncomputable def poly (a : Fin l → F) : F[X] :=
-  ∑ i : Fin l, monomial i.val (a i)
-
-lemma poly_coeff (a : Fin l → F) (i : Fin l) :
-    (poly a).coeff i.val = a i := by
-  classical
-  rw [poly, finsetSum_coeff, Finset.sum_eq_single i]
-  · exact coeff_monomial_same _ _
-  · intro j hj hji
-    exact coeff_monomial_of_ne _ (fun h => hji (Fin.val_injective h.symm))
-  · simp
-
-lemma poly_inj : Function.Injective (poly (F := F) (l := l)) := by
-  intro a b h
-  funext i
-  simpa only [poly_coeff] using congrArg (fun p : F[X] => p.coeff i.val) h
-
-lemma poly_deg (a : Fin l → F) (hl : 1 ≤ l) : (poly a).natDegree < l := by
-  have h : (poly a).natDegree ≤ l - 1 := by
-    unfold poly
-    apply natDegree_sum_le_of_forall_le
-    intro i hi
-    exact (natDegree_monomial_le (a i)).trans (by have := i.isLt; omega)
-  omega
-
-def graph (p : F[X]) : Finset (F × F) :=
-  Finset.univ.image (fun x : F => (x, p.eval x))
-
-lemma graph_card (p : F[X]) : (graph p).card = Fintype.card F := by
-  unfold graph
-  rw [Finset.card_image_of_injective]
-  · simp
-  · intro x y h
-    exact congrArg Prod.fst h
-
-lemma graph_eval {p : F[X]} {z : F × F} (hz : z ∈ graph p) :
-    p.eval z.1 = z.2 := by
-  obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hz
-  rfl
-
-lemma poly_eq_of_inter (p q : F[X]) (hp : p.natDegree < l) (hq : q.natDegree < l)
-    (h : l ≤ (graph p ∩ graph q).card) : p = q := by
-  apply eq_of_natDegree_lt_card_of_eval_eq p q
-    (ι := ↥(graph p ∩ graph q)) (f := fun z => z.val.1)
-  · intro a b hab
-    apply Subtype.ext
-    apply Prod.ext
-    · exact hab
-    · have ha := graph_eval (Finset.mem_inter.mp a.prop).1
-      have hb := graph_eval (Finset.mem_inter.mp b.prop).1
-      exact ha.symm.trans ((congrArg (fun x => p.eval x) hab).trans hb)
-  · intro z
-    exact (graph_eval (Finset.mem_inter.mp z.prop).1).trans
-      (graph_eval (Finset.mem_inter.mp z.prop).2).symm
-  · rw [Fintype.card_coe]
-    exact (max_lt hp hq).trans_le h
-
-lemma graph_poly_inj (hl : 1 ≤ l) (hc : l ≤ Fintype.card F) :
-    Function.Injective (fun a : Fin l → F => graph (poly a)) := by
-  intro a b hab
-  change graph (poly a) = graph (poly b) at hab
-  apply poly_inj
-  apply poly_eq_of_inter _ _ (poly_deg a hl) (poly_deg b hl)
-  rw [← hab, Finset.inter_self, graph_card]
-  exact hc
-
-end OMA.P_mo_39156
-
-open OMA.P_mo_39156
+open Polynomial
 
 theorem OMA.solution : type_of% @OMA.S_mo_39156.main := by
-  intro F _ _ _ l hl hc
+  intro F _ _ _ l hl hq
   classical
+  let e := degreeLTEquiv F l
+  let p : (Fin l → F) → F[X] := fun f => (e.symm f : F[X])
+  let graph : (Fin l → F) → Finset (F × F) := fun f =>
+    Finset.univ.map ⟨fun x => (x, (p f).eval x), fun x y h => congrArg Prod.fst h⟩
+  have hgraph (f : Fin l → F) : (graph f).card = Fintype.card F := by
+    simp [graph]
+  have hsmall (f g : Fin l → F) (hne : f ≠ g) : (graph f ∩ graph g).card < l := by
+    have hpq : p f ≠ p g := fun h => hne (e.symm.injective (Subtype.ext h))
+    have hzero : p f - p g ≠ 0 := sub_ne_zero.mpr hpq
+    have hd (f : Fin l → F) : (p f).natDegree < l := by
+      by_cases h : p f = 0
+      · simpa [h] using (show 0 < l by omega)
+      · exact (natDegree_lt_iff_degree_lt h).mpr (mem_degreeLT.mp (e.symm f).property)
+    have hdeg : (p f - p g).natDegree < l :=
+      (natDegree_sub_le _ _).trans_lt (max_lt (hd f) (hd g))
+    have hfst : Set.InjOn Prod.fst ((graph f ∩ graph g : Finset (F × F)) : Set (F × F)) := by
+      intro a ha b hb hab
+      have ha' := (Finset.mem_inter.mp ha).1
+      have hb' := (Finset.mem_inter.mp hb).1
+      change a ∈ Finset.univ.map _ at ha'
+      change b ∈ Finset.univ.map _ at hb'
+      obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp ha'
+      obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hb'
+      change x = y at hab
+      subst y
+      rfl
+    rw [← Finset.card_image_of_injOn hfst]
+    apply lt_of_le_of_lt (card_le_degree_of_subset_roots ?_) hdeg
+    intro x hx
+    change x ∈ (p f - p g).roots
+    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp (show x ∈ (graph f ∩ graph g).image Prod.fst from hx)
+    obtain ⟨hf, hg⟩ := Finset.mem_inter.mp ha
+    change a ∈ Finset.univ.map _ at hf hg
+    obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hf
+    obtain ⟨z, _, hz⟩ := Finset.mem_map.mp hg
+    have hy : z = y := congrArg Prod.fst hz
+    subst z
+    rw [mem_roots hzero, IsRoot, eval_sub, sub_eq_zero]
+    exact (congrArg Prod.snd hz).symm
+  have hinj : Function.Injective graph := by
+    intro f g hfg
+    by_contra hne
+    have h := hsmall f g hne
+    rw [← hfg, Finset.inter_self, hgraph] at h
+    exact (not_lt_of_ge hq) h
   constructor
-  · refine ⟨Finset.univ.image (fun a : Fin l → F => graph (poly a)), ?_, ?_, ?_⟩
-    · rw [Finset.card_image_of_injective _ (graph_poly_inj hl hc)]
-      simpa using Fintype.card_pi_const F l
+  · refine ⟨Finset.univ.map ⟨graph, hinj⟩, ?_, ?_, ?_⟩
+    · simp
     · intro A hA
-      obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hA
-      exact graph_card _
-    · intro A hA B hB hne
-      obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hA
-      obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp hB
-      by_contra! h
-      exact hne (congrArg graph (poly_eq_of_inter _ _ (poly_deg a hl) (poly_deg b hl) h))
-  · intro 𝓕 hsize hinter
-    have hd : (𝓕 : Set (Finset (F × F))).PairwiseDisjoint
-        (fun A => A.powersetCard l) := by
-      intro A hA B hB hne
-      apply Finset.disjoint_left.mpr
-      intro C hCA hCB
-      have hC : C ⊆ A ∩ B := by
-        intro x hx
-        exact Finset.mem_inter.mpr
-          ⟨(Finset.mem_powersetCard.mp hCA).1 hx, (Finset.mem_powersetCard.mp hCB).1 hx⟩
-      have hcard := Finset.card_le_card hC
-      rw [(Finset.mem_powersetCard.mp hCA).2] at hcard
-      exact (Nat.not_le_of_lt (hinter A hA B hB hne)) hcard
-    have hcount : (𝓕.biUnion (fun A => A.powersetCard l)).card =
-        𝓕.card * (Fintype.card F).choose l := by
-      rw [Finset.card_biUnion hd]
-      apply Finset.sum_const_nat
-      intro A hA
-      rw [Finset.card_powersetCard, hsize A hA]
-    rw [← hcount]
-    calc
-      _ ≤ ((Finset.univ : Finset (F × F)).powersetCard l).card := by
-        apply Finset.card_le_card
-        intro C hC
-        obtain ⟨A, _, hA⟩ := Finset.mem_biUnion.mp hC
-        exact Finset.mem_powersetCard.mpr
-          ⟨Finset.subset_univ _, (Finset.mem_powersetCard.mp hA).2⟩
-      _ = _ := by simp [Finset.card_powersetCard, Fintype.card_prod, pow_two]
+      obtain ⟨f, _, rfl⟩ := Finset.mem_map.mp hA
+      exact hgraph f
+    · intro A hA B hB hAB
+      obtain ⟨f, _, rfl⟩ := Finset.mem_map.mp hA
+      obtain ⟨g, _, rfl⟩ := Finset.mem_map.mp hB
+      exact hsmall f g (fun h => hAB (congrArg graph h))
+  intro G hk hi
+  have hdisj : (G : Set (Finset (F × F))).PairwiseDisjoint (fun A => A.powersetCard l) := by
+    intro A hA B hB hAB
+    change Disjoint (A.powersetCard l) (B.powersetCard l)
+    rw [Finset.disjoint_left]
+    intro S hSA hSB
+    rw [Finset.mem_powersetCard] at hSA hSB
+    have h1 := Finset.card_le_card (Finset.subset_inter hSA.1 hSB.1)
+    have h2 := hi A hA B hB hAB
+    omega
+  have hsub : G.biUnion (fun A => A.powersetCard l) ⊆
+      (Finset.univ : Finset (F × F)).powersetCard l := by
+    intro S hS
+    obtain ⟨A, -, hS⟩ := Finset.mem_biUnion.1 hS
+    rw [Finset.mem_powersetCard] at hS ⊢
+    exact ⟨Finset.subset_univ _, hS.2⟩
+  have hcount : (G.biUnion (fun A => A.powersetCard l)).card =
+      G.card * Nat.choose (Fintype.card F) l := by
+    rw [Finset.card_biUnion hdisj]
+    apply Finset.sum_const_nat
+    intro A hA
+    rw [Finset.card_powersetCard, hk A hA]
+  have huniv : ((Finset.univ : Finset (F × F)).powersetCard l).card = Nat.choose (Fintype.card F ^ 2) l := by
+    rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_prod, pow_two]
+  simpa only [hcount, huniv] using Finset.card_le_card hsub

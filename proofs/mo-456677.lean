@@ -1,17 +1,12 @@
 import OMAStatements.S_mo_456677
-import Mathlib.GroupTheory.FiniteAbelian.Basic
+import Mathlib
 
+/-- Mathlib's structure theorem gives a direct sum of ZMod (p i ^ e i) over a fintype; convert the direct sum to a pi type and reindex by Fin n. -/
 theorem OMA.solution : type_of% @OMA.S_mo_456677.main := by
   intro G _ _
-  obtain ⟨ι, hι, p, hp, e, ⟨f⟩⟩ := AddCommGroup.equiv_directSum_zmod_of_finite G
-  let : Fintype ι := hι
+  obtain ⟨ι, _, p, hp, e, ⟨f⟩⟩ := AddCommGroup.equiv_directSum_zmod_of_finite G
   classical
-  let σ : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
-  let d : Fin (Fintype.card ι) → ℕ := fun k => p (σ.symm k) ^ e (σ.symm k)
-  refine ⟨Fintype.card ι, d, fun k => pow_pos (hp (σ.symm k)).pos _, ?_⟩
-  let e1 : (DirectSum ι fun i => ZMod (p i ^ e i)) ≃+ (∀ i : ι, ZMod (p i ^ e i)) :=
-    (DirectSum.linearEquivFunOnFintype ℤ ι (fun i => ZMod (p i ^ e i))).toAddEquiv
-  let e2 : (∀ i : ι, ZMod (p i ^ e i)) ≃+ (∀ k : Fin (Fintype.card ι), ZMod (d k)) :=
-    { Equiv.piCongrLeft' (fun i => ZMod (p i ^ e i)) σ with
-      map_add' := fun _ _ => rfl }
-  exact ⟨(f.trans e1).trans e2⟩
+  let eq : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
+  refine ⟨Fintype.card ι, fun i => p (eq.symm i) ^ e (eq.symm i), fun i => pow_pos (hp _).pos _, ⟨?_⟩⟩
+  exact f.trans ((DirectSum.linearEquivFunOnFintype ℤ ι (fun i => ZMod (p i ^ e i))).toAddEquiv.trans
+    (LinearEquiv.piCongrLeft' ℤ (fun i => ZMod (p i ^ e i)) eq).toAddEquiv)

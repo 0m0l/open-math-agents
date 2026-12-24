@@ -2,1227 +2,889 @@ import OMAStatements.S_mo_441868
 
 open OMA.S_mo_441868
 
+namespace OMA.P_mo_441868
+
 universe u v w
 
--- ============================================================================
--- Section 1: Basic Categorical Helpers (reduced types for clean rewriting)
--- ============================================================================
-
-private theorem natTrans_ext {C : Cat.{u}} {D : Cat.{v}} {F G : Functor C D}
-    {α β : NatTrans F G} (h : ∀ x : C.Obj, α.app x = β.app x) : α = β := by
+theorem nt_ext {C : Cat.{u}} {D : Cat.{v}} {F G : Functor C D} {α β : NatTrans F G}
+    (h : ∀ x, α.app x = β.app x) : α = β := by
   cases α with
-  | mk a1 n1 =>
+  | mk a na =>
     cases β with
-    | mk a2 n2 =>
-      have ha : a1 = a2 := funext h
-      subst ha
+    | mk b nb =>
+      have hab : a = b := funext h
+      subst hab
       rfl
 
-private def isoSymm {C : Cat.{u}} {x y : C.Obj} (e : Iso C x y) : Iso C y x where
-  hom := e.inv
-  inv := e.hom
-  hom_inv := e.inv_hom
-  inv_hom := e.hom_inv
+theorem mono_c {C : Cat.{u}} {x y z : C.Obj} (r : C.Hom y x) (s : C.Hom x y)
+    (h : C.comp r s = C.id x) {f g : C.Hom z x} (e : C.comp s f = C.comp s g) : f = g := by
+  rw [← C.id_comp f, ← C.id_comp g, ← h, C.assoc, C.assoc, e]
 
-private theorem iso_cancel_left {C : Cat.{u}} {x y z : C.Obj} (e : Iso C y z)
-    {f g : C.Hom x y} (h : C.comp e.hom f = C.comp e.hom g) : f = g := by
-  have h1 := congrArg (C.comp e.inv) h
-  rw [← C.assoc, ← C.assoc, e.inv_hom, C.id_comp, C.id_comp] at h1
-  exact h1
+theorem epi_c {C : Cat.{u}} {x y z : C.Obj} (r : C.Hom x y) (s : C.Hom y x)
+    (h : C.comp r s = C.id y) {f g : C.Hom y z} (e : C.comp f r = C.comp g r) : f = g := by
+  rw [← C.comp_id f, ← C.comp_id g, ← h, ← C.assoc, ← C.assoc, e]
 
-private theorem iso_cancel_right {C : Cat.{u}} {x y z : C.Obj} (e : Iso C x y)
-    {f g : C.Hom y z} (h : C.comp f e.hom = C.comp g e.hom) : f = g := by
-  have h1 := congrArg (fun k => C.comp k e.inv) h
-  rw [C.assoc, C.assoc, e.hom_inv, C.comp_id, C.comp_id] at h1
-  exact h1
+theorem hi_a {C : Cat.{u}} {x y : C.Obj} (e : Iso C x y) {z : C.Obj} (f : C.Hom z y) :
+    C.comp e.hom (C.comp e.inv f) = f := by rw [← C.assoc, e.hom_inv, C.id_comp]
 
-private def adjUnit {C : Cat.{u}} {D : Cat.{v}} {L : Functor C D} {R : Functor D C}
-    (adj : Adjunction L R) (x : C.Obj) : C.Hom x (R.obj (L.obj x)) :=
-  adj.unit.app x
+theorem ih_a {C : Cat.{u}} {x y : C.Obj} (e : Iso C x y) {z : C.Obj} (f : C.Hom z x) :
+    C.comp e.inv (C.comp e.hom f) = f := by rw [← C.assoc, e.inv_hom, C.id_comp]
 
-private def adjCounit {C : Cat.{u}} {D : Cat.{v}} {L : Functor C D} {R : Functor D C}
-    (adj : Adjunction L R) (y : D.Obj) : D.Hom (L.obj (R.obj y)) y :=
-  adj.counit.app y
+theorem comp_map' {C : Cat.{u}} {D : Cat.{v}} {E : Cat.{w}} (G : Functor D E) (F : Functor C D)
+    {x y : C.Obj} (f : C.Hom x y) : (Functor.comp G F).map f = G.map (F.map f) := rfl
 
-private theorem adjUnit_nat {C : Cat.{u}} {D : Cat.{v}} {L : Functor C D} {R : Functor D C}
-    (adj : Adjunction L R) {x y : C.Obj} (f : C.Hom x y) :
-    C.comp (R.map (L.map f)) (adjUnit adj x) = C.comp (adjUnit adj y) f :=
-  adj.unit.naturality f
+theorem id_map' (C : Cat.{u}) {x y : C.Obj} (f : C.Hom x y) : (Functor.id C).map f = f := rfl
 
-private theorem adjCounit_nat {C : Cat.{u}} {D : Cat.{v}} {L : Functor C D} {R : Functor D C}
-    (adj : Adjunction L R) {x y : D.Obj} (f : D.Hom x y) :
-    D.comp f (adjCounit adj x) = D.comp (adjCounit adj y) (L.map (R.map f)) :=
-  adj.counit.naturality f
+theorem inv_nat {C : Cat.{u}} {D : Cat.{v}} {F G : Functor C D} (α : NatTrans F G)
+    (β : ∀ x, D.Hom (G.obj x) (F.obj x))
+    (h1 : ∀ x, D.comp (α.app x) (β x) = D.id (G.obj x))
+    (h2 : ∀ x, D.comp (β x) (α.app x) = D.id (F.obj x)) {x y : C.Obj} (f : C.Hom x y) :
+    D.comp (F.map f) (β x) = D.comp (β y) (G.map f) := by
+  erw [← D.id_comp (D.comp (F.map f) (β x)), ← h2 y, D.assoc, ← D.assoc (α.app y),
+    ← α.naturality f, D.assoc, h1 x, D.comp_id]
 
-private theorem adj_left_tri {C : Cat.{u}} {D : Cat.{v}} {L : Functor C D} {R : Functor D C}
-    (adj : Adjunction L R) (x : C.Obj) :
-    D.comp (adjCounit adj (L.obj x)) (L.map (adjUnit adj x)) = D.id (L.obj x) :=
-  adj.left_triangle x
+def natIsoOf {C : Cat.{u}} {D : Cat.{v}} {F G : Functor C D} (α : NatTrans F G)
+    (β : ∀ x, D.Hom (G.obj x) (F.obj x))
+    (h1 : ∀ x, D.comp (α.app x) (β x) = D.id (G.obj x))
+    (h2 : ∀ x, D.comp (β x) (α.app x) = D.id (F.obj x)) : NatIso F G where
+  hom := α
+  inv := NatTrans.mk β (fun f => inv_nat α β h1 h2 f)
+  hom_inv := h1
+  inv_hom := h2
 
-private theorem adj_right_tri {C : Cat.{u}} {D : Cat.{v}} {L : Functor C D} {R : Functor D C}
-    (adj : Adjunction L R) (y : D.Obj) :
-    C.comp (R.map (adjCounit adj y)) (adjUnit adj (R.obj y)) = C.id (R.obj y) :=
-  adj.right_triangle y
+theorem adj_T1 {X : Cat.{u}} {Y : Cat.{v}} {L : Functor X Y} {R : Functor Y X} (a : Adjunction L R)
+    {x : X.Obj} {y : Y.Obj} (d : X.Hom x (R.obj y)) :
+    X.comp (R.map (Y.comp (a.counit.app y) (L.map d))) (a.unit.app x) = d := by
+  have n : X.comp (R.map (L.map d)) (a.unit.app x) = X.comp (a.unit.app (R.obj y)) d :=
+    a.unit.naturality d
+  erw [R.map_comp, X.assoc, n, ← X.assoc, a.right_triangle, X.id_comp]
 
-private def adj_toRight {C : Cat.{u}} {D : Cat.{v}} {L : Functor C D} {R : Functor D C}
-    (adj : Adjunction L R) {x : C.Obj} {y : D.Obj} (f : D.Hom (L.obj x) y) :
-    C.Hom x (R.obj y) :=
-  C.comp (R.map f) (adjUnit adj x)
+theorem adj_T2 {X : Cat.{u}} {Y : Cat.{v}} {L : Functor X Y} {R : Functor Y X} (a : Adjunction L R)
+    {x : X.Obj} {y : Y.Obj} (k : Y.Hom (L.obj x) y) :
+    Y.comp (a.counit.app y) (L.map (X.comp (R.map k) (a.unit.app x))) = k := by
+  have n : Y.comp k (a.counit.app (L.obj x)) = Y.comp (a.counit.app y) (L.map (R.map k)) :=
+    a.counit.naturality k
+  erw [L.map_comp, ← Y.assoc, ← n, Y.assoc, a.left_triangle, Y.comp_id]
 
-private def adj_toLeft {C : Cat.{u}} {D : Cat.{v}} {L : Functor C D} {R : Functor D C}
-    (adj : Adjunction L R) {x : C.Obj} {y : D.Obj} (g : C.Hom x (R.obj y)) :
-    D.Hom (L.obj x) y :=
-  D.comp (adjCounit adj y) (L.map g)
+-- Part 5 ---------------------------------------------------------------
 
-private theorem adj_toLeft_toRight {C : Cat.{u}} {D : Cat.{v}} {L : Functor C D} {R : Functor D C}
-    (adj : Adjunction L R) {x : C.Obj} {y : D.Obj} (f : D.Hom (L.obj x) y) :
-    adj_toLeft adj (adj_toRight adj f) = f := by
-  dsimp [adj_toLeft, adj_toRight]
-  rw [L.map_comp, ← D.assoc, ← adjCounit_nat adj f, D.assoc, adj_left_tri adj x, D.comp_id]
+theorem plift_eq {P : Prop} (a b : PLift P) : a = b := by
+  cases a; cases b; rfl
 
-private theorem adj_toRight_toLeft {C : Cat.{u}} {D : Cat.{v}} {L : Functor C D} {R : Functor D C}
-    (adj : Adjunction L R) {x : C.Obj} {y : D.Obj} (g : C.Hom x (R.obj y)) :
-    adj_toRight adj (adj_toLeft adj g) = g := by
-  dsimp [adj_toLeft, adj_toRight]
-  rw [R.map_comp, C.assoc, adjUnit_nat adj g, ← C.assoc, adj_right_tri adj y, C.id_comp]
+def C0 : Cat.{0} where
+  Obj := PUnit
+  Hom := fun _ _ => PLift True
+  id := fun _ => ⟨trivial⟩
+  comp := fun _ _ => ⟨trivial⟩
+  id_comp := fun _ => plift_eq _ _
+  comp_id := fun _ => plift_eq _ _
+  assoc := fun _ _ _ => plift_eq _ _
 
-private theorem adj_right_left_eq {C : Cat.{u}} {D : Cat.{v}} {L : Functor C D} {R : Functor D C}
-    (adj : Adjunction L R) {x : C.Obj} {y : D.Obj} (g : C.Hom x (R.obj y)) :
-    C.comp (R.map (adj_toLeft adj g)) (adjUnit adj x) = g :=
-  adj_toRight_toLeft adj g
-
-private theorem adj_toRight_inj {C : Cat.{u}} {D : Cat.{v}} {L : Functor C D} {R : Functor D C}
-    (adj : Adjunction L R) {x : C.Obj} {y : D.Obj} {f1 f2 : D.Hom (L.obj x) y}
-    (h : adj_toRight adj f1 = adj_toRight adj f2) : f1 = f2 := by
-  have h1 := congrArg (adj_toLeft adj) h
-  rw [adj_toLeft_toRight, adj_toLeft_toRight] at h1
-  exact h1
-
-private theorem adj_toLeft_inj {C : Cat.{u}} {D : Cat.{v}} {L : Functor C D} {R : Functor D C}
-    (adj : Adjunction L R) {x : C.Obj} {y : D.Obj} {g1 g2 : C.Hom x (R.obj y)}
-    (h : adj_toLeft adj g1 = adj_toLeft adj g2) : g1 = g2 := by
-  have h1 := congrArg (adj_toRight adj) h
-  rw [adj_toRight_toLeft, adj_toRight_toLeft] at h1
-  exact h1
-
-/-- Every right adjoint preserves finite products (terminal objects and binary products). -/
-private theorem rightAdjoint_preservesFiniteProducts {C : Cat.{u}} {D : Cat.{v}}
-    {L : Functor C D} {R : Functor D C} (adj : Adjunction L R) :
-    PreservesFiniteProducts R := by
-  constructor
-  · intro t ht x
-    rcases ht (L.obj x) with ⟨f, hf⟩
-    refine ⟨adj_toRight adj f, fun g => ?_⟩
-    apply adj_toLeft_inj adj
-    rw [adj_toLeft_toRight]
-    exact hf (adj_toLeft adj g)
-  · intro x y p π₁ π₂ hp w f g
-    rcases hp (L.obj w) (adj_toLeft adj f) (adj_toLeft adj g) with ⟨u, hu1, hu2, huniq⟩
-    refine ⟨adj_toRight adj u, ?_, ?_, ?_⟩
-    · apply adj_toLeft_inj adj
-      dsimp [adj_toLeft, adj_toRight]
-      rw [L.map_comp, ← D.assoc, ← adjCounit_nat adj π₁, D.assoc]
-      have htri : D.comp (adjCounit adj p) (L.map (C.comp (R.map u) (adjUnit adj w))) = u :=
-        adj_toLeft_toRight adj u
-      rw [htri, hu1]
-      rfl
-    · apply adj_toLeft_inj adj
-      dsimp [adj_toLeft, adj_toRight]
-      rw [L.map_comp, ← D.assoc, ← adjCounit_nat adj π₂, D.assoc]
-      have htri : D.comp (adjCounit adj p) (L.map (C.comp (R.map u) (adjUnit adj w))) = u :=
-        adj_toLeft_toRight adj u
-      rw [htri, hu2]
-      rfl
-    · intro v hv1 hv2
-      apply adj_toLeft_inj adj
-      rw [adj_toLeft_toRight]
-      apply huniq (adj_toLeft adj v)
-      · dsimp [adj_toLeft]
-        rw [← D.assoc, adjCounit_nat adj π₁, D.assoc, ← L.map_comp, hv1]
-      · dsimp [adj_toLeft]
-        rw [← D.assoc, adjCounit_nat adj π₂, D.assoc, ← L.map_comp, hv2]
-
-/-- Every left adjoint preserves pushouts. -/
-private theorem leftAdjoint_preservesPushouts {A : Cat.{u}} {B : Cat.{v}}
-    {U : Functor A B} {R : Functor B A} (adj : Adjunction U R) :
-    PreservesPushouts U := by
-  intro a b c q f g inl inr hpo
-  rcases hpo with ⟨hcomm, huniv⟩
-  constructor
-  · rw [← U.map_comp, hcomm, U.map_comp]
-  · intro w u v huv
-    have hcomp : A.comp (adj_toRight adj u) f = A.comp (adj_toRight adj v) g := by
-      apply adj_toLeft_inj adj
-      have hU : ∀ {x y : A.Obj} (k : B.Hom (U.obj x) w) (m : A.Hom y x),
-          adj_toLeft adj (A.comp (adj_toRight adj k) m) = B.comp k (U.map m) := by
-        intro x y k m
-        dsimp [adj_toLeft]
-        rw [U.map_comp, ← B.assoc]
-        exact congrArg (fun t => B.comp t (U.map m)) (adj_toLeft_toRight adj k)
-      rw [hU u f, hU v g, huv]
-    rcases huniv (R.obj w) (adj_toRight adj u) (adj_toRight adj v) hcomp with
-      ⟨h, h1, h2, huniq⟩
-    refine ⟨adj_toLeft adj h, ?_, ?_, ?_⟩
-    · dsimp [adj_toLeft]
-      rw [B.assoc, ← U.map_comp, h1]
-      exact adj_toLeft_toRight adj u
-    · dsimp [adj_toLeft]
-      rw [B.assoc, ← U.map_comp, h2]
-      exact adj_toLeft_toRight adj v
-    · intro h' hh1 hh2
-      apply adj_toRight_inj adj
-      rw [adj_toRight_toLeft]
-      apply huniq (adj_toRight adj h')
-      · dsimp [adj_toRight]
-        rw [A.assoc, ← adjUnit_nat adj inl, ← A.assoc, ← R.map_comp, hh1]
-      · dsimp [adj_toRight]
-        rw [A.assoc, ← adjUnit_nat adj inr, ← A.assoc, ← R.map_comp, hh2]
-
-/-- Uniqueness of left adjoints up to natural isomorphism. -/
-private def leftAdjoint_unique {A : Cat.{u}} {B : Cat.{v}}
-    {L1 L2 : Functor A B} {R : Functor B A}
-    (adj1 : Adjunction L1 R) (adj2 : Adjunction L2 R) : NatIso L1 L2 where
-  hom :=
-    { app := fun a => adj_toLeft adj1 (adjUnit adj2 a)
-      naturality := fun {x y} f => by
-        apply adj_toRight_inj adj1
-        dsimp [adj_toRight]
-        rw [R.map_comp, A.assoc, adj_right_left_eq adj1 (adjUnit adj2 x),
-            R.map_comp, A.assoc, adjUnit_nat adj1 f, ← A.assoc,
-            adj_right_left_eq adj1 (adjUnit adj2 y), adjUnit_nat adj2 f] }
-  inv :=
-    { app := fun a => adj_toLeft adj2 (adjUnit adj1 a)
-      naturality := fun {x y} f => by
-        apply adj_toRight_inj adj2
-        dsimp [adj_toRight]
-        rw [R.map_comp, A.assoc, adj_right_left_eq adj2 (adjUnit adj1 x),
-            R.map_comp, A.assoc, adjUnit_nat adj2 f, ← A.assoc,
-            adj_right_left_eq adj2 (adjUnit adj1 y), adjUnit_nat adj1 f] }
-  hom_inv := fun x => by
-    apply adj_toRight_inj adj2
-    dsimp [adj_toRight]
-    rw [R.map_comp, A.assoc, adj_right_left_eq adj2 (adjUnit adj1 x),
-        adj_right_left_eq adj1 (adjUnit adj2 x), R.map_id, A.id_comp]
-  inv_hom := fun x => by
-    apply adj_toRight_inj adj1
-    dsimp [adj_toRight]
-    rw [R.map_comp, A.assoc, adj_right_left_eq adj1 (adjUnit adj2 x),
-        adj_right_left_eq adj2 (adjUnit adj1 x), R.map_id, A.id_comp]
-
-/-- Transport a left adjoint across a natural isomorphism on the right functor. -/
-private def adjunction_of_rightIso {A : Cat.{u}} {B : Cat.{v}}
-    {L : Functor A B} {R1 R2 : Functor B A}
-    (adj : Adjunction L R1) (e : NatIso R1 R2) : Adjunction L R2 where
-  unit :=
-    { app := fun a => A.comp (e.hom.app (L.obj a)) (adjUnit adj a)
-      naturality := fun {x y} f => by
-        show A.comp (R2.map (L.map f)) (A.comp (e.hom.app (L.obj x)) (adjUnit adj x)) =
-             A.comp (A.comp (e.hom.app (L.obj y)) (adjUnit adj y)) f
-        rw [← A.assoc, e.hom.naturality (L.map f), A.assoc, adjUnit_nat adj f, ← A.assoc] }
-  counit :=
-    { app := fun b => B.comp (adjCounit adj b) (L.map (e.inv.app b))
-      naturality := fun {x y} f => by
-        show B.comp f (B.comp (adjCounit adj x) (L.map (e.inv.app x))) =
-             B.comp (B.comp (adjCounit adj y) (L.map (e.inv.app y))) (L.map (R2.map f))
-        rw [← B.assoc, adjCounit_nat adj f, B.assoc, B.assoc, ← L.map_comp,
-            e.inv.naturality f, L.map_comp] }
-  left_triangle := fun x => by
-    show B.comp (B.comp (adjCounit adj (L.obj x)) (L.map (e.inv.app (L.obj x))))
-           (L.map (A.comp (e.hom.app (L.obj x)) (adjUnit adj x))) = B.id (L.obj x)
-    rw [L.map_comp, ← B.assoc, B.assoc (adjCounit adj (L.obj x)),
-        ← L.map_comp, e.inv_hom (L.obj x), L.map_id, B.comp_id, adj_left_tri adj x]
-  right_triangle := fun y => by
-    show A.comp (R2.map (B.comp (adjCounit adj y) (L.map (e.inv.app y))))
-           (A.comp (e.hom.app (L.obj (R2.obj y))) (adjUnit adj (R2.obj y))) = A.id (R2.obj y)
-    rw [← A.assoc, e.hom.naturality (B.comp (adjCounit adj y) (L.map (e.inv.app y))),
-        A.assoc, R1.map_comp, A.assoc, adjUnit_nat adj (e.inv.app y),
-        ← A.assoc (e.hom.app y), A.assoc (e.hom.app y),
-        ← A.assoc (R1.map (adjCounit adj y)), adj_right_tri adj y, A.id_comp, e.hom_inv y]
-
--- ============================================================================
--- Section 2: Part 1 — Right-Adjoint Fully Faithful Section of a Cartesian Fibration
--- ============================================================================
-
-private theorem section_exists_hom {C D : Cat.{0}} (hC : HasFiniteProducts C)
-    (p : Functor C D) (hp : PreservesFiniteProducts p) (fib : CartesianFibration p)
-    (d : D.Obj) (f : D.Hom d (p.obj hC.term))
-    (x : C.Obj) (u : D.Hom (p.obj x) (p.obj (fib.liftObj d hC.term f))) :
-    ∃ w : C.Hom x (fib.liftObj d hC.term f),
-      p.map w = u ∧ ∀ w' : C.Hom x (fib.liftObj d hC.term f), p.map w' = u → w' = w := by
-  have htermC : IsTerminal C hC.term := fun c => ⟨hC.termHom c, hC.term_uniq c⟩
-  have htermD : IsTerminal D (p.obj hC.term) := hp.1 hC.term htermC
-  have hcomm : D.comp (p.map (fib.liftHom d hC.term f)) u = p.map (hC.termHom x) := by
-    rcases htermD (p.obj x) with ⟨t0, ht0⟩
-    exact (ht0 _).trans (ht0 _).symm
-  rcases fib.lift_cartesian d hC.term f x (hC.termHom x) u hcomm with ⟨w, _, hpw, huniq⟩
-  refine ⟨w, hpw, fun w' hpw' => huniq w' (hC.term_uniq x _) hpw'⟩
-
-private noncomputable def buildSection {C D : Cat.{0}} (hC : HasFiniteProducts C)
-    (p : Functor C D) (hp : PreservesFiniteProducts p) (fib : CartesianFibration p) :
-    Functor D C :=
-  let htermD : IsTerminal D (p.obj hC.term) := hp.1 hC.term (fun c => ⟨hC.termHom c, hC.term_uniq c⟩)
-  let toT : ∀ d : D.Obj, D.Hom d (p.obj hC.term) := fun d => Classical.choose (htermD d)
-  let tObj : D.Obj → C.Obj := fun d => fib.liftObj d hC.term (toT d)
-  let tIso : ∀ d : D.Obj, Iso D (p.obj (tObj d)) d := fun d => fib.liftIso d hC.term (toT d)
-  let liftMap : ∀ {d1 d2 : D.Obj} (f : D.Hom d1 d2), C.Hom (tObj d1) (tObj d2) :=
-    fun {d1 d2} f =>
-      Classical.choose (section_exists_hom hC p hp fib d2 (toT d2) (tObj d1)
-        (D.comp (tIso d2).inv (D.comp f (tIso d1).hom)))
-  have hliftMap : ∀ {d1 d2 : D.Obj} (f : D.Hom d1 d2),
-      p.map (liftMap f) = D.comp (tIso d2).inv (D.comp f (tIso d1).hom) :=
-    fun {d1 d2} f =>
-      (Classical.choose_spec (section_exists_hom hC p hp fib d2 (toT d2) (tObj d1)
-        (D.comp (tIso d2).inv (D.comp f (tIso d1).hom)))).1
-  have huniqMap : ∀ {d1 d2 : D.Obj} (f : D.Hom d1 d2) (w' : C.Hom (tObj d1) (tObj d2)),
-      p.map w' = D.comp (tIso d2).inv (D.comp f (tIso d1).hom) → w' = liftMap f :=
-    fun {d1 d2} f =>
-      (Classical.choose_spec (section_exists_hom hC p hp fib d2 (toT d2) (tObj d1)
-        (D.comp (tIso d2).inv (D.comp f (tIso d1).hom)))).2
-  { obj := tObj
-    map := fun f => liftMap f
-    map_id := fun d => by
-      symm
-      apply huniqMap (D.id d) (C.id (tObj d))
-      rw [p.map_id, D.id_comp, (tIso d).inv_hom]
-    map_comp := fun {d1 d2 d3} g f => by
-      symm
-      apply huniqMap (D.comp g f) (C.comp (liftMap g) (liftMap f))
-      rw [p.map_comp, hliftMap g, hliftMap f]
-      rw [D.assoc (tIso d3).inv, D.assoc g, ← D.assoc (tIso d2).hom,
-          (tIso d2).hom_inv, D.id_comp, ← D.assoc g] }
-
-private theorem part1_section (C D : Cat.{0}) (hC : HasFiniteProducts C) (_hD : HasFiniteProducts D)
-    (p : Functor C D) (hp : PreservesFiniteProducts p) (fib : CartesianFibration p) :
-    ∃ (t : Functor D C),
-      Nonempty (Adjunction p t) ∧
-      Nonempty (NatIso (Functor.comp p t) (Functor.id D)) ∧
-      IsFullyFaithful t ∧
-      PreservesFiniteProducts t := by
-  let htermD : IsTerminal D (p.obj hC.term) := hp.1 hC.term (fun c => ⟨hC.termHom c, hC.term_uniq c⟩)
-  let toT : ∀ d : D.Obj, D.Hom d (p.obj hC.term) := fun d => Classical.choose (htermD d)
-  let t : Functor D C := buildSection hC p hp fib
-  let tIso : ∀ d : D.Obj, Iso D (p.obj (t.obj d)) d := fun d => fib.liftIso d hC.term (toT d)
-  have htMap : ∀ {d1 d2 : D.Obj} (f : D.Hom d1 d2),
-      p.map (t.map f) = D.comp (tIso d2).inv (D.comp f (tIso d1).hom) :=
-    fun {d1 d2} f =>
-      (Classical.choose_spec (section_exists_hom hC p hp fib d2 (toT d2) (t.obj d1)
-        (D.comp (tIso d2).inv (D.comp f (tIso d1).hom)))).1
-  have huniq : ∀ (x : C.Obj) (d : D.Obj) (w1 w2 : C.Hom x (t.obj d)),
-      p.map w1 = p.map w2 → w1 = w2 := by
-    intro x d w1 w2 hpw
-    rcases section_exists_hom hC p hp fib d (toT d) x (p.map w2) with ⟨w0, _, hu⟩
-    exact (hu w1 hpw).trans (hu w2 rfl).symm
-  let epsIso : NatIso (Functor.comp p t) (Functor.id D) :=
-    { hom :=
-        { app := fun d => (tIso d).hom
-          naturality := fun {d1 d2} f => by
-            show D.comp f (tIso d1).hom = D.comp (tIso d2).hom (p.map (t.map f))
-            rw [htMap f, ← D.assoc, (tIso d2).hom_inv, D.id_comp] }
-      inv :=
-        { app := fun d => (tIso d).inv
-          naturality := fun {d1 d2} f => by
-            show D.comp (p.map (t.map f)) (tIso d1).inv = D.comp (tIso d2).inv f
-            rw [htMap f, D.assoc, D.assoc, (tIso d1).hom_inv, D.comp_id] }
-      hom_inv := fun d => (tIso d).hom_inv
-      inv_hom := fun d => (tIso d).inv_hom }
-  let etaApp : ∀ c : C.Obj, C.Hom c (t.obj (p.obj c)) := fun c =>
-    Classical.choose (section_exists_hom hC p hp fib (p.obj c) (toT (p.obj c)) c (tIso (p.obj c)).inv)
-  have hetaMap : ∀ c : C.Obj, p.map (etaApp c) = (tIso (p.obj c)).inv := fun c =>
-    (Classical.choose_spec (section_exists_hom hC p hp fib (p.obj c) (toT (p.obj c)) c
-      (tIso (p.obj c)).inv)).1
-  let adj : Adjunction p t :=
-    { unit :=
-        { app := etaApp
-          naturality := fun {x y} f => by
-            show C.comp (t.map (p.map f)) (etaApp x) = C.comp (etaApp y) f
-            apply huniq x (p.obj y)
-            rw [p.map_comp, p.map_comp, htMap (p.map f), hetaMap x, hetaMap y]
-            rw [D.assoc, D.assoc, (tIso (p.obj x)).hom_inv, D.comp_id] }
-      counit := epsIso.hom
-      left_triangle := fun x => by
-        show D.comp (tIso (p.obj x)).hom (p.map (etaApp x)) = D.id (p.obj x)
-        rw [hetaMap x, (tIso (p.obj x)).hom_inv]
-      right_triangle := fun y => by
-        show C.comp (t.map (tIso y).hom) (etaApp (t.obj y)) = C.id (t.obj y)
-        apply huniq (t.obj y) y
-        rw [p.map_comp, p.map_id, htMap (tIso y).hom, hetaMap (t.obj y)]
-        rw [D.assoc, D.assoc, (tIso (p.obj (t.obj y))).hom_inv, D.comp_id, (tIso y).inv_hom] }
-  have hff : IsFullyFaithful t := by
-    intro d1 d2
-    constructor
-    · intro f g hfg
-      have hpfg := congrArg p.map hfg
-      rw [htMap f, htMap g] at hpfg
-      exact iso_cancel_right (tIso d1) (iso_cancel_left (isoSymm (tIso d2)) hpfg)
-    · intro h
-      let f : D.Hom d1 d2 := D.comp (tIso d2).hom (D.comp (p.map h) (tIso d1).inv)
-      refine ⟨f, ?_⟩
-      apply huniq (t.obj d1) d2
-      rw [htMap f]
-      dsimp [f]
-      rw [← D.assoc (tIso d2).inv, ← D.assoc (tIso d2).inv, (tIso d2).inv_hom, D.id_comp,
-          D.assoc, (tIso d1).inv_hom, D.comp_id]
-  exact ⟨t, ⟨adj⟩, ⟨epsIso⟩, hff, rightAdjoint_preservesFiniteProducts adj⟩
-
--- ============================================================================
--- Section 3: Part 2 — Left Kan Extension on Fun^×(C, E) via Precomposition t*
--- ============================================================================
-
-private def adjunction_precompTimes {C D : Cat.{0}} {E : Cat.{u}}
-    {p : Functor C D} {t : Functor D C}
-    (adj : Adjunction p t) (hp : PreservesFiniteProducts p) (ht : PreservesFiniteProducts t) :
-    Adjunction (precompTimes t ht E) (precompTimes p hp E) where
-  unit :=
-    { app := fun F =>
-        { app := fun c => F.toFunctor.map (adjUnit adj c)
-          naturality := fun {x y} f => by
-            show E.comp (F.toFunctor.map (t.map (p.map f))) (F.toFunctor.map (adjUnit adj x)) =
-                 E.comp (F.toFunctor.map (adjUnit adj y)) (F.toFunctor.map f)
-            rw [← F.toFunctor.map_comp, ← F.toFunctor.map_comp]
-            exact congrArg F.toFunctor.map (adjUnit_nat adj f) }
-      naturality := fun {F G} α => by
-        apply natTrans_ext; intro c
-        show E.comp (α.app (t.obj (p.obj c))) (F.toFunctor.map (adjUnit adj c)) =
-             E.comp (G.toFunctor.map (adjUnit adj c)) (α.app c)
-        exact (α.naturality (adjUnit adj c)).symm }
-  counit :=
-    { app := fun G =>
-        { app := fun d => G.toFunctor.map (adjCounit adj d)
-          naturality := fun {x y} f => by
-            show E.comp (G.toFunctor.map f) (G.toFunctor.map (adjCounit adj x)) =
-                 E.comp (G.toFunctor.map (adjCounit adj y)) (G.toFunctor.map (p.map (t.map f)))
-            rw [← G.toFunctor.map_comp, ← G.toFunctor.map_comp]
-            exact congrArg G.toFunctor.map (adjCounit_nat adj f) }
-      naturality := fun {G H} β => by
-        apply natTrans_ext; intro d
-        show E.comp (β.app d) (G.toFunctor.map (adjCounit adj d)) =
-             E.comp (H.toFunctor.map (adjCounit adj d)) (β.app (p.obj (t.obj d)))
-        exact (β.naturality (adjCounit adj d)).symm }
-  left_triangle := fun F => by
-    apply natTrans_ext; intro d
-    show E.comp (F.toFunctor.map (t.map (adjCounit adj d))) (F.toFunctor.map (adjUnit adj (t.obj d))) =
-         E.id (F.toFunctor.obj (t.obj d))
-    rw [← F.toFunctor.map_comp, adj_right_tri adj d, F.toFunctor.map_id]
-  right_triangle := fun G => by
-    apply natTrans_ext; intro c
-    show E.comp (G.toFunctor.map (adjCounit adj (p.obj c))) (G.toFunctor.map (p.map (adjUnit adj c))) =
-         E.id (G.toFunctor.obj (p.obj c))
-    rw [← G.toFunctor.map_comp, adj_left_tri adj c, G.toFunctor.map_id]
-
-private def natIso_precompTimes {C D : Cat.{0}} {E : Cat.{u}}
-    {p : Functor C D} {t : Functor D C}
-    (hp : PreservesFiniteProducts p) (ht : PreservesFiniteProducts t)
-    (e : NatIso (Functor.comp p t) (Functor.id D)) :
-    NatIso (Functor.comp (precompTimes t ht E) (precompTimes p hp E)) (Functor.id (FunTimes D E)) :=
-  let eHom : ∀ d : D.Obj, D.Hom (p.obj (t.obj d)) d := fun d => e.hom.app d
-  let eInv : ∀ d : D.Obj, D.Hom d (p.obj (t.obj d)) := fun d => e.inv.app d
-  have heHom_nat : ∀ {x y : D.Obj} (f : D.Hom x y),
-      D.comp f (eHom x) = D.comp (eHom y) (p.map (t.map f)) := fun f => e.hom.naturality f
-  have heInv_nat : ∀ {x y : D.Obj} (f : D.Hom x y),
-      D.comp (p.map (t.map f)) (eInv x) = D.comp (eInv y) f := fun f => e.inv.naturality f
-  { hom :=
-      { app := fun G =>
-          { app := fun d => G.toFunctor.map (eHom d)
-            naturality := fun {x y} f => by
-              show E.comp (G.toFunctor.map f) (G.toFunctor.map (eHom x)) =
-                   E.comp (G.toFunctor.map (eHom y)) (G.toFunctor.map (p.map (t.map f)))
-              rw [← G.toFunctor.map_comp, ← G.toFunctor.map_comp]
-              exact congrArg G.toFunctor.map (heHom_nat f) }
-        naturality := fun {G H} β => by
-          apply natTrans_ext; intro d
-          show E.comp (β.app d) (G.toFunctor.map (eHom d)) =
-               E.comp (H.toFunctor.map (eHom d)) (β.app (p.obj (t.obj d)))
-          exact (β.naturality (eHom d)).symm }
-    inv :=
-      { app := fun G =>
-          { app := fun d => G.toFunctor.map (eInv d)
-            naturality := fun {x y} f => by
-              show E.comp (G.toFunctor.map (p.map (t.map f))) (G.toFunctor.map (eInv x)) =
-                   E.comp (G.toFunctor.map (eInv y)) (G.toFunctor.map f)
-              rw [← G.toFunctor.map_comp, ← G.toFunctor.map_comp]
-              exact congrArg G.toFunctor.map (heInv_nat f) }
-        naturality := fun {G H} β => by
-          apply natTrans_ext; intro d
-          show E.comp (β.app (p.obj (t.obj d))) (G.toFunctor.map (eInv d)) =
-               E.comp (H.toFunctor.map (eInv d)) (β.app d)
-          exact (β.naturality (eInv d)).symm }
-    hom_inv := fun G => by
-      apply natTrans_ext; intro d
-      show E.comp (G.toFunctor.map (eHom d)) (G.toFunctor.map (eInv d)) = E.id (G.toFunctor.obj d)
-      have hhi : D.comp (eHom d) (eInv d) = D.id d := e.hom_inv d
-      rw [← G.toFunctor.map_comp, hhi, G.toFunctor.map_id]
-    inv_hom := fun G => by
-      apply natTrans_ext; intro d
-      show E.comp (G.toFunctor.map (eInv d)) (G.toFunctor.map (eHom d)) =
-           E.id (G.toFunctor.obj (p.obj (t.obj d)))
-      have hih : D.comp (eInv d) (eHom d) = D.id (p.obj (t.obj d)) := e.inv_hom d
-      rw [← G.toFunctor.map_comp, hih, G.toFunctor.map_id] }
-
-private theorem part2_lan_funTimes (C D : Cat.{0}) (E : Cat.{u})
-    (hC : HasFiniteProducts C) (hD : HasFiniteProducts D)
-    (p : Functor C D) (hp : PreservesFiniteProducts p) (fib : CartesianFibration p) :
-    ∃ (Lan : Functor (FunTimes C E) (FunTimes D E)),
-      Nonempty (Adjunction Lan (precompTimes p hp E)) ∧
-      Nonempty (NatIso (Functor.comp Lan (precompTimes p hp E)) (Functor.id (FunTimes D E))) := by
-  rcases part1_section C D hC hD p hp fib with ⟨t, ⟨adj⟩, ⟨epsIso⟩, _, ht⟩
-  exact ⟨precompTimes t ht E,
-    ⟨adjunction_precompTimes adj hp ht⟩,
-    ⟨natIso_precompTimes hp ht epsIso⟩⟩
-
--- ============================================================================
--- Section 4: Part 3 — General Adjoint-Triple Cocartesian Fibration Theorem
--- ============================================================================
-
-/-- If `U ⊣ R` and `U ∘ R ≅ id_B`, then `adjUR.counit : U ∘ R → id_B` is itself a natural
-    isomorphism. -/
-private def counit_natIso_of_natIso {A B : Cat.{u}} {U : Functor A B} {R : Functor B A}
-    (adjUR : Adjunction U R) (isoUR : NatIso (Functor.comp U R) (Functor.id B)) :
-    NatIso (Functor.comp U R) (Functor.id B) :=
-  let ih : ∀ b : B.Obj, B.Hom (U.obj (R.obj b)) b := fun b => isoUR.hom.app b
-  let ii : ∀ b : B.Obj, B.Hom b (U.obj (R.obj b)) := fun b => isoUR.inv.app b
-  have hih_nat : ∀ {x y : B.Obj} (f : B.Hom x y),
-      B.comp f (ih x) = B.comp (ih y) (U.map (R.map f)) := fun f => isoUR.hom.naturality f
-  have hii_nat : ∀ {x y : B.Obj} (f : B.Hom x y),
-      B.comp (U.map (R.map f)) (ii x) = B.comp (ii y) f := fun f => isoUR.inv.naturality f
-  have hhi : ∀ b : B.Obj, B.comp (ih b) (ii b) = B.id b := fun b => isoUR.hom_inv b
-  have hih : ∀ b : B.Obj, B.comp (ii b) (ih b) = B.id (U.obj (R.obj b)) := fun b => isoUR.inv_hom b
-  let αApp : ∀ b : B.Obj, B.Hom b b := fun b => B.comp (adjCounit adjUR b) (ii b)
-  have hα_nat : ∀ {x y : B.Obj} (f : B.Hom x y), B.comp f (αApp x) = B.comp (αApp y) f := by
-    intro x y f
-    dsimp [αApp]
-    rw [← B.assoc, adjCounit_nat adjUR f, B.assoc, hii_nat f, ← B.assoc]
-  let βApp : ∀ b : B.Obj, B.Hom b b := fun b =>
-    B.comp (ih b) (B.comp (ih (U.obj (R.obj b))) (B.comp (U.map (adjUnit adjUR (R.obj b))) (ii b)))
-  have hαβ : ∀ b : B.Obj, B.comp (αApp b) (βApp b) = B.id b := fun b => by
-    dsimp [αApp, βApp]
-    rw [B.assoc (adjCounit adjUR b), ← B.assoc (ii b), hih b, B.id_comp]
-    rw [← B.assoc (adjCounit adjUR b), hih_nat (adjCounit adjUR b),
-        B.assoc (ih b), ← B.assoc (U.map (R.map (adjCounit adjUR b))),
-        ← U.map_comp, adj_right_tri adjUR b, U.map_id, B.id_comp, hhi b]
-  have hβα : ∀ b : B.Obj, B.comp (βApp b) (αApp b) = B.id b := fun b => by
-    rw [hα_nat (βApp b), hαβ b]
-  have hstep : ∀ b : B.Obj, B.comp (βApp b) (adjCounit adjUR b) = ih b := fun b => by
-    calc B.comp (βApp b) (adjCounit adjUR b)
-        = B.comp (B.comp (βApp b) (adjCounit adjUR b)) (B.id (U.obj (R.obj b))) := (B.comp_id _).symm
-      _ = B.comp (B.comp (βApp b) (adjCounit adjUR b)) (B.comp (ii b) (ih b)) := by rw [← hih b]
-      _ = B.comp (B.comp (βApp b) (αApp b)) (ih b) := by
-            dsimp [αApp]; rw [B.assoc (βApp b), ← B.assoc (adjCounit adjUR b), ← B.assoc (βApp b)]
-      _ = B.comp (B.id b) (ih b) := by rw [hβα b]
-      _ = ih b := B.id_comp _
-  have hlinv : ∀ b : B.Obj,
-      B.comp (B.comp (ii b) (βApp b)) (adjCounit adjUR b) = B.id (U.obj (R.obj b)) := fun b => by
-    rw [B.assoc, hstep b, hih b]
-  have hrinv : ∀ b : B.Obj,
-      B.comp (adjCounit adjUR b) (B.comp (ii b) (βApp b)) = B.id b := fun b => by
-    rw [← B.assoc]
-    exact hαβ b
-  { hom := adjUR.counit
-    inv :=
-      { app := fun b => B.comp (ii b) (βApp b)
-        naturality := fun {x y} f => by
-          show B.comp (U.map (R.map f)) (B.comp (ii x) (βApp x)) =
-               B.comp (B.comp (ii y) (βApp y)) f
-          have hleft : ∀ (u v : B.Hom x (U.obj (R.obj y))),
-              B.comp (adjCounit adjUR y) u = B.comp (adjCounit adjUR y) v → u = v := by
-            intro u v huv
-            calc u = B.comp (B.id _) u := (B.id_comp u).symm
-              _ = B.comp (B.comp (B.comp (ii y) (βApp y)) (adjCounit adjUR y)) u := by rw [hlinv y]
-              _ = B.comp (B.comp (ii y) (βApp y)) (B.comp (adjCounit adjUR y) u) := B.assoc _ _ _
-              _ = B.comp (B.comp (ii y) (βApp y)) (B.comp (adjCounit adjUR y) v) := by rw [huv]
-              _ = B.comp (B.comp (B.comp (ii y) (βApp y)) (adjCounit adjUR y)) v := (B.assoc _ _ _).symm
-              _ = B.comp (B.id _) v := by rw [hlinv y]
-              _ = v := B.id_comp v
-          apply hleft
-          rw [← B.assoc, ← adjCounit_nat adjUR f, B.assoc, hrinv x, B.comp_id,
-              ← B.assoc, hrinv y, B.id_comp] }
-    hom_inv := hrinv
-    inv_hom := hlinv }
-
-/-- From `L ⊣ U ⊣ R` and `U ∘ R ≅ id_B`, the unit `adjLU.unit : id_B → U ∘ L` is a
-    natural isomorphism. -/
-private def unit_natIso_of_triple {A B : Cat.{u}} {U : Functor A B} {L R : Functor B A}
-    (adjLU : Adjunction L U) (adjUR : Adjunction U R)
-    (isoUR : NatIso (Functor.comp U R) (Functor.id B)) :
-    NatIso (Functor.id B) (Functor.comp U L) :=
-  let eps := counit_natIso_of_natIso adjUR isoUR
-  let eh : ∀ b : B.Obj, B.Hom (U.obj (R.obj b)) b := fun b => eps.hom.app b
-  let ei : ∀ b : B.Obj, B.Hom b (U.obj (R.obj b)) := fun b => eps.inv.app b
-  have hei_nat : ∀ {x y : B.Obj} (f : B.Hom x y),
-      B.comp (U.map (R.map f)) (ei x) = B.comp (ei y) f := fun f => eps.inv.naturality f
-  have heh_eq : ∀ b : B.Obj, eh b = adjCounit adjUR b := fun _ => rfl
-  have heps_hi : ∀ b : B.Obj, B.comp (eh b) (ei b) = B.id b := fun b => eps.hom_inv b
-  let phi : ∀ b : B.Obj, A.Hom (L.obj b) (R.obj b) := fun b => adj_toLeft adjLU (ei b)
-  let invApp : ∀ b : B.Obj, B.Hom (U.obj (L.obj b)) b := fun b => B.comp (eh b) (U.map (phi b))
-  have hphi_unit : ∀ b : B.Obj, B.comp (U.map (phi b)) (adjUnit adjLU b) = ei b := fun b =>
-    adj_toRight_toLeft adjLU (ei b)
-  have hinv_unit : ∀ b : B.Obj, B.comp (invApp b) (adjUnit adjLU b) = B.id b := fun b => by
-    dsimp [invApp]
-    rw [B.assoc, hphi_unit b, heps_hi b]
-  have hunit_inv : ∀ b : B.Obj, B.comp (adjUnit adjLU b) (invApp b) = B.id (U.obj (L.obj b)) := fun b => by
-    apply adj_toRight_inj adjUR
-    dsimp [adj_toRight, invApp]
-    rw [R.map_comp, R.map_comp, A.assoc (R.map (adjUnit adjLU b)), A.assoc (R.map (eh b)),
-        adjUnit_nat adjUR (phi b), ← A.assoc (R.map (eh b)), heh_eq b, adj_right_tri adjUR b,
-        A.id_comp, R.map_id, A.id_comp]
-    apply adj_toRight_inj adjLU
-    dsimp [adj_toRight]
-    rw [U.map_comp, B.assoc, hphi_unit b, hei_nat (adjUnit adjLU b)]
-    have heps_unit : U.map (adjUnit adjUR (L.obj b)) = ei (U.obj (L.obj b)) := by
-      let eIso : Iso B (U.obj (R.obj (U.obj (L.obj b)))) (U.obj (L.obj b)) :=
-        ⟨eh _, ei _, eps.hom_inv _, eps.inv_hom _⟩
-      apply iso_cancel_left eIso
-      dsimp [eIso]
-      rw [heps_hi, heh_eq]
-      exact adj_left_tri adjUR (L.obj b)
-    rw [heps_unit]
-  { hom := adjLU.unit
-    inv :=
-      { app := invApp
-        naturality := fun {x y} f => by
-          show B.comp f (invApp x) = B.comp (invApp y) (U.map (L.map f))
-          calc B.comp f (invApp x)
-              = B.comp (B.id y) (B.comp f (invApp x)) := (B.id_comp _).symm
-            _ = B.comp (B.comp (invApp y) (adjUnit adjLU y)) (B.comp f (invApp x)) := by
-                  rw [hinv_unit y]
-            _ = B.comp (invApp y) (B.comp (B.comp (adjUnit adjLU y) f) (invApp x)) := by
-                  rw [B.assoc, ← B.assoc (adjUnit adjLU y)]
-            _ = B.comp (invApp y) (B.comp (B.comp (U.map (L.map f)) (adjUnit adjLU x)) (invApp x)) := by
-                  rw [adjUnit_nat adjLU f]
-            _ = B.comp (invApp y) (B.comp (U.map (L.map f)) (B.comp (adjUnit adjLU x) (invApp x))) := by
-                  rw [B.assoc (U.map (L.map f))]
-            _ = B.comp (invApp y) (U.map (L.map f)) := by
-                  rw [hunit_inv x, B.comp_id] }
-    hom_inv := hunit_inv
-    inv_hom := hinv_unit }
-
-/-- Adjoint-triple cocartesian fibration theorem. -/
-private theorem part3_adjoint_triple (A B : Cat.{u}) (hpo : HasPushouts A)
-    (U : Functor A B) (L R : Functor B A)
-    (adjLU : Adjunction L U) (adjUR : Adjunction U R)
-    (isoUR : NatIso (Functor.comp U R) (Functor.id B)) :
-    Nonempty (NatIso (Functor.id B) (Functor.comp U L)) ∧
-    PreservesPushouts U ∧
-    IsCocartesianFibration U := by
-  let uIso : NatIso (Functor.id B) (Functor.comp U L) := unit_natIso_of_triple adjLU adjUR isoUR
-  let uh : ∀ b : B.Obj, B.Hom b (U.obj (L.obj b)) := fun b => uIso.hom.app b
-  let ui : ∀ b : B.Obj, B.Hom (U.obj (L.obj b)) b := fun b => uIso.inv.app b
-  have huh_eq : ∀ b : B.Obj, uh b = adjUnit adjLU b := fun _ => rfl
-  have huh_nat : ∀ {x y : B.Obj} (f : B.Hom x y),
-      B.comp (U.map (L.map f)) (uh x) = B.comp (uh y) f := fun f => uIso.hom.naturality f
-  have hui_nat : ∀ {x y : B.Obj} (f : B.Hom x y),
-      B.comp f (ui x) = B.comp (ui y) (U.map (L.map f)) := fun f => uIso.inv.naturality f
-  have hu_hi : ∀ b : B.Obj, B.comp (uh b) (ui b) = B.id (U.obj (L.obj b)) := fun b => uIso.hom_inv b
-  have hu_ih : ∀ b : B.Obj, B.comp (ui b) (uh b) = B.id b := fun b => uIso.inv_hom b
-  have hpoU : PreservesPushouts U := leftAdjoint_preservesPushouts adjUR
-  refine ⟨⟨uIso⟩, hpoU, ?_⟩
-  intro a1 b2 f
-  let eps1 : A.Hom (L.obj (U.obj a1)) a1 := adjCounit adjLU a1
-  let Lf : A.Hom (L.obj (U.obj a1)) (L.obj b2) := L.map f
-  let a2 : A.Obj := hpo.poObj eps1 Lf
-  let g : A.Hom a1 a2 := hpo.inl eps1 Lf
-  let j : A.Hom (L.obj b2) a2 := hpo.inr eps1 Lf
-  have hpo_a2 : IsPushout A eps1 Lf a2 g j :=
-    ⟨hpo.comm eps1 Lf, fun w u v huv =>
-      ⟨hpo.desc eps1 Lf u v huv, hpo.desc_inl eps1 Lf u v huv,
-       hpo.desc_inr eps1 Lf u v huv, hpo.desc_uniq eps1 Lf u v huv⟩⟩
-  have hpo_Ua2 : IsPushout B (U.map eps1) (U.map Lf) (U.obj a2) (U.map g) (U.map j) :=
-    hpoU eps1 Lf g j hpo_a2
-  have hUeps1 : U.map eps1 = ui (U.obj a1) := by
-    have htri : B.comp (U.map eps1) (uh (U.obj a1)) = B.id (U.obj a1) := adj_right_tri adjLU a1
-    have h1 := congrArg (fun k => B.comp k (ui (U.obj a1))) htri
-    rw [B.assoc, hu_hi (U.obj a1), B.comp_id, B.id_comp] at h1
-    exact h1
-  have hsq : B.comp f (U.map eps1) = B.comp (ui b2) (U.map Lf) := by
-    rw [hUeps1]
-    exact hui_nat f
-  rcases hpo_Ua2.2 b2 f (ui b2) hsq with ⟨ehom, hehom_g, hehom_j, _⟩
-  let einv : B.Hom b2 (U.obj a2) := B.comp (U.map j) (uh b2)
-  have heinv_f : B.comp einv f = U.map g := by
-    dsimp [einv]
-    rw [B.assoc, ← huh_nat f, ← B.assoc, ← hpo_Ua2.1, B.assoc, hUeps1,
-        hu_ih (U.obj a1), B.comp_id]
-  have he_hom_inv : B.comp ehom einv = B.id b2 := by
-    dsimp [einv]
-    rw [← B.assoc, hehom_j, hu_ih b2]
-  have he_inv_hom : B.comp einv ehom = B.id (U.obj a2) := by
-    rcases hpo_Ua2.2 (U.obj a2) (U.map g) (U.map j) hpo_Ua2.1 with ⟨h0, _, _, h0_uniq⟩
-    have h1 : B.comp (B.comp einv ehom) (U.map g) = U.map g := by
-      rw [B.assoc, hehom_g, heinv_f]
-    have h2 : B.comp (B.comp einv ehom) (U.map j) = U.map j := by
-      rw [B.assoc, hehom_j]
-      dsimp [einv]
-      rw [B.assoc, hu_hi b2, B.comp_id]
-    exact (h0_uniq _ h1 h2).trans (h0_uniq _ (B.id_comp _) (B.id_comp _)).symm
-  let e : Iso B (U.obj a2) b2 := ⟨ehom, einv, he_hom_inv, he_inv_hom⟩
-  refine ⟨a2, e, g, hehom_g, ?_⟩
-  intro x k u hu
-  let v : A.Hom (L.obj b2) x := adj_toLeft adjLU (B.comp u einv)
-  have hkv : A.comp k eps1 = A.comp v Lf := by
-    apply adj_toRight_inj adjLU
-    dsimp [adj_toRight, v]
-    rw [U.map_comp, B.assoc, adj_right_tri adjLU a1, B.comp_id]
-    rw [U.map_comp, B.assoc, adjUnit_nat adjLU f, ← B.assoc,
-        adj_right_left_eq adjLU (B.comp u einv), B.assoc, heinv_f, hu]
-  let w : A.Hom a2 x := hpo.desc eps1 Lf k v hkv
-  have hwg : A.comp w g = k := hpo.desc_inl eps1 Lf k v hkv
-  have hwj : A.comp w j = v := hpo.desc_inr eps1 Lf k v hkv
-  have hUw : U.map w = u := by
-    have hUw_g : B.comp (U.map w) (U.map g) = U.map k := by rw [← U.map_comp, hwg]
-    have hUw_j : B.comp (U.map w) (U.map j) = B.comp u (U.map j) := by
-      rw [← U.map_comp, hwj]
-      let uIsoB : Iso B b2 (U.obj (L.obj b2)) := ⟨uh b2, ui b2, hu_hi b2, hu_ih b2⟩
-      apply iso_cancel_right uIsoB
-      dsimp [uIsoB, v]
-      rw [huh_eq b2, adj_right_left_eq adjLU (B.comp u einv)]
-      dsimp [einv]
-      rw [B.assoc, huh_eq b2]
-    rcases hpo_Ua2.2 (U.obj x) (U.map k) (B.comp u (U.map j))
-        (by rw [← hu, B.assoc, hpo_Ua2.1, ← B.assoc]) with ⟨h0, _, _, h0_uniq⟩
-    exact (h0_uniq (U.map w) hUw_g hUw_j).trans (h0_uniq u hu rfl).symm
-  refine ⟨w, hwg, hUw, ?_⟩
-  intro w' hw'g hUw'
-  apply hpo.desc_uniq eps1 Lf k v hkv w' hw'g
-  apply adj_toRight_inj adjLU
-  dsimp [adj_toRight, v]
-  rw [adj_right_left_eq adjLU (B.comp u einv)]
-  dsimp [einv]
-  rw [U.map_comp, hUw', B.assoc, huh_eq b2]
-
--- ============================================================================
--- Section 5: Part 4 — Main MO 441868 Theorem (Lan_p^× is a Cocartesian Fibration)
--- ============================================================================
-
-/-- Pointwise pushouts in `Fun(C, E)` from pushouts in `E`. -/
-private def funCat_hasPushouts (C : Cat.{0}) (E : Cat.{u}) (hpo : HasPushouts E) :
-    HasPushouts (FunCat C E) where
-  poObj := fun {F G H} α β =>
-    { obj := fun c => hpo.poObj (α.app c) (β.app c)
-      map := fun {x y} f =>
-        hpo.desc (α.app x) (β.app x)
-          (E.comp (hpo.inl (α.app y) (β.app y)) (G.map f))
-          (E.comp (hpo.inr (α.app y) (β.app y)) (H.map f))
-          (by
-            have hα : E.comp (G.map f) (α.app x) = E.comp (α.app y) (F.map f) := α.naturality f
-            have hβ : E.comp (H.map f) (β.app x) = E.comp (β.app y) (F.map f) := β.naturality f
-            rw [E.assoc, hα, ← E.assoc, hpo.comm (α.app y) (β.app y), E.assoc, ← hβ, ← E.assoc])
-      map_id := fun x => by
-        symm
-        apply hpo.desc_uniq (α.app x) (β.app x)
-        · rw [E.id_comp, G.map_id, E.comp_id]
-        · rw [E.id_comp, H.map_id, E.comp_id]
-      map_comp := fun {x y z} g f => by
-        symm
-        apply hpo.desc_uniq (α.app x) (β.app x)
-        · rw [E.assoc, hpo.desc_inl, ← E.assoc, hpo.desc_inl, E.assoc, G.map_comp]
-        · rw [E.assoc, hpo.desc_inr, ← E.assoc, hpo.desc_inr, E.assoc, H.map_comp] }
-  inl := fun {F G H} α β =>
-    { app := fun c => hpo.inl (α.app c) (β.app c)
-      naturality := fun {x y} f => hpo.desc_inl (α.app x) (β.app x) _ _ _ }
-  inr := fun {F G H} α β =>
-    { app := fun c => hpo.inr (α.app c) (β.app c)
-      naturality := fun {x y} f => hpo.desc_inr (α.app x) (β.app x) _ _ _ }
-  comm := fun α β => by
-    apply natTrans_ext; intro c
-    exact hpo.comm (α.app c) (β.app c)
-  desc := fun {F G H W} α β u v huv =>
-    { app := fun c => hpo.desc (α.app c) (β.app c) (u.app c) (v.app c)
-        (congrArg (fun τ => τ.app c) huv)
-      naturality := fun {x y} f => by
-        have hα : E.comp (G.map f) (α.app x) = E.comp (α.app y) (F.map f) := α.naturality f
-        have hβ : E.comp (H.map f) (β.app x) = E.comp (β.app y) (F.map f) := β.naturality f
-        have hu : E.comp (W.map f) (u.app x) = E.comp (u.app y) (G.map f) := u.naturality f
-        have hv : E.comp (W.map f) (v.app x) = E.comp (v.app y) (H.map f) := v.naturality f
-        have huvx : E.comp (u.app x) (α.app x) = E.comp (v.app x) (β.app x) :=
-          congrArg (fun τ => τ.app x) huv
-        have huvy : E.comp (u.app y) (α.app y) = E.comp (v.app y) (β.app y) :=
-          congrArg (fun τ => τ.app y) huv
-        have hcomm_y : E.comp (E.comp (u.app y) (G.map f)) (α.app x) =
-            E.comp (E.comp (v.app y) (H.map f)) (β.app x) := by
-          rw [E.assoc, hα, ← E.assoc, huvy, E.assoc, ← hβ, ← E.assoc]
-        have hl : E.comp (E.comp (W.map f) (hpo.desc (α.app x) (β.app x) (u.app x) (v.app x) huvx))
-            (hpo.inl (α.app x) (β.app x)) = E.comp (u.app y) (G.map f) := by
-          rw [E.assoc, hpo.desc_inl, hu]
-        have hr : E.comp (E.comp (W.map f) (hpo.desc (α.app x) (β.app x) (u.app x) (v.app x) huvx))
-            (hpo.inr (α.app x) (β.app x)) = E.comp (v.app y) (H.map f) := by
-          rw [E.assoc, hpo.desc_inr, hv]
-        have hpo_sq : E.comp (E.comp (hpo.inl (α.app y) (β.app y)) (G.map f)) (α.app x) =
-            E.comp (E.comp (hpo.inr (α.app y) (β.app y)) (H.map f)) (β.app x) := by
-          rw [E.assoc, hα, ← E.assoc, hpo.comm (α.app y) (β.app y), E.assoc, ← hβ, ← E.assoc]
-        have hl2 : E.comp (E.comp (hpo.desc (α.app y) (β.app y) (u.app y) (v.app y) huvy)
-            (hpo.desc (α.app x) (β.app x)
-              (E.comp (hpo.inl (α.app y) (β.app y)) (G.map f))
-              (E.comp (hpo.inr (α.app y) (β.app y)) (H.map f)) hpo_sq))
-            (hpo.inl (α.app x) (β.app x)) = E.comp (u.app y) (G.map f) := by
-          rw [E.assoc, hpo.desc_inl, ← E.assoc, hpo.desc_inl]
-        have hr2 : E.comp (E.comp (hpo.desc (α.app y) (β.app y) (u.app y) (v.app y) huvy)
-            (hpo.desc (α.app x) (β.app x)
-              (E.comp (hpo.inl (α.app y) (β.app y)) (G.map f))
-              (E.comp (hpo.inr (α.app y) (β.app y)) (H.map f)) hpo_sq))
-            (hpo.inr (α.app x) (β.app x)) = E.comp (v.app y) (H.map f) := by
-          rw [E.assoc, hpo.desc_inr, ← E.assoc, hpo.desc_inr]
-        exact (hpo.desc_uniq (α.app x) (β.app x) _ _ hcomm_y _ hl hr).trans
-          (hpo.desc_uniq (α.app x) (β.app x) _ _ hcomm_y _ hl2 hr2).symm }
-  desc_inl := fun α β u v _ => by
-    apply natTrans_ext; intro c
-    exact hpo.desc_inl (α.app c) (β.app c) (u.app c) (v.app c) _
-  desc_inr := fun α β u v _ => by
-    apply natTrans_ext; intro c
-    exact hpo.desc_inr (α.app c) (β.app c) (u.app c) (v.app c) _
-  desc_uniq := fun α β u v _ k hk1 hk2 => by
-    apply natTrans_ext; intro c
-    exact hpo.desc_uniq (α.app c) (β.app c) (u.app c) (v.app c) _ (k.app c)
-      (congrArg (fun τ => τ.app c) hk1) (congrArg (fun τ => τ.app c) hk2)
-
-/-- Any reflective subcategory of a category with pushouts has pushouts. -/
-private def reflective_hasPushouts {A B : Cat.{u}} (hpo : HasPushouts B)
-    (L : Functor B A) (I : Functor A B) (adj : Adjunction L I)
-    (iso : NatIso (Functor.comp L I) (Functor.id A)) : HasPushouts A :=
-  let eps := counit_natIso_of_natIso adj iso
-  let eh : ∀ a : A.Obj, A.Hom (L.obj (I.obj a)) a := fun a => eps.hom.app a
-  let ei : ∀ a : A.Obj, A.Hom a (L.obj (I.obj a)) := fun a => eps.inv.app a
-  have heh_eq : ∀ a : A.Obj, eh a = adjCounit adj a := fun _ => rfl
-  have hei_nat : ∀ {x y : A.Obj} (f : A.Hom x y),
-      A.comp (L.map (I.map f)) (ei x) = A.comp (ei y) f := fun f => eps.inv.naturality f
-  have heh_nat : ∀ {x y : A.Obj} (f : A.Hom x y),
-      A.comp f (eh x) = A.comp (eh y) (L.map (I.map f)) := fun f => eps.hom.naturality f
-  have heps_hi : ∀ a : A.Obj, A.comp (eh a) (ei a) = A.id a := fun a => eps.hom_inv a
-  have heps_ih : ∀ a : A.Obj, A.comp (ei a) (eh a) = A.id (L.obj (I.obj a)) := fun a => eps.inv_hom a
-  { poObj := fun {a b c} f g => L.obj (hpo.poObj (I.map f) (I.map g))
-    inl := fun {a b c} f g => A.comp (L.map (hpo.inl (I.map f) (I.map g))) (ei b)
-    inr := fun {a b c} f g => A.comp (L.map (hpo.inr (I.map f) (I.map g))) (ei c)
-    comm := fun {a b c} f g => by
-      rw [A.assoc, ← hei_nat f, ← A.assoc, ← L.map_comp, hpo.comm (I.map f) (I.map g),
-          L.map_comp, A.assoc, hei_nat g, ← A.assoc]
-    desc := fun {a b c w} f g u v huv =>
-      adj_toLeft adj (hpo.desc (I.map f) (I.map g) (I.map u) (I.map v)
-        (by rw [← I.map_comp, huv, I.map_comp]))
-    desc_inl := fun {a b c w} f g u v huv => by
-      dsimp [adj_toLeft]
-      rw [← A.assoc, A.assoc (adjCounit adj w), ← L.map_comp, hpo.desc_inl,
-          ← heh_eq w, ← heh_nat u, A.assoc, heps_hi b, A.comp_id]
-    desc_inr := fun {a b c w} f g u v huv => by
-      dsimp [adj_toLeft]
-      rw [← A.assoc, A.assoc (adjCounit adj w), ← L.map_comp, hpo.desc_inr,
-          ← heh_eq w, ← heh_nat v, A.assoc, heps_hi c, A.comp_id]
-    desc_uniq := fun {a b c w} f g u v huv k hk1 hk2 => by
-      apply adj_toRight_inj adj
-      rw [adj_toRight_toLeft]
-      apply hpo.desc_uniq (I.map f) (I.map g) (I.map u) (I.map v)
-      · dsimp [adj_toRight]
-        rw [B.assoc, ← adjUnit_nat adj (hpo.inl (I.map f) (I.map g)), ← B.assoc, ← I.map_comp]
-        have h1 : A.comp k (L.map (hpo.inl (I.map f) (I.map g))) = A.comp u (eh b) := by
-          have h := congrArg (fun m => A.comp m (eh b)) hk1
-          rw [A.assoc, A.assoc, heps_ih b, A.comp_id] at h
-          exact h
-        rw [h1, I.map_comp, B.assoc, heh_eq b, adj_right_tri adj b, B.comp_id]
-      · dsimp [adj_toRight]
-        rw [B.assoc, ← adjUnit_nat adj (hpo.inr (I.map f) (I.map g)), ← B.assoc, ← I.map_comp]
-        have h2 : A.comp k (L.map (hpo.inr (I.map f) (I.map g))) = A.comp v (eh c) := by
-          have h := congrArg (fun m => A.comp m (eh c)) hk2
-          rw [A.assoc, A.assoc, heps_ih c, A.comp_id] at h
-          exact h
-        rw [h2, I.map_comp, B.assoc, heh_eq c, adj_right_tri adj c, B.comp_id] }
-
-/-- Construct a left adjoint to `precompTimes t ht E` from `LanT ⊣ precomp t E` and
-    `reflC ⊣ inclTimes C E`. -/
-private def leftAdjoint_precompTimes {C D : Cat.{0}} {E : Cat.{u}}
-    (t : Functor D C) (ht : PreservesFiniteProducts t)
-    (reflC : Functor (FunCat C E) (FunTimes C E))
-    (adjRefl : Adjunction reflC (inclTimes C E))
-    (LanT : Functor (FunCat D E) (FunCat C E))
-    (adjLanT : Adjunction LanT (precomp t E)) :
-    Adjunction (Functor.comp reflC (Functor.comp LanT (inclTimes D E))) (precompTimes t ht E) where
-  unit :=
-    { app := fun G =>
-        NatTrans.comp
-          ((precomp t E).map (adjUnit adjRefl (LanT.obj ((inclTimes D E).obj G))))
-          (adjUnit adjLanT ((inclTimes D E).obj G))
-      naturality := fun {G H} α => by
-        let G0 := (inclTimes D E).obj G
-        let H0 := (inclTimes D E).obj H
-        let α0 : (FunCat D E).Hom G0 H0 := (inclTimes D E).map α
-        have h1 := adjUnit_nat adjRefl (LanT.map α0)
-        have h2 := adjUnit_nat adjLanT α0
-        apply natTrans_ext; intro d
-        have h1d : E.comp ((reflC.map (LanT.map α0)).app (t.obj d))
-            ((adjUnit adjRefl (LanT.obj G0)).app (t.obj d)) =
-            E.comp ((adjUnit adjRefl (LanT.obj H0)).app (t.obj d))
-              ((LanT.map α0).app (t.obj d)) :=
-          congrArg (fun τ => τ.app (t.obj d)) h1
-        have h2d : E.comp ((LanT.map α0).app (t.obj d)) ((adjUnit adjLanT G0).app d) =
-            E.comp ((adjUnit adjLanT H0).app d) (α0.app d) :=
-          congrArg (fun τ => τ.app d) h2
-        exact ((E.assoc _ _ _).symm.trans
-          (congrArg (fun k => E.comp k ((adjUnit adjLanT G0).app d)) h1d)).trans
-          ((E.assoc _ _ _).trans
-          ((congrArg (E.comp ((adjUnit adjRefl (LanT.obj H0)).app (t.obj d))) h2d).trans
-          (E.assoc _ _ _).symm)) }
-  counit :=
-    { app := fun F =>
-        NatTrans.comp
-          (adjCounit adjRefl F)
-          (reflC.map (adjCounit adjLanT ((inclTimes C E).obj F)))
-      naturality := fun {F1 F2} β => by
-        let β0 : (FunCat C E).Hom ((inclTimes C E).obj F1) ((inclTimes C E).obj F2) :=
-          (inclTimes C E).map β
-        have h1 : (FunTimes C E).comp β (adjCounit adjRefl F1) =
-            (FunTimes C E).comp (adjCounit adjRefl F2) (reflC.map β0) :=
-          adjCounit_nat adjRefl β
-        have h2 : (FunCat C E).comp β0 (adjCounit adjLanT ((inclTimes C E).obj F1)) =
-            (FunCat C E).comp (adjCounit adjLanT ((inclTimes C E).obj F2))
-              (LanT.map ((precomp t E).map β0)) :=
-          adjCounit_nat adjLanT β0
-        show (FunTimes C E).comp β ((FunTimes C E).comp (adjCounit adjRefl F1)
-               (reflC.map (adjCounit adjLanT ((inclTimes C E).obj F1)))) =
-             (FunTimes C E).comp ((FunTimes C E).comp (adjCounit adjRefl F2)
-               (reflC.map (adjCounit adjLanT ((inclTimes C E).obj F2))))
-               (reflC.map (LanT.map ((precomp t E).map β0)))
-        rw [← (FunTimes C E).assoc, h1, (FunTimes C E).assoc, (FunTimes C E).assoc,
-            ← reflC.map_comp, h2, reflC.map_comp] }
-  left_triangle := fun G => by
-    let G0 := (inclTimes D E).obj G
-    let u1 : (FunCat D E).Hom G0 ((precomp t E).obj (LanT.obj G0)) :=
-      adjUnit adjLanT G0
-    let u2 : (FunCat D E).Hom ((precomp t E).obj (LanT.obj G0))
-        ((precomp t E).obj ((inclTimes C E).obj (reflC.obj (LanT.obj G0)))) :=
-      (precomp t E).map (adjUnit adjRefl (LanT.obj G0))
-    show (FunTimes C E).comp
-           ((FunTimes C E).comp (adjCounit adjRefl (reflC.obj (LanT.obj G0)))
-             (reflC.map (adjCounit adjLanT ((inclTimes C E).obj (reflC.obj (LanT.obj G0))))))
-           (reflC.map (LanT.map ((FunCat D E).comp u2 u1))) =
-         (FunTimes C E).id (reflC.obj (LanT.obj G0))
-    have hcn : (FunCat C E).comp (adjUnit adjRefl (LanT.obj G0))
-          (adjCounit adjLanT (LanT.obj G0)) =
-        (FunCat C E).comp (adjCounit adjLanT ((inclTimes C E).obj (reflC.obj (LanT.obj G0))))
-          (LanT.map u2) :=
-      adjCounit_nat adjLanT (adjUnit adjRefl (LanT.obj G0))
-    have hlt1 : (FunTimes C E).comp (adjCounit adjRefl (reflC.obj (LanT.obj G0)))
-          (reflC.map (adjUnit adjRefl (LanT.obj G0))) =
-        (FunTimes C E).id (reflC.obj (LanT.obj G0)) :=
-      adj_left_tri adjRefl (LanT.obj G0)
-    have hlt2 : (FunCat C E).comp (adjCounit adjLanT (LanT.obj G0)) (LanT.map u1) =
-        (FunCat C E).id (LanT.obj G0) :=
-      adj_left_tri adjLanT G0
-    rw [LanT.map_comp, reflC.map_comp, ← (FunTimes C E).assoc,
-        (FunTimes C E).assoc (adjCounit adjRefl _), ← reflC.map_comp,
-        ← hcn, reflC.map_comp, ← (FunTimes C E).assoc (adjCounit adjRefl _),
-        hlt1, (FunTimes C E).id_comp, ← reflC.map_comp, hlt2, reflC.map_id]
-  right_triangle := fun F => by
-    let F0 := (inclTimes C E).obj F
-    apply natTrans_ext; intro d
-    have hnd : E.comp ((reflC.map (adjCounit adjLanT F0)).app (t.obj d))
-        ((adjUnit adjRefl (LanT.obj ((precomp t E).obj F0))).app (t.obj d)) =
-        E.comp ((adjUnit adjRefl F0).app (t.obj d))
-          ((adjCounit adjLanT F0).app (t.obj d)) :=
-      congrArg (fun τ => τ.app (t.obj d))
-        (adjUnit_nat adjRefl (adjCounit adjLanT F0))
-    have hrt1 : E.comp ((adjCounit adjRefl F).app (t.obj d))
-        ((adjUnit adjRefl F0).app (t.obj d)) = E.id (F0.obj (t.obj d)) :=
-      congrArg (fun τ => τ.app (t.obj d)) (adj_right_tri adjRefl F)
-    have hrt2 : E.comp ((adjCounit adjLanT F0).app (t.obj d))
-        ((adjUnit adjLanT ((precomp t E).obj F0)).app d) =
-        E.id (F0.obj (t.obj d)) :=
-      congrArg (fun τ => τ.app d) (adj_right_tri adjLanT F0)
-    let c1 := (adjCounit adjRefl F).app (t.obj d)
-    let c2 := (reflC.map (adjCounit adjLanT F0)).app (t.obj d)
-    let u1 := (adjUnit adjRefl (LanT.obj ((precomp t E).obj F0))).app (t.obj d)
-    let u2 := (adjUnit adjLanT ((precomp t E).obj F0)).app d
-    exact (E.assoc c1 c2 (E.comp u1 u2)).trans
-      ((congrArg (E.comp c1) ((E.assoc c2 u1 u2).symm.trans
-        (congrArg (fun k => E.comp k u2) hnd))).trans
-      ((E.assoc c1 _ u2).symm.trans
-      ((congrArg (fun k => E.comp k u2)
-        ((E.assoc c1 _ _).symm.trans
-        ((congrArg (fun k => E.comp k _) hrt1).trans (E.id_comp _)))).trans hrt2)))
-
-private theorem part4_main_mo441868 (C D : Cat.{0}) (E : Cat.{u})
-    (hC : HasFiniteProducts C) (hD : HasFiniteProducts D) (hpoE : HasPushouts E)
-    (p : Functor C D) (hp : PreservesFiniteProducts p) (fib : CartesianFibration p)
-    (reflC : Functor (FunCat C E) (FunTimes C E))
-    (adjRefl : Adjunction reflC (inclTimes C E))
-    (isoRefl : NatIso (Functor.comp reflC (inclTimes C E)) (Functor.id (FunTimes C E)))
-    (Lan : Functor (FunTimes C E) (FunTimes D E))
-    (adjLan : Adjunction Lan (precompTimes p hp E))
-    (isoLan : NatIso (Functor.comp Lan (precompTimes p hp E)) (Functor.id (FunTimes D E)))
-    (hLanT : ∀ (t : Functor D C), Adjunction p t →
-      ∃ (LanT : Functor (FunCat D E) (FunCat C E)), Nonempty (Adjunction LanT (precomp t E))) :
-    IsCocartesianFibration Lan := by
-  rcases part1_section C D hC hD p hp fib with ⟨t, ⟨adjPT⟩, _, _, ht⟩
-  rcases hLanT t adjPT with ⟨LanT, ⟨adjLanT⟩⟩
-  let hpoFun : HasPushouts (FunCat C E) := funCat_hasPushouts C E hpoE
-  let hpoTimes : HasPushouts (FunTimes C E) :=
-    reflective_hasPushouts hpoFun reflC (inclTimes C E) adjRefl isoRefl
-  let adjPreT : Adjunction (precompTimes t ht E) (precompTimes p hp E) :=
-    adjunction_precompTimes adjPT hp ht
-  let isoPreT_Lan : NatIso (precompTimes t ht E) Lan :=
-    leftAdjoint_unique adjPreT adjLan
-  let L0 := Functor.comp reflC (Functor.comp LanT (inclTimes D E))
-  let adjL0_preT : Adjunction L0 (precompTimes t ht E) :=
-    leftAdjoint_precompTimes t ht reflC adjRefl LanT adjLanT
-  let adjL0_Lan : Adjunction L0 Lan :=
-    adjunction_of_rightIso adjL0_preT isoPreT_Lan
-  exact (part3_adjoint_triple (FunTimes C E) (FunTimes D E) hpoTimes
-    Lan L0 (precompTimes p hp E) adjL0_Lan adjLan isoLan).2.2
-
--- ============================================================================
--- Section 6: Part 5 — Sharp Counterexample without Cartesian Fibration
--- ============================================================================
-
-/-- The terminal category `1`. -/
-private def OneCat : Cat.{0} where
-  Obj := Unit
-  Hom := fun _ _ => Unit
-  id := fun _ => ()
-  comp := fun _ _ => ()
-  id_comp := fun _ => rfl
-  comp_id := fun _ => rfl
-  assoc := fun _ _ _ => rfl
-
-/-- The walking arrow category `2 = {false → true}`. -/
-private def TwoCat : Cat.{0} where
+def D0 : Cat.{0} where
   Obj := Bool
-  Hom := fun a b => PLift (a = false ∨ b = true)
-  id := fun a => ⟨by cases a <;> simp⟩
-  comp := fun {a b c} h g =>
-    ⟨by
-      cases a
-      · exact Or.inl rfl
-      · cases b
-        · rcases g.down with hg | hg <;> cases hg
-        · rcases h.down with hh | hh
-          · cases hh
-          · exact Or.inr hh⟩
-  id_comp := fun _ => rfl
-  comp_id := fun _ => rfl
-  assoc := fun _ _ _ => rfl
+  Hom := fun a b => PLift (a = true → b = true)
+  id := fun _ => ⟨fun h => h⟩
+  comp := fun g f => ⟨fun h => g.down (f.down h)⟩
+  id_comp := fun _ => plift_eq _ _
+  comp_id := fun _ => plift_eq _ _
+  assoc := fun _ _ _ => plift_eq _ _
 
-private def oneCat_hasFiniteProducts : HasFiniteProducts OneCat where
-  term := ()
-  termHom := fun _ => ()
-  term_uniq := fun _ _ => rfl
-  prod := fun _ _ => ()
-  fst := fun _ _ => ()
-  snd := fun _ _ => ()
-  pair := fun _ _ => ()
-  fst_pair := fun _ _ => rfl
-  snd_pair := fun _ _ => rfl
-  pair_uniq := fun _ _ _ _ _ => rfl
+theorem d0_eq {a b : Bool} (f g : D0.Hom a b) : f = g := plift_eq f g
+theorem c0_eq {a b : C0.Obj} (f g : C0.Hom a b) : f = g := plift_eq f g
 
-private def twoCat_hasFiniteProducts : HasFiniteProducts TwoCat where
+def hC0 : HasFiniteProducts C0 where
+  term := PUnit.unit
+  termHom := fun _ => ⟨trivial⟩
+  term_uniq := fun _ _ => c0_eq _ _
+  prod := fun _ _ => PUnit.unit
+  fst := fun _ _ => ⟨trivial⟩
+  snd := fun _ _ => ⟨trivial⟩
+  pair := fun _ _ => ⟨trivial⟩
+  fst_pair := fun _ _ => c0_eq _ _
+  snd_pair := fun _ _ => c0_eq _ _
+  pair_uniq := fun _ _ _ _ _ => c0_eq _ _
+
+def hD0 : HasFiniteProducts D0 where
   term := true
-  termHom := fun _ => ⟨Or.inr rfl⟩
-  term_uniq := fun _ _ => rfl
-  prod := fun a b => a && b
-  fst := fun a b => ⟨by cases a <;> cases b <;> simp⟩
-  snd := fun a b => ⟨by cases a <;> cases b <;> simp⟩
-  pair := fun {w x y} f g =>
-    ⟨by
-      cases w
-      · exact Or.inl rfl
-      · cases x
-        · rcases f.down with hf | hf <;> cases hf
-        · cases y
-          · rcases g.down with hg | hg <;> cases hg
-          · exact Or.inr rfl⟩
-  fst_pair := fun _ _ => rfl
-  snd_pair := fun _ _ => rfl
-  pair_uniq := fun _ _ _ _ _ => rfl
+  termHom := fun _ => ⟨fun _ => rfl⟩
+  term_uniq := fun _ _ => d0_eq _ _
+  prod := fun x y => x && y
+  fst := fun x y => ⟨by cases x <;> cases y <;> decide⟩
+  snd := fun x y => ⟨by cases x <;> cases y <;> decide⟩
+  pair := fun {w x y} f g => ⟨fun h => by rw [PLift.down f h, PLift.down g h]; rfl⟩
+  fst_pair := fun _ _ => d0_eq _ _
+  snd_pair := fun _ _ => d0_eq _ _
+  pair_uniq := fun _ _ _ _ _ => d0_eq _ _
 
-/-- The inclusion `p0 : 1 → {false → true}` sending `() ↦ true`. -/
-private def p0Functor : Functor OneCat TwoCat where
+def p0 : Functor C0 D0 where
   obj := fun _ => true
-  map := fun _ => ⟨Or.inr rfl⟩
+  map := fun _ => ⟨fun h => h⟩
+  map_id := fun _ => d0_eq _ _
+  map_comp := fun _ _ => d0_eq _ _
+
+theorem hp0 : PreservesFiniteProducts p0 :=
+  ⟨fun _ _ _ => ⟨⟨fun _ => rfl⟩, fun _ => d0_eq _ _⟩,
+   fun _ _ _ _ _ _ _ _ _ => ⟨⟨fun _ => rfl⟩, d0_eq _ _, d0_eq _ _, fun _ _ _ => d0_eq _ _⟩⟩
+
+theorem set_plift_eq {X : Type} {P : Prop} (f g : SetCat.Hom X (PLift P)) : f = g := by
+  cases f with
+  | up f => cases g with
+    | up g => exact congrArg ULift.up (funext fun x => plift_eq _ _)
+
+theorem set_term_plift {P : Prop} (hP : P) : IsTerminal SetCat (PLift P) :=
+  fun _ => ⟨ULift.up (fun _ => PLift.up hP), fun _ => set_plift_eq _ _⟩
+
+theorem set_term_hom_eq {X T : Type} (hT : IsTerminal SetCat T) (f g : SetCat.Hom X T) :
+    f = g := by
+  obtain ⟨k, hk⟩ := hT X
+  exact (hk f).trans (hk g).symm
+
+theorem set_empty_eq {T : Type} (f g : SetCat.Hom (PLift (false = true)) T) : f = g := by
+  cases f with
+  | up f => cases g with
+    | up g => exact congrArg ULift.up (funext fun x => absurd (PLift.down x) (by decide))
+
+def G0 : Functor D0 SetCat where
+  obj := fun b => PLift (b = true)
+  map := fun f => ULift.up (fun h => PLift.up (PLift.down f (PLift.down h)))
+  map_id := fun _ => set_plift_eq _ _
+  map_comp := fun _ _ => set_plift_eq _ _
+
+def G1 : Functor D0 SetCat where
+  obj := fun _ => PLift True
+  map := fun _ => ULift.up (fun h => h)
+  map_id := fun _ => set_plift_eq _ _
+  map_comp := fun _ _ => set_plift_eq _ _
+
+def F0 : Functor C0 SetCat where
+  obj := fun _ => PLift True
+  map := fun _ => ULift.up (fun h => h)
+  map_id := fun _ => set_plift_eq _ _
+  map_comp := fun _ _ => set_plift_eq _ _
+
+theorem G0_pres : PreservesFiniteProducts G0 := by
+  refine ⟨fun t ht => ?_, fun x y q π₁ π₂ hq => ?_⟩
+  · obtain ⟨f, -⟩ := ht true
+    exact set_term_plift (PLift.down f rfl)
+  · have key : x = true → y = true → q = true := by
+      intro hx hy
+      obtain ⟨u, -, -, -⟩ := hq true ⟨fun _ => hx⟩ ⟨fun _ => hy⟩
+      exact PLift.down u rfl
+    intro W f g
+    exact ⟨ULift.up (fun w => PLift.up (key (PLift.down (ULift.down f w))
+      (PLift.down (ULift.down g w)))), set_plift_eq _ _, set_plift_eq _ _,
+      fun _ _ _ => set_plift_eq _ _⟩
+
+theorem G1_pres : PreservesFiniteProducts G1 :=
+  ⟨fun _ _ => set_term_plift trivial,
+   fun _ _ _ _ _ _ _ _ _ => ⟨ULift.up (fun _ => ⟨trivial⟩), set_plift_eq _ _, set_plift_eq _ _,
+     fun _ _ _ => set_plift_eq _ _⟩⟩
+
+theorem F0_pres : PreservesFiniteProducts F0 :=
+  ⟨fun _ _ => set_term_plift trivial,
+   fun _ _ _ _ _ _ _ _ _ => ⟨ULift.up (fun _ => ⟨trivial⟩), set_plift_eq _ _, set_plift_eq _ _,
+     fun _ _ _ => set_plift_eq _ _⟩⟩
+
+def G0P : ProdPresFunctor D0 SetCat := ⟨G0, G0_pres⟩
+def G1P : ProdPresFunctor D0 SetCat := ⟨G1, G1_pres⟩
+def F0P : ProdPresFunctor C0 SetCat := ⟨F0, F0_pres⟩
+
+def Lan0 : Functor (FunTimes C0 SetCat) (FunTimes D0 SetCat) where
+  obj := fun _ => G0P
+  map := fun _ => NatTrans.id G0
   map_id := fun _ => rfl
-  map_comp := fun _ _ => rfl
+  map_comp := fun _ _ => nt_ext (fun _ => set_plift_eq _ _)
 
-private theorem p0_preservesFiniteProducts : PreservesFiniteProducts p0Functor := by
-  constructor
-  · intro _ _ x
-    exact ⟨⟨Or.inr rfl⟩, fun _ => rfl⟩
-  · intro _ _ _ _ _ _ w _ _
-    exact ⟨⟨Or.inr rfl⟩, rfl, rfl, fun _ _ _ => rfl⟩
+theorem d0_term : IsTerminal D0 true := fun _ => ⟨⟨fun _ => rfl⟩, fun _ => d0_eq _ _⟩
 
-private theorem p0_not_cartesian : ¬ Nonempty (CartesianFibration p0Functor) := by
-  rintro ⟨fib⟩
-  let e : Iso TwoCat (p0Functor.obj (fib.liftObj false () ⟨Or.inl rfl⟩)) false :=
-    fib.liftIso false () ⟨Or.inl rfl⟩
-  rcases e.hom.down with h | h <;> cases h
+noncomputable def termElt {T : Type} (hT : IsTerminal SetCat T) : T :=
+  ULift.down (Classical.choose (hT PUnit)) PUnit.unit
 
-/-- Left Kan extension `Lan0 : Fun^×(1, Set) → Fun^×(2, Set)` sending `F ↦ (Empty → F())`. -/
-private def lan0Obj (F : ProdPresFunctor OneCat SetCat) : ProdPresFunctor TwoCat SetCat where
-  toFunctor :=
-    { obj := fun b => match b with | false => Empty | true => F.toFunctor.obj ()
-      map := fun {a b} h =>
-        match a, b with
-        | false, false => ULift.up (fun e => e)
-        | false, true => ULift.up (fun e => Empty.elim e)
-        | true, true => ULift.up (fun x => x)
-        | true, false =>
-          have hfalse : False := by rcases h.down with h1 | h1 <;> cases h1
-          False.elim hfalse
-      map_id := fun a => by cases a <;> rfl
-      map_comp := fun {a b c} g f => by
-        cases a <;> cases b <;> cases c
-        · rfl
-        · rfl
-        · rcases g.down with h | h <;> cases h
-        · rfl
-        · rcases f.down with h | h <;> cases h
-        · rcases f.down with h | h <;> cases h
-        · rcases g.down with h | h <;> cases h
-        · rfl }
-  preserves := by
-    have htermF : IsTerminal SetCat (F.toFunctor.obj ()) :=
-      F.preserves.1 () (fun _ => ⟨(), fun _ => rfl⟩)
-    constructor
-    · intro t ht
-      have htrue : t = true := by
-        cases t
-        · rcases ht true with ⟨f, _⟩
-          rcases f.down with h | h <;> cases h
-        · rfl
-      subst htrue
-      exact htermF
-    · intro x y p π₁ π₂ hp
-      have hp_eq : p = (x && y) := by
-        rcases hp (x && y) (twoCat_hasFiniteProducts.fst x y) (twoCat_hasFiniteProducts.snd x y)
-          with ⟨u, _, _, _⟩
-        cases x <;> cases y <;> cases p
-        · rfl
-        · rcases π₁.down with h | h <;> cases h
-        · rfl
-        · rcases π₁.down with h | h <;> cases h
-        · rfl
-        · rcases π₂.down with h | h <;> cases h
-        · rcases u.down with h | h <;> cases h
-        · rfl
-      subst hp_eq
-      cases x <;> cases y
-      · intro w f g
-        refine ⟨f, rfl, ?_, fun v hv1 _ => hv1⟩
-        apply congrArg ULift.up
-        funext a
-        exact Empty.elim (f.down a)
-      · intro w f g
-        refine ⟨f, rfl, ?_, fun v hv1 _ => hv1⟩
-        apply congrArg ULift.up
-        funext a
-        exact Empty.elim (f.down a)
-      · intro w f g
-        refine ⟨g, ?_, rfl, fun v _ hv2 => hv2⟩
-        apply congrArg ULift.up
-        funext a
-        exact Empty.elim (g.down a)
-      · intro w f g
-        rcases htermF w with ⟨t0, ht0⟩
-        refine ⟨t0, (ht0 f).symm, (ht0 g).symm, fun v _ _ => ht0 v⟩
+noncomputable def cuApp (G : ProdPresFunctor D0 SetCat) :
+    ∀ b : Bool, SetCat.Hom (PLift (b = true)) (G.toFunctor.obj b)
+  | true => ULift.up (fun _ => termElt (G.preserves.1 true d0_term))
+  | false => ULift.up (fun h => absurd (PLift.down h) (by decide))
 
-private def lan0Functor : Functor (FunTimes OneCat SetCat) (FunTimes TwoCat SetCat) where
-  obj := lan0Obj
-  map := fun {F G} α =>
-    { app := fun b =>
-        match b with
-        | false => ULift.up (fun e => e)
-        | true => α.app ()
-      naturality := fun {a b} f => by
-        cases a <;> cases b
-        · rfl
-        · apply congrArg ULift.up; funext e; exact Empty.elim e
-        · rcases f.down with h | h <;> cases h
-        · rfl }
-  map_id := fun F => by
-    apply natTrans_ext; intro b
-    cases b <;> rfl
-  map_comp := fun β α => by
-    apply natTrans_ext; intro b
-    cases b <;> rfl
+noncomputable def cuNat (G : ProdPresFunctor D0 SetCat) : NatTrans G0 G.toFunctor where
+  app := cuApp G
+  naturality := by
+    intro x y f
+    cases x <;> cases y
+    · exact set_empty_eq _ _
+    · exact set_empty_eq _ _
+    · exact absurd (PLift.down f rfl) (by decide)
+    · exact set_term_hom_eq (G.preserves.1 true d0_term) _ _
 
-private def lan0_adj : Adjunction lan0Functor (precompTimes p0Functor p0_preservesFiniteProducts SetCat) where
-  unit :=
-    { app := fun F =>
-        { app := fun _ => ULift.up (fun x => x)
-          naturality := fun _ => by
-            show SetCat.id (F.toFunctor.obj ()) = F.toFunctor.map (OneCat.id ())
-            exact (F.toFunctor.map_id ()).symm }
-      naturality := fun _ => by apply natTrans_ext; intro _; rfl }
-  counit :=
-    { app := fun G =>
-        { app := fun b =>
-            match b with
-            | false => ULift.up (fun e => Empty.elim e)
-            | true => ULift.up (fun x => x)
-          naturality := fun {a b} f => by
-            cases a <;> cases b
-            · apply congrArg ULift.up; funext e; exact Empty.elim e
-            · apply congrArg ULift.up; funext e; exact Empty.elim e
-            · rcases f.down with h | h <;> cases h
-            · show G.toFunctor.map (TwoCat.id true) = SetCat.id (G.toFunctor.obj true)
-              exact G.toFunctor.map_id true }
-      naturality := fun β => by
-        apply natTrans_ext; intro b
-        cases b
-        · apply congrArg ULift.up; funext e; exact Empty.elim e
-        · rfl }
-  left_triangle := fun F => by
-    apply natTrans_ext; intro b
-    cases b
-    · apply congrArg ULift.up; funext e; exact Empty.elim e
-    · rfl
-  right_triangle := fun G => by
-    apply natTrans_ext; intro _
-    rfl
+noncomputable def adj0 : Adjunction Lan0 (precompTimes p0 hp0 SetCat) where
+  unit := NatTrans.mk (fun F => NatTrans.mk (fun _ => ULift.up (fun _ => PLift.up rfl))
+      (fun _ => set_plift_eq _ _))
+    (fun _ => nt_ext (fun _ => set_plift_eq _ _))
+  counit := NatTrans.mk (fun G => cuNat G) (fun {G G'} _ => nt_ext (fun b => by
+      cases b
+      · exact set_empty_eq _ _
+      · exact set_term_hom_eq (G'.preserves.1 true d0_term) _ _))
+  left_triangle := fun _ => nt_ext (fun _ => set_plift_eq _ _)
+  right_triangle := fun G => nt_ext (fun _ => set_term_hom_eq (G.preserves.1 true d0_term) _ _)
 
-private theorem lan0_not_cocartesian : ¬ IsCocartesianFibration lan0Functor := by
-  intro hcocart
-  let F1 : ProdPresFunctor OneCat SetCat :=
-    { toFunctor :=
-        { obj := fun _ => Unit
-          map := fun _ => ULift.up (fun x => x)
-          map_id := fun _ => rfl
-          map_comp := fun _ _ => rfl }
-      preserves :=
-        ⟨fun _ _ w => ⟨ULift.up (fun _ => ()), fun g => by apply congrArg ULift.up; funext _; rfl⟩,
-         fun _ _ _ _ _ _ w _ _ =>
-           ⟨ULift.up (fun _ => ()),
-            by apply congrArg ULift.up; funext _; rfl,
-            by apply congrArg ULift.up; funext _; rfl,
-            fun _ _ _ => by apply congrArg ULift.up; funext _; rfl⟩⟩ }
-  let G2 : ProdPresFunctor TwoCat SetCat :=
-    { toFunctor :=
-        { obj := fun _ => Unit
-          map := fun _ => ULift.up (fun x => x)
-          map_id := fun _ => rfl
-          map_comp := fun _ _ => rfl }
-      preserves :=
-        ⟨fun _ _ w => ⟨ULift.up (fun _ => ()), fun g => by apply congrArg ULift.up; funext _; rfl⟩,
-         fun _ _ _ _ _ _ w _ _ =>
-           ⟨ULift.up (fun _ => ()),
-            by apply congrArg ULift.up; funext _; rfl,
-            by apply congrArg ULift.up; funext _; rfl,
-            fun _ _ _ => by apply congrArg ULift.up; funext _; rfl⟩⟩ }
-  let f : (FunTimes TwoCat SetCat).Hom (lan0Functor.obj F1) G2 :=
-    { app := fun b =>
-        match b with
-        | false => ULift.up (fun e => Empty.elim e)
-        | true => ULift.up (fun x => x)
-      naturality := fun {a b} h => by
-        cases a <;> cases b
-        · apply congrArg ULift.up; funext e; exact Empty.elim e
-        · apply congrArg ULift.up; funext e; exact Empty.elim e
-        · rcases h.down with h1 | h1 <;> cases h1
-        · rfl }
-  rcases hcocart F1 G2 f with ⟨F2, e, _, _, _⟩
-  exact Empty.elim ((e.inv.app false).down ())
+def fG : NatTrans G0 G1 where
+  app := fun _ => ULift.up (fun _ => ⟨trivial⟩)
+  naturality := fun _ => set_plift_eq _ _
 
--- ============================================================================
--- Final Solution
--- ============================================================================
+theorem lan0_not_cocart : ¬ IsCocartesianFibration Lan0 := by
+  intro h
+  obtain ⟨a2, e, g, -, -⟩ := h F0P G1P fG
+  exact Bool.false_ne_true (PLift.down (ULift.down (NatTrans.app e.inv false) ⟨trivial⟩))
+
+theorem p0_not_cart : ¬ Nonempty (CartesianFibration p0) := by
+  intro ⟨cf⟩
+  exact Bool.false_ne_true (PLift.down (cf.liftIso false PUnit.unit ⟨fun _ => rfl⟩).hom rfl)
+
+theorem part5 : ∃ (C0 D0 : Cat.{0}) (_ : HasFiniteProducts C0) (_ : HasFiniteProducts D0)
+       (p0 : Functor C0 D0) (hp0 : PreservesFiniteProducts p0)
+       (Lan0 : Functor (FunTimes C0 SetCat) (FunTimes D0 SetCat)),
+      ¬ Nonempty (CartesianFibration p0) ∧
+      Nonempty (Adjunction Lan0 (precompTimes p0 hp0 SetCat)) ∧
+      ¬ IsCocartesianFibration Lan0 :=
+  ⟨C0, D0, hC0, hD0, p0, hp0, Lan0, p0_not_cart, ⟨adj0⟩, lan0_not_cocart⟩
+
+
+-- Part 1 ---------------------------------------------------------------
+
+structure RSec {C : Cat.{u}} {D : Cat.{v}} (p : Functor C D) where
+  tObj : D.Obj → C.Obj
+  iso : ∀ d, Iso D (p.obj (tObj d)) d
+  faith : ∀ {c : C.Obj} {d : D.Obj} (w1 w2 : C.Hom c (tObj d)), p.map w1 = p.map w2 → w1 = w2
+  full : ∀ {c : C.Obj} {d : D.Obj} (v : D.Hom (p.obj c) (p.obj (tObj d))), ∃ w, p.map w = v
+
+noncomputable def rsecOf {C : Cat.{u}} {D : Cat.{v}} (hC : HasFiniteProducts C) (p : Functor C D)
+    (hp : PreservesFiniteProducts p) (cf : CartesianFibration p) : RSec p :=
+  have hT : IsTerminal C hC.term := fun x => ⟨hC.termHom x, fun g => hC.term_uniq x g⟩
+  have hpT : IsTerminal D (p.obj hC.term) := hp.1 _ hT
+  { tObj := fun d => cf.liftObj d hC.term (Classical.choose (hpT d))
+    iso := fun d => cf.liftIso d hC.term (Classical.choose (hpT d))
+    faith := by
+      intro c d w1 w2 h
+      have hc := cf.lift_cartesian d hC.term (Classical.choose (hpT d))
+      obtain ⟨w, -, -, hw⟩ := hc c (C.comp (cf.liftHom d hC.term _) w1) (p.map w1)
+        (p.map_comp _ _).symm
+      have e1 := hw w1 rfl rfl
+      have e2 := hw w2 ((hC.term_uniq c _).trans (hC.term_uniq c _).symm) h.symm
+      rw [e1, e2]
+    full := by
+      intro c d v
+      have hc := cf.lift_cartesian d hC.term (Classical.choose (hpT d))
+      obtain ⟨f, hf⟩ := hpT (p.obj c)
+      obtain ⟨w, -, hw2, -⟩ := hc c (hC.termHom c) v ((hf _).trans (hf _).symm)
+      exact ⟨w, hw2⟩ }
+
+noncomputable def RSec.lift {C : Cat.{u}} {D : Cat.{v}} {p : Functor C D} (S : RSec p)
+    {c : C.Obj} {d : D.Obj} (v : D.Hom (p.obj c) (p.obj (S.tObj d))) : C.Hom c (S.tObj d) :=
+  Classical.choose (S.full v)
+
+theorem RSec.lift_spec {C : Cat.{u}} {D : Cat.{v}} {p : Functor C D} (S : RSec p)
+    {c : C.Obj} {d : D.Obj} (v : D.Hom (p.obj c) (p.obj (S.tObj d))) : p.map (S.lift v) = v :=
+  Classical.choose_spec (S.full v)
+
+noncomputable def RSec.t {C : Cat.{u}} {D : Cat.{v}} {p : Functor C D} (S : RSec p) :
+    Functor D C where
+  obj := S.tObj
+  map := fun {d d'} h => S.lift (D.comp (S.iso d').inv (D.comp h (S.iso d).hom))
+  map_id := fun d => S.faith _ _ (by
+    erw [S.lift_spec, p.map_id, D.id_comp]; exact (S.iso d).inv_hom)
+  map_comp := fun {x y z} g f => S.faith _ _ (by
+    erw [p.map_comp, S.lift_spec, S.lift_spec, S.lift_spec]
+    simp only [Cat.assoc, hi_a])
+
+theorem RSec.pt_map {C : Cat.{u}} {D : Cat.{v}} {p : Functor C D} (S : RSec p) {d d' : D.Obj}
+    (h : D.Hom d d') :
+    p.map (S.t.map h) = D.comp (S.iso d').inv (D.comp h (S.iso d).hom) := S.lift_spec _
+
+noncomputable def RSec.adj {C : Cat.{u}} {D : Cat.{v}} {p : Functor C D} (S : RSec p) :
+    Adjunction p S.t where
+  unit := NatTrans.mk (fun c => S.lift (S.iso (p.obj c)).inv) (fun {x y} f => S.faith _ _ (by
+    erw [p.map_comp, p.map_comp, S.pt_map, S.lift_spec, S.lift_spec, D.assoc, D.assoc,
+      Iso.hom_inv, D.comp_id]; rfl))
+  counit := NatTrans.mk (fun d => (S.iso d).hom) (fun {x y} h => by
+    erw [comp_map' p S.t h, S.pt_map, hi_a]; rfl)
+  left_triangle := fun x => by
+    erw [S.lift_spec]; exact (S.iso _).hom_inv
+  right_triangle := fun y => S.faith _ _ (by
+    erw [p.map_comp, S.pt_map, S.lift_spec, p.map_id, D.assoc, D.assoc, ih_a, Iso.hom_inv])
+
+noncomputable def RSec.niso {C : Cat.{u}} {D : Cat.{v}} {p : Functor C D} (S : RSec p) :
+    NatIso (Functor.comp p S.t) (Functor.id D) :=
+  natIsoOf S.adj.counit (fun d => (S.iso d).inv) (fun d => (S.iso d).hom_inv)
+    (fun d => (S.iso d).inv_hom)
+
+theorem RSec.ff {C : Cat.{u}} {D : Cat.{v}} {p : Functor C D} (S : RSec p) :
+    IsFullyFaithful S.t := by
+  intro x y
+  refine ⟨fun f g h => ?_, fun h => ?_⟩
+  · have e := congrArg (fun k => p.map k) h
+    simp only [RSec.pt_map] at e
+    have e2 := mono_c (S.iso y).hom (S.iso y).inv (S.iso y).hom_inv e
+    exact epi_c (S.iso x).hom (S.iso x).inv (S.iso x).hom_inv e2
+  · refine ⟨D.comp (S.iso y).hom (D.comp (p.map h) (S.iso x).inv), S.faith _ _ ?_⟩
+    erw [RSec.pt_map, D.assoc, ih_a, D.assoc, Iso.inv_hom, D.comp_id]
+
+theorem RSec.pres {C : Cat.{u}} {D : Cat.{v}} {p : Functor C D} (S : RSec p) :
+    PreservesFiniteProducts S.t := by
+  refine ⟨fun s hs x => ?_, fun x y q π₁ π₂ hq w f g => ?_⟩
+  · obtain ⟨m, hm⟩ := hs (p.obj x)
+    refine ⟨S.lift (D.comp (S.iso s).inv m), fun g => S.faith _ _ ?_⟩
+    erw [S.lift_spec, ← hm (D.comp (S.iso s).hom (p.map g)), ih_a]
+  · obtain ⟨m, hm1, hm2, hmu⟩ := hq (p.obj w) (D.comp (S.iso x).hom (p.map f))
+      (D.comp (S.iso y).hom (p.map g))
+    refine ⟨S.lift (D.comp (S.iso q).inv m), S.faith _ _ ?_, S.faith _ _ ?_,
+      fun v hv1 hv2 => S.faith _ _ ?_⟩
+    · erw [p.map_comp, RSec.pt_map, RSec.lift_spec, D.assoc, D.assoc, hi_a, hm1, ih_a]
+    · erw [p.map_comp, RSec.pt_map, RSec.lift_spec, D.assoc, D.assoc, hi_a, hm2, ih_a]
+    · have e1 : p.map (C.comp (S.t.map π₁) v) = p.map f := congrArg p.map hv1
+      have e2 : p.map (C.comp (S.t.map π₂) v) = p.map g := congrArg p.map hv2
+      erw [p.map_comp, RSec.pt_map, D.assoc, D.assoc] at e1
+      erw [p.map_comp, RSec.pt_map, D.assoc, D.assoc] at e2
+      have h1 : D.comp π₁ (D.comp (S.iso q).hom (p.map v)) = D.comp (S.iso x).hom (p.map f) := by
+        erw [← e1, hi_a]; rfl
+      have h2 : D.comp π₂ (D.comp (S.iso q).hom (p.map v)) = D.comp (S.iso y).hom (p.map g) := by
+        erw [← e2, hi_a]; rfl
+      erw [S.lift_spec, ← hmu _ h1 h2, ih_a]
+
+theorem part1 : ∀ (C D : Cat.{0}), HasFiniteProducts C → HasFiniteProducts D →
+      ∀ (p : Functor C D), PreservesFiniteProducts p → CartesianFibration p →
+      ∃ (t : Functor D C),
+        Nonempty (Adjunction p t) ∧
+        Nonempty (NatIso (Functor.comp p t) (Functor.id D)) ∧
+        IsFullyFaithful t ∧
+        PreservesFiniteProducts t := by
+  intro C D hC _ p hp cf
+  exact ⟨(rsecOf hC p hp cf).t, ⟨(rsecOf hC p hp cf).adj⟩, ⟨(rsecOf hC p hp cf).niso⟩,
+    (rsecOf hC p hp cf).ff, (rsecOf hC p hp cf).pres⟩
+
+-- Part 2 ---------------------------------------------------------------
+
+def precompAdj {C D : Cat.{0}} {E : Cat.{u}} {p : Functor C D} {t : Functor D C}
+    (hp : PreservesFiniteProducts p) (ht : PreservesFiniteProducts t) (adj : Adjunction p t) :
+    Adjunction (precompTimes t ht E) (precompTimes p hp E) where
+  unit := NatTrans.mk (fun F => NatTrans.mk (fun c => F.toFunctor.map (adj.unit.app c))
+      (fun {c c'} f => by
+        show E.comp (F.toFunctor.map (t.map (p.map f))) (F.toFunctor.map (adj.unit.app c)) =
+          E.comp (F.toFunctor.map (adj.unit.app c')) (F.toFunctor.map f)
+        erw [← F.toFunctor.map_comp, ← F.toFunctor.map_comp]
+        exact congrArg (fun k => F.toFunctor.map k) (adj.unit.naturality f)))
+    (fun {F F'} α => nt_ext (fun c => (NatTrans.naturality α (adj.unit.app c)).symm))
+  counit := NatTrans.mk (fun G => NatTrans.mk (fun d => G.toFunctor.map (adj.counit.app d))
+      (fun {d d'} h => by
+        show E.comp (G.toFunctor.map h) (G.toFunctor.map (adj.counit.app d)) =
+          E.comp (G.toFunctor.map (adj.counit.app d')) (G.toFunctor.map (p.map (t.map h)))
+        erw [← G.toFunctor.map_comp, ← G.toFunctor.map_comp]
+        exact congrArg (fun k => G.toFunctor.map k) (adj.counit.naturality h)))
+    (fun {G G'} β => nt_ext (fun d => (NatTrans.naturality β (adj.counit.app d)).symm))
+  left_triangle := fun F => nt_ext (fun d => by
+    show E.comp (F.toFunctor.map (t.map (adj.counit.app d)))
+      (F.toFunctor.map (adj.unit.app (t.obj d))) = E.id _
+    erw [← F.toFunctor.map_comp]
+    erw [adj.right_triangle, F.toFunctor.map_id])
+  right_triangle := fun G => nt_ext (fun c => by
+    show E.comp (G.toFunctor.map (adj.counit.app (p.obj c)))
+      (G.toFunctor.map (p.map (adj.unit.app c))) = E.id _
+    erw [← G.toFunctor.map_comp]
+    erw [adj.left_triangle, G.toFunctor.map_id])
+
+def precompIso {C D : Cat.{0}} {E : Cat.{u}} {p : Functor C D} {t : Functor D C}
+    (hp : PreservesFiniteProducts p) (ht : PreservesFiniteProducts t) (adj : Adjunction p t)
+    (ni : NatIso (Functor.comp p t) (Functor.id D)) (hni : ni.hom = adj.counit) :
+    NatIso (Functor.comp (precompTimes t ht E) (precompTimes p hp E))
+      (Functor.id (FunTimes D E)) :=
+  natIsoOf (precompAdj (E := E) hp ht adj).counit
+    (fun G => NatTrans.mk (fun d => G.toFunctor.map (ni.inv.app d)) (fun {d d'} h => by
+        show E.comp (G.toFunctor.map (p.map (t.map h))) (G.toFunctor.map (ni.inv.app d)) =
+          E.comp (G.toFunctor.map (ni.inv.app d')) (G.toFunctor.map h)
+        erw [← G.toFunctor.map_comp, ← G.toFunctor.map_comp]
+        exact congrArg (fun k => G.toFunctor.map k) (ni.inv.naturality h)))
+    (fun G => nt_ext (fun d => by
+      show E.comp (G.toFunctor.map (adj.counit.app d)) (G.toFunctor.map (ni.inv.app d)) = E.id _
+      erw [← G.toFunctor.map_comp, ← hni]
+      erw [ni.hom_inv, G.toFunctor.map_id]))
+    (fun G => nt_ext (fun d => by
+      show E.comp (G.toFunctor.map (ni.inv.app d)) (G.toFunctor.map (adj.counit.app d)) = E.id _
+      erw [← G.toFunctor.map_comp, ← hni]
+      erw [ni.inv_hom, G.toFunctor.map_id]))
+
+theorem part2 : ∀ (C D : Cat.{0}) (E : Cat.{u}),
+      HasFiniteProducts C → HasFiniteProducts D →
+      ∀ (p : Functor C D) (hp : PreservesFiniteProducts p), CartesianFibration p →
+      ∃ (Lan : Functor (FunTimes C E) (FunTimes D E)),
+        Nonempty (Adjunction Lan (precompTimes p hp E)) ∧
+        Nonempty (NatIso (Functor.comp Lan (precompTimes p hp E)) (Functor.id (FunTimes D E))) := by
+  intro C D E hC _ p hp cf
+  let S := rsecOf hC p hp cf
+  exact ⟨precompTimes S.t S.pres E, ⟨precompAdj hp S.pres S.adj⟩,
+    ⟨precompIso hp S.pres S.adj S.niso rfl⟩⟩
+
+
+-- Part 3 ---------------------------------------------------------------
+
+theorem s1_i {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {R : Functor B A}
+    (φ : NatIso (Functor.comp U R) (Functor.id B)) (x : B.Obj) :
+    φ.hom.app (U.obj (R.obj x)) = U.map (R.map (φ.hom.app x)) :=
+  mono_c (φ.inv.app x) (φ.hom.app x) (φ.inv_hom x) (φ.hom.naturality (φ.hom.app x))
+
+theorem s1_ii {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {R : Functor B A}
+    (a2 : Adjunction U R) (φ : NatIso (Functor.comp U R) (Functor.id B)) (x : B.Obj) :
+    a2.counit.app (U.obj (R.obj x)) = U.map (R.map (a2.counit.app x)) := by
+  have n1 : B.comp (φ.hom.app x) (a2.counit.app (U.obj (R.obj x))) =
+      B.comp (a2.counit.app x) (U.map (R.map (φ.hom.app x))) :=
+    a2.counit.naturality (φ.hom.app x)
+  have n2 : B.comp (a2.counit.app x) (φ.hom.app (U.obj (R.obj x))) =
+      B.comp (φ.hom.app x) (U.map (R.map (a2.counit.app x))) :=
+    φ.hom.naturality (a2.counit.app x)
+  apply mono_c (φ.inv.app x) (φ.hom.app x) (φ.inv_hom x)
+  erw [n1, ← s1_i φ x, n2]
+  all_goals rfl
+
+theorem s1_iii {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {R : Functor B A}
+    (a2 : Adjunction U R) (φ : NatIso (Functor.comp U R) (Functor.id B)) (x : B.Obj) :
+    B.comp (U.map (a2.unit.app (R.obj x))) (a2.counit.app (U.obj (R.obj x))) =
+      B.id (U.obj (R.obj (U.obj (R.obj x)))) := by
+  have n : A.comp (R.map (U.map (R.map (a2.counit.app x))))
+      (a2.unit.app (R.obj (U.obj (R.obj x)))) =
+      A.comp (a2.unit.app (R.obj x)) (R.map (a2.counit.app x)) :=
+    a2.unit.naturality (R.map (a2.counit.app x))
+  erw [s1_ii a2 φ x, ← U.map_comp, ← n, U.map_comp, ← s1_ii a2 φ x,
+    ← s1_ii a2 φ (U.obj (R.obj x))]
+  exact a2.left_triangle (R.obj (U.obj (R.obj x)))
+
+def kap {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {R : Functor B A}
+    (a2 : Adjunction U R) (φ : NatIso (Functor.comp U R) (Functor.id B)) (x : B.Obj) :
+    B.Hom x (U.obj (R.obj x)) :=
+  B.comp (φ.hom.app (U.obj (R.obj x))) (B.comp (U.map (a2.unit.app (R.obj x))) (φ.inv.app x))
+
+theorem s1_K {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {R : Functor B A}
+    (a2 : Adjunction U R) (φ : NatIso (Functor.comp U R) (Functor.id B)) (x : B.Obj) :
+    B.comp (a2.counit.app x) (φ.hom.app (U.obj (R.obj x))) =
+      B.comp (φ.hom.app x) (a2.counit.app (U.obj (R.obj x))) := by
+  erw [s1_ii a2 φ x]; exact φ.hom.naturality (a2.counit.app x)
+
+theorem s1_ek {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {R : Functor B A}
+    (a2 : Adjunction U R) (φ : NatIso (Functor.comp U R) (Functor.id B)) (x : B.Obj) :
+    B.comp (a2.counit.app x) (kap a2 φ x) = B.id x := by
+  unfold kap
+  erw [← B.assoc, s1_K a2 φ x, B.assoc, ← B.assoc (a2.counit.app _), a2.left_triangle,
+    B.id_comp]
+  exact φ.hom_inv x
+
+theorem s1_ke {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {R : Functor B A}
+    (a2 : Adjunction U R) (φ : NatIso (Functor.comp U R) (Functor.id B)) (x : B.Obj) :
+    B.comp (kap a2 φ x) (a2.counit.app x) = B.id (U.obj (R.obj x)) := by
+  have hb : B.comp (φ.inv.app x) (a2.counit.app x) =
+      B.comp (a2.counit.app (U.obj (R.obj x))) (φ.inv.app (U.obj (R.obj x))) := by
+    apply epi_c (φ.hom.app (U.obj (R.obj x))) (φ.inv.app (U.obj (R.obj x))) (φ.hom_inv _)
+    erw [B.assoc, s1_K a2 φ x, ← B.assoc, φ.inv_hom x, B.id_comp, B.assoc,
+      φ.inv_hom (U.obj (R.obj x)), B.comp_id]
+    all_goals rfl
+  unfold kap
+  erw [B.assoc, B.assoc, hb, ← B.assoc (U.map _), s1_iii a2 φ x, B.id_comp]
+  exact φ.hom_inv _
+
+theorem ueta_kap {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {R : Functor B A}
+    (a2 : Adjunction U R) (φ : NatIso (Functor.comp U R) (Functor.id B)) (a : A.Obj) :
+    U.map (a2.unit.app a) = kap a2 φ (U.obj a) :=
+  mono_c (kap a2 φ (U.obj a)) (a2.counit.app (U.obj a)) (s1_ke a2 φ (U.obj a))
+    ((a2.left_triangle a).trans (s1_ek a2 φ (U.obj a)).symm)
+
+theorem kap_nat {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {R : Functor B A}
+    (a2 : Adjunction U R) (φ : NatIso (Functor.comp U R) (Functor.id B)) {y z : B.Obj}
+    (f : B.Hom y z) :
+    B.comp (kap a2 φ z) f = B.comp (U.map (R.map f)) (kap a2 φ y) := by
+  have nat' : B.comp f (a2.counit.app y) = B.comp (a2.counit.app z) (U.map (R.map f)) :=
+    a2.counit.naturality f
+  apply mono_c (kap a2 φ z) (a2.counit.app z) (s1_ke a2 φ z)
+  erw [← B.assoc, s1_ek a2 φ z, B.id_comp, ← B.assoc, ← nat', B.assoc, s1_ek a2 φ y, B.comp_id]
+  all_goals rfl
+
+def psi {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {L R : Functor B A}
+    (a1 : Adjunction L U) (a2 : Adjunction U R) (φ : NatIso (Functor.comp U R) (Functor.id B))
+    (b : B.Obj) : B.Hom (U.obj (L.obj b)) b :=
+  B.comp (a2.counit.app b) (B.comp (U.map (a1.counit.app (R.obj b))) (U.map (L.map (kap a2 φ b))))
+
+theorem psi_eta {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {L R : Functor B A}
+    (a1 : Adjunction L U) (a2 : Adjunction U R) (φ : NatIso (Functor.comp U R) (Functor.id B))
+    (b : B.Obj) : B.comp (psi a1 a2 φ b) (a1.unit.app b) = B.id b := by
+  have n : B.comp (U.map (L.map (kap a2 φ b))) (a1.unit.app b) =
+      B.comp (a1.unit.app (U.obj (R.obj b))) (kap a2 φ b) := a1.unit.naturality (kap a2 φ b)
+  unfold psi
+  erw [B.assoc, B.assoc, n, ← B.assoc (U.map (a1.counit.app (R.obj b))), a1.right_triangle,
+    B.id_comp]
+  exact s1_ek a2 φ b
+
+theorem eta_epi {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {L R : Functor B A}
+    (a1 : Adjunction L U) (a2 : Adjunction U R) (φ : NatIso (Functor.comp U R) (Functor.id B))
+    {b X : B.Obj} (g g' : B.Hom (U.obj (L.obj b)) X)
+    (h : B.comp g (a1.unit.app b) = B.comp g' (a1.unit.app b)) : g = g' := by
+  have key : ∀ k : B.Hom (U.obj (L.obj b)) X, k = B.comp (a2.counit.app X)
+      (U.map (A.comp (a1.counit.app (R.obj X))
+        (L.map (B.comp (kap a2 φ X) (B.comp k (a1.unit.app b)))))) := by
+    intro k
+    have ha : B.comp (U.map (A.comp (R.map k) (a2.unit.app (L.obj b)))) (a1.unit.app b) =
+        B.comp (kap a2 φ X) (B.comp k (a1.unit.app b)) := by
+      erw [U.map_comp, ueta_kap a2 φ (L.obj b), ← kap_nat a2 φ k, B.assoc]
+      all_goals rfl
+    erw [← ha, adj_T2 a1 (A.comp (R.map k) (a2.unit.app (L.obj b)))]
+    exact (adj_T2 a2 k).symm
+  exact (key g).trans ((congrArg (fun k0 => B.comp (a2.counit.app X)
+      (U.map (A.comp (a1.counit.app (R.obj X)) (L.map (B.comp (kap a2 φ X) k0))))) h).trans
+    (key g').symm)
+
+theorem eta_psi {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {L R : Functor B A}
+    (a1 : Adjunction L U) (a2 : Adjunction U R) (φ : NatIso (Functor.comp U R) (Functor.id B))
+    (b : B.Obj) : B.comp (a1.unit.app b) (psi a1 a2 φ b) = B.id (U.obj (L.obj b)) :=
+  eta_epi a1 a2 φ _ _ (by erw [B.assoc, psi_eta a1 a2 φ b, B.comp_id, B.id_comp])
+
+theorem U_pres_po {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {R : Functor B A}
+    (a2 : Adjunction U R) : PreservesPushouts U := by
+  intro a b c q f g inl inr hpo
+  obtain ⟨hcomm, huniv⟩ := hpo
+  refine ⟨by erw [← U.map_comp, ← U.map_comp, hcomm], fun w u v huv => ?_⟩
+  have nb : A.comp (R.map (U.map f)) (a2.unit.app a) = A.comp (a2.unit.app b) f :=
+    a2.unit.naturality f
+  have nc : A.comp (R.map (U.map g)) (a2.unit.app a) = A.comp (a2.unit.app c) g :=
+    a2.unit.naturality g
+  have e : A.comp (A.comp (R.map u) (a2.unit.app b)) f =
+      A.comp (A.comp (R.map v) (a2.unit.app c)) g := by
+    erw [A.assoc, A.assoc, ← nb, ← nc, ← A.assoc, ← A.assoc, ← R.map_comp, ← R.map_comp, huv]
+  obtain ⟨h, h1, h2, hu⟩ := huniv (R.obj w) _ _ e
+  have nu : B.comp u (a2.counit.app (U.obj b)) = B.comp (a2.counit.app w) (U.map (R.map u)) :=
+    a2.counit.naturality u
+  have nv : B.comp v (a2.counit.app (U.obj c)) = B.comp (a2.counit.app w) (U.map (R.map v)) :=
+    a2.counit.naturality v
+  refine ⟨B.comp (a2.counit.app w) (U.map h), ?_, ?_, fun h' hh1 hh2 => ?_⟩
+  · erw [B.assoc, ← U.map_comp, h1, U.map_comp, ← B.assoc, ← nu, B.assoc, a2.left_triangle,
+      B.comp_id]
+  · erw [B.assoc, ← U.map_comp, h2, U.map_comp, ← B.assoc, ← nv, B.assoc, a2.left_triangle,
+      B.comp_id]
+  · have nq1 : A.comp (R.map (U.map inl)) (a2.unit.app b) = A.comp (a2.unit.app q) inl :=
+      a2.unit.naturality inl
+    have nq2 : A.comp (R.map (U.map inr)) (a2.unit.app c) = A.comp (a2.unit.app q) inr :=
+      a2.unit.naturality inr
+    have hk : A.comp (R.map h') (a2.unit.app q) = h := hu _
+      (by erw [A.assoc, ← nq1, ← A.assoc, ← R.map_comp, hh1] <;> rfl)
+      (by erw [A.assoc, ← nq2, ← A.assoc, ← R.map_comp, hh2] <;> rfl)
+    have ne' : B.comp h' (a2.counit.app (U.obj q)) =
+        B.comp (a2.counit.app w) (U.map (R.map h')) := a2.counit.naturality h'
+    erw [← hk, U.map_comp, ← B.assoc, ← ne', B.assoc, a2.left_triangle, B.comp_id]
+
+theorem cocart {A : Cat.{u}} {B : Cat.{v}} {U : Functor A B} {L R : Functor B A}
+    (hpo : ∀ {a b c : A.Obj} (f : A.Hom a b) (g : A.Hom a c),
+      ∃ q inl inr, IsPushout A f g q inl inr)
+    (a1 : Adjunction L U) (a2 : Adjunction U R) (φ : NatIso (Functor.comp U R) (Functor.id B)) :
+    IsCocartesianFibration U := by
+  intro x1 b2 f
+  obtain ⟨P, inl, inr, hcomm, huniv⟩ :=
+    hpo (a := L.obj (U.obj x1)) (b := x1) (c := L.obj b2) (a1.counit.app x1) (L.map f)
+  obtain ⟨Ucomm, Uuniv⟩ := U_pres_po a2 _ _ _ _ ⟨hcomm, huniv⟩
+  have nf : B.comp (U.map (L.map f)) (a1.unit.app (U.obj x1)) = B.comp (a1.unit.app b2) f :=
+    a1.unit.naturality f
+  have hrt : B.comp (U.map (a1.counit.app x1)) (a1.unit.app (U.obj x1)) = B.id (U.obj x1) :=
+    a1.right_triangle x1
+  have hc : B.comp f (U.map (a1.counit.app x1)) =
+      B.comp (psi a1 a2 φ b2) (U.map (L.map f)) := by
+    apply eta_epi a1 a2 φ
+    erw [B.assoc, hrt, B.comp_id, B.assoc, nf, ← B.assoc, psi_eta a1 a2 φ b2, B.id_comp]
+  obtain ⟨hh, hh1, hh2, -⟩ := Uuniv b2 f (psi a1 a2 φ b2) hc
+  obtain ⟨h0, -, -, h0u⟩ := Uuniv (U.obj P) (U.map inl) (U.map inr) Ucomm
+  refine ⟨P, ⟨hh, B.comp (U.map inr) (a1.unit.app b2), ?_, ?_⟩, inl, hh1, ?_⟩
+  · erw [← B.assoc, hh2, psi_eta a1 a2 φ b2]
+  · refine (h0u _ ?_ ?_).trans (h0u (B.id _) (B.id_comp _) (B.id_comp _)).symm
+    · erw [B.assoc, B.assoc, hh1, ← nf, ← B.assoc, ← U.map_comp, ← hcomm, U.map_comp, B.assoc,
+        hrt, B.comp_id]
+    · erw [B.assoc, B.assoc, hh2, eta_psi a1 a2 φ b2, B.comp_id]
+  · intro x k u hu
+    have nx : B.comp (U.map (L.map (B.comp u (B.comp (U.map inr) (a1.unit.app b2)))))
+        (a1.unit.app b2) =
+        B.comp (a1.unit.app (U.obj x)) (B.comp u (B.comp (U.map inr) (a1.unit.app b2))) :=
+      a1.unit.naturality _
+    have hQ : B.comp (B.comp u (B.comp (U.map inr) (a1.unit.app b2))) f = U.map k := by
+      erw [B.assoc, B.assoc, ← nf, ← B.assoc (U.map inr), ← U.map_comp, ← hcomm, U.map_comp,
+        B.assoc, hrt, B.comp_id, hu]
+    have nk : A.comp k (a1.counit.app x1) = A.comp (a1.counit.app x) (L.map (U.map k)) :=
+      a1.counit.naturality k
+    have hv : A.comp k (a1.counit.app x1) = A.comp (A.comp (a1.counit.app x)
+        (L.map (B.comp u (B.comp (U.map inr) (a1.unit.app b2))))) (L.map f) := by
+      erw [A.assoc, ← L.map_comp, hQ, nk]
+    obtain ⟨w, hw1, hw2, hwu⟩ := huniv x k _ hv
+    refine ⟨w, hw1, ?_, fun w' hw'1 hw'2 => hwu w' hw'1 ?_⟩
+    · have Ucond : B.comp (U.map k) (U.map (a1.counit.app x1)) =
+          B.comp (U.map (A.comp (a1.counit.app x)
+            (L.map (B.comp u (B.comp (U.map inr) (a1.unit.app b2)))))) (U.map (L.map f)) := by
+        erw [← U.map_comp, ← U.map_comp, hv] <;> rfl
+      obtain ⟨h1, -, -, h1u⟩ := Uuniv (U.obj x) (U.map k) _ Ucond
+      have Hinr : B.comp u (U.map inr) = U.map (A.comp (a1.counit.app x)
+          (L.map (B.comp u (B.comp (U.map inr) (a1.unit.app b2))))) := by
+        apply eta_epi a1 a2 φ
+        erw [U.map_comp, B.assoc, B.assoc, nx, ← B.assoc (U.map (a1.counit.app x)),
+          a1.right_triangle, B.id_comp] <;> rfl
+      exact (h1u (U.map w) (by erw [← U.map_comp, hw1] <;> rfl) (by erw [← U.map_comp, hw2] <;> rfl)).trans
+        (h1u u hu Hinr).symm
+    · erw [← adj_T2 a1 (A.comp w' inr), U.map_comp, hw'2, B.assoc]
+
+theorem hpoOf {A : Cat.{u}} (P : HasPushouts A) : ∀ {a b c : A.Obj} (f : A.Hom a b)
+    (g : A.Hom a c), ∃ q inl inr, IsPushout A f g q inl inr :=
+  fun f g => ⟨P.poObj f g, P.inl f g, P.inr f g, P.comm f g, fun _ u v h =>
+    ⟨P.desc f g u v h, P.desc_inl f g u v h, P.desc_inr f g u v h,
+      fun h' h1 h2 => P.desc_uniq f g u v h h' h1 h2⟩⟩
+
+theorem part3 : ∀ (A B : Cat.{u}), HasPushouts A →
+      ∀ (U : Functor A B) (L R : Functor B A),
+        Adjunction L U → Adjunction U R →
+        NatIso (Functor.comp U R) (Functor.id B) →
+        Nonempty (NatIso (Functor.id B) (Functor.comp U L)) ∧
+        PreservesPushouts U ∧
+        IsCocartesianFibration U := by
+  intro A B P U L R a1 a2 φ
+  exact ⟨⟨natIsoOf a1.unit (fun b => psi a1 a2 φ b) (fun b => eta_psi a1 a2 φ b)
+    (fun b => psi_eta a1 a2 φ b)⟩, U_pres_po a2, cocart (hpoOf P) a1 a2 φ⟩
+
+
+-- Part 4 ---------------------------------------------------------------
+
+def adjComp {X : Cat.{u}} {Y : Cat.{v}} {Z : Cat.{w}} {L1 : Functor X Y} {R1 : Functor Y X}
+    {L2 : Functor Y Z} {R2 : Functor Z Y} (a : Adjunction L1 R1) (b : Adjunction L2 R2) :
+    Adjunction (Functor.comp L2 L1) (Functor.comp R1 R2) where
+  unit := NatTrans.mk (fun x => X.comp (R1.map (b.unit.app (L1.obj x))) (a.unit.app x))
+    (fun {x x'} f => by
+      have nb : Y.comp (R2.map (L2.map (L1.map f))) (b.unit.app (L1.obj x)) =
+          Y.comp (b.unit.app (L1.obj x')) (L1.map f) := b.unit.naturality (L1.map f)
+      have na : X.comp (R1.map (L1.map f)) (a.unit.app x) = X.comp (a.unit.app x') f :=
+        a.unit.naturality f
+      show X.comp (R1.map (R2.map (L2.map (L1.map f))))
+          (X.comp (R1.map (b.unit.app (L1.obj x))) (a.unit.app x)) =
+        X.comp (X.comp (R1.map (b.unit.app (L1.obj x'))) (a.unit.app x')) f
+      erw [← X.assoc, ← R1.map_comp, nb, R1.map_comp, X.assoc, na, X.assoc] <;> rfl)
+  counit := NatTrans.mk (fun z => Z.comp (b.counit.app z) (L2.map (a.counit.app (R2.obj z))))
+    (fun {z z'} g => by
+      have ne2 : Z.comp g (b.counit.app z) = Z.comp (b.counit.app z') (L2.map (R2.map g)) :=
+        b.counit.naturality g
+      have ne1 : Y.comp (R2.map g) (a.counit.app (R2.obj z)) =
+          Y.comp (a.counit.app (R2.obj z')) (L1.map (R1.map (R2.map g))) :=
+        a.counit.naturality (R2.map g)
+      show Z.comp g (Z.comp (b.counit.app z) (L2.map (a.counit.app (R2.obj z)))) =
+        Z.comp (Z.comp (b.counit.app z') (L2.map (a.counit.app (R2.obj z'))))
+          (L2.map (L1.map (R1.map (R2.map g))))
+      erw [← Z.assoc, ne2, Z.assoc, ← L2.map_comp, ne1, L2.map_comp, Z.assoc] <;> rfl)
+  left_triangle := fun x => by
+    have n1 : Y.comp (a.counit.app (R2.obj (L2.obj (L1.obj x))))
+        (L1.map (R1.map (b.unit.app (L1.obj x)))) =
+        Y.comp (b.unit.app (L1.obj x)) (a.counit.app (L1.obj x)) :=
+      (a.counit.naturality (b.unit.app (L1.obj x))).symm
+    show Z.comp (Z.comp (b.counit.app (L2.obj (L1.obj x)))
+        (L2.map (a.counit.app (R2.obj (L2.obj (L1.obj x))))))
+        (L2.map (L1.map (X.comp (R1.map (b.unit.app (L1.obj x))) (a.unit.app x)))) =
+      Z.id (L2.obj (L1.obj x))
+    erw [L1.map_comp, L2.map_comp, Z.assoc, ← Z.assoc (L2.map _), ← L2.map_comp, n1,
+      L2.map_comp, Z.assoc, ← L2.map_comp, a.left_triangle, L2.map_id, Z.comp_id,
+      b.left_triangle]
+  right_triangle := fun z => by
+    have n1 : Y.comp (R2.map (L2.map (a.counit.app (R2.obj z))))
+        (b.unit.app (L1.obj (R1.obj (R2.obj z)))) =
+        Y.comp (b.unit.app (R2.obj z)) (a.counit.app (R2.obj z)) :=
+      b.unit.naturality (a.counit.app (R2.obj z))
+    show X.comp (R1.map (R2.map (Z.comp (b.counit.app z) (L2.map (a.counit.app (R2.obj z))))))
+        (X.comp (R1.map (b.unit.app (L1.obj (R1.obj (R2.obj z)))))
+          (a.unit.app (R1.obj (R2.obj z)))) = X.id (R1.obj (R2.obj z))
+    erw [R2.map_comp, R1.map_comp, X.assoc, ← X.assoc (R1.map (R2.map (L2.map _))),
+      ← R1.map_comp, n1, R1.map_comp, X.assoc, a.right_triangle, X.comp_id, ← R1.map_comp,
+      b.right_triangle, R1.map_id] <;> rfl
+
+def adjRestrict {C D : Cat.{0}} {E : Cat.{u}} {M : Functor (FunCat D E) (FunTimes C E)}
+    (N : Functor (FunTimes C E) (FunTimes D E))
+    (a : Adjunction M (Functor.comp (inclTimes D E) N)) :
+    Adjunction (Functor.comp M (inclTimes D E)) N where
+  unit := NatTrans.mk (fun G => a.unit.app G.toFunctor) (fun α => a.unit.naturality α)
+  counit := NatTrans.mk (fun F => a.counit.app F) (fun β => a.counit.naturality β)
+  left_triangle := fun G => a.left_triangle G.toFunctor
+  right_triangle := fun F => a.right_triangle F
+
+def adjTransfer {X : Cat.{u}} {Y : Cat.{v}} {L : Functor X Y} {R R' : Functor Y X}
+    (a : Adjunction L R) (θ : NatIso R R') : Adjunction L R' where
+  unit := NatTrans.mk (fun x => X.comp (θ.hom.app (L.obj x)) (a.unit.app x)) (fun {x x'} f => by
+    have nθ : X.comp (R'.map (L.map f)) (θ.hom.app (L.obj x)) =
+        X.comp (θ.hom.app (L.obj x')) (R.map (L.map f)) := θ.hom.naturality (L.map f)
+    have nη : X.comp (R.map (L.map f)) (a.unit.app x) = X.comp (a.unit.app x') f :=
+      a.unit.naturality f
+    show X.comp (R'.map (L.map f)) (X.comp (θ.hom.app (L.obj x)) (a.unit.app x)) =
+      X.comp (X.comp (θ.hom.app (L.obj x')) (a.unit.app x')) f
+    erw [← X.assoc, nθ, X.assoc, nη, X.assoc] <;> rfl)
+  counit := NatTrans.mk (fun y => Y.comp (a.counit.app y) (L.map (θ.inv.app y)))
+    (fun {y y'} g => by
+    have nε : Y.comp g (a.counit.app y) = Y.comp (a.counit.app y') (L.map (R.map g)) :=
+      a.counit.naturality g
+    have nθi : X.comp (R.map g) (θ.inv.app y) = X.comp (θ.inv.app y') (R'.map g) :=
+      θ.inv.naturality g
+    show Y.comp g (Y.comp (a.counit.app y) (L.map (θ.inv.app y))) =
+      Y.comp (Y.comp (a.counit.app y') (L.map (θ.inv.app y'))) (L.map (R'.map g))
+    erw [← Y.assoc, nε, Y.assoc, ← L.map_comp, nθi, L.map_comp, Y.assoc] <;> rfl)
+  left_triangle := fun x => by
+    show Y.comp (Y.comp (a.counit.app (L.obj x)) (L.map (θ.inv.app (L.obj x))))
+      (L.map (X.comp (θ.hom.app (L.obj x)) (a.unit.app x))) = Y.id (L.obj x)
+    erw [L.map_comp, Y.assoc, ← Y.assoc (L.map (θ.inv.app _)), ← L.map_comp, θ.inv_hom, L.map_id,
+      Y.id_comp, a.left_triangle]
+  right_triangle := fun y => by
+    have nθm : X.comp (R'.map (Y.comp (a.counit.app y) (L.map (θ.inv.app y))))
+        (θ.hom.app (L.obj (R'.obj y))) =
+        X.comp (θ.hom.app y) (R.map (Y.comp (a.counit.app y) (L.map (θ.inv.app y)))) :=
+      θ.hom.naturality _
+    have nηθ : X.comp (R.map (L.map (θ.inv.app y))) (a.unit.app (R'.obj y)) =
+        X.comp (a.unit.app (R.obj y)) (θ.inv.app y) := a.unit.naturality (θ.inv.app y)
+    show X.comp (R'.map (Y.comp (a.counit.app y) (L.map (θ.inv.app y))))
+      (X.comp (θ.hom.app (L.obj (R'.obj y))) (a.unit.app (R'.obj y))) = X.id (R'.obj y)
+    erw [← X.assoc, nθm, X.assoc, R.map_comp, X.assoc, nηθ, ← X.assoc (R.map (a.counit.app y)),
+      a.right_triangle, X.id_comp, θ.hom_inv]
+
+def luTheta {X : Cat.{u}} {Y : Cat.{v}} {F1 F2 : Functor X Y} {R : Functor Y X}
+    (a : Adjunction F1 R) (b : Adjunction F2 R) : NatTrans F1 F2 :=
+  NatTrans.mk (fun x => Y.comp (a.counit.app (F2.obj x)) (F1.map (b.unit.app x)))
+    (fun {x y} f => by
+    have n1 : Y.comp (F2.map f) (a.counit.app (F2.obj x)) =
+        Y.comp (a.counit.app (F2.obj y)) (F1.map (R.map (F2.map f))) :=
+      a.counit.naturality (F2.map f)
+    have n2 : X.comp (R.map (F2.map f)) (b.unit.app x) = X.comp (b.unit.app y) f :=
+      b.unit.naturality f
+    show Y.comp (F2.map f) (Y.comp (a.counit.app (F2.obj x)) (F1.map (b.unit.app x))) =
+      Y.comp (Y.comp (a.counit.app (F2.obj y)) (F1.map (b.unit.app y))) (F1.map f)
+    erw [← Y.assoc, n1, Y.assoc, ← F1.map_comp, n2, F1.map_comp, Y.assoc] <;> rfl)
+
+theorem luTheta_inv {X : Cat.{u}} {Y : Cat.{v}} {F1 F2 : Functor X Y} {R : Functor Y X}
+    (a : Adjunction F1 R) (b : Adjunction F2 R) (x : X.Obj) :
+    Y.comp ((luTheta a b).app x) ((luTheta b a).app x) = Y.id (F2.obj x) := by
+  have n1 : Y.comp (F1.map (b.unit.app x)) (b.counit.app (F1.obj x)) =
+      Y.comp (b.counit.app (F1.obj (R.obj (F2.obj x))))
+        (F2.map (R.map (F1.map (b.unit.app x)))) := b.counit.naturality _
+  have n2 : Y.comp (a.counit.app (F2.obj x)) (b.counit.app (F1.obj (R.obj (F2.obj x)))) =
+      Y.comp (b.counit.app (F2.obj x)) (F2.map (R.map (a.counit.app (F2.obj x)))) :=
+    b.counit.naturality _
+  have n3 : X.comp (R.map (F1.map (b.unit.app x))) (a.unit.app x) =
+      X.comp (a.unit.app (R.obj (F2.obj x))) (b.unit.app x) := a.unit.naturality _
+  show Y.comp (Y.comp (a.counit.app (F2.obj x)) (F1.map (b.unit.app x)))
+    (Y.comp (b.counit.app (F1.obj x)) (F2.map (a.unit.app x))) = Y.id (F2.obj x)
+  erw [Y.assoc, ← Y.assoc (F1.map _), n1, ← Y.assoc, ← Y.assoc, n2, Y.assoc, Y.assoc,
+    ← F2.map_comp, ← F2.map_comp, n3, ← X.assoc, a.right_triangle, X.id_comp, b.left_triangle]
+
+def leftAdjUniq {X : Cat.{u}} {Y : Cat.{v}} {F1 F2 : Functor X Y} {R : Functor Y X}
+    (a : Adjunction F1 R) (b : Adjunction F2 R) : NatIso F1 F2 :=
+  natIsoOf (luTheta a b) (fun x => (luTheta b a).app x) (luTheta_inv a b) (luTheta_inv b a)
+
+theorem po_ext {E : Cat.{u}} (PE : HasPushouts E) {a b c w : E.Obj} (f : E.Hom a b)
+    (g : E.Hom a c) (k1 k2 : E.Hom (PE.poObj f g) w)
+    (h1 : E.comp k1 (PE.inl f g) = E.comp k2 (PE.inl f g))
+    (h2 : E.comp k1 (PE.inr f g) = E.comp k2 (PE.inr f g)) : k1 = k2 := by
+  have hc : E.comp (E.comp k2 (PE.inl f g)) f = E.comp (E.comp k2 (PE.inr f g)) g := by
+    rw [E.assoc, E.assoc, PE.comm]
+  exact (PE.desc_uniq f g _ _ hc k1 h1 h2).trans (PE.desc_uniq f g _ _ hc k2 rfl rfl).symm
+
+def poMap {C : Cat.{0}} {E : Cat.{u}} (PE : HasPushouts E) {F G H : Functor C E}
+    (f : NatTrans F G) (g : NatTrans F H) {c c' : C.Obj} (m : C.Hom c c') :
+    E.Hom (PE.poObj (f.app c) (g.app c)) (PE.poObj (f.app c') (g.app c')) :=
+  PE.desc (f.app c) (g.app c) (E.comp (PE.inl (f.app c') (g.app c')) (G.map m))
+    (E.comp (PE.inr (f.app c') (g.app c')) (H.map m)) (by
+      erw [E.assoc, f.naturality m, ← E.assoc, PE.comm, E.assoc, ← g.naturality m, ← E.assoc]
+        <;> rfl)
+
+def poFun {C : Cat.{0}} {E : Cat.{u}} (PE : HasPushouts E) {F G H : Functor C E}
+    (f : NatTrans F G) (g : NatTrans F H) : Functor C E where
+  obj := fun c => PE.poObj (f.app c) (g.app c)
+  map := fun m => poMap PE f g m
+  map_id := fun c => (PE.desc_uniq _ _ _ _ _ _ (by erw [E.id_comp, G.map_id, E.comp_id])
+    (by erw [E.id_comp, H.map_id, E.comp_id])).symm
+  map_comp := fun {c c' c''} m' m => (PE.desc_uniq _ _ _ _ _ _
+    (by unfold poMap; erw [E.assoc, PE.desc_inl, ← E.assoc, PE.desc_inl, E.assoc, ← G.map_comp]
+          <;> rfl)
+    (by unfold poMap; erw [E.assoc, PE.desc_inr, ← E.assoc, PE.desc_inr, E.assoc, ← H.map_comp]
+          <;> rfl)).symm
+
+def poInl {C : Cat.{0}} {E : Cat.{u}} (PE : HasPushouts E) {F G H : Functor C E}
+    (f : NatTrans F G) (g : NatTrans F H) : NatTrans G (poFun PE f g) :=
+  NatTrans.mk (fun c => PE.inl (f.app c) (g.app c)) (fun _ => PE.desc_inl _ _ _ _ _)
+
+def poInr {C : Cat.{0}} {E : Cat.{u}} (PE : HasPushouts E) {F G H : Functor C E}
+    (f : NatTrans F G) (g : NatTrans F H) : NatTrans H (poFun PE f g) :=
+  NatTrans.mk (fun c => PE.inr (f.app c) (g.app c)) (fun _ => PE.desc_inr _ _ _ _ _)
+
+def poDesc {C : Cat.{0}} {E : Cat.{u}} (PE : HasPushouts E) {F G H : Functor C E}
+    (f : NatTrans F G) (g : NatTrans F H) (W : Functor C E) (u : NatTrans G W) (v : NatTrans H W)
+    (hp : ∀ c, E.comp (u.app c) (f.app c) = E.comp (v.app c) (g.app c)) :
+    NatTrans (poFun PE f g) W :=
+  NatTrans.mk (fun c => PE.desc (f.app c) (g.app c) (u.app c) (v.app c) (hp c))
+    (fun {c c'} m => by
+      apply po_ext PE (f.app c) (g.app c)
+      · erw [E.assoc, PE.desc_inl, E.assoc, PE.desc_inl, ← E.assoc, PE.desc_inl]
+        exact u.naturality m
+      · erw [E.assoc, PE.desc_inr, E.assoc, PE.desc_inr, ← E.assoc, PE.desc_inr]
+        exact v.naturality m)
+
+theorem timesPO {C : Cat.{0}} {E : Cat.{u}} (PE : HasPushouts E)
+    (reflC : Functor (FunCat C E) (FunTimes C E)) (adjR : Adjunction reflC (inclTimes C E)) :
+    ∀ {a b c : (FunTimes C E).Obj} (f : (FunTimes C E).Hom a b) (g : (FunTimes C E).Hom a c),
+      ∃ q inl inr, IsPushout (FunTimes C E) f g q inl inr := by
+  intro a b c f g
+  refine ⟨reflC.obj (poFun PE f g),
+    NatTrans.comp (adjR.unit.app (poFun PE f g)) (poInl PE f g),
+    NatTrans.comp (adjR.unit.app (poFun PE f g)) (poInr PE f g), ?_, ?_⟩
+  · exact nt_ext (fun x => (E.assoc _ _ _).trans
+      ((congrArg (fun k => E.comp (NatTrans.app (adjR.unit.app (poFun PE f g)) x) k)
+        (PE.comm (NatTrans.app f x) (NatTrans.app g x))).trans (E.assoc _ _ _).symm))
+  · intro W u v huv
+    have hp : ∀ x, E.comp (NatTrans.app u x) (NatTrans.app f x) =
+        E.comp (NatTrans.app v x) (NatTrans.app g x) :=
+      fun x => congrArg (fun α => NatTrans.app α x) huv
+    obtain ⟨h, hdef⟩ : ∃ h : (FunTimes C E).Hom (reflC.obj (poFun PE f g)) W,
+        h = (FunTimes C E).comp (adjR.counit.app W) (reflC.map (poDesc PE f g W.toFunctor u v hp)) :=
+      ⟨_, rfl⟩
+    have t1 : (FunCat C E).comp ((inclTimes C E).map h) (adjR.unit.app (poFun PE f g)) =
+        poDesc PE f g W.toFunctor u v hp := by
+      rw [hdef]; exact adj_T1 adjR (poDesc PE f g W.toFunctor u v hp)
+    have t1c : ∀ x, E.comp (NatTrans.app h x) (NatTrans.app (adjR.unit.app (poFun PE f g)) x) =
+        PE.desc (NatTrans.app f x) (NatTrans.app g x) (NatTrans.app u x) (NatTrans.app v x) (hp x) :=
+      fun x => congrArg (fun α => NatTrans.app α x) t1
+    refine ⟨h, nt_ext (fun x => (E.assoc _ _ _).symm.trans
+        ((congrArg (fun k => E.comp k (PE.inl (NatTrans.app f x) (NatTrans.app g x))) (t1c x)).trans
+          (PE.desc_inl _ _ _ _ _))),
+      nt_ext (fun x => (E.assoc _ _ _).symm.trans
+        ((congrArg (fun k => E.comp k (PE.inr (NatTrans.app f x) (NatTrans.app g x))) (t1c x)).trans
+          (PE.desc_inr _ _ _ _ _))), fun h' hh1 hh2 => ?_⟩
+    have hk : (FunCat C E).comp ((inclTimes C E).map h') (adjR.unit.app (poFun PE f g)) =
+        poDesc PE f g W.toFunctor u v hp :=
+      nt_ext (fun x => po_ext PE (NatTrans.app f x) (NatTrans.app g x) _ _
+        ((E.assoc _ _ _).trans ((congrArg (fun α => NatTrans.app α x) hh1).trans
+          (PE.desc_inl _ _ _ _ _).symm))
+        ((E.assoc _ _ _).trans ((congrArg (fun α => NatTrans.app α x) hh2).trans
+          (PE.desc_inr _ _ _ _ _).symm)))
+    rw [hdef]
+    exact (adj_T2 adjR h').symm.trans
+      (congrArg (fun k => (FunTimes C E).comp (adjR.counit.app W) (reflC.map k)) hk)
+
+theorem part4 : ∀ (C D : Cat.{0}) (E : Cat.{u}),
+      HasFiniteProducts C → HasFiniteProducts D → HasPushouts E →
+      ∀ (p : Functor C D) (hp : PreservesFiniteProducts p), CartesianFibration p →
+      ∀ (reflC : Functor (FunCat C E) (FunTimes C E)),
+        Adjunction reflC (inclTimes C E) →
+        NatIso (Functor.comp reflC (inclTimes C E)) (Functor.id (FunTimes C E)) →
+      ∀ (Lan : Functor (FunTimes C E) (FunTimes D E)),
+        Adjunction Lan (precompTimes p hp E) →
+        NatIso (Functor.comp Lan (precompTimes p hp E)) (Functor.id (FunTimes D E)) →
+      (∀ (t : Functor D C), Adjunction p t →
+        ∃ (LanT : Functor (FunCat D E) (FunCat C E)), Nonempty (Adjunction LanT (precomp t E))) →
+      IsCocartesianFibration Lan := by
+  intro C D E hC _ PE p hp cf reflC adjR _ Lan adjL isoL hLanT
+  obtain ⟨LanT, ⟨adjT⟩⟩ := hLanT (rsecOf hC p hp cf).t (rsecOf hC p hp cf).adj
+  have aC := adjComp adjT adjR
+  exact cocart (timesPO PE reflC adjR)
+    (adjTransfer (adjRestrict (precompTimes (rsecOf hC p hp cf).t (rsecOf hC p hp cf).pres E)
+      aC)
+      (leftAdjUniq (precompAdj (E := E) hp (rsecOf hC p hp cf).pres (rsecOf hC p hp cf).adj) adjL))
+    adjL isoL
+
+end OMA.P_mo_441868
 
 theorem OMA.solution : type_of% @OMA.S_mo_441868.main :=
-  ⟨part1_section,
-   part2_lan_funTimes,
-   part3_adjoint_triple,
-   part4_main_mo441868,
-   ⟨OneCat, TwoCat, oneCat_hasFiniteProducts, twoCat_hasFiniteProducts,
-    p0Functor, p0_preservesFiniteProducts, lan0Functor,
-    p0_not_cartesian, ⟨lan0_adj⟩, lan0_not_cocartesian⟩⟩
+  ⟨OMA.P_mo_441868.part1, OMA.P_mo_441868.part2, OMA.P_mo_441868.part3, OMA.P_mo_441868.part4,
+    OMA.P_mo_441868.part5⟩

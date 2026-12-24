@@ -1,244 +1,198 @@
 import OMAStatements.S_mo_385007
 
-open OMA.S_mo_385007
-open Bundle Filter Function
-open scoped Manifold ContDiff Bundle Topology
+namespace OMA.S_mo_385007.Helper
 
-namespace OMA.P_mo_385007
+open scoped Manifold ContDiff Bundle
+open Bundle ContinuousLinearMap
 
-section Covectors
-
-variable {E H X : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+variable {E H X : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [TopologicalSpace H] [TopologicalSpace X] [ChartedSpace H X]
-  {I : ModelWithCorners ℂ E H} [IsManifold I ∞ X]
-  {F K Y : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+  {F K Y : Type} [NormedAddCommGroup F] [NormedSpace ℂ F]
   [TopologicalSpace K] [TopologicalSpace Y] [ChartedSpace K Y]
-  {J : ModelWithCorners ℂ F K} [IsManifold J ∞ Y]
-
-private noncomputable abbrev tangentTriv (I : ModelWithCorners ℂ E H) [IsManifold I 1 X] (x : X) :=
-  trivializationAt E (TangentSpace I) x
-
-private lemma trivial_clm (y z : Y) :
-    (trivializationAt ℂ (Bundle.Trivial Y ℂ) y).continuousLinearMapAt ℂ z =
-      ContinuousLinearMap.id ℂ ℂ :=
-  Bundle.Trivial.continuousLinearMapAt_trivialization ℂ Y ℂ z
-
-omit [IsManifold I ∞ X] in
-private lemma covector_components {b : X → Cotangent J Y} {x : X} :
-    ContMDiffAt I (cotModel J) ∞ b x ↔
-      ContMDiffAt I J ∞ (fun z ↦ (b z).1) x ∧
-      ContMDiffAt I 𝓘(ℂ, F →L[ℂ] ℂ) ∞
-        (fun z ↦ ContinuousLinearMap.inCoordinates F (TangentSpace J)
-          ℂ (Bundle.Trivial Y ℂ) (b x).1 (b z).1 (b x).1 (b z).1 (b z).2) x :=
-  contMDiffAt_hom_bundle (IB := J) (IM := I) (n := ∞) b (x₀ := x)
-
-set_option maxHeartbeats 1200000 in
-set_option synthInstance.maxHeartbeats 120000 in
-lemma holomorphic_comp_covector {f : X → Y}
-    {b : (x : X) → TangentSpace J (f x) →L[ℂ] ℂ}
-    (hf : ContMDiff I J ∞ f)
-    (hb : ContMDiff I (cotModel J) ∞ (fun x ↦ (⟨f x, b x⟩ : Cotangent J Y))) :
-    HolomorphicOne I (fun x ↦ (b x).comp (mfderiv I J f x)) := by
-  intro x
-  refine (covector_components (I := I) (J := I)).2 ⟨contMDiffAt_id, ?_⟩
-  have ha := ((covector_components (I := I) (J := J)).1 (hb x)).2
-  have hd : ContMDiffAt I 𝓘(ℂ, E →L[ℂ] F) ∞
-      (inTangentCoordinates I J id f (mfderiv I J f) x) x :=
-    (hf x).mfderiv_const (by simp)
-  refine (ha.clm_comp hd).congr_of_eventuallyEq ?_
-  have hmem : ∀ᶠ z in 𝓝 x, f z ∈ (tangentTriv J (f x)).baseSet :=
-    (hf x).continuousAt ((tangentTriv J (f x)).open_baseSet.mem_nhds
-      (mem_baseSet_trivializationAt F (TangentSpace J) (f x)))
-  filter_upwards [hmem] with z hz
-  ext1 v
-  simp only [inTangentCoordinates, ContinuousLinearMap.inCoordinates,
-    trivial_clm, ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_apply, id_eq]
-  rw [Bundle.Trivialization.symmL_continuousLinearMapAt _ hz]
-
-lemma holomorphic_pull {f : X → Y} {a : OneForm (X := Y) J}
-    (hf : ContMDiff I J ∞ f) (ha : HolomorphicOne J a) :
-    HolomorphicOne I (pull I J f a) :=
-  holomorphic_comp_covector hf (ha.comp hf)
-
-end Covectors
-
-section Canonical
-
-variable {E H X : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  [TopologicalSpace H] [TopologicalSpace X] [ChartedSpace H X]
-  {I : ModelWithCorners ℂ E H} [IsManifold I ∞ X]
-
-private lemma holomorphic_proj :
-    ContMDiff (cotModel I) I ∞ (Bundle.TotalSpace.proj : Cotangent I X → X) :=
-  contMDiff_proj (fun x : X ↦ TangentSpace I x →L[ℂ] Bundle.Trivial X ℂ x)
-
-lemma holomorphic_tautological :
-    HolomorphicOne (cotModel I) (tautological (X := X) I) := by
-  apply holomorphic_comp_covector (I := cotModel I) (J := I) holomorphic_proj
-  exact contMDiff_id
-
-private lemma holomorphic_dz :
-    HolomorphicOne 𝓘(ℂ, ℂ) (X := ℂ) (fun _ ↦ ContinuousLinearMap.id ℂ ℂ) := by
-  intro x
-  refine (covector_components (I := 𝓘(ℂ, ℂ)) (J := 𝓘(ℂ, ℂ))).2 ⟨contMDiffAt_id, ?_⟩
-  simp only [ContinuousLinearMap.inCoordinates, trivial_clm, TangentBundle.symmL_model_space,
-    ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp]
-  exact contMDiffAt_const (I := 𝓘(ℂ, ℂ)) (I' := 𝓘(ℂ, ℂ →L[ℂ] ℂ))
-    (n := ∞) (x := x) (c := ContinuousLinearMap.id ℂ ℂ)
-
-set_option synthInstance.maxHeartbeats 120000 in
-lemma holomorphic_normalizedContact :
-    HolomorphicOne (contactModel I) (normalizedContact (X := X) I) := by
-  have hfst : HolomorphicOne (contactModel I)
-      (pull (contactModel I) (cotModel I) (@Prod.fst (Cotangent I X) ℂ)
-        (tautological (X := X) I)) :=
-    holomorphic_pull contMDiff_fst holomorphic_tautological
-  have hsnd : HolomorphicOne (contactModel I)
-      (pull (contactModel I) 𝓘(ℂ, ℂ) (@Prod.snd (Cotangent I X) ℂ)
-        (fun _ ↦ ContinuousLinearMap.id ℂ ℂ)) :=
-    holomorphic_pull contMDiff_snd holomorphic_dz
-  intro q
-  refine (covector_components (I := contactModel I) (J := contactModel I)).2
-    ⟨contMDiffAt_id, ?_⟩
-  have h₁ := ((covector_components (I := contactModel I) (J := contactModel I)).1 (hfst q)).2
-  have h₂ := ((covector_components (I := contactModel I) (J := contactModel I)).1 (hsnd q)).2
-  refine (h₁.add h₂).congr_of_eventuallyEq (Eventually.of_forall fun z ↦ ?_)
-  apply ContinuousLinearMap.ext
-  intro v
-  simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
-    Pi.add_apply, add_apply, normalizedContact, map_add]
-
-end Canonical
-
-section Embeddings
-
-variable {E H X : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  [TopologicalSpace H] [TopologicalSpace X] [ChartedSpace H X]
-  {I : ModelWithCorners ℂ E H} [IsManifold I ∞ X]
-  {F K Y : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-  [TopologicalSpace K] [TopologicalSpace Y] [ChartedSpace K Y]
-  {J : ModelWithCorners ℂ F K} [IsManifold J ∞ Y]
-  {G L Z : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+  {G L Z : Type} [NormedAddCommGroup G] [NormedSpace ℂ G]
   [TopologicalSpace L] [TopologicalSpace Z] [ChartedSpace L Z]
-  {K' : ModelWithCorners ℂ G L} [IsManifold K' ∞ Z]
+  {I : ModelWithCorners ℂ E H} {J : ModelWithCorners ℂ F K}
+  {D : ModelWithCorners ℂ G L}
 
-omit [IsManifold I ∞ X] [IsManifold J ∞ Y] [IsManifold K' ∞ Z] in
-private lemma pull_comp {f : X → Y} {g : Y → Z}
-    (hf : ContMDiff I J ∞ f) (hg : ContMDiff J K' ∞ g)
-    (a : OneForm (X := Z) K') :
-    pull I J f (pull J K' g a) = pull I K' (g ∘ f) a := by
-  funext x
-  rw [pull, pull, pull, mfderiv_comp x (hg.mdifferentiableAt (by simp))
-    (hf.mdifferentiableAt (by simp))]
+private lemma trivial_coord (x₀ x : X) (v : Trivial X ℂ x) :
+    (trivializationAt ℂ (Trivial X ℂ) x₀).continuousLinearMapAt ℂ x v = v := by
+  have hx : x ∈ (trivializationAt ℂ (Trivial X ℂ) x₀).baseSet := Set.mem_univ _
+  rw [Trivialization.continuousLinearMapAt_apply_of_mem _ _ hx]
   rfl
 
-omit [IsManifold I ∞ X] [IsManifold J ∞ Y] in
-private lemma derivative_leftInverse {f : X → Y} {g : Y → X}
-    (hf : ContMDiff I J ∞ f) (hg : ContMDiff J I ∞ g) (h : LeftInverse g f) (x : X) :
-    LeftInverse (mfderiv J I g (f x)) (mfderiv I J f x) := by
-  intro v
-  have hc := mfderiv_comp_apply x (hg.mdifferentiableAt (by simp))
-    (hf.mdifferentiableAt (by simp)) v
-  rw [h.comp_eq_id, mfderiv_id] at hc
-  exact hc.symm
+section Smooth
 
-lemma realizes_exact {w : Form (X := X) I 2} {a : OneForm (X := Y) J}
+variable [IsManifold I 1 X] [IsManifold J 1 Y]
+
+private lemma coord_comp (x₀ x : X) (y₀ y : Y)
+    (hy : y ∈ (trivializationAt F (TangentSpace J) y₀).baseSet)
+    (a : TangentSpace J y →L[ℂ] ℂ) (b : TangentSpace I x →L[ℂ] TangentSpace J y) :
+    inCoordinates E (TangentSpace I) ℂ (Trivial X ℂ) x₀ x x₀ x (a.comp b) =
+    (inCoordinates F (TangentSpace J) ℂ (Trivial Y ℂ) y₀ y y₀ y a).comp
+      (inCoordinates E (TangentSpace I) F (TangentSpace J) x₀ x y₀ y b) := by
+  ext v
+  simp only [inCoordinates, comp_apply, trivial_coord,
+    Trivialization.symmL_continuousLinearMapAt _ hy]
+
+private lemma smooth_lift (f : X → Y) (a : ∀ x, TangentSpace J (f x) →L[ℂ] ℂ)
+    (ha : ContMDiff I (cotModel J) ∞ (fun x ↦ (⟨f x, a x⟩ : Cotangent J Y))) :
+    HolomorphicOne I (fun x ↦ (a x).comp (mfderiv I J f x)) := by
+  intro x₀
+  apply (contMDiffAt_hom_bundle _).mpr
+  refine ⟨contMDiffAt_id, ?_⟩
+  have h := (contMDiffAt_hom_bundle _).mp (ha x₀)
+  have hf : ContMDiffAt I J ∞ f x₀ := h.1
+  have hd := hf.contMDiffWithinAt.mfderivWithin_const (s := Set.univ)
+    (m := ∞) (by simp) (Set.mem_univ _) uniqueMDiffOn_univ
+  rw [mfderivWithin_univ, contMDiffWithinAt_univ] at hd
+  apply (h.2.clm_comp hd).congr_of_eventuallyEq
+  have hy := (trivializationAt F (TangentSpace J) (f x₀)).open_baseSet.mem_nhds
+    (FiberBundle.mem_baseSet_trivializationAt _ _ _)
+  filter_upwards [hf.continuousAt hy] with x hx
+  exact coord_comp x₀ x (f x₀) (f x) hx (a x) (mfderiv I J f x)
+
+private lemma smooth_pull {f : X → Y} {a : OneForm (X := Y) J}
+    (hf : ContMDiff I J ∞ f) (ha : HolomorphicOne J a) :
+    HolomorphicOne I (pull I J f a) := by
+  unfold HolomorphicOne at ha
+  exact smooth_lift f (fun x ↦ a (f x)) (ha.comp hf)
+
+private lemma smooth_dz :
+    HolomorphicOne (X := ℂ) 𝓘(ℂ, ℂ) (fun _ ↦ ContinuousLinearMap.id ℂ ℂ) := by
+  intro z
+  apply (contMDiffAt_hom_bundle _).mpr
+  refine ⟨contMDiffAt_id, ?_⟩
+  apply (contMDiffAt_const (c := ContinuousLinearMap.id ℂ ℂ)).congr_of_eventuallyEq
+  filter_upwards with x
+  ext
+  simp only [inCoordinates, comp_apply, trivial_coord, TangentBundle.symmL_model_space]
+  rfl
+
+private lemma smooth_taut [IsManifold I ∞ X] :
+    HolomorphicOne (cotModel I) (tautological (X := X) I) := by
+  exact smooth_lift (fun p : Cotangent I X ↦ p.1) (fun p ↦ p.2) contMDiff_id
+
+private lemma smooth_add {a b : OneForm (X := X) I}
+    (ha : HolomorphicOne I a) (hb : HolomorphicOne I b) :
+    HolomorphicOne I (fun x ↦ a x + b x) := by
+  exact ContMDiff.add_section (F := E →L[ℂ] ℂ)
+    (V := fun x : X ↦ TangentSpace I x →L[ℂ] Trivial X ℂ x) (s := a) (t := b) ha hb
+
+private lemma smooth_contact [IsManifold I ∞ X] :
+    HolomorphicOne (contactModel I) (normalizedContact (X := X) I) := by
+  exact smooth_add (smooth_pull contMDiff_fst (smooth_taut (X := X) (I := I)))
+    (smooth_pull contMDiff_snd smooth_dz)
+
+private lemma necessity {w : Form (X := X) I 2} {a : OneForm (X := Y) J}
     (ha : HolomorphicOne J a) (hr : Realizes I J w a) : Exact I w := by
-  obtain ⟨f, hf, _, _, heq⟩ := hr
-  exact ⟨pull I J f a, holomorphic_pull hf ha, heq⟩
+  obtain ⟨f, hf, _, _, he⟩ := hr
+  exact ⟨_, smooth_pull hf ha, he⟩
 
-end Embeddings
+end Smooth
 
-section Construction
+private lemma pull_comp {f : X → Y} {g : Y → Z} (hf : ContMDiff I J ∞ f)
+    (hg : ContMDiff J D ∞ g) (a : OneForm (X := Z) D) :
+    pull I J f (pull J D g a) = pull I D (g ∘ f) a := by
+  funext x
+  unfold pull
+  rw [mfderiv_comp x (hg.mdifferentiable (by simp) _) (hf.mdifferentiable (by simp) _)]
+  rfl
 
-variable {n : ℕ} {W : Type} [TopologicalSpace W] [ChartedSpace (Space n) W]
-  [IsManifold 𝓘(ℂ, Space n) ∞ W]
+private lemma pull_id (a : OneForm (X := X) I) : pull I I id a = a := by
+  funext x
+  unfold pull
+  rw [mfderiv_id]
+  rfl
 
-set_option maxHeartbeats 1800000 in
-set_option synthInstance.maxHeartbeats 180000 in
-lemma graph_embeddings (k : ℕ) {w : Form (X := W) 𝓘(ℂ, Space n) 2}
-    (hw : Exact 𝓘(ℂ, Space n) w) :
-    let I := (𝓘(ℂ, Space n)).prod 𝓘(ℂ, Space k)
-    Realizes 𝓘(ℂ, Space n) (cotModel I) w (tautological (X := W × Space k) I) ∧
-    Realizes 𝓘(ℂ, Space n) (contactModel I) w (normalizedContact (X := W × Space k) I) := by
-  obtain ⟨a, ha, hda⟩ := hw
-  let J := 𝓘(ℂ, Space n)
-  let I := J.prod 𝓘(ℂ, Space k)
-  let r : W × Space k → W := Prod.fst
-  let i : W → W × Space k := fun x ↦ (x, 0)
-  have hr : ContMDiff I J ∞ r := contMDiff_fst
-  have hi : ContMDiff J I ∞ i := contMDiff_id.prodMk contMDiff_const
-  let b := pull I J r a
-  have hb : HolomorphicOne I b := holomorphic_pull hr ha
-  let s : W × Space k → Cotangent I (W × Space k) := fun x ↦ ⟨x, b x⟩
-  let p : Cotangent I (W × Space k) → W × Space k := Bundle.TotalSpace.proj
-  have hs : ContMDiff I (cotModel I) ∞ s := hb
-  have hp : ContMDiff (cotModel I) I ∞ p := holomorphic_proj
-  let g := s ∘ i
-  have hg : ContMDiff J (cotModel I) ∞ g := hs.comp hi
-  have hrg : LeftInverse (r ∘ p) g := fun _ ↦ rfl
-  have htaut : pull J (cotModel I) g (tautological I) = a := by
-    have hd (x : W) :
-        (mfderiv I J r (i x)).comp
-          ((mfderiv (cotModel I) I p (g x)).comp (mfderiv J (cotModel I) g x)) =
-            ContinuousLinearMap.id ℂ (TangentSpace J x) := by
-      rw [← mfderiv_comp x (hp.mdifferentiableAt (by simp)) (hg.mdifferentiableAt (by simp))]
-      change (mfderiv I J r ((p ∘ g) x)).comp _ = _
-      rw [← mfderiv_comp x (hr.mdifferentiableAt (by simp))
-        ((hp.comp hg).mdifferentiableAt (by simp))]
-      exact mfderiv_id
-    funext x
-    ext1 v
-    have h := DFunLike.congr_fun (hd x) v
-    change a x ((mfderiv I J r (i x)) ((mfderiv (cotModel I) I p (g x))
-      ((mfderiv J (cotModel I) g x) v))) = a x v
-    exact congrArg (a x) h
-  let j : W → ContactChart I (W × Space k) := fun x ↦ (g x, 0)
-  have hj : ContMDiff J (contactModel I) ∞ j := hg.prodMk contMDiff_const
-  have hf : ContMDiff (contactModel I) (cotModel I) ∞
-      (@Prod.fst (Cotangent I (W × Space k)) ℂ) := contMDiff_fst
-  have ht : ContMDiff (contactModel I) 𝓘(ℂ, ℂ) ∞
-      (@Prod.snd (Cotangent I (W × Space k)) ℂ) := contMDiff_snd
-  have hcontact : pull J (contactModel I) j (normalizedContact I) = a := by
-    have h₁ := pull_comp hj hf (tautological (X := W × Space k) I)
-    have h₂ := pull_comp hj ht (fun _ ↦ ContinuousLinearMap.id ℂ ℂ)
-    funext x
-    ext1 v
-    change
-      (pull J (contactModel I) j
-        (pull (contactModel I) (cotModel I) Prod.fst (tautological I))) x v +
-      (pull J (contactModel I) j
-        (pull (contactModel I) 𝓘(ℂ, ℂ) Prod.snd (fun _ ↦ ContinuousLinearMap.id ℂ ℂ))) x v =
-      a x v
-    rw [h₁, h₂]
-    change (pull J (cotModel I) g (tautological I)) x v +
-      (pull J 𝓘(ℂ, ℂ) (fun _ : W ↦ (0 : ℂ)) (fun _ ↦ ContinuousLinearMap.id ℂ ℂ)) x v = a x v
-    rw [htaut]
-    simp [pull]
-    rfl
-  have hlj : LeftInverse ((r ∘ p) ∘ (@Prod.fst (Cotangent I (W × Space k)) ℂ)) j :=
-    fun _ ↦ rfl
-  refine ⟨⟨g, hg, hrg.isEmbedding (hr.comp hp).continuous hg.continuous,
-      fun x ↦ (derivative_leftInverse hg (hr.comp hp) hrg x).injective, ?_⟩,
-    ⟨j, hj, hlj.isEmbedding ((hr.comp hp).comp hf).continuous hj.continuous,
-      fun x ↦ (derivative_leftInverse hj ((hr.comp hp).comp hf) hlj x).injective, ?_⟩⟩
-  · rw [htaut, hda]
-  · rw [hcontact, hda]
+private lemma section_inj {f : X → Y} {r : Y → X} (hf : ContMDiff I J ∞ f)
+    (hr : ContMDiff J I ∞ r) (h : r ∘ f = id) (x : X) :
+    Function.Injective (mfderiv I J f x) := by
+  have hi : Function.Injective (mfderiv I I (r ∘ f) x) := by
+    rw [h, mfderiv_id]
+    exact Function.injective_id
+  rw [mfderiv_comp x (hr.mdifferentiable (by simp) _) (hf.mdifferentiable (by simp) _)] at hi
+  exact fun v u e ↦ hi (congrArg (mfderiv J I r (f x)) e)
 
-end Construction
+private lemma extend {w : Form (X := X) I 2} {a : OneForm (X := Y) J}
+    {b : OneForm (X := Z) D} {s : Y → Z} {r : Z → Y}
+    (hs : ContMDiff J D ∞ s) (hr : ContMDiff D J ∞ r) (h : r ∘ s = id)
+    (hab : pull J D s b = a) (hw : Realizes I J w a) :
+    Realizes I D w b := by
+  obtain ⟨f, hf, he, hi, hw⟩ := hw
+  have hl : Function.LeftInverse r s := fun y ↦ congrFun h y
+  refine ⟨s ∘ f, hs.comp hf, (hl.isEmbedding hr.continuous hs.continuous).comp he, ?_, ?_⟩
+  · intro x
+    rw [mfderiv_comp x (hs.mdifferentiable (by simp) _) (hf.mdifferentiable (by simp) _)]
+    exact (section_inj hs hr h (f x)).comp (hi x)
+  · rw [← pull_comp hf hs, hab, hw]
 
-end OMA.P_mo_385007
+variable [IsManifold J 1 Y]
 
-set_option maxHeartbeats 1200000 in
-set_option synthInstance.maxHeartbeats 120000 in
+private lemma graph_pull {a : OneForm (X := Y) J} (ha : HolomorphicOne J a) :
+    pull J (cotModel J) (fun y ↦ (⟨y, a y⟩ : Cotangent J Y)) (tautological J) = a := by
+  let s : Y → Cotangent J Y := fun y ↦ ⟨y, a y⟩
+  have hs : ContMDiff J (cotModel J) ∞ s := ha
+  have hp : ContMDiff (cotModel J) J ∞ (TotalSpace.proj : Cotangent J Y → Y) :=
+    contMDiff_proj _
+  have h := pull_comp hs hp a
+  change pull J (cotModel J) s (pull (cotModel J) J TotalSpace.proj a) = pull J J id a at h
+  rw [pull_id] at h
+  exact h
+
+private lemma contact_pull :
+    pull (cotModel J) (contactModel J) (fun p : Cotangent J Y ↦ (p, (0 : ℂ)))
+      (normalizedContact J) = tautological J := by
+  let s : Cotangent J Y → ContactChart J Y := fun p ↦ (p, 0)
+  have hs : ContMDiff (cotModel J) (contactModel J) ∞ s :=
+    contMDiff_id.prodMk contMDiff_const
+  have h₁ := pull_comp hs contMDiff_fst (tautological J)
+  have h₂ := pull_comp hs contMDiff_snd (fun _ ↦ ContinuousLinearMap.id ℂ ℂ)
+  change pull (cotModel J) (contactModel J) s _ = pull (cotModel J) (cotModel J) id _ at h₁
+  rw [pull_id] at h₁
+  funext p
+  apply ContinuousLinearMap.ext
+  intro v
+  have e₁ := DFunLike.congr_fun (congrFun h₁ p) v
+  have e₂ := DFunLike.congr_fun (congrFun h₂ p) v
+  change _ = mfderiv (cotModel J) 𝓘(ℂ, ℂ) (fun _ : Cotangent J Y ↦ (0 : ℂ)) p v at e₂
+  rw [mfderiv_const, zero_apply] at e₂
+  change _ = (0 : ℂ) at e₂
+  exact (congrArg₂ (· + ·) e₁ e₂).trans (add_zero _)
+
+private lemma cotangent_of_exact [IsManifold I 1 X] {w : Form (X := X) I 2}
+    {f : X → Y} {r : Y → X} (hf : ContMDiff I J ∞ f) (hr : ContMDiff J I ∞ r)
+    (h : r ∘ f = id) (hw : Exact I w) :
+    Realizes I (cotModel J) w (tautological (X := Y) J) := by
+  obtain ⟨a, ha, he⟩ := hw
+  have hb := smooth_pull hr ha
+  have hp : ContMDiff (cotModel J) J ∞ (TotalSpace.proj : Cotangent J Y → Y) :=
+    contMDiff_proj _
+  refine extend (s := fun y ↦ (⟨y, pull J I r a y⟩ : Cotangent J Y)) hb hp rfl
+    (graph_pull hb) ?_
+  have hl : Function.LeftInverse r f := fun x ↦ congrFun h x
+  refine ⟨f, hf, hl.isEmbedding hr.continuous hf.continuous, section_inj hf hr h, ?_⟩
+  rw [pull_comp hf hr, h, pull_id, he]
+
+private lemma contact_of_cotangent {w : Form (X := X) I 2}
+    (hw : Realizes I (cotModel J) w (tautological (X := Y) J)) :
+    Realizes I (contactModel J) w (normalizedContact (X := Y) J) := by
+  exact extend (s := fun p : Cotangent J Y ↦ (p, (0 : ℂ)))
+    (contMDiff_id.prodMk contMDiff_const) contMDiff_fst rfl contact_pull hw
+
+end OMA.S_mo_385007.Helper
+
+open scoped Manifold ContDiff
+open OMA.S_mo_385007 OMA.S_mo_385007.Helper
+
 theorem OMA.solution : type_of% @OMA.S_mo_385007.main := by
   intro n W _ _ _ _ _ w _
   constructor
   · intro k
-    dsimp only
-    exact ⟨⟨fun hw ↦ (OMA.P_mo_385007.graph_embeddings k hw).1,
-        OMA.P_mo_385007.realizes_exact OMA.P_mo_385007.holomorphic_tautological⟩,
-      ⟨fun hw ↦ (OMA.P_mo_385007.graph_embeddings k hw).2,
-        OMA.P_mo_385007.realizes_exact OMA.P_mo_385007.holomorphic_normalizedContact⟩⟩
-  · intro E _ _ _ Y _ _ _ _ _ a ha h
-    exact OMA.P_mo_385007.realizes_exact ha h
+    let I := (𝓘(ℂ, Space n)).prod 𝓘(ℂ, Space k)
+    have hf : ContMDiff 𝓘(ℂ, Space n) I ∞ (fun x : W ↦ (x, (0 : Space k))) :=
+      contMDiff_id.prodMk contMDiff_const
+    have hc := cotangent_of_exact (w := w) hf contMDiff_fst rfl
+    exact ⟨⟨hc, necessity smooth_taut⟩,
+      ⟨fun h ↦ contact_of_cotangent (hc h), necessity smooth_contact⟩⟩
+  · intro E _ _ _ Y _ _ _ _ _ a ha
+    exact necessity ha

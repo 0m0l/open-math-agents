@@ -1,37 +1,41 @@
 import OMAStatements.S_oeis_a164008
-import Mathlib
 
-open OMA.S_oeis_a164008 Finset
+/-!
+Mathar's row conjecture. Adapted from the A164008 and A164010 proofs on main.
+Two larger factors force the product of their excesses to be at least n,
+while their sum bounds it by a fixed constant.
+-/
+
+open Finset OMA.S_oeis_a164008
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a164008.main := by
   intro n hn
-  have E (r) (hr : r ≤ 7) : lowerDiv (n * (n + r)) = n := by
+  have pos : 0 < n := by omega
+  have E (m) (lo : n ≤ m) (hi : m ≤ n + 7) : lowerDiv (n*m) = n := by
     unfold lowerDiv
-    refine le_antisymm (Finset.sup_le fun d hd => ?_) (Finset.le_sup (f := id) (by simp; exact ⟨by omega, by nlinarith⟩))
-    simp at hd
-    obtain ⟨⟨⟨c, hc⟩, -⟩, hsq⟩ := hd
-    by_contra hlt
-    obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le (show n + 1 ≤ d by simp at hlt; omega)
-    obtain ⟨u, rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_mul_le_mul_left (hc ▸ hsq) (by omega))
-    have : s ≤ 2 := by nlinarith
-    have : u ≤ 5 := by nlinarith
-    interval_cases r <;> interval_cases s <;> interval_cases u <;> linarith
-  have C : (range (n * (n + 7))).filter (lowerDiv · = n) = (range 7).image (fun r => n * (n + r)) := by
+    refine le_antisymm (Finset.sup_le fun d hd => ?_) (le_sup (f := id) (by simp; exact ⟨by omega, by nlinarith⟩))
+    simp at hd ⊢
+    obtain ⟨⟨⟨q, hq⟩, -⟩, hs⟩ := hd
+    by_contra! h
+    have := Nat.le_of_mul_le_mul_left (hq ▸ hs) (by omega)
+    obtain ⟨s,rfl⟩ := Nat.exists_eq_add_of_le h.le
+    obtain ⟨t,rfl⟩ := Nat.exists_eq_add_of_le (by omega : n ≤ q)
+    have lt : n+s+t < m := by nlinarith [Nat.mul_pos (by omega : 0<s) (by omega : 0<t)]
+    have := Nat.pow_le_pow_left (by omega : s+t ≤ 6) 2
+    nlinarith [four_mul_le_sq_add s t]
+  have C : (range (n*(n+7))).filter (lowerDiv · = n) = (Ico n (n+7)).image (n*·) := by
     ext j
-    simp
+    simp only [mem_filter,mem_range,mem_image,mem_Ico]
     constructor
-    · rintro ⟨hj, hl⟩
-      have hj0 : 0 < j := Nat.pos_of_ne_zero (by rintro rfl; simp [lowerDiv] at hl; omega)
-      obtain ⟨d, hd, h⟩ := exists_mem_eq_sup ((Nat.divisors j).filter fun d => d * d ≤ j) ⟨1, by simp; omega⟩ id
-      rw [lowerDiv, h, id] at hl
-      subst d
+    · rintro ⟨lt,h⟩
+      unfold lowerDiv at h
+      obtain ⟨d,hd,l⟩ := (Finset.le_sup_iff (show ⊥ < n from pos)).mp h.ge
+      obtain rfl : d = n := le_antisymm ((le_sup (f:=id) hd).trans h.le) l
       simp at hd
-      obtain ⟨⟨⟨m, rfl⟩, -⟩, hkk⟩ := hd
-      have : n ≤ m := Nat.le_of_mul_le_mul_left hkk (by omega)
-      have : m < n + 7 := Nat.lt_of_mul_lt_mul_left hj
-      exact ⟨m - n, by omega, by rw [show n + (m - n) = m by omega]⟩
-    · rintro ⟨r, hr, rfl⟩
-      exact ⟨Nat.mul_lt_mul_of_pos_left (by omega) (by omega), E r (by omega)⟩
-  have := Nat.nth_count (p := (lowerDiv · = n)) (E 7 le_rfl)
-  rw [Nat.count_eq_card_filter_range, C, card_image_of_injective _ fun x y h => by have := Nat.eq_of_mul_eq_mul_left (by omega) h; omega, card_range] at this
-  simpa [a, T, show n ≠ 0 by omega] using this
+      obtain ⟨⟨⟨m,rfl⟩,-⟩,sq⟩ := hd
+      exact ⟨m,⟨Nat.le_of_mul_le_mul_left sq pos,Nat.lt_of_mul_lt_mul_left lt⟩,rfl⟩
+    · rintro ⟨m,⟨l,h⟩,rfl⟩
+      exact ⟨Nat.mul_lt_mul_of_pos_left h pos,E m l h.le⟩
+  have := Nat.nth_count (p := (lowerDiv · = n)) (E (n+7) (by omega) le_rfl)
+  rw [Nat.count_eq_card_filter_range,C,card_image_of_injective _ (fun _ _ h => Nat.eq_of_mul_eq_mul_left pos h)] at this
+  simpa [a,T,pos.ne'] using this

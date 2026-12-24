@@ -1,117 +1,129 @@
 import OMAStatements.S_mo_323355
+import Mathlib
+
+/-!
+Parity obstruction.  For an integer vector `k` with `|k|^2 = n`, `∑ k_l ≡ ∑ k_l^2 = n (mod 2)`,
+so shifting every coordinate by `π` multiplies `cos (k · x)` and `sin (k · x)` by `(-1)^n`.
+Hence every eigenfunction satisfies `f (x + π𝟙) = (-1)^n f x`.  Take `d = 2` and the six
+points `θ_i = (iπ/3, iπ/3)`, so that `θ_{i+3} = θ_i + π𝟙`, with signs `+,+,-,+,-,-`.  The pair
+`θ_0, θ_3` (both `+`) forces `(-1)^n = 1`, the pair `θ_1, θ_4` (`+`, `-`) forces `(-1)^n = -1`.
+-/
+
+namespace OMA.S_mo_323355.Proof
 
 open OMA.S_mo_323355
 
+theorem zsmul_pi_parity (m n : ℤ) (h : Even (m - n)) :
+    m • (Real.pi : Real.Angle) = n • (Real.pi : Real.Angle) := by
+  obtain ⟨j, hj⟩ := h
+  have : m = n + j * 2 := by linarith
+  rw [this, add_zsmul, mul_zsmul, Real.Angle.two_zsmul_coe_pi, zsmul_zero, add_zero]
+
+theorem cos_add_nsmul_pi (y : Real.Angle) (n : ℕ) :
+    Real.Angle.cos (y + (n : ℤ) • (Real.pi : Real.Angle)) = (-1) ^ n * Real.Angle.cos y ∧
+    Real.Angle.sin (y + (n : ℤ) • (Real.pi : Real.Angle)) = (-1) ^ n * Real.Angle.sin y := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have e : y + ((n + 1 : ℕ) : ℤ) • (Real.pi : Real.Angle)
+        = (y + (n : ℤ) • (Real.pi : Real.Angle)) + Real.pi := by
+      push_cast
+      rw [add_zsmul, one_zsmul, add_assoc]
+    rw [e, Real.Angle.cos_add_pi, Real.Angle.sin_add_pi, ih.1, ih.2, pow_succ]
+    constructor <;> ring
+
+theorem sum_parity (k : Fin 2 → ℤ) (n : ℕ) (hk : ∑ l, (k l) ^ 2 = (n : ℤ)) :
+    Even ((∑ l, k l) - (n : ℤ)) := by
+  rw [← hk, ← Finset.sum_sub_distrib]
+  apply Finset.even_sum
+  intro l _
+  have := Int.even_mul_pred_self (k l)
+  have e : k l - k l ^ 2 = -(k l * (k l - 1)) := by ring
+  rw [e]
+  exact this.neg
+
+theorem shift (f : (Fin 2 → Real.Angle) → ℝ) (hf : IsLaplaceEigenfunction 2 f) :
+    ∃ n : ℕ, ∀ x : Fin 2 → Real.Angle,
+      f (fun l => x l + Real.pi) = (-1) ^ n * f x := by
+  obtain ⟨_, n, S, a, b, hS, hfx⟩ := hf
+  refine ⟨n, fun x => ?_⟩
+  rw [hfx, hfx, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro k hk
+  have e : ∑ l, k l • (x l + (Real.pi : Real.Angle))
+      = (∑ l, k l • x l) + (n : ℤ) • (Real.pi : Real.Angle) := by
+    simp only [smul_add, Finset.sum_add_distrib]
+    congr 1
+    rw [← Finset.sum_smul]
+    exact zsmul_pi_parity _ _ (sum_parity k n (hS k hk))
+  rw [e, (cos_add_nsmul_pi _ n).1, (cos_add_nsmul_pi _ n).2]
+  ring
+
+theorem pos_of_sign {x : ℝ} (h : Real.sign x = 1) : 0 < x := by
+  unfold Real.sign at h
+  split_ifs at h with h1 h2
+  · norm_num at h
+  · exact h2
+  · norm_num at h
+
+theorem neg_of_sign {x : ℝ} (h : Real.sign x = -1) : x < 0 := by
+  unfold Real.sign at h
+  split_ifs at h with h1 h2
+  · exact h1
+  · norm_num at h
+  · norm_num at h
+
+noncomputable def pt (i : Fin 6) : Fin 2 → Real.Angle :=
+  fun _ => (((i : ℕ) : ℝ) * Real.pi / 3 : ℝ)
+
+theorem pt_inj : Function.Injective pt := by
+  intro i j h
+  have h0 := congrFun h 0
+  simp only [pt] at h0
+  rw [Real.Angle.angle_eq_iff_two_pi_dvd_sub] at h0
+  obtain ⟨m, hm⟩ := h0
+  have hpi := Real.pi_pos
+  have e : ((i : ℕ) : ℝ) - ((j : ℕ) : ℝ) = 6 * m := by
+    have : (((i : ℕ) : ℝ) - ((j : ℕ) : ℝ)) * Real.pi = (6 * m) * Real.pi := by
+      linear_combination 3 * hm
+    exact mul_right_cancel₀ hpi.ne' this
+  have hi := i.2
+  have hj := j.2
+  have e' : ((i : ℕ) : ℤ) - ((j : ℕ) : ℤ) = 6 * m := by exact_mod_cast e
+  apply Fin.ext
+  omega
+
+theorem pt_shift (i : ℕ) (hi : i < 3) :
+    pt ⟨i + 3, by omega⟩ = fun l => pt ⟨i, by omega⟩ l + Real.pi := by
+  funext l
+  simp only [pt]
+  rw [← Real.Angle.coe_add]
+  congr 1
+  push_cast
+  ring
+
+end OMA.S_mo_323355.Proof
+
+open OMA.S_mo_323355 OMA.S_mo_323355.Proof in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_323355.main) := by
-  intro hmain
-  let pπ : Real.Angle := (Real.pi : Real.Angle)
-  let p2 : Real.Angle := ((Real.pi / 2 : ℝ) : Real.Angle)
-  let θ : Fin 6 → Fin 2 → Real.Angle :=
-    ![![0, 0], ![pπ, pπ], ![pπ, 0], ![0, pπ], ![p2, 0], ![0, p2]]
-  let z : Fin 6 → ℝ := ![1, 1, 1, -1, -1, -1]
-  let c : (Fin 2 → Real.Angle) → ℝ × ℝ := fun p => (Real.Angle.cos (p 0), Real.Angle.cos (p 1))
-  have hc : ∀ i : Fin 6, c (θ i) =
-      match i with
-      | ⟨0, _⟩ => (1, 1)
-      | ⟨1, _⟩ => (-1, -1)
-      | ⟨2, _⟩ => (-1, 1)
-      | ⟨3, _⟩ => (1, -1)
-      | ⟨4, _⟩ => (0, 1)
-      | ⟨5, _⟩ => (1, 0) := by
-    intro i
-    fin_cases i
-    · change (Real.Angle.cos 0, Real.Angle.cos 0) = (1, 1)
-      rw [Real.Angle.cos_zero]
-    · change (Real.Angle.cos (Real.pi : Real.Angle), Real.Angle.cos (Real.pi : Real.Angle)) =
-        (-1, -1)
-      rw [Real.Angle.cos_coe_pi]
-    · change (Real.Angle.cos (Real.pi : Real.Angle), Real.Angle.cos 0) = (-1, 1)
-      rw [Real.Angle.cos_coe_pi, Real.Angle.cos_zero]
-    · change (Real.Angle.cos 0, Real.Angle.cos (Real.pi : Real.Angle)) = (1, -1)
-      rw [Real.Angle.cos_zero, Real.Angle.cos_coe_pi]
-    · change (Real.Angle.cos ((Real.pi / 2 : ℝ) : Real.Angle), Real.Angle.cos 0) = (0, 1)
-      rw [Real.Angle.cos_coe, Real.cos_pi_div_two, Real.Angle.cos_zero]
-    · change (Real.Angle.cos 0, Real.Angle.cos ((Real.pi / 2 : ℝ) : Real.Angle)) = (1, 0)
-      rw [Real.Angle.cos_zero, Real.Angle.cos_coe, Real.cos_pi_div_two]
-  have hinj : Function.Injective θ := by
-    intro i j hij
-    have hcij : c (θ i) = c (θ j) := congrArg c hij
-    rw [hc i, hc j] at hcij
-    fin_cases i <;> fin_cases j <;>
-      first | rfl | (rw [Prod.mk.injEq] at hcij; norm_num at hcij)
-  have hz : ∀ i : Fin 6, z i = 1 ∨ z i = -1 := by
-    intro i
-    fin_cases i
-    · exact Or.inl rfl
-    · exact Or.inl rfl
-    · exact Or.inl rfl
-    · exact Or.inr rfl
-    · exact Or.inr rfl
-    · exact Or.inr rfl
-  have hzsum : ∑ i : Fin 6, z i = 0 := by
-    rw [Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ,
-      Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_one]
-    change (1 : ℝ) + (1 + (1 + (-1 + (-1 + -1)))) = 0
-    norm_num
-  obtain ⟨f, ⟨_, n, S, a, b, hS, hf⟩, hsign⟩ :=
-    hmain 2 (by omega) 6 (by omega) θ z hinj hz hzsum
-  have hpar : ∀ u : ℤ, ∃ q : ℤ, u = u ^ 2 + 2 * q := by
-    intro u
-    rcases Int.even_or_odd u with ⟨r, rfl⟩ | ⟨r, rfl⟩
-    · exact ⟨r - 2 * r ^ 2, by ring⟩
-    · exact ⟨-2 * r ^ 2 - r, by ring⟩
-  have h2π : (2 : ℤ) • pπ = 0 := Real.Angle.two_zsmul_coe_pi
-  have hππ : pπ + pπ = 0 := Real.Angle.coe_pi_add_coe_pi
-  have hcosπ : ∀ α : Real.Angle, Real.Angle.cos (α + pπ) = -Real.Angle.cos α :=
-    Real.Angle.cos_add_pi
-  have hsinπ : ∀ α : Real.Angle, Real.Angle.sin (α + pπ) = -Real.Angle.sin α :=
-    Real.Angle.sin_add_pi
-  have hshift_arg : ∀ (k : Fin 2 → ℤ), k ∈ S → ∀ x : Fin 2 → Real.Angle,
-      (∑ l : Fin 2, k l • (x l + pπ)) = (∑ l : Fin 2, k l • x l) + (n : ℤ) • pπ := by
-    intro k hk x
-    have hkn : (k 0) ^ 2 + (k 1) ^ 2 = (n : ℤ) := by
-      have := hS k hk
-      rwa [Fin.sum_univ_two] at this
-    obtain ⟨q0, hq0⟩ := hpar (k 0)
-    obtain ⟨q1, hq1⟩ := hpar (k 1)
-    have ht : k 0 + k 1 = (n : ℤ) + 2 * (q0 + q1) := by linarith
-    rw [Fin.sum_univ_two, Fin.sum_univ_two, zsmul_add, zsmul_add]
-    have hrearr : k 0 • x 0 + k 0 • pπ + (k 1 • x 1 + k 1 • pπ) =
-        (k 0 • x 0 + k 1 • x 1) + (k 0 + k 1) • pπ := by
-      rw [add_zsmul]
-      abel
-    rw [hrearr, ht, add_zsmul, mul_zsmul' pπ 2 (q0 + q1), h2π, zsmul_zero, add_zero]
-  have hθ1 : θ 1 = fun l => θ 0 l + pπ := by
-    funext l
-    fin_cases l <;> (change pπ = 0 + pπ; rw [zero_add])
-  have hθ3 : θ 3 = fun l => θ 2 l + pπ := by
-    funext l
-    fin_cases l
-    · change (0 : Real.Angle) = pπ + pπ
-      rw [hππ]
-    · change pπ = 0 + pπ
-      rw [zero_add]
-  rcases Nat.even_or_odd n with ⟨r, rfl⟩ | ⟨r, rfl⟩
-  · have hn0 : ((r + r : ℕ) : ℤ) • pπ = 0 := by
-      rw [show ((r + r : ℕ) : ℤ) = 2 * (r : ℤ) by push_cast; ring,
-        mul_zsmul' pπ 2 (r : ℤ), h2π, zsmul_zero]
-    have h32 : f (θ 3) = f (θ 2) := by
-      rw [hθ3, hf, hf]
-      refine Finset.sum_congr rfl fun k hk => ?_
-      rw [hshift_arg k hk (θ 2), hn0, add_zero]
-    have hs := congrArg Real.sign h32
-    rw [hsign 3, hsign 2] at hs
-    change (-1 : ℝ) = 1 at hs
-    norm_num at hs
-  · have hnπ : ((2 * r + 1 : ℕ) : ℤ) • pπ = pπ := by
-      rw [show ((2 * r + 1 : ℕ) : ℤ) = 2 * (r : ℤ) + 1 by push_cast; ring,
-        add_zsmul, mul_zsmul' pπ 2 (r : ℤ), h2π, zsmul_zero, zero_add, one_zsmul]
-    have h10 : f (θ 1) = -f (θ 0) := by
-      rw [hθ1, hf, hf, ← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun k hk => ?_
-      rw [hshift_arg k hk (θ 0), hnπ, hcosπ, hsinπ]
-      ring
-    have hs := congrArg Real.sign h10
-    rw [Real.sign_neg, hsign 1, hsign 0] at hs
-    change (1 : ℝ) = -1 at hs
-    norm_num at hs
+  intro h
+  let z : Fin 6 → ℝ := ![1, 1, -1, 1, -1, -1]
+  obtain ⟨f, hf, hsign⟩ := h 2 le_rfl 6 (by norm_num) pt z pt_inj
+    (by intro i; fin_cases i <;> simp [z])
+    (by simp [z, Fin.sum_univ_succ])
+  obtain ⟨n, hn⟩ := shift f hf
+  have s0 := pos_of_sign (hsign 0)
+  have s3 := pos_of_sign (hsign 3)
+  have s1 := pos_of_sign (hsign 1)
+  have s4 := neg_of_sign (hsign 4)
+  have e3 : f (pt 3) = (-1) ^ n * f (pt 0) := by
+    rw [show (3 : Fin 6) = ⟨0 + 3, by omega⟩ from rfl, pt_shift 0 (by omega)]
+    exact hn _
+  have e4 : f (pt 4) = (-1) ^ n * f (pt 1) := by
+    rw [show (4 : Fin 6) = ⟨1 + 3, by omega⟩ from rfl, pt_shift 1 (by omega)]
+    exact hn _
+  rcases neg_one_pow_eq_or ℝ n with hp | hp
+  · rw [e4, hp, one_mul] at s4
+    linarith
+  · rw [e3, hp, neg_one_mul] at s3
+    linarith

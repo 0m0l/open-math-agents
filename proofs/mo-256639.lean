@@ -2,671 +2,464 @@ import OMAStatements.S_mo_256639
 
 open OMA.S_mo_256639
 
-namespace W3_mo_256639
+namespace OMA.P_mo_256639
 
-/-! ### Extensionality helpers -/
+/-! ## Generic extensionality lemmas -/
 
-private theorem simplexMap_ext {m n : Nat} {α β : SimplexMap m n}
-    (h : ∀ i, α.toFun i = β.toFun i) : α = β := by
-  cases α; cases β
-  congr 1
-  funext i
-  exact h i
-
-private theorem catFunctor_ext {C D : SmallCat} {F G : CatFunctor C D}
-    (hobj : F.obj = G.obj)
-    (hmap : ∀ {x y : C.Obj} (f : C.Hom x y), HEq (F.map f) (G.map f)) : F = G := by
-  cases F with
-  | mk Fo Fm Fmi Fmc =>
-    cases G with
-    | mk Go Gm Gmi Gmc =>
-      dsimp only at hobj hmap
-      subst hobj
-      have hm : @Fm = @Gm := by
-        funext x y f
-        exact eq_of_heq (hmap f)
-      subst hm
-      rfl
-
-private theorem relFunctor_ext {A B : RelCat} {F G : RelFunctor A B}
-    (h : F.toFunctor = G.toFunctor) : F = G := by
-  cases F; cases G
-  dsimp only at h
-  subst h
+theorem smap_ext {m n : Nat} {f g : SimplexMap m n} (h : ∀ i, f.toFun i = g.toFun i) : f = g := by
+  obtain ⟨f1, f2⟩ := f
+  obtain ⟨g1, g2⟩ := g
+  have : f1 = g1 := funext h
+  subst this
   rfl
 
-private theorem simpFunctor_ext {X Y : SimpCat} {F G : SimpFunctor X Y}
-    (hobj : F.obj = G.obj)
-    (hmap : ∀ {n : Nat} {x y : X.Obj} (f : X.Hom n x y), HEq (F.map f) (G.map f)) : F = G := by
-  cases F with
-  | mk Fo Fm Fmi Fmc Fmr =>
-    cases G with
-    | mk Go Gm Gmi Gmc Gmr =>
-      dsimp only at hobj hmap
-      subst hobj
-      have hm : @Fm = @Gm := by
-        funext n x y f
-        exact eq_of_heq (hmap f)
-      subst hm
-      rfl
+theorem sf_ext {X Y : SimpCat} {F G : SimpFunctor X Y} (ho : ∀ x, F.obj x = G.obj x)
+    (hm : ∀ n x y (f : X.Hom n x y), HEq (F.map f) (G.map f)) : F = G := by
+  obtain ⟨o1, m1, a1, b1, c1⟩ := F
+  obtain ⟨o2, m2, a2, b2, c2⟩ := G
+  have h : o1 = o2 := funext ho
+  subst h
+  have h2 : @m1 = @m2 := by
+    funext n x y f
+    exact eq_of_heq (hm n x y f)
+  subst h2
+  rfl
 
-private theorem rObj_ext {A : RelCat} {a b : RObj A}
-    (hobj : a.obj = b.obj)
-    (hmap : ∀ {m n : Nat} (α : SimplexMap n m), HEq (a.map α) (b.map α)) : a = b := by
-  cases a with
-  | mk ao am amw ami amc =>
-    cases b with
-    | mk bo bm bmw bmi bmc =>
-      dsimp only at hobj hmap
-      subst hobj
-      have hm : @am = @bm := by
-        funext m n α
-        exact eq_of_heq (hmap α)
-      subst hm
-      rfl
+theorem rf_ext {A B : RelCat} {F G : RelFunctor A B} (ho : ∀ x, F.toFunctor.obj x = G.toFunctor.obj x)
+    (hm : ∀ x y (f : A.cat.Hom x y), HEq (F.toFunctor.map f) (G.toFunctor.map f)) : F = G := by
+  obtain ⟨⟨o1, m1, i1, c1⟩, w1⟩ := F
+  obtain ⟨⟨o2, m2, i2, c2⟩, w2⟩ := G
+  have h : o1 = o2 := funext ho
+  subst h
+  have h2 : @m1 = @m2 := by
+    funext x y f
+    exact eq_of_heq (hm x y f)
+  subst h2
+  rfl
 
-private theorem rHom_ext {A : RelCat} {n : Nat} {a b : RObj A} {u v : RHom A n a b}
-    (h : ∀ {k : Nat} (σ : SimplexMap k n), u.app σ = v.app σ) : u = v := by
-  cases u; cases v
-  congr 1
-  funext k σ
-  exact h σ
+theorem robj_ext {A : RelCat} {a b : RObj A} (ho : ∀ n, a.obj n = b.obj n)
+    (hm : ∀ m n (α : SimplexMap n m), HEq (a.map α) (b.map α)) : a = b := by
+  obtain ⟨o1, m1, w1, i1, c1⟩ := a
+  obtain ⟨o2, m2, w2, i2, c2⟩ := b
+  have h : o1 = o2 := funext ho
+  subst h
+  have h2 : @m1 = @m2 := by
+    funext m n α
+    exact eq_of_heq (hm m n α)
+  subst h2
+  rfl
 
-private theorem rHom_heq {A : RelCat} {n : Nat} {a1 a2 b1 b2 : RObj A}
-    (ha : a1 = a2) (hb : b1 = b2) (u : RHom A n a1 b1) (v : RHom A n a2 b2)
-    (h : ∀ {k : Nat} (σ : SimplexMap k n), HEq (u.app σ) (v.app σ)) : HEq u v := by
+theorem rhom_ext {A : RelCat} {n : Nat} {a b : RObj A} {u v : RHom A n a b}
+    (h : ∀ {k} (σ : SimplexMap k n), u.app σ = v.app σ) : u = v := by
+  obtain ⟨u1, u2⟩ := u
+  obtain ⟨v1, v2⟩ := v
+  have h2 : @u1 = @v1 := by
+    funext k σ
+    exact h σ
+  subst h2
+  rfl
+
+theorem rhom_hext {A : RelCat} {n : Nat} {a a' b b' : RObj A} (ha : a = a') (hb : b = b')
+    (u : RHom A n a b) (v : RHom A n a' b')
+    (h : ∀ k (σ : SimplexMap k n), HEq (u.app σ) (v.app σ)) : HEq u v := by
   subst ha
   subst hb
-  exact heq_of_eq (rHom_ext (fun σ => eq_of_heq (h σ)))
+  obtain ⟨u1, u2⟩ := u
+  obtain ⟨v1, v2⟩ := v
+  have h2 : @u1 = @v1 := by
+    funext k σ
+    exact eq_of_heq (h k σ)
+  subst h2
+  rfl
 
-private theorem relFunctor_id_comp {A B : RelCat} (F : RelFunctor A B) :
-    RelFunctor.comp (RelFunctor.id B) F = F := by
-  apply relFunctor_ext
-  apply catFunctor_ext rfl
-  intro x y f; rfl
+theorem comp_id_rel {A B : RelCat} (F : RelFunctor A B) :
+    RelFunctor.comp F (RelFunctor.id A) = F := rfl
 
-private theorem relFunctor_comp_id {A B : RelCat} (F : RelFunctor A B) :
-    RelFunctor.comp F (RelFunctor.id A) = F := by
-  apply relFunctor_ext
-  apply catFunctor_ext rfl
-  intro x y f; rfl
+theorem id_comp_rel {A B : RelCat} (F : RelFunctor A B) :
+    RelFunctor.comp (RelFunctor.id B) F = F := rfl
 
-private theorem relFunctor_comp_assoc {A B C D : RelCat}
-    (H : RelFunctor C D) (G : RelFunctor B C) (F : RelFunctor A B) :
-    RelFunctor.comp (RelFunctor.comp H G) F = RelFunctor.comp H (RelFunctor.comp G F) := by
-  apply relFunctor_ext
-  apply catFunctor_ext rfl
-  intro x y f; rfl
+/-! ## The adjunction Rel ⊣ R -/
 
-private theorem simpFunctor_id_comp {X Y : SimpCat} (F : SimpFunctor X Y) :
-    SimpFunctor.comp (SimpFunctor.id Y) F = F := by
-  apply simpFunctor_ext rfl
-  intro n x y f; rfl
+def relHomMk {X : SimpCat} {m n : Nat} {x y : X.Obj} (α : SimplexMap n m) (f : X.Hom n x y) :
+    (relCatOfSimp X).cat.Hom (m, x) (n, y) := (α, f)
 
-private theorem simpFunctor_comp_id {X Y : SimpCat} (F : SimpFunctor X Y) :
-    SimpFunctor.comp F (SimpFunctor.id X) = F := by
-  apply simpFunctor_ext rfl
-  intro n x y f; rfl
+theorem rel_cart_comp {X : SimpCat} {k m n : Nat} (α : SimplexMap n m) (β : SimplexMap k n)
+    (x : X.Obj) :
+    relHomMk (SimplexMap.comp α β) (X.id k x) =
+      (relCatOfSimp X).cat.comp (relHomMk β (X.id k x)) (relHomMk α (X.id n x)) := by
+  show (SimplexMap.comp α β, X.id k x) =
+    (SimplexMap.comp α β, X.comp (X.id k x) (X.reindex β (X.id n x)))
+  rw [X.reindex_map_id, X.id_comp]
 
-private theorem simpFunctor_comp_assoc {W X Y Z : SimpCat}
-    (H : SimpFunctor Y Z) (G : SimpFunctor X Y) (F : SimpFunctor W X) :
-    SimpFunctor.comp (SimpFunctor.comp H G) F = SimpFunctor.comp H (SimpFunctor.comp G F) := by
-  apply simpFunctor_ext rfl
-  intro n x y f; rfl
+def toRObj {X : SimpCat} {A : RelCat} (F : RelFunctor (relCatOfSimp X) A) (x : X.Obj) :
+    RObj A where
+  obj n := F.toFunctor.obj (n, x)
+  map {m n} α := F.toFunctor.map (relHomMk α (X.id n x))
+  map_W {m n} α := F.map_W (RelW.cart m n x α)
+  map_id n := F.toFunctor.map_id (n, x)
+  map_comp α β :=
+    (congrArg (fun h => F.toFunctor.map h) (rel_cart_comp α β x)).trans
+      (F.toFunctor.map_comp _ _)
 
-/-! ### Part 1: Strict functoriality of `relMapOfSimp` -/
+theorem toR_nat {X : SimpCat} {A : RelCat} (F : RelFunctor (relCatOfSimp X) A) {n : Nat}
+    {x y : X.Obj} (f : X.Hom n x y) {j k : Nat} (σ : SimplexMap k n) (β : SimplexMap j k) :
+    A.cat.comp (F.toFunctor.map (relHomMk (SimplexMap.id j) (X.reindex (SimplexMap.comp σ β) f)))
+        (F.toFunctor.map (relHomMk β (X.id j x))) =
+      A.cat.comp (F.toFunctor.map (relHomMk β (X.id j y)))
+        (F.toFunctor.map (relHomMk (SimplexMap.id k) (X.reindex σ f))) := by
+  refine (F.toFunctor.map_comp _ _).symm.trans
+    (Eq.trans (congrArg (fun h => F.toFunctor.map h) ?_) (F.toFunctor.map_comp _ _))
+  show (SimplexMap.comp β (SimplexMap.id j),
+      X.comp (X.reindex (SimplexMap.comp σ β) f) (X.reindex (SimplexMap.id j) (X.id j x))) =
+    (SimplexMap.comp (SimplexMap.id k) β, X.comp (X.id j y) (X.reindex β (X.reindex σ f)))
+  rw [X.reindex_id, X.comp_id, X.id_comp, X.reindex_comp] <;> rfl
 
-private theorem relMapOfSimp_id (X : SimpCat) :
-    relMapOfSimp (SimpFunctor.id X) = RelFunctor.id (relCatOfSimp X) := by
-  apply relFunctor_ext
-  apply catFunctor_ext
-  · funext a; cases a; rfl
-  · intro a b f
-    cases a; cases b; cases f
-    rfl
-
-private theorem relMapOfSimp_comp {X Y Z : SimpCat} (G : SimpFunctor Y Z) (F : SimpFunctor X Y) :
-    relMapOfSimp (SimpFunctor.comp G F) =
-      RelFunctor.comp (relMapOfSimp G) (relMapOfSimp F) := by
-  apply relFunctor_ext
-  apply catFunctor_ext rfl
-  intro a b f; rfl
-
-/-! ### Part 2: `Rel ⊣ R` and uniqueness of left adjoints -/
-
-private def relToRight {X : SimpCat} {A : RelCat} (F : RelFunctor (relCatOfSimp X) A) :
+def toR {X : SimpCat} {A : RelCat} (F : RelFunctor (relCatOfSimp X) A) :
     SimpFunctor X (rightAdjOfRel A) where
-  obj := fun x =>
-    { obj := fun n => F.toFunctor.obj (n, x)
-      map := fun {m n} α => F.toFunctor.map (x := (m, x)) (y := (n, x)) (α, X.id n x)
-      map_W := fun {m n} α => F.map_W (RelW.cart m n x α)
-      map_id := fun n => F.toFunctor.map_id (n, x)
-      map_comp := fun {k m n} α β => by
-        refine Eq.trans ?_ (F.toFunctor.map_comp
-          (x := (m, x)) (y := (n, x)) (z := (k, x)) (β, X.id k x) (α, X.id n x))
-        show F.toFunctor.map (x := (m, x)) (y := (k, x)) (SimplexMap.comp α β, X.id k x) =
-             F.toFunctor.map (x := (m, x)) (y := (k, x))
-               (SimplexMap.comp α β, X.comp (X.id k x) (X.reindex β (X.id n x)))
-        rw [X.reindex_map_id, X.id_comp] }
-  map := fun {n x y} f =>
-    { app := fun {k} σ =>
-        F.toFunctor.map (x := (k, x)) (y := (k, y)) (SimplexMap.id k, X.reindex σ f)
-      nat := fun {j k} σ β => by
-        refine Eq.trans
-          (F.toFunctor.map_comp (x := (k, x)) (y := (j, x)) (z := (j, y))
-            (SimplexMap.id j, X.reindex (SimplexMap.comp σ β) f) (β, X.id j x)).symm
-          (Eq.trans ?_
-            (F.toFunctor.map_comp (x := (k, x)) (y := (k, y)) (z := (j, y))
-              (β, X.id j y) (SimplexMap.id k, X.reindex σ f)))
-        show F.toFunctor.map (x := (k, x)) (y := (j, y))
-               (SimplexMap.comp β (SimplexMap.id j),
-                X.comp (X.reindex (SimplexMap.comp σ β) f) (X.reindex (SimplexMap.id j) (X.id j x))) =
-             F.toFunctor.map (x := (k, x)) (y := (j, y))
-               (SimplexMap.comp (SimplexMap.id k) β,
-                X.comp (X.id j y) (X.reindex β (X.reindex σ f)))
-        rw [X.reindex_id, X.comp_id, X.id_comp, X.reindex_comp]
-        rfl }
-  map_id := fun n x => by
-    apply rHom_ext
-    intro k σ
-    show F.toFunctor.map (x := (k, x)) (y := (k, x)) (SimplexMap.id k, X.reindex σ (X.id n x)) =
-         A.cat.id (F.toFunctor.obj (k, x))
+  obj x := toRObj F x
+  map {n x y} f :=
+    { app := fun {k} σ => F.toFunctor.map (relHomMk (SimplexMap.id k) (X.reindex σ f))
+      nat := fun σ β => toR_nat F f σ β }
+  map_id n x := rhom_ext (fun σ => by
+    show F.toFunctor.map (relHomMk (SimplexMap.id _) (X.reindex σ (X.id n x))) = A.cat.id _
     rw [X.reindex_map_id]
-    exact F.toFunctor.map_id (k, x)
-  map_comp := fun {n x y z} g f => by
-    apply rHom_ext
-    intro k σ
-    refine Eq.trans ?_ (F.toFunctor.map_comp
-      (x := (k, x)) (y := (k, y)) (z := (k, z))
-      (SimplexMap.id k, X.reindex σ g) (SimplexMap.id k, X.reindex σ f))
-    show F.toFunctor.map (x := (k, x)) (y := (k, z)) (SimplexMap.id k, X.reindex σ (X.comp g f)) =
-         F.toFunctor.map (x := (k, x)) (y := (k, z))
-           (SimplexMap.comp (SimplexMap.id k) (SimplexMap.id k),
-            X.comp (X.reindex σ g) (X.reindex (SimplexMap.id k) (X.reindex σ f)))
-    rw [X.reindex_id, X.reindex_map_comp]
-    rfl
-  map_reindex := fun {m n x y} α f => by
-    apply rHom_ext
-    intro k ρ
-    show F.toFunctor.map (x := (k, x)) (y := (k, y)) (SimplexMap.id k, X.reindex ρ (X.reindex α f)) =
-         F.toFunctor.map (x := (k, x)) (y := (k, y)) (SimplexMap.id k, X.reindex (SimplexMap.comp α ρ) f)
-    rw [X.reindex_comp]
+    exact F.toFunctor.map_id _)
+  map_comp g f := rhom_ext (fun σ => by
+    show F.toFunctor.map (relHomMk (SimplexMap.id _) (X.reindex σ (X.comp g f))) =
+      A.cat.comp (F.toFunctor.map (relHomMk (SimplexMap.id _) (X.reindex σ g)))
+        (F.toFunctor.map (relHomMk (SimplexMap.id _) (X.reindex σ f)))
+    refine Eq.trans (congrArg (fun h => F.toFunctor.map h) ?_) (F.toFunctor.map_comp _ _)
+    rw [X.reindex_map_comp]
+    show (SimplexMap.id _, X.comp (X.reindex σ g) (X.reindex σ f)) =
+      (SimplexMap.comp (SimplexMap.id _) (SimplexMap.id _),
+        X.comp (X.reindex σ g) (X.reindex (SimplexMap.id _) (X.reindex σ f)))
+    rw [X.reindex_id] <;> rfl)
+  map_reindex α f := rhom_ext (fun ρ => by
+    show F.toFunctor.map (relHomMk (SimplexMap.id _) (X.reindex ρ (X.reindex α f))) =
+      F.toFunctor.map (relHomMk (SimplexMap.id _) (X.reindex (SimplexMap.comp α ρ) f))
+    rw [X.reindex_comp])
 
-private def relToLeft {X : SimpCat} {A : RelCat} (G : SimpFunctor X (rightAdjOfRel A)) :
+def toL {X : SimpCat} {A : RelCat} (G : SimpFunctor X (rightAdjOfRel A)) :
     RelFunctor (relCatOfSimp X) A where
   toFunctor :=
-    { obj := fun a => (G.obj a.2).obj a.1
-      map := fun {a b} af =>
-        A.cat.comp ((G.map af.2).app (SimplexMap.id b.1)) ((G.obj a.2).map af.1)
-      map_id := fun a => by
-        show A.cat.comp ((G.map (X.id a.1 a.2)).app (SimplexMap.id a.1))
-               ((G.obj a.2).map (SimplexMap.id a.1)) = A.cat.id ((G.obj a.2).obj a.1)
-        rw [G.map_id, (G.obj a.2).map_id]
-        exact A.cat.id_comp _
-      map_comp := fun {a b c} bg af => by
-        show A.cat.comp ((G.map (X.comp bg.2 (X.reindex bg.1 af.2))).app (SimplexMap.id c.1))
-               ((G.obj a.2).map (SimplexMap.comp af.1 bg.1)) =
-             A.cat.comp
-               (A.cat.comp ((G.map bg.2).app (SimplexMap.id c.1)) ((G.obj b.2).map bg.1))
-               (A.cat.comp ((G.map af.2).app (SimplexMap.id b.1)) ((G.obj a.2).map af.1))
-        rw [G.map_comp, G.map_reindex, (G.obj a.2).map_comp]
-        show A.cat.comp
-               (A.cat.comp ((G.map bg.2).app (SimplexMap.id c.1))
-                 ((G.map af.2).app (SimplexMap.comp bg.1 (SimplexMap.id c.1))))
-               (A.cat.comp ((G.obj a.2).map bg.1) ((G.obj a.2).map af.1)) =
-             A.cat.comp
-               (A.cat.comp ((G.map bg.2).app (SimplexMap.id c.1)) ((G.obj b.2).map bg.1))
-               (A.cat.comp ((G.map af.2).app (SimplexMap.id b.1)) ((G.obj a.2).map af.1))
-        have hnat := (G.map af.2).nat (SimplexMap.id b.1) bg.1
-        have hcomp : SimplexMap.comp bg.1 (SimplexMap.id c.1) =
-                     SimplexMap.comp (SimplexMap.id b.1) bg.1 := rfl
-        rw [hcomp, ← A.cat.assoc, A.cat.assoc ((G.map bg.2).app (SimplexMap.id c.1)), hnat]
-        rw [← A.cat.assoc, A.cat.assoc] }
-  map_W := fun {a b f} hf => by
-    cases hf with
+    { obj := fun p => (G.obj p.2).obj p.1
+      map := fun {p q} h => A.cat.comp ((G.map h.2).app (SimplexMap.id q.1)) ((G.obj p.2).map h.1)
+      map_id := fun p => by
+        show A.cat.comp ((G.map (X.id p.1 p.2)).app (SimplexMap.id p.1))
+            ((G.obj p.2).map (SimplexMap.id p.1)) = A.cat.id _
+        rw [G.map_id, (G.obj p.2).map_id]
+        exact A.cat.comp_id _
+      map_comp := fun {p q r} g h => by
+        show A.cat.comp ((G.map (X.comp g.2 (X.reindex g.1 h.2))).app (SimplexMap.id r.1))
+            ((G.obj p.2).map (SimplexMap.comp h.1 g.1)) =
+          A.cat.comp (A.cat.comp ((G.map g.2).app (SimplexMap.id r.1)) ((G.obj q.2).map g.1))
+            (A.cat.comp ((G.map h.2).app (SimplexMap.id q.1)) ((G.obj p.2).map h.1))
+        rw [G.map_comp, G.map_reindex, (G.obj p.2).map_comp]
+        show A.cat.comp (A.cat.comp ((G.map g.2).app (SimplexMap.id r.1)) ((G.map h.2).app g.1))
+            (A.cat.comp ((G.obj p.2).map g.1) ((G.obj p.2).map h.1)) = _
+        have hn : A.cat.comp ((G.map h.2).app g.1) ((G.obj p.2).map g.1) =
+            A.cat.comp ((G.obj q.2).map g.1) ((G.map h.2).app (SimplexMap.id q.1)) :=
+          (G.map h.2).nat (SimplexMap.id _) g.1
+        rw [A.cat.assoc, ← A.cat.assoc ((G.map h.2).app g.1), hn]
+        simp only [A.cat.assoc] }
+  map_W := fun {p q h} hw => by
+    cases hw with
     | cart m n x α =>
       show A.W (A.cat.comp ((G.map (X.id n x)).app (SimplexMap.id n)) ((G.obj x).map α))
       rw [G.map_id]
-      show A.W (A.cat.comp (A.cat.id ((G.obj x).obj n)) ((G.obj x).map α))
-      rw [A.cat.id_comp]
-      exact (G.obj x).map_W α
+      exact A.W_comp (A.W_id _) ((G.obj x).map_W α)
 
-private def relLeftAdjoint : LeftAdjointToR where
+theorem toL_toR {X : SimpCat} {A : RelCat} (F : RelFunctor (relCatOfSimp X) A) :
+    toL (toR F) = F :=
+  rf_ext (fun _ => rfl) (fun p q h => heq_of_eq (by
+    obtain ⟨α, f⟩ := h
+    show A.cat.comp (F.toFunctor.map (relHomMk (SimplexMap.id _) (X.reindex (SimplexMap.id _) f)))
+        (F.toFunctor.map (relHomMk α (X.id _ p.2))) = _
+    refine Eq.trans (F.toFunctor.map_comp _ _).symm (congrArg (fun h => F.toFunctor.map h) ?_)
+    show (SimplexMap.comp α (SimplexMap.id _),
+        X.comp (X.reindex (SimplexMap.id _) f) (X.reindex (SimplexMap.id _) (X.id _ p.2))) = (α, f)
+    rw [X.reindex_id, X.reindex_id, X.comp_id] <;> rfl))
+
+theorem toR_toL_obj {X : SimpCat} {A : RelCat} (G : SimpFunctor X (rightAdjOfRel A)) (x : X.Obj) :
+    (toR (toL G)).obj x = G.obj x :=
+  robj_ext (fun _ => rfl) (fun m n α => heq_of_eq (by
+    show A.cat.comp ((G.map (X.id n x)).app (SimplexMap.id n)) ((G.obj x).map α) = (G.obj x).map α
+    rw [G.map_id]
+    exact A.cat.id_comp _))
+
+theorem toR_toL {X : SimpCat} {A : RelCat} (G : SimpFunctor X (rightAdjOfRel A)) :
+    toR (toL G) = G :=
+  sf_ext (fun x => toR_toL_obj G x) (fun n x y f =>
+    rhom_hext (toR_toL_obj G x) (toR_toL_obj G y) _ _ (fun k σ => heq_of_eq (by
+      show A.cat.comp ((G.map (X.reindex σ f)).app (SimplexMap.id k))
+          ((G.obj x).map (SimplexMap.id k)) = (G.map f).app σ
+      rw [G.map_reindex, (G.obj x).map_id]
+      exact A.cat.comp_id _)))
+
+theorem toR_nat_left {X Y : SimpCat} {A : RelCat} (H : SimpFunctor X Y)
+    (F : RelFunctor (relCatOfSimp Y) A) :
+    toR (RelFunctor.comp F (relMapOfSimp H)) = SimpFunctor.comp (toR F) H := by
+  have ho : ∀ x, (toR (RelFunctor.comp F (relMapOfSimp H))).obj x = (toR F).obj (H.obj x) :=
+    fun x => robj_ext (fun _ => rfl) (fun m n α => heq_of_eq (by
+      show F.toFunctor.map (relHomMk α (H.map (X.id n x))) =
+        F.toFunctor.map (relHomMk α (Y.id n (H.obj x)))
+      rw [H.map_id]))
+  exact sf_ext ho (fun n x y f => rhom_hext (ho x) (ho y) _ _ (fun k σ => heq_of_eq (by
+    show F.toFunctor.map (relHomMk (SimplexMap.id k) (H.map (X.reindex σ f))) =
+      F.toFunctor.map (relHomMk (SimplexMap.id k) (Y.reindex σ (H.map f)))
+    rw [H.map_reindex])))
+
+theorem toR_nat_right {X : SimpCat} {A B : RelCat} (F : RelFunctor (relCatOfSimp X) A)
+    (K : RelFunctor A B) :
+    toR (RelFunctor.comp K F) = SimpFunctor.comp (rightAdjMap K) (toR F) := rfl
+
+theorem rel_map_id (X : SimpCat) :
+    relMapOfSimp (SimpFunctor.id X) = RelFunctor.id (relCatOfSimp X) := rfl
+
+theorem rel_map_comp {X Y Z : SimpCat} (G : SimpFunctor Y Z) (F : SimpFunctor X Y) :
+    relMapOfSimp (SimpFunctor.comp G F) = RelFunctor.comp (relMapOfSimp G) (relMapOfSimp F) := rfl
+
+def adj : LeftAdjointToR where
   obj := relCatOfSimp
-  map := @relMapOfSimp
-  map_id := relMapOfSimp_id
-  map_comp := @relMapOfSimp_comp
-  toRight := @relToRight
-  toLeft := @relToLeft
-  left_inv := fun {X A} F => by
-    apply relFunctor_ext
-    apply catFunctor_ext
-    · funext a; cases a; rfl
-    · intro a b af
-      cases a with
-      | mk m x =>
-        cases b with
-        | mk n y =>
-          cases af with
-          | mk α f =>
-            apply heq_of_eq
-            refine Eq.trans (F.toFunctor.map_comp
-              (x := (m, x)) (y := (n, x)) (z := (n, y))
-              (SimplexMap.id n, X.reindex (SimplexMap.id n) f) (α, X.id n x)).symm ?_
-            show F.toFunctor.map (x := (m, x)) (y := (n, y))
-                   (SimplexMap.comp α (SimplexMap.id n),
-                    X.comp (X.reindex (SimplexMap.id n) f) (X.reindex (SimplexMap.id n) (X.id n x))) =
-                 F.toFunctor.map (x := (m, x)) (y := (n, y)) (α, f)
-            rw [X.reindex_id, X.reindex_id, X.comp_id]
-            rfl
-  right_inv := fun {X A} G => by
-    have hobj : (relToRight (relToLeft G)).obj = G.obj := by
-      funext x
-      apply rObj_ext
-      · rfl
-      · intro m n α
-        apply heq_of_eq
-        show A.cat.comp ((G.map (X.id n x)).app (SimplexMap.id n)) ((G.obj x).map α) =
-             (G.obj x).map α
-        rw [G.map_id]
-        exact A.cat.id_comp _
-    apply simpFunctor_ext hobj
-    intro n x y f
-    apply rHom_heq (congrFun hobj x) (congrFun hobj y)
-    intro k σ
-    apply heq_of_eq
-    show A.cat.comp ((G.map (X.reindex σ f)).app (SimplexMap.id k))
-           ((G.obj x).map (SimplexMap.id k)) = (G.map f).app σ
-    rw [G.map_reindex, (G.obj x).map_id, A.cat.comp_id]
-    rfl
-  nat_left := fun {X Y A} H F => by
-    have hobj : (relToRight (RelFunctor.comp F (relMapOfSimp H))).obj =
-                (SimpFunctor.comp (relToRight F) H).obj := by
-      funext x
-      apply rObj_ext
-      · rfl
-      · intro m n α
-        apply heq_of_eq
-        show F.toFunctor.map (x := (m, H.obj x)) (y := (n, H.obj x)) (α, H.map (X.id n x)) =
-             F.toFunctor.map (x := (m, H.obj x)) (y := (n, H.obj x)) (α, Y.id n (H.obj x))
-        rw [H.map_id]
-    apply simpFunctor_ext hobj
-    intro n x y f
-    apply rHom_heq (congrFun hobj x) (congrFun hobj y)
-    intro k σ
-    apply heq_of_eq
-    show F.toFunctor.map (x := (k, H.obj x)) (y := (k, H.obj y))
-           (SimplexMap.id k, H.map (X.reindex σ f)) =
-         F.toFunctor.map (x := (k, H.obj x)) (y := (k, H.obj y))
-           (SimplexMap.id k, Y.reindex σ (H.map f))
-    rw [H.map_reindex]
-  nat_right := fun {X A B} F K => by
-    have hobj : (relToRight (RelFunctor.comp K F)).obj =
-                (SimpFunctor.comp (rightAdjMap K) (relToRight F)).obj := by
-      funext x
-      apply rObj_ext
-      · rfl
-      · intro m n α; rfl
-    apply simpFunctor_ext hobj
-    intro n x y f
-    apply rHom_heq (congrFun hobj x) (congrFun hobj y)
-    intro k σ; rfl
+  map := relMapOfSimp
+  map_id := rel_map_id
+  map_comp := rel_map_comp
+  toRight := toR
+  toLeft := toL
+  left_inv := toL_toR
+  right_inv := toR_toL
+  nat_left := toR_nat_left
+  nat_right := toR_nat_right
 
-private theorem leftAdjoint_unique_gen (L1 L2 : LeftAdjointToR) :
-    ∃ iso : ∀ X : SimpCat, RelIso (L1.obj X) (L2.obj X),
-      ∀ {X Y : SimpCat} (F : SimpFunctor X Y),
-        RelFunctor.comp (iso Y).toFun (L1.map F) =
-          RelFunctor.comp (L2.map F) (iso X).toFun := by
-  let toF : ∀ X : SimpCat, RelFunctor (L1.obj X) (L2.obj X) :=
-    fun X => L1.toLeft (L2.toRight (RelFunctor.id (L2.obj X)))
-  let invF : ∀ X : SimpCat, RelFunctor (L2.obj X) (L1.obj X) :=
-    fun X => L2.toLeft (L1.toRight (RelFunctor.id (L1.obj X)))
-  have hleft : ∀ X : SimpCat, RelFunctor.comp (invF X) (toF X) = RelFunctor.id (L1.obj X) := by
-    intro X
-    have h1 : L1.toRight (RelFunctor.comp (invF X) (toF X)) =
-              L1.toRight (RelFunctor.id (L1.obj X)) := by
-      rw [L1.nat_right]
-      show SimpFunctor.comp (rightAdjMap (invF X))
-             (L1.toRight (L1.toLeft (L2.toRight (RelFunctor.id (L2.obj X))))) =
-           L1.toRight (RelFunctor.id (L1.obj X))
-      rw [L1.right_inv, ← L2.nat_right, relFunctor_comp_id, L2.right_inv]
-    calc RelFunctor.comp (invF X) (toF X)
-        = L1.toLeft (L1.toRight (RelFunctor.comp (invF X) (toF X))) := (L1.left_inv _).symm
-      _ = L1.toLeft (L1.toRight (RelFunctor.id (L1.obj X))) := by rw [h1]
-      _ = RelFunctor.id (L1.obj X) := L1.left_inv _
-  have hright : ∀ X : SimpCat, RelFunctor.comp (toF X) (invF X) = RelFunctor.id (L2.obj X) := by
-    intro X
-    have h1 : L2.toRight (RelFunctor.comp (toF X) (invF X)) =
-              L2.toRight (RelFunctor.id (L2.obj X)) := by
-      rw [L2.nat_right]
-      show SimpFunctor.comp (rightAdjMap (toF X))
-             (L2.toRight (L2.toLeft (L1.toRight (RelFunctor.id (L1.obj X))))) =
-           L2.toRight (RelFunctor.id (L2.obj X))
-      rw [L2.right_inv, ← L1.nat_right, relFunctor_comp_id, L1.right_inv]
-    calc RelFunctor.comp (toF X) (invF X)
-        = L2.toLeft (L2.toRight (RelFunctor.comp (toF X) (invF X))) := (L2.left_inv _).symm
-      _ = L2.toLeft (L2.toRight (RelFunctor.id (L2.obj X))) := by rw [h1]
-      _ = RelFunctor.id (L2.obj X) := L2.left_inv _
-  refine ⟨fun X => ⟨toF X, invF X, hleft X, hright X⟩, ?_⟩
-  intro X Y F
-  have h1 : L1.toRight (RelFunctor.comp (toF Y) (L1.map F)) =
-            L1.toRight (RelFunctor.comp (L2.map F) (toF X)) := by
-    rw [L1.nat_left, L1.nat_right]
-    show SimpFunctor.comp (L1.toRight (L1.toLeft (L2.toRight (RelFunctor.id (L2.obj Y))))) F =
-         SimpFunctor.comp (rightAdjMap (L2.map F))
-           (L1.toRight (L1.toLeft (L2.toRight (RelFunctor.id (L2.obj X)))))
-    rw [L1.right_inv, L1.right_inv, ← L2.nat_left, ← L2.nat_right]
-    rw [relFunctor_id_comp, relFunctor_comp_id]
-  calc RelFunctor.comp (toF Y) (L1.map F)
-      = L1.toLeft (L1.toRight (RelFunctor.comp (toF Y) (L1.map F))) := (L1.left_inv _).symm
-    _ = L1.toLeft (L1.toRight (RelFunctor.comp (L2.map F) (toF X))) := by rw [h1]
-    _ = RelFunctor.comp (L2.map F) (toF X) := L1.left_inv _
+theorem toR_inj {X : SimpCat} {A : RelCat} {a b : RelFunctor (relCatOfSimp X) A}
+    (h : toR a = toR b) : a = b :=
+  (toL_toR a).symm.trans ((congrArg toL h).trans (toL_toR b))
 
-private theorem leftAdjoint_unique (L : LeftAdjointToR) :
-    ∃ iso : ∀ X : SimpCat, RelIso (L.obj X) (relCatOfSimp X),
-      ∀ {X Y : SimpCat} (F : SimpFunctor X Y),
-        RelFunctor.comp (iso Y).toFun (L.map F) =
-          RelFunctor.comp (relMapOfSimp F) (iso X).toFun :=
-  leftAdjoint_unique_gen L relLeftAdjoint
+theorem Linj (L : LeftAdjointToR) {X : SimpCat} {A : RelCat} {a b : RelFunctor (L.obj X) A}
+    (h : L.toRight a = L.toRight b) : a = b :=
+  (L.left_inv a).symm.trans ((congrArg L.toLeft h).trans (L.left_inv b))
 
-/-! ### Part 3: Compatibility with discrete categories -/
+def isoL (L : LeftAdjointToR) (X : SimpCat) : RelIso (L.obj X) (relCatOfSimp X) where
+  toFun := L.toLeft (toR (RelFunctor.id (relCatOfSimp X)))
+  invFun := toL (L.toRight (RelFunctor.id (L.obj X)))
+  left_inv := Linj L (by
+    rw [L.nat_right, L.right_inv, ← toR_nat_right, comp_id_rel, toR_toL])
+  right_inv := toR_inj (by
+    rw [toR_nat_right, toR_toL, ← L.nat_right, comp_id_rel, L.right_inv])
 
-private def toZero (n : Nat) : SimplexMap n 0 where
-  toFun := fun _ => ⟨0, Nat.zero_lt_one⟩
-  mono := fun _ _ _ => Nat.le_refl 0
+theorem isoL_nat (L : LeftAdjointToR) {X Y : SimpCat} (F : SimpFunctor X Y) :
+    RelFunctor.comp (L.toLeft (toR (RelFunctor.id (relCatOfSimp Y)))) (L.map F) =
+      RelFunctor.comp (relMapOfSimp F) (L.toLeft (toR (RelFunctor.id (relCatOfSimp X)))) :=
+  Linj L (by
+    rw [L.nat_left, L.right_inv, L.nat_right, L.right_inv, ← toR_nat_right, comp_id_rel,
+      ← toR_nat_left, id_comp_rel])
 
-private def constZeroTo (n : Nat) : SimplexMap 0 n where
-  toFun := fun _ => ⟨0, Nat.zero_lt_succ n⟩
-  mono := fun _ _ _ => Nat.le_refl 0
+/-! ## R(min C) and const C -/
 
-private theorem isIdHom_eq {C : SmallCat} {x y : C.Obj} {f : C.Hom x y} (h : IsIdHom C f) :
-    x = y ∧ HEq f (C.id x) := by
-  cases h with
-  | refl => exact ⟨rfl, HEq.rfl⟩
+def vtx (n : Nat) (v : Fin (n + 1)) : SimplexMap 0 n := ⟨fun _ => v, fun _ _ _ => Nat.le_refl _⟩
 
-private def constToRMin (C : SmallCat) :
-    SimpFunctor (constSimpCat C) (rightAdjOfRel (minRelCat C)) where
-  obj := fun x =>
-    { obj := fun _ => x
-      map := fun _ => C.id x
-      map_W := fun _ => IsIdHom.refl x
-      map_id := fun _ => rfl
-      map_comp := fun _ _ => (C.id_comp (C.id x)).symm }
-  map := fun f =>
-    { app := fun _ => f
-      nat := fun _ _ => (C.comp_id f).trans (C.id_comp f).symm }
-  map_id := fun _ _ => rfl
-  map_comp := fun _ _ => rfl
-  map_reindex := fun _ _ => rfl
+def toZ (n : Nat) : SimplexMap n 0 :=
+  ⟨fun _ => ⟨0, Nat.zero_lt_succ 0⟩, fun _ _ _ => Nat.le_refl _⟩
 
-private theorem rObj_min_eq {C : SmallCat} (a : RObj (minRelCat C)) :
-    a = (constToRMin C).obj (a.obj 0) := by
-  have hobj_a : a.obj = (fun _ : Nat => a.obj 0) := by
-    funext n
-    exact (isIdHom_eq (a.map_W (toZero n))).1.symm
-  apply rObj_ext hobj_a
-  intro m n α
-  have hα := isIdHom_eq (a.map_W α)
-  have hm : a.obj m = a.obj 0 := congrFun hobj_a m
-  have h1 : HEq (a.map α) (C.id (a.obj m)) := hα.2
-  have h2 : HEq (C.id (a.obj m)) (C.id (a.obj 0)) := by rw [hm]
-  exact h1.trans h2
+theorem isId_eq {C : SmallCat} {x y : C.Obj} {f : C.Hom x y} (h : IsIdHom C f) : x = y := by
+  cases h; rfl
 
-private theorem rMin_hom_const_app {C : SmallCat} {n : Nat} {x y : C.Obj}
-    (f : RHom (minRelCat C) n ((constToRMin C).obj x) ((constToRMin C).obj y))
-    {k : Nat} (σ : SimplexMap k n) :
-    f.app σ = f.app (SimplexMap.id n) := by
-  have h : C.comp (f.app σ) (C.id x) = C.comp (C.id y) (f.app (SimplexMap.id n)) :=
-    f.nat (SimplexMap.id n) σ
-  exact (C.comp_id _).symm.trans (h.trans (C.id_comp _))
+theorem isId_heq {C : SmallCat} {x y : C.Obj} {f : C.Hom x y} (h : IsIdHom C f) :
+    HEq f (C.id x) := by
+  cases h; rfl
 
-private theorem rMin_hom_app_heq {C : SmallCat} {n : Nat} {a b : RObj (minRelCat C)}
-    {x y : C.Obj} (ha : a = (constToRMin C).obj x) (hb : b = (constToRMin C).obj y)
-    (f : RHom (minRelCat C) n a b) {k1 k2 : Nat} (σ1 : SimplexMap k1 n) (σ2 : SimplexMap k2 n) :
-    HEq (f.app σ1) (f.app σ2) := by
-  subst ha
-  subst hb
-  exact heq_of_eq ((rMin_hom_const_app f σ1).trans (rMin_hom_const_app f σ2).symm)
+theorem id_heq {C : SmallCat} {x y : C.Obj} (h : x = y) : HEq (C.id x) (C.id y) := by
+  subst h; rfl
 
-private theorem rMin_hom_app_eq {C : SmallCat} {n : Nat} {a b : RObj (minRelCat C)}
-    (f : RHom (minRelCat C) n a b) (σ1 σ2 : SimplexMap 0 n) :
-    f.app σ1 = f.app σ2 :=
-  eq_of_heq (rMin_hom_app_heq (rObj_min_eq a) (rObj_min_eq b) f σ1 σ2)
+theorem heq_core (C : SmallCat) {x x' y y' : C.Obj} (p : C.Hom x y) (q : C.Hom x' y')
+    (mx : C.Hom x x') (my : C.Hom y y') (hx : IsIdHom C mx) (hy : IsIdHom C my)
+    (h : C.comp q mx = C.comp my p) : HEq p q := by
+  cases hx
+  cases hy
+  rw [C.comp_id, C.id_comp] at h
+  subst h
+  exact HEq.rfl
 
-private def rMinToConst (C : SmallCat) :
-    SimpFunctor (rightAdjOfRel (minRelCat C)) (constSimpCat C) where
-  obj := fun a => a.obj 0
-  map := fun {n _ _} f => f.app (constZeroTo n)
-  map_id := fun _ _ => rfl
-  map_comp := fun _ _ => rfl
-  map_reindex := fun {m n _ _} α f =>
-    rMin_hom_app_eq f (SimplexMap.comp α (constZeroTo m)) (constZeroTo n)
+theorem app_heq {C : SmallCat} {n : Nat} {a b : RObj (minRelCat C)} (f : RHom (minRelCat C) n a b)
+    {j k : Nat} (σ : SimplexMap k n) (β : SimplexMap j k) :
+    HEq (f.app σ) (f.app (SimplexMap.comp σ β)) :=
+  heq_core C (f.app σ) (f.app (SimplexMap.comp σ β)) (a.map β) (b.map β) (a.map_W β) (b.map_W β)
+    (f.nat σ β)
 
-private theorem rMin_iso_left_map {C : SmallCat} {n : Nat} {a b : RObj (minRelCat C)}
-    {x y : C.Obj} (ha : a = (constToRMin C).obj x) (hb : b = (constToRMin C).obj y)
-    (f : RHom (minRelCat C) n a b) :
-    HEq ((SimpFunctor.comp (constToRMin C) (rMinToConst C)).map f) f := by
-  subst ha
-  subst hb
-  apply heq_of_eq
-  apply rHom_ext
-  intro k σ
-  exact (rMin_hom_const_app f (constZeroTo n)).trans (rMin_hom_const_app f σ).symm
+def bridge (n : Nat) (σ : SimplexMap 0 n) : SimplexMap 1 n where
+  toFun := fun i => if i.val = 0 then ⟨0, Nat.zero_lt_succ n⟩ else σ.toFun ⟨0, Nat.zero_lt_succ 0⟩
+  mono := fun i j h => by
+    by_cases hi : i.val = 0
+    · simp [hi]
+    · have hj : ¬ j.val = 0 := by omega
+      simp [hi, hj]
 
-private def rMinIsoConst (C : SmallCat) :
-    SimpIso (rightAdjOfRel (minRelCat C)) (constSimpCat C) where
-  toFun := rMinToConst C
-  invFun := constToRMin C
-  left_inv := by
-    have hobj : (SimpFunctor.comp (constToRMin C) (rMinToConst C)).obj =
-                (SimpFunctor.id (rightAdjOfRel (minRelCat C))).obj := by
-      funext a
-      exact (rObj_min_eq a).symm
-    apply simpFunctor_ext hobj
-    intro n a b f
-    exact rMin_iso_left_map (rObj_min_eq a) (rObj_min_eq b) f
-  right_inv := by
-    apply simpFunctor_ext rfl
-    intro n x y f; rfl
+theorem bridge_e0 (n : Nat) (σ : SimplexMap 0 n) :
+    SimplexMap.comp (bridge n σ) (vtx 1 ⟨0, by omega⟩) = vtx n ⟨0, Nat.zero_lt_succ n⟩ :=
+  smap_ext (fun _ => rfl)
 
-private theorem rMinIsoConst_nat {C D : SmallCat} (F : CatFunctor C D) :
-    SimpFunctor.comp (rMinIsoConst D).toFun (rightAdjMap (minRelFunctor F)) =
-      SimpFunctor.comp (constSimpFunctor F) (rMinIsoConst C).toFun := by
-  apply simpFunctor_ext rfl
-  intro n a b f; rfl
+theorem bridge_e1 (n : Nat) (σ : SimplexMap 0 n) :
+    SimplexMap.comp (bridge n σ) (vtx 1 ⟨1, by omega⟩) = σ := by
+  apply smap_ext
+  intro i
+  have hi : i = ⟨0, Nat.zero_lt_succ 0⟩ := Fin.ext (by have := i.isLt; show i.val = 0; omega)
+  subst hi
+  rfl
 
-private def relConstPi (C : SmallCat) :
-    RelFunctor (relCatOfSimp (constSimpCat C)) (minRelCat C) where
+theorem app_indep {C : SmallCat} {n : Nat} {a b : RObj (minRelCat C)}
+    (f : RHom (minRelCat C) n a b) (σ : SimplexMap 0 n) :
+    f.app σ = f.app (vtx n ⟨0, Nat.zero_lt_succ n⟩) := by
+  have h0 := app_heq f (bridge n σ) (vtx 1 ⟨0, by omega⟩)
+  have h1 := app_heq f (bridge n σ) (vtx 1 ⟨1, by omega⟩)
+  rw [bridge_e0] at h0
+  rw [bridge_e1] at h1
+  exact eq_of_heq (h1.symm.trans h0)
+
+theorem app_to_vtx {C : SmallCat} {n : Nat} {a b : RObj (minRelCat C)}
+    (f : RHom (minRelCat C) n a b) {k : Nat} (σ : SimplexMap k n) :
+    HEq (f.app σ) (f.app (vtx n ⟨0, Nat.zero_lt_succ n⟩)) :=
+  (app_heq f σ (vtx k ⟨0, Nat.zero_lt_succ k⟩)).trans (heq_of_eq (app_indep f _))
+
+def minToConst (C : SmallCat) : SimpFunctor (rightAdjOfRel (minRelCat C)) (constSimpCat C) where
+  obj a := a.obj 0
+  map {n _ _} f := f.app (vtx n ⟨0, Nat.zero_lt_succ n⟩)
+  map_id _ _ := rfl
+  map_comp _ _ := rfl
+  map_reindex α f := app_indep f _
+
+def constRObj (C : SmallCat) (c : C.Obj) : RObj (minRelCat C) where
+  obj _ := c
+  map _ := C.id c
+  map_W _ := IsIdHom.refl c
+  map_id _ := rfl
+  map_comp _ _ := (C.id_comp _).symm
+
+def constToMin (C : SmallCat) : SimpFunctor (constSimpCat C) (rightAdjOfRel (minRelCat C)) where
+  obj c := constRObj C c
+  map {n c d} g :=
+    { app := fun _ => g
+      nat := fun _ _ => (C.comp_id g).trans (C.id_comp g).symm }
+  map_id _ _ := rfl
+  map_comp _ _ := rfl
+  map_reindex _ _ := rfl
+
+theorem robj_min_eq {C : SmallCat} (a : RObj (minRelCat C)) : constRObj C (a.obj 0) = a :=
+  robj_ext (fun n => isId_eq (C := C) (a.map_W (toZ n)))
+    (fun m _ α => (id_heq (isId_eq (C := C) (a.map_W (toZ m)))).trans
+      (isId_heq (C := C) (a.map_W α)).symm)
+
+def isoMin (C : SmallCat) : SimpIso (rightAdjOfRel (minRelCat C)) (constSimpCat C) where
+  toFun := minToConst C
+  invFun := constToMin C
+  left_inv := sf_ext (fun a => robj_min_eq a) (fun _ a b f =>
+    rhom_hext (robj_min_eq a) (robj_min_eq b) _ _ (fun _ σ => (app_to_vtx f σ).symm))
+  right_inv := rfl
+
+/-! ## Rel(const C) retracts onto min C -/
+
+def piC (C : SmallCat) : RelFunctor (relCatOfSimp (constSimpCat C)) (minRelCat C) where
   toFunctor :=
-    { obj := fun a => a.2
-      map := fun af => af.2
+    { obj := fun p => p.2
+      map := fun h => h.2
       map_id := fun _ => rfl
       map_comp := fun _ _ => rfl }
-  map_W := fun {_ _ _} hf => by
-    cases hf with
-    | cart _ _ x _ => exact IsIdHom.refl x
+  map_W := fun hw => by
+    cases hw with
+    | cart m n x α => exact IsIdHom.refl x
 
-private def relConstIncl (C : SmallCat) :
-    RelFunctor (minRelCat C) (relCatOfSimp (constSimpCat C)) where
+def iC (C : SmallCat) : RelFunctor (minRelCat C) (relCatOfSimp (constSimpCat C)) where
   toFunctor :=
-    { obj := fun x => (0, x)
-      map := fun f => (SimplexMap.id 0, f)
+    { obj := fun c => (0, c)
+      map := fun {x y} f => ((SimplexMap.id 0, f) : SimplexMap 0 0 × C.Hom x y)
       map_id := fun _ => rfl
       map_comp := fun _ _ => rfl }
-  map_W := fun {x _ _} hf => by
-    cases hf with
-    | refl => exact RelW.cart (X := constSimpCat C) 0 0 x (SimplexMap.id 0)
+  map_W := fun hw => by
+    cases hw with
+    | refl => exact RelW.cart 0 0 _ (SimplexMap.id 0)
 
-private theorem relConst_retract (C : SmallCat) :
-    ∃ (π : RelFunctor (relCatOfSimp (constSimpCat C)) (minRelCat C))
-      (i : RelFunctor (minRelCat C) (relCatOfSimp (constSimpCat C))),
-      RelFunctor.comp π i = RelFunctor.id (minRelCat C) ∧
-      Nonempty (RelNatTransW (RelFunctor.comp i π)
-        (RelFunctor.id (relCatOfSimp (constSimpCat C)))) := by
-  refine ⟨relConstPi C, relConstIncl C, ?_, ?_⟩
-  · apply relFunctor_ext
-    apply catFunctor_ext rfl
-    intro x y f; rfl
-  · refine ⟨{
-      app := fun a => (toZero a.1, C.id a.2)
-      app_W := fun a => RelW.cart 0 a.1 a.2 (toZero a.1)
-      naturality := fun {a b} af => by
-        cases a with
-        | mk m x =>
-          cases b with
-          | mk n y =>
-            cases af with
-            | mk α f =>
-              apply Prod.ext
-              · apply simplexMap_ext
-                intro i
-                exact Fin.ext rfl
-              · exact (C.id_comp f).trans (C.comp_id f).symm }⟩
+def natC (C : SmallCat) :
+    RelNatTransW (RelFunctor.comp (iC C) (piC C)) (RelFunctor.id (relCatOfSimp (constSimpCat C))) where
+  app := fun p => ((toZ p.1, C.id p.2) : SimplexMap p.1 0 × C.Hom p.2 p.2)
+  app_W := fun p => RelW.cart 0 p.1 p.2 (toZ p.1)
+  naturality := fun {p q} h =>
+    Prod.ext (smap_ext (fun _ => rfl)) ((C.id_comp _).trans (C.comp_id _).symm)
 
-/-! ### Part 4: Strong DK-equivalence and non-isomorphism of `perturbSimpCat` -/
+/-! ## Perturbation -/
 
-private theorem minOne_constZero {n : Nat} (s : SimplexMap n 1) :
+theorem minOne_zero {n : Nat} (s : SimplexMap n 1) :
     SimplexMap.minOne s (SimplexMap.constZero n) = SimplexMap.constZero n := by
-  apply simplexMap_ext
+  apply smap_ext
   intro i
   show (if (s.toFun i).val ≤ 0 then s.toFun i else ⟨0, Nat.zero_lt_succ 1⟩) = ⟨0, Nat.zero_lt_succ 1⟩
   by_cases h : (s.toFun i).val ≤ 0
-  · simp only [h, ↓reduceIte]
-    exact Fin.ext (Nat.eq_zero_of_le_zero h)
-  · simp only [h, ↓reduceIte]
+  · rw [if_pos h]; exact Fin.ext (Nat.le_zero.mp h)
+  · rw [if_neg h]
 
-private theorem minOne_constOne {n : Nat} (s : SimplexMap n 1) :
+theorem minOne_one {n : Nat} (s : SimplexMap n 1) :
     SimplexMap.minOne s (SimplexMap.constOne n) = s := by
-  apply simplexMap_ext
+  apply smap_ext
   intro i
   show (if (s.toFun i).val ≤ 1 then s.toFun i else ⟨1, Nat.lt_succ_self 1⟩) = s.toFun i
-  have h : (s.toFun i).val ≤ 1 := Nat.lt_succ_iff.mp (s.toFun i).isLt
-  simp only [h, ↓reduceIte]
+  rw [if_pos (Nat.lt_succ_iff.mp (s.toFun i).isLt)]
 
-private theorem minOne_comp {m n : Nat} (s t : SimplexMap n 1) (α : SimplexMap m n) :
-    SimplexMap.minOne (SimplexMap.comp s α) (SimplexMap.comp t α) =
-      SimplexMap.comp (SimplexMap.minOne s t) α := by
-  apply simplexMap_ext
-  intro i
-  rfl
-
-private def perturbProjStrongDK (X : SimpCat) : StrongDKEquiv (perturbProj X) where
+def dk (X : SimpCat) : StrongDKEquiv (perturbProj X) where
   obj_inv := fun x => x
   obj_left_inv := fun _ => rfl
   obj_right_inv := fun _ => rfl
   hom_equiv := fun x y =>
-    let toF : SimpSetMap (homSimpSet (perturbSimpCat X) x y) (homSimpSet X x y) :=
-      homSimpSetMap (perturbProj X) x y
-    let invF : SimpSetMap (homSimpSet X x y) (homSimpSet (perturbSimpCat X) x y) :=
-      { app := fun n f => (f, SimplexMap.constZero n)
-        nat := fun _ _ => rfl }
-    ⟨{ toFun := toF
-       invFun := invF
+    ⟨{ toFun := homSimpSetMap (perturbProj X) x y
+       invFun :=
+        { app := fun n f => ((f, SimplexMap.constZero n) : X.Hom n x y × SimplexMap n 1)
+          nat := fun _ _ => rfl }
        left_homotopy :=
-         { homotopy := fun _ fs t => (fs.1, SimplexMap.minOne fs.2 t)
-           nat := fun α fs t => by
-             apply Prod.ext
-             · rfl
-             · exact minOne_comp fs.2 t α
-           at_zero := fun _ fs => by
-             apply Prod.ext
-             · rfl
-             · exact minOne_constZero fs.2
-           at_one := fun _ fs => by
-             cases fs with
-             | mk f s =>
-               apply Prod.ext
-               · rfl
-               · exact minOne_constOne s }
+        { homotopy := fun n p t => ((p.1, SimplexMap.minOne p.2 t) : X.Hom n x y × SimplexMap n 1)
+          nat := fun _ _ _ => rfl
+          at_zero := fun _ p => Prod.ext rfl (minOne_zero p.2)
+          at_one := fun _ p => Prod.ext rfl (minOne_one p.2) }
        right_homotopy :=
-         { homotopy := fun _ f _ => f
-           nat := fun _ _ _ => rfl
-           at_zero := fun _ _ => rfl
-           at_one := fun _ _ => rfl } }, rfl⟩
+        { homotopy := fun _ f _ => f
+          nat := fun _ _ _ => rfl
+          at_zero := fun _ _ => rfl
+          at_one := fun _ _ => rfl } }, rfl⟩
 
-private theorem perturbProj_nat {X Y : SimpCat} (F : SimpFunctor X Y) :
-    SimpFunctor.comp (perturbProj Y) (perturbSimpFunctor F) =
-      SimpFunctor.comp F (perturbProj X) := by
-  apply simpFunctor_ext rfl
-  intro n x y f; rfl
+def HomSub (X : SimpCat) : Prop := ∀ (x y : X.Obj) (f g : X.Hom 0 x y), f = g
 
-private theorem perturb_terminal_not_iso :
-    ¬ Nonempty (SimpIso (perturbSimpCat (constSimpCat terminalCat))
-                        (constSimpCat terminalCat)) := by
-  intro ⟨iso⟩
-  let u : (perturbSimpCat (constSimpCat terminalCat)).Hom 0 PUnit.unit PUnit.unit :=
-    (PUnit.unit, SimplexMap.constZero 0)
-  let v : (perturbSimpCat (constSimpCat terminalCat)).Hom 0 PUnit.unit PUnit.unit :=
-    (PUnit.unit, SimplexMap.constOne 0)
-  have hmap : iso.toFun.map u = iso.toFun.map v := rfl
-  have hinv : iso.invFun.map (iso.toFun.map u) = iso.invFun.map (iso.toFun.map v) :=
-    congrArg iso.invFun.map hmap
-  have hcomp : ∀ (w : (perturbSimpCat (constSimpCat terminalCat)).Hom 0 PUnit.unit PUnit.unit),
-      iso.invFun.map (iso.toFun.map w) = w := by
-    intro w
-    have h1 := iso.left_inv
-    have h2 : (SimpFunctor.comp iso.invFun iso.toFun).map w = w := by
-      rw [h1]; rfl
-    exact h2
-  have huv : u = v := (hcomp u).symm.trans (hinv.trans (hcomp v))
-  have h01 : SimplexMap.constZero 0 = SimplexMap.constOne 0 := congrArg Prod.snd huv
-  have hval : ((SimplexMap.constZero 0).toFun ⟨0, Nat.zero_lt_one⟩).val =
-              ((SimplexMap.constOne 0).toFun ⟨0, Nat.zero_lt_one⟩).val :=
-    congrArg (fun α => (α.toFun ⟨0, Nat.zero_lt_one⟩).val) h01
-  exact Nat.zero_ne_one hval
+theorem map_heq_of_eq_id {X : SimpCat} (F : SimpFunctor X X) (h : F = SimpFunctor.id X)
+    {n : Nat} {x y : X.Obj} (f : X.Hom n x y) : HEq (F.map f) f := by
+  subst h; rfl
 
-private def simpIso_comp {X Y Z : SimpCat} (e2 : SimpIso Y Z) (e1 : SimpIso X Y) :
-    SimpIso X Z where
-  toFun := SimpFunctor.comp e2.toFun e1.toFun
-  invFun := SimpFunctor.comp e1.invFun e2.invFun
-  left_inv := by
-    rw [simpFunctor_comp_assoc, ← simpFunctor_comp_assoc e2.invFun, e2.left_inv,
-        simpFunctor_id_comp, e1.left_inv]
-  right_inv := by
-    rw [simpFunctor_comp_assoc, ← simpFunctor_comp_assoc e1.toFun, e1.right_inv,
-        simpFunctor_id_comp, e2.right_inv]
+theorem homSub_of_iso {X Y : SimpCat} (e : SimpIso X Y) (hY : HomSub Y) : HomSub X := by
+  intro x y f g
+  have h1 := map_heq_of_eq_id _ e.left_inv f
+  have h2 := map_heq_of_eq_id _ e.left_inv g
+  have h3 : e.toFun.map f = e.toFun.map g := hY _ _ _ _
+  have h4 : (SimpFunctor.comp e.invFun e.toFun).map f =
+      (SimpFunctor.comp e.invFun e.toFun).map g := congrArg e.invFun.map h3
+  exact eq_of_heq (h1.symm.trans ((heq_of_eq h4).trans h2))
 
-private def simpIso_symm {X Y : SimpCat} (e : SimpIso X Y) : SimpIso Y X where
-  toFun := e.invFun
-  invFun := e.toFun
-  left_inv := e.right_inv
-  right_inv := e.left_inv
+def SimpIso_symm {X Y : SimpCat} (e : SimpIso X Y) : SimpIso Y X :=
+  ⟨e.invFun, e.toFun, e.right_inv, e.left_inv⟩
 
-private def perturbSimpIso {X Y : SimpCat} (e : SimpIso X Y) :
-    SimpIso (perturbSimpCat X) (perturbSimpCat Y) where
-  toFun := perturbSimpFunctor e.toFun
-  invFun := perturbSimpFunctor e.invFun
-  left_inv := by
-    have h1 : ∀ {U V W : SimpCat} (G : SimpFunctor V W) (F : SimpFunctor U V),
-        SimpFunctor.comp (perturbSimpFunctor G) (perturbSimpFunctor F) =
-          perturbSimpFunctor (SimpFunctor.comp G F) := fun _ _ => by
-      apply simpFunctor_ext rfl; intro n x y f; rfl
-    rw [h1, e.left_inv]
-    apply simpFunctor_ext rfl
-    intro n x y f; cases f; rfl
-  right_inv := by
-    have h1 : ∀ {U V W : SimpCat} (G : SimpFunctor V W) (F : SimpFunctor U V),
-        SimpFunctor.comp (perturbSimpFunctor G) (perturbSimpFunctor F) =
-          perturbSimpFunctor (SimpFunctor.comp G F) := fun _ _ => by
-      apply simpFunctor_ext rfl; intro n x y f; rfl
-    rw [h1, e.right_inv]
-    apply simpFunctor_ext rfl
-    intro n x y f; cases f; rfl
+theorem const_sub : HomSub (constSimpCat terminalCat) := fun _ _ _ _ => rfl
 
-end W3_mo_256639
+theorem perturb_not (X : SimpCat) (x : X.Obj) : ¬ HomSub (perturbSimpCat X) := fun h => by
+  have := congrArg (fun p : X.Hom 0 x x × SimplexMap 0 1 => (p.2.toFun ⟨0, Nat.zero_lt_succ 0⟩).val)
+    (h x x ((X.id 0 x, SimplexMap.constOne 0) : X.Hom 0 x x × SimplexMap 0 1)
+      ((X.id 0 x, SimplexMap.constZero 0) : X.Hom 0 x x × SimplexMap 0 1))
+  have h10 : (1 : Nat) = 0 := this
+  exact absurd h10 (by decide)
 
+end OMA.P_mo_256639
+
+open OMA.P_mo_256639
 theorem OMA.solution : type_of% @OMA.S_mo_256639.main := by
-  refine ⟨⟨W3_mo_256639.relMapOfSimp_id, fun G F => W3_mo_256639.relMapOfSimp_comp G F⟩,
-          ⟨⟨W3_mo_256639.relLeftAdjoint, rfl, fun F => HEq.rfl⟩,
-           W3_mo_256639.leftAdjoint_unique⟩,
-          ⟨⟨W3_mo_256639.rMinIsoConst, fun F => W3_mo_256639.rMinIsoConst_nat F⟩,
-           W3_mo_256639.relConst_retract⟩,
-          ⟨fun X => ⟨W3_mo_256639.perturbProjStrongDK X⟩,
-           fun F => W3_mo_256639.perturbProj_nat F,
-           W3_mo_256639.perturb_terminal_not_iso, ?_⟩⟩
-  intro L ⟨e⟩
-  refine ⟨fun A => ⟨W3_mo_256639.perturbProjStrongDK (L A)⟩, ?_⟩
-  intro ⟨iso⟩
-  exact W3_mo_256639.perturb_terminal_not_iso
-    ⟨W3_mo_256639.simpIso_comp e (W3_mo_256639.simpIso_comp iso
-      (W3_mo_256639.perturbSimpIso (W3_mo_256639.simpIso_symm e)))⟩
+  refine ⟨⟨rel_map_id, fun G F => rel_map_comp G F⟩, ⟨⟨adj, rfl, fun _ => HEq.rfl⟩,
+    fun L => ⟨isoL L, fun F => isoL_nat L F⟩⟩,
+    ⟨⟨isoMin, fun _ => rfl⟩, fun C => ⟨piC C, iC C, rfl, ⟨natC C⟩⟩⟩,
+    ⟨fun X => ⟨dk X⟩, fun _ => rfl, ?_, ?_⟩⟩
+  · rintro ⟨e⟩
+    exact perturb_not _ () (homSub_of_iso e const_sub)
+  · intro L ⟨e⟩
+    refine ⟨fun A => ⟨dk _⟩, ?_⟩
+    rintro ⟨e2⟩
+    exact perturb_not _ (e.invFun.obj ()) (homSub_of_iso e2 (homSub_of_iso e const_sub))

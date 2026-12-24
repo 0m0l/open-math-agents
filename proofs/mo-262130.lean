@@ -1,152 +1,108 @@
 import OMAStatements.S_mo_262130
+import Mathlib
 
-open OMA.S_mo_262130
+-- Credit: @pankajarm
 
-private theorem iso_ext {E : CCC} {a b : E.Obj} {α β : Iso E a b}
-    (h1 : α.hom = β.hom) (h2 : α.inv = β.inv) : α = β := by
-  cases α with
-  | mk ah ai _ _ =>
-    cases β with
-    | mk bh bi _ _ =>
-      dsimp at h1 h2
-      subst h1
-      subst h2
-      rfl
+namespace OMA.S_mo_262130
 
-private theorem liftIso_id (E : CCC) {X : Type} (f : X → E.Obj) (t : CCCType X) :
+theorem iso_ext' {E : CCC} {a b : E.Obj} (i j : Iso E a b) (h1 : i.hom = j.hom)
+    (h2 : i.inv = j.inv) : i = j := by
+  cases i; cases j; cases h1; cases h2; rfl
+
+theorem p1a (E : CCC) (X : Type) (f : X → E.Obj) (t : CCCType X) :
     liftIso E (fun x => Iso.id E (f x)) t = Iso.id E (evalCCC E f t) := by
   induction t with
   | var x => rfl
   | one => rfl
   | prod t₁ t₂ ih₁ ih₂ =>
-    apply iso_ext
-    · dsimp only [liftIso]
-      rw [ih₁, ih₂]
-      dsimp only [Iso.id, evalCCC]
-      exact E.prodMap_id (evalCCC E f t₁) (evalCCC E f t₂)
-    · dsimp only [liftIso]
-      rw [ih₁, ih₂]
-      dsimp only [Iso.id, evalCCC]
-      exact E.prodMap_id (evalCCC E f t₁) (evalCCC E f t₂)
+    apply iso_ext'
+    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.id]; exact E.prodMap_id _ _
+    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.id]; exact E.prodMap_id _ _
   | exp t₁ t₂ ih₁ ih₂ =>
-    apply iso_ext
-    · dsimp only [liftIso]
-      rw [ih₁, ih₂]
-      dsimp only [Iso.id, evalCCC]
-      exact E.expMap_id (evalCCC E f t₁) (evalCCC E f t₂)
-    · dsimp only [liftIso]
-      rw [ih₁, ih₂]
-      dsimp only [Iso.id, evalCCC]
-      exact E.expMap_id (evalCCC E f t₁) (evalCCC E f t₂)
+    apply iso_ext'
+    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.id]; exact E.expMap_id _ _
+    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.id]; exact E.expMap_id _ _
 
-private theorem liftIso_comp (E : CCC) {X : Type} {f g h : X → E.Obj}
+theorem p1a2 (E : CCC) (X : Type) (f g h : X → E.Obj)
     (α : ∀ x, Iso E (f x) (g x)) (β : ∀ x, Iso E (g x) (h x)) (t : CCCType X) :
     liftIso E (fun x => Iso.comp (α x) (β x)) t =
       Iso.comp (liftIso E α t) (liftIso E β t) := by
   induction t with
   | var x => rfl
-  | one =>
-    apply iso_ext
-    · dsimp [liftIso, Iso.comp, Iso.id]
-      exact (E.id_comp (E.id E.one)).symm
-    · dsimp [liftIso, Iso.comp, Iso.id]
-      exact (E.id_comp (E.id E.one)).symm
+  | one => apply iso_ext' <;> exact (E.id_comp _).symm
   | prod t₁ t₂ ih₁ ih₂ =>
-    apply iso_ext
-    · dsimp only [liftIso]
-      rw [ih₁, ih₂]
-      dsimp only [Iso.comp, evalCCC]
-      exact E.prodMap_comp (liftIso E α t₁).hom (liftIso E β t₁).hom
-        (liftIso E α t₂).hom (liftIso E β t₂).hom
-    · dsimp only [liftIso]
-      rw [ih₁, ih₂]
-      dsimp only [Iso.comp, evalCCC]
-      exact E.prodMap_comp (liftIso E β t₁).inv (liftIso E α t₁).inv
-        (liftIso E β t₂).inv (liftIso E α t₂).inv
+    apply iso_ext'
+    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.comp]; exact E.prodMap_comp _ _ _ _
+    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.comp]; exact E.prodMap_comp _ _ _ _
   | exp t₁ t₂ ih₁ ih₂ =>
-    apply iso_ext
-    · dsimp only [liftIso]
-      rw [ih₁, ih₂]
-      dsimp only [Iso.comp, evalCCC]
-      exact E.expMap_comp (liftIso E α t₁).inv (liftIso E β t₁).inv
-        (liftIso E α t₂).hom (liftIso E β t₂).hom
-    · dsimp only [liftIso]
-      rw [ih₁, ih₂]
-      dsimp only [Iso.comp, evalCCC]
-      exact E.expMap_comp (liftIso E β t₁).hom (liftIso E α t₁).hom
-        (liftIso E β t₂).inv (liftIso E α t₂).inv
+    apply iso_ext'
+    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.comp]; exact E.expMap_comp _ _ _ _
+    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.comp]; exact E.expMap_comp _ _ _ _
 
-private theorem liftIso_symm (E : CCC) {X : Type} {f g : X → E.Obj}
+theorem p1a3 (E : CCC) (X : Type) (f g : X → E.Obj)
     (α : ∀ x, Iso E (f x) (g x)) (t : CCCType X) :
     liftIso E (fun x => Iso.symm (α x)) t = Iso.symm (liftIso E α t) := by
   induction t with
   | var x => rfl
   | one => rfl
   | prod t₁ t₂ ih₁ ih₂ =>
-    apply iso_ext
-    · dsimp only [liftIso]
-      rw [ih₁, ih₂]
-      rfl
-    · dsimp only [liftIso]
-      rw [ih₁, ih₂]
-      rfl
+    apply iso_ext'
+    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.symm]
+    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.symm]
   | exp t₁ t₂ ih₁ ih₂ =>
-    apply iso_ext
-    · dsimp only [liftIso]
-      rw [ih₁, ih₂]
-      rfl
-    · dsimp only [liftIso]
-      rw [ih₁, ih₂]
-      rfl
+    apply iso_ext'
+    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.symm]
+    · dsimp only [liftIso]; rw [ih₁, ih₂]; dsimp only [Iso.symm]
 
-private theorem liftPosHom_id (E : CCC) {X : Type} (f : X → E.Obj) (t : PosCCCType X) :
+theorem p1b (E : CCC) (X : Type) (f : X → E.Obj) (t : PosCCCType X) :
     liftPosHom E (fun x => E.id (f x)) t = E.id (evalPos E f t) := by
   induction t with
   | var x => rfl
   | one => rfl
-  | prod t₁ t₂ ih₁ ih₂ =>
-    dsimp [liftPosHom, evalPos]
-    rw [ih₁, ih₂]
-    exact E.prodMap_id (evalPos E f t₁) (evalPos E f t₂)
+  | prod t₁ t₂ ih₁ ih₂ => dsimp only [liftPosHom]; rw [ih₁, ih₂]; exact E.prodMap_id _ _
 
-private theorem liftPosHom_comp (E : CCC) {X : Type} {f g h : X → E.Obj}
+theorem p1b2 (E : CCC) (X : Type) (f g h : X → E.Obj)
     (α : ∀ x, E.Hom (f x) (g x)) (β : ∀ x, E.Hom (g x) (h x)) (t : PosCCCType X) :
     liftPosHom E (fun x => E.comp (α x) (β x)) t =
       E.comp (liftPosHom E α t) (liftPosHom E β t) := by
   induction t with
   | var x => rfl
-  | one =>
-    dsimp [liftPosHom, evalPos]
-    exact (E.id_comp (E.id E.one)).symm
-  | prod t₁ t₂ ih₁ ih₂ =>
-    dsimp [liftPosHom, evalPos]
-    rw [ih₁, ih₂]
-    exact E.prodMap_comp (liftPosHom E α t₁) (liftPosHom E β t₁)
-      (liftPosHom E α t₂) (liftPosHom E β t₂)
+  | one => exact (E.id_comp _).symm
+  | prod t₁ t₂ ih₁ ih₂ => dsimp only [liftPosHom]; rw [ih₁, ih₂]; exact E.prodMap_comp _ _ _ _
 
-private theorem obstruction_not_full2Lift (E : CCC) (a b c : E.Obj)
-    (u : E.Hom a b) (hno : E.Hom (E.exp a c) (E.exp b c) → False) :
-    ¬ HasFull2Lift E := by
-  intro hfull
-  let f : Bool → E.Obj := fun x => match x with | false => a | true => c
-  let g : Bool → E.Obj := fun x => match x with | false => b | true => c
-  let α : ∀ x : Bool, E.Hom (f x) (g x) := fun x =>
-    match x with
-    | false => u
-    | true => E.id c
-  rcases hfull Bool f g α with ⟨L, _⟩
-  exact hno (L (CCCType.exp (CCCType.var false) (CCCType.var true)))
+def fam (E : CCC) (a c : E.Obj) : Bool → E.Obj
+  | true => a
+  | false => c
 
-private theorem boolCCC_no_true_false (h : BoolCCC.Hom true false) : False := by
-  rcases h.down with h1 | h1 <;> exact Bool.noConfusion h1
+def famHom (E : CCC) (a b c : E.Obj) (u : E.Hom a b) :
+    ∀ x : Bool, E.Hom (fam E a c x) (fam E b c x)
+  | true => u
+  | false => E.id c
+
+theorem p1c (E : CCC) (a b c : E.Obj) (u : E.Hom a b)
+    (hn : E.Hom (E.exp a c) (E.exp b c) → False) : ¬ HasFull2Lift E := by
+  intro H
+  obtain ⟨L, -⟩ := H Bool (fam E a c) (fam E b c) (famHom E a b c u)
+  exact hn (L (CCCType.exp (CCCType.var true) (CCCType.var false)))
+
+theorem p2a : ∀ (t : PosCCCType Unit),
+    Nonempty (BoolCCC.Hom (evalPos BoolCCC (fun _ => false) t)
+      (evalPos BoolCCC (fun _ => true) t)) := fun t =>
+  ⟨liftPosHom BoolCCC (fun _ => boolArrow) t⟩
+
+theorem p2b : BoolCCC.Hom (BoolCCC.exp false false) (BoolCCC.exp true false) → False := by
+  intro h
+  rcases h.down with h | h <;> exact Bool.noConfusion h
+
+theorem p2c : BoolCCC.Hom true false → False := by
+  intro h
+  rcases h.down with h | h <;> exact Bool.noConfusion h
+
+end OMA.S_mo_262130
 
 theorem OMA.solution : type_of% @OMA.S_mo_262130.main :=
-  ⟨fun E _ f t => liftIso_id E f t,
-   fun E _ _ _ _ α β t => liftIso_comp E α β t,
-   fun E _ _ _ α t => liftIso_symm E α t,
-   fun E _ f t => liftPosHom_id E f t,
-   fun E _ _ _ _ α β t => liftPosHom_comp E α β t,
-   fun E a b c u hno => obstruction_not_full2Lift E a b c u hno,
-   ⟨boolCCC_no_true_false, fun t => ⟨liftPosHom BoolCCC (fun _ => boolArrow) t⟩⟩,
-   ⟨boolCCC_no_true_false,
-    obstruction_not_full2Lift BoolCCC false true false boolArrow boolCCC_no_true_false⟩⟩
+  ⟨OMA.S_mo_262130.p1a, OMA.S_mo_262130.p1a2, OMA.S_mo_262130.p1a3,
+   OMA.S_mo_262130.p1b, OMA.S_mo_262130.p1b2, OMA.S_mo_262130.p1c,
+   ⟨OMA.S_mo_262130.p2c, OMA.S_mo_262130.p2a⟩,
+   ⟨OMA.S_mo_262130.p2b,
+    OMA.S_mo_262130.p1c OMA.S_mo_262130.BoolCCC false true false OMA.S_mo_262130.boolArrow OMA.S_mo_262130.p2b⟩⟩

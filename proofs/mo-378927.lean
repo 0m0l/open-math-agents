@@ -1,223 +1,125 @@
 import OMAStatements.S_mo_378927
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
-open OMA.S_mo_378927 MeasureTheory
+open MeasureTheory
+open OMA.S_mo_378927
 
 namespace OMA.P_mo_378927
 
-private lemma duhamelU_split {lam : ℝ} (g : ℝ → ℝ) (hg : Continuous g) (t : ℝ) :
-    duhamelU lam g t =
-      (1 / Real.sqrt lam) *
-        (Real.sin (Real.sqrt lam * t) * (∫ s in (0 : ℝ)..t, Real.cos (Real.sqrt lam * s) * g s) -
-         Real.cos (Real.sqrt lam * t) * (∫ s in (0 : ℝ)..t, Real.sin (Real.sqrt lam * s) * g s)) := by
-  set ω := Real.sqrt lam
-  unfold duhamelU
-  congr 1
-  have hfun : (fun s => Real.sin (ω * (t - s)) * g s) =
-      fun s => Real.sin (ω * t) * (Real.cos (ω * s) * g s) -
-        Real.cos (ω * t) * (Real.sin (ω * s) * g s) := by
-    funext s
-    have hsub : ω * (t - s) = ω * t - ω * s := by ring
-    rw [hsub, Real.sin_sub]
-    ring
-  rw [hfun]
-  have hc1 : Continuous (fun s => Real.cos (ω * s) * g s) :=
-    (Real.continuous_cos.comp (continuous_const.mul continuous_id)).mul hg
-  have hc2 : Continuous (fun s => Real.sin (ω * s) * g s) :=
-    (Real.continuous_sin.comp (continuous_const.mul continuous_id)).mul hg
-  have hi1 : IntervalIntegrable (fun s => Real.sin (ω * t) * (Real.cos (ω * s) * g s)) volume 0 t :=
-    (continuous_const.mul hc1).intervalIntegrable 0 t
-  have hi2 : IntervalIntegrable (fun s => Real.cos (ω * t) * (Real.sin (ω * s) * g s)) volume 0 t :=
-    (continuous_const.mul hc2).intervalIntegrable 0 t
-  rw [intervalIntegral.integral_sub hi1 hi2,
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
-
-private lemma duhamelV_split {lam : ℝ} (g : ℝ → ℝ) (hg : Continuous g) (t : ℝ) :
-    duhamelV lam g t =
-      Real.cos (Real.sqrt lam * t) * (∫ s in (0 : ℝ)..t, Real.cos (Real.sqrt lam * s) * g s) +
-      Real.sin (Real.sqrt lam * t) * (∫ s in (0 : ℝ)..t, Real.sin (Real.sqrt lam * s) * g s) := by
-  set ω := Real.sqrt lam
-  unfold duhamelV
-  have hfun : (fun s => Real.cos (ω * (t - s)) * g s) =
-      fun s => Real.cos (ω * t) * (Real.cos (ω * s) * g s) +
-        Real.sin (ω * t) * (Real.sin (ω * s) * g s) := by
-    funext s
-    have hsub : ω * (t - s) = ω * t - ω * s := by ring
-    rw [hsub, Real.cos_sub]
-    ring
-  rw [hfun]
-  have hc1 : Continuous (fun s => Real.cos (ω * s) * g s) :=
-    (Real.continuous_cos.comp (continuous_const.mul continuous_id)).mul hg
-  have hc2 : Continuous (fun s => Real.sin (ω * s) * g s) :=
-    (Real.continuous_sin.comp (continuous_const.mul continuous_id)).mul hg
-  have hi1 : IntervalIntegrable (fun s => Real.cos (ω * t) * (Real.cos (ω * s) * g s)) volume 0 t :=
-    (continuous_const.mul hc1).intervalIntegrable 0 t
-  have hi2 : IntervalIntegrable (fun s => Real.sin (ω * t) * (Real.sin (ω * s) * g s)) volume 0 t :=
-    (continuous_const.mul hc2).intervalIntegrable 0 t
-  rw [intervalIntegral.integral_add hi1 hi2,
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
-
-private lemma cauchy_schwarz_zero_t {t : ℝ} (ht : 0 ≤ t) {h : ℝ → ℝ} (hh : Continuous h) :
-    (∫ s in (0 : ℝ)..t, h s) ^ 2 ≤ t * ∫ s in (0 : ℝ)..t, (h s) ^ 2 := by
-  rcases eq_or_lt_of_le ht with rfl | ht_pos
+theorem integral_sq_bound {k g : ℝ → ℝ} (hk : Continuous k) (hg : Continuous g)
+    (hb : ∀ s, |k s| ≤ 1) {t : ℝ} (ht : 0 ≤ t) :
+    (∫ s in (0 : ℝ)..t, k s * g s) ^ 2 ≤ t * ∫ s in (0 : ℝ)..t, (g s) ^ 2 := by
+  rcases ht.eq_or_lt with rfl | ht
   · simp
-  · set I := ∫ s in (0 : ℝ)..t, h s
-    set J := ∫ s in (0 : ℝ)..t, (h s) ^ 2
-    set c := I / t
-    have hnn : 0 ≤ ∫ s in (0 : ℝ)..t, (h s - c) ^ 2 :=
-      intervalIntegral.integral_nonneg ht fun s _ => sq_nonneg _
-    have hexp : ∫ s in (0 : ℝ)..t, (h s - c) ^ 2 = J - 2 * c * I + t * c ^ 2 := by
-      have hfun : (fun s => (h s - c) ^ 2) = fun s => ((h s) ^ 2 - (2 * c) * h s) + c ^ 2 := by
-        funext s; ring
-      rw [hfun]
-      have hi2 : IntervalIntegrable (fun s => (h s) ^ 2) volume 0 t :=
-        (hh.pow 2).intervalIntegrable 0 t
-      have himid : IntervalIntegrable (fun s => (2 * c) * h s) volume 0 t :=
-        (continuous_const.mul hh).intervalIntegrable 0 t
-      rw [intervalIntegral.integral_add (hi2.sub himid) intervalIntegrable_const,
-        intervalIntegral.integral_sub hi2 himid,
-        intervalIntegral.integral_const_mul,
-        intervalIntegral.integral_const, smul_eq_mul, sub_zero]
-    rw [hexp] at hnn
-    have hmul := mul_nonneg ht hnn
-    have hsimp : t * (J - 2 * c * I + t * c ^ 2) = t * J - I ^ 2 := by
-      have htne : t ≠ 0 := ne_of_gt ht_pos
-      simp only [c]
-      field_simp [htne]
-      ring
-    linarith
+  let a := ∫ s in (0 : ℝ)..t, k s * g s
+  have hl : Continuous (fun s => (2 * t * a) * (k s * g s)) :=
+    continuous_const.mul (hk.mul hg)
+  have hr : Continuous (fun s => t ^ 2 * (g s) ^ 2 + a ^ 2) :=
+    (continuous_const.mul (hg.pow 2)).add continuous_const
+  have hi := intervalIntegral.integral_mono_on (μ := volume) ht.le (hl.intervalIntegrable 0 t)
+    (hr.intervalIntegrable 0 t) (fun s _ => by
+      have hsq : (k s * g s) ^ 2 ≤ (g s) ^ 2 := by
+        apply sq_le_sq.mpr
+        rw [abs_mul]
+        simpa only [one_mul] using mul_le_mul_of_nonneg_right (hb s) (abs_nonneg (g s))
+      have hscaled := mul_le_mul_of_nonneg_left hsq (sq_nonneg t)
+      nlinarith only [hscaled, sq_nonneg (t * (k s * g s) - a)])
+  rw [intervalIntegral.integral_add (f := fun s => t ^ 2 * (g s) ^ 2)
+    (g := fun _ => a ^ 2) ((continuous_const.mul (hg.pow 2)).intervalIntegrable 0 t)
+    (continuous_const.intervalIntegrable 0 t)] at hi
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const, sub_zero, smul_eq_mul] at hi
+  change (2 * t * a) * a ≤ t ^ 2 * (∫ s in (0 : ℝ)..t, (g s) ^ 2) + t * a ^ 2 at hi
+  change a ^ 2 ≤ _
+  apply le_of_mul_le_mul_left _ ht
+  nlinarith only [hi]
+
+theorem primitive_deriv {f : ℝ → ℝ} (hf : Continuous f) (t : ℝ) :
+    HasDerivAt (fun u => ∫ s in (0 : ℝ)..u, f s) (f t) t :=
+  intervalIntegral.integral_hasDerivAt_right (hf.intervalIntegrable 0 t)
+    hf.aestronglyMeasurable.stronglyMeasurableAtFilter hf.continuousAt
 
 end OMA.P_mo_378927
 
+open OMA.P_mo_378927
+
 theorem OMA.solution : type_of% @OMA.S_mo_378927.main := by
   intro lam hlam g hg
-  set ω := Real.sqrt lam
-  have hω_pos : 0 < ω := Real.sqrt_pos.mpr hlam
-  have hω_ne : ω ≠ 0 := ne_of_gt hω_pos
-  have hω_sq : ω ^ 2 = lam := Real.sq_sqrt (le_of_lt hlam)
-  have hc_cos : Continuous (fun s => Real.cos (ω * s) * g s) :=
-    (Real.continuous_cos.comp (continuous_const.mul continuous_id)).mul hg
-  have hc_sin : Continuous (fun s => Real.sin (ω * s) * g s) :=
-    (Real.continuous_sin.comp (continuous_const.mul continuous_id)).mul hg
-  have hC : ∀ t : ℝ, HasDerivAt (fun r => ∫ s in (0 : ℝ)..r, Real.cos (ω * s) * g s)
-      (Real.cos (ω * t) * g t) t := fun t =>
-    intervalIntegral.integral_hasDerivAt_right (hc_cos.intervalIntegrable 0 t)
-      (hc_cos.stronglyMeasurableAtFilter volume (nhds t)) hc_cos.continuousAt
-  have hS : ∀ t : ℝ, HasDerivAt (fun r => ∫ s in (0 : ℝ)..r, Real.sin (ω * s) * g s)
-      (Real.sin (ω * t) * g t) t := fun t =>
-    intervalIntegral.integral_hasDerivAt_right (hc_sin.intervalIntegrable 0 t)
-      (hc_sin.stronglyMeasurableAtFilter volume (nhds t)) hc_sin.continuousAt
-  have hsin : ∀ t : ℝ, HasDerivAt (fun r => Real.sin (ω * r)) (ω * Real.cos (ω * t)) t := by
-    intro t
-    have hlin : HasDerivAt (fun r => ω * r) ω t := by
-      simpa using (hasDerivAt_id t).const_mul ω
-    have h1 := hlin.sin
-    convert h1 using 1
-    ring
-  have hcos : ∀ t : ℝ, HasDerivAt (fun r => Real.cos (ω * r)) (-ω * Real.sin (ω * t)) t := by
-    intro t
-    have hlin : HasDerivAt (fun r => ω * r) ω t := by
-      simpa using (hasDerivAt_id t).const_mul ω
-    have h1 := hlin.cos
-    convert h1 using 1
-    ring
-  refine ⟨by simp [duhamelU], by simp [duhamelV], ?_, ?_, ?_⟩
-  · intro t
-    have hfun : duhamelU lam g = fun r =>
-        (1 / ω) *
-          (Real.sin (ω * r) * (∫ s in (0 : ℝ)..r, Real.cos (ω * s) * g s) -
-           Real.cos (ω * r) * (∫ s in (0 : ℝ)..r, Real.sin (ω * s) * g s)) :=
-      funext (OMA.P_mo_378927.duhamelU_split g hg)
-    rw [hfun, OMA.P_mo_378927.duhamelV_split g hg t]
-    have h1 := (hsin t).mul (hC t)
-    have h2 := (hcos t).mul (hS t)
-    have hsub : HasDerivAt
-        (fun r => Real.sin (ω * r) * (∫ s in (0 : ℝ)..r, Real.cos (ω * s) * g s) -
-          Real.cos (ω * r) * (∫ s in (0 : ℝ)..r, Real.sin (ω * s) * g s))
-        ((ω * Real.cos (ω * t) * (∫ s in (0 : ℝ)..t, Real.cos (ω * s) * g s) +
-          Real.sin (ω * t) * (Real.cos (ω * t) * g t)) -
-         (-ω * Real.sin (ω * t) * (∫ s in (0 : ℝ)..t, Real.sin (ω * s) * g s) +
-          Real.cos (ω * t) * (Real.sin (ω * t) * g t))) t :=
-      h1.sub h2
-    have htot := hsub.const_mul (1 / ω)
-    have hderiv_eq : (1 / ω) *
-        ((ω * Real.cos (ω * t) * (∫ s in (0 : ℝ)..t, Real.cos (ω * s) * g s) +
-          Real.sin (ω * t) * (Real.cos (ω * t) * g t)) -
-         (-ω * Real.sin (ω * t) * (∫ s in (0 : ℝ)..t, Real.sin (ω * s) * g s) +
-          Real.cos (ω * t) * (Real.sin (ω * t) * g t))) =
-        Real.cos (ω * t) * (∫ s in (0 : ℝ)..t, Real.cos (ω * s) * g s) +
-        Real.sin (ω * t) * (∫ s in (0 : ℝ)..t, Real.sin (ω * s) * g s) := by
-      field_simp [hω_ne]
-      ring
-    rwa [hderiv_eq] at htot
-  · intro t
-    have hfun : duhamelV lam g = fun r =>
-        Real.cos (ω * r) * (∫ s in (0 : ℝ)..r, Real.cos (ω * s) * g s) +
-        Real.sin (ω * r) * (∫ s in (0 : ℝ)..r, Real.sin (ω * s) * g s) :=
-      funext (OMA.P_mo_378927.duhamelV_split g hg)
-    rw [hfun, OMA.P_mo_378927.duhamelU_split g hg t]
-    have h1 := (hcos t).mul (hC t)
-    have h2 := (hsin t).mul (hS t)
-    have hadd : HasDerivAt
-        (fun r => Real.cos (ω * r) * (∫ s in (0 : ℝ)..r, Real.cos (ω * s) * g s) +
-          Real.sin (ω * r) * (∫ s in (0 : ℝ)..r, Real.sin (ω * s) * g s))
-        ((-ω * Real.sin (ω * t) * (∫ s in (0 : ℝ)..t, Real.cos (ω * s) * g s) +
-          Real.cos (ω * t) * (Real.cos (ω * t) * g t)) +
-         (ω * Real.cos (ω * t) * (∫ s in (0 : ℝ)..t, Real.sin (ω * s) * g s) +
-          Real.sin (ω * t) * (Real.sin (ω * t) * g t))) t :=
-      h1.add h2
-    convert hadd using 1
-    have htrig : Real.cos (ω * t) ^ 2 + Real.sin (ω * t) ^ 2 = 1 := Real.cos_sq_add_sin_sq (ω * t)
-    simp only [show Real.sqrt lam = ω from rfl]
-    rw [← hω_sq]
-    field_simp [hω_ne]
-    linear_combination -g t * htrig
-  · intro t ht
+  let w := Real.sqrt lam
+  have hw : 0 < w := Real.sqrt_pos.2 hlam
+  have hw2 : w ^ 2 = lam := Real.sq_sqrt hlam.le
+  let c : ℝ → ℝ := fun s => Real.cos (w * s) * g s
+  let s : ℝ → ℝ := fun x => Real.sin (w * x) * g x
+  have hc : Continuous c := (Real.continuous_cos.comp (continuous_const.mul continuous_id)).mul hg
+  have hs : Continuous s := (Real.continuous_sin.comp (continuous_const.mul continuous_id)).mul hg
+  let C := fun t : ℝ => ∫ x in (0 : ℝ)..t, c x
+  let S := fun t : ℝ => ∫ x in (0 : ℝ)..t, s x
+  have hu : duhamelU lam g = fun t => (1 / w) * (Real.sin (w * t) * C t -
+      Real.cos (w * t) * S t) := by
+    funext t
+    change (1 / w) * (∫ x in (0 : ℝ)..t, Real.sin (w * (t - x)) * g x) = _
+    congr 1
+    calc
+      _ = ∫ x in (0 : ℝ)..t, Real.sin (w * t) * c x - Real.cos (w * t) * s x := by
+        apply intervalIntegral.integral_congr
+        intro x _
+        simp only [mul_sub, Real.sin_sub, c, s]
+        ring
+      _ = _ := by
+        rw [intervalIntegral.integral_sub (f := fun x => Real.sin (w * t) * c x)
+          (g := fun x => Real.cos (w * t) * s x) ((continuous_const.mul hc).intervalIntegrable 0 t)
+          ((continuous_const.mul hs).intervalIntegrable 0 t)]
+        simp only [intervalIntegral.integral_const_mul, C, S]
+  have hv : duhamelV lam g = fun t => Real.cos (w * t) * C t +
+      Real.sin (w * t) * S t := by
+    funext t
+    change (∫ x in (0 : ℝ)..t, Real.cos (w * (t - x)) * g x) = _
+    calc
+      _ = ∫ x in (0 : ℝ)..t, Real.cos (w * t) * c x + Real.sin (w * t) * s x := by
+        apply intervalIntegral.integral_congr
+        intro x _
+        simp only [mul_sub, Real.cos_sub, c, s]
+        ring
+      _ = _ := by
+        rw [intervalIntegral.integral_add (f := fun x => Real.cos (w * t) * c x)
+          (g := fun x => Real.sin (w * t) * s x) ((continuous_const.mul hc).intervalIntegrable 0 t)
+          ((continuous_const.mul hs).intervalIntegrable 0 t)]
+        simp only [intervalIntegral.integral_const_mul, C, S]
+  have derivs (t : ℝ) :
+      HasDerivAt (duhamelU lam g) (duhamelV lam g t) t ∧
+      HasDerivAt (duhamelV lam g) (g t - lam * duhamelU lam g t) t := by
+    have dw := (hasDerivAt_id t).const_mul w
+    have ds : HasDerivAt (fun x => Real.sin (w * x)) (Real.cos (w * t) * w) t := by
+      simpa only [mul_one, Function.comp_def] using! (Real.hasDerivAt_sin (w * t)).comp t dw
+    have dc : HasDerivAt (fun x => Real.cos (w * x)) (-Real.sin (w * t) * w) t := by
+      simpa only [mul_one, Function.comp_def] using! (Real.hasDerivAt_cos (w * t)).comp t dw
+    have dC : HasDerivAt C (c t) t := primitive_deriv hc t
+    have dS : HasDerivAt S (s t) t := primitive_deriv hs t
+    rw [hu, hv]
     constructor
-    · unfold duhamelU
-      have hcs := OMA.P_mo_378927.cauchy_schwarz_zero_t (h := fun s => Real.sin (ω * (t - s)) * g s) ht
-        ((Real.continuous_sin.comp (continuous_const.mul (continuous_const.sub continuous_id))).mul hg)
-      have hmono : ∫ s in (0 : ℝ)..t, (Real.sin (ω * (t - s)) * g s) ^ 2 ≤
-          ∫ s in (0 : ℝ)..t, (g s) ^ 2 := by
-        have hi1 : IntervalIntegrable (fun s => (Real.sin (ω * (t - s)) * g s) ^ 2) volume 0 t :=
-          (((Real.continuous_sin.comp
-            (continuous_const.mul (continuous_const.sub continuous_id))).mul hg).pow 2).intervalIntegrable 0 t
-        have hi2 : IntervalIntegrable (fun s => (g s) ^ 2) volume 0 t :=
-          (hg.pow 2).intervalIntegrable 0 t
-        refine intervalIntegral.integral_mono_on ht hi1 hi2 fun s _ => ?_
-        have hsin_le : Real.sin (ω * (t - s)) ^ 2 ≤ 1 := by
-          have := Real.sin_sq_le_one (ω * (t - s))
-          exact this
-        rw [mul_pow]
-        nlinarith [sq_nonneg (g s)]
-      have h1 : (∫ s in (0 : ℝ)..t, Real.sin (ω * (t - s)) * g s) ^ 2 ≤
-          t * ∫ s in (0 : ℝ)..t, (g s) ^ 2 :=
-        le_trans hcs (mul_le_mul_of_nonneg_left hmono ht)
-      rw [mul_pow, one_div, inv_pow, hω_sq]
-      have h2 := mul_le_mul_of_nonneg_left h1 (inv_nonneg.mpr (le_of_lt hlam))
-      have heq : lam⁻¹ * (t * ∫ s in (0 : ℝ)..t, (g s) ^ 2) =
-          (t / lam) * ∫ s in (0 : ℝ)..t, (g s) ^ 2 := by ring
-      linarith
-    · unfold duhamelV
-      have hcs := OMA.P_mo_378927.cauchy_schwarz_zero_t (h := fun s => Real.cos (ω * (t - s)) * g s) ht
-        ((Real.continuous_cos.comp (continuous_const.mul (continuous_const.sub continuous_id))).mul hg)
-      have hmono : ∫ s in (0 : ℝ)..t, (Real.cos (ω * (t - s)) * g s) ^ 2 ≤
-          ∫ s in (0 : ℝ)..t, (g s) ^ 2 := by
-        have hi1 : IntervalIntegrable (fun s => (Real.cos (ω * (t - s)) * g s) ^ 2) volume 0 t :=
-          (((Real.continuous_cos.comp
-            (continuous_const.mul (continuous_const.sub continuous_id))).mul hg).pow 2).intervalIntegrable 0 t
-        have hi2 : IntervalIntegrable (fun s => (g s) ^ 2) volume 0 t :=
-          (hg.pow 2).intervalIntegrable 0 t
-        refine intervalIntegral.integral_mono_on ht hi1 hi2 fun s _ => ?_
-        have hcos_le : Real.cos (ω * (t - s)) ^ 2 ≤ 1 := Real.cos_sq_le_one (ω * (t - s))
-        rw [mul_pow]
-        nlinarith [sq_nonneg (g s)]
-      have h1 : (∫ s in (0 : ℝ)..t, Real.cos (ω * (t - s)) * g s) ^ 2 ≤
-          t * ∫ s in (0 : ℝ)..t, (g s) ^ 2 :=
-        le_trans hcs (mul_le_mul_of_nonneg_left hmono ht)
-      have h2 := div_le_div_of_nonneg_right h1 (le_of_lt hlam)
-      have heq : (t * ∫ s in (0 : ℝ)..t, (g s) ^ 2) / lam =
-          (t / lam) * ∫ s in (0 : ℝ)..t, (g s) ^ 2 := by ring
-      linarith
+    · convert (((ds.mul dC).sub (dc.mul dS)).const_mul (1 / w)) using 1 <;> try rfl
+      simp only [c, s, mul_one]
+      field_simp [hw.ne'] <;> ring
+    · convert ((dc.mul dC).add (ds.mul dS)) using 1 <;> try rfl
+      simp only [c, s, mul_one, ← hw2]
+      field_simp [hw.ne']
+      linear_combination (-g t) * Real.sin_sq_add_cos_sq (w * t)
+  refine ⟨by simp [duhamelU], by simp [duhamelV], fun t => (derivs t).1,
+    fun t => (derivs t).2, ?_⟩
+  intro t ht
+  have hsin := integral_sq_bound
+    (k := fun x => Real.sin (w * (t - x)))
+    (Real.continuous_sin.comp (continuous_const.mul (continuous_const.sub continuous_id)))
+    hg (fun _ => Real.abs_sin_le_one _) ht
+  have hcos := integral_sq_bound
+    (k := fun x => Real.cos (w * (t - x)))
+    (Real.continuous_cos.comp (continuous_const.mul (continuous_const.sub continuous_id)))
+    hg (fun _ => Real.abs_cos_le_one _) ht
+  constructor
+  · unfold duhamelU
+    rw [mul_pow, div_pow, one_pow, Real.sq_sqrt hlam.le, one_div, ← div_eq_inv_mul,
+      div_mul_eq_mul_div]
+    exact div_le_div_of_nonneg_right hsin hlam.le
+  · unfold duhamelV
+    rw [div_mul_eq_mul_div]
+    exact div_le_div_of_nonneg_right hcos hlam.le

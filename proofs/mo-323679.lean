@@ -1,399 +1,341 @@
 import OMAStatements.S_mo_323679
-import Mathlib.Init
-
-/-!
-# Proof of MathOverflow 323679: What category of toposes is monadic over the 2-category of groupoids?
-
-All four parts of `OMA.S_mo_323679.main` are proved constructively (zero `Classical.choice`):
-1. Universal (2,1)-category obstruction for 2-monads over `Gpd2Cat` (strict, pseudo-morphism,
-   and 2-equivalence invariance).
-2. Non-2-monadicity of `ToposGeom2Cat` via the Sierpinski presheaf topos `PSh(2)` and its
-   non-invertible specialization 2-cell between geometric points.
-3. Positive 2-monadic example: strict 2-equivalence `EM2Cat pointedGpdMonad ≃ PointedGpd2Cat`,
-   non-triviality on `EmptyGpd`, and canonical geometric points `evalPoint` for all pointed
-   groupoids.
-4. 1-categorical Beck conservativity of `emForget M` vs failure of conservativity for
-   `coreFunctor : SmallCat1 → Gpd1` on `1 ⊔ 1 ↪ 2`.
--/
-
-namespace OMA.P_mo_323679
 
 open OMA.S_mo_323679
 
-universe u
+namespace OMA.P_mo_323679
 
-/-! ## Part 1: Universal (2,1)-Category Obstruction for 2-Monads over `Gpd2Cat` -/
+universe v w w₁ w₂
 
-private theorem natTrans_ext {C D : SmallCat} {F G : Functor C D} {α β : NatTrans F G}
-    (h : ∀ X, α.app X = β.app X) : α = β := by
-  cases α with
-  | mk a ha =>
-    cases β with
-    | mk b hb =>
-      have hab : a = b := funext h
-      subst hab; rfl
+/-! ## Generic helpers -/
 
-private theorem gpd2Cat_isTwoOne : IsTwoOneCat Gpd2Cat := by
-  intro A B f g α
-  let β : NatTrans g.down f.down :=
-    { app := fun X => B.inv (α.down.app X)
-      naturality := fun {X Y} u => by
-        have hnat := α.down.naturality u
-        calc
-          B.toCat.comp (f.down.map u) (B.inv (α.down.app X))
-              = B.toCat.comp (B.toCat.id (f.down.obj Y))
-                  (B.toCat.comp (f.down.map u) (B.inv (α.down.app X))) :=
-                (B.toCat.id_comp _).symm
-          _ = B.toCat.comp (B.toCat.comp (B.inv (α.down.app Y)) (α.down.app Y))
-                  (B.toCat.comp (f.down.map u) (B.inv (α.down.app X))) := by
-                rw [B.inv_comp]
-          _ = B.toCat.comp (B.inv (α.down.app Y))
-                  (B.toCat.comp (B.toCat.comp (α.down.app Y) (f.down.map u))
-                    (B.inv (α.down.app X))) := by
-                rw [B.toCat.assoc, B.toCat.assoc]
-          _ = B.toCat.comp (B.inv (α.down.app Y))
-                  (B.toCat.comp (B.toCat.comp (g.down.map u) (α.down.app X))
-                    (B.inv (α.down.app X))) := by
-                rw [← hnat]
-          _ = B.toCat.comp (B.inv (α.down.app Y))
-                  (B.toCat.comp (g.down.map u)
-                    (B.toCat.comp (α.down.app X) (B.inv (α.down.app X)))) := by
-                rw [B.toCat.assoc]
-          _ = B.toCat.comp (B.inv (α.down.app Y))
-                  (B.toCat.comp (g.down.map u) (B.toCat.id (g.down.obj X))) := by
-                rw [B.comp_inv]
-          _ = B.toCat.comp (B.inv (α.down.app Y)) (g.down.map u) := by
-                rw [B.toCat.comp_id] }
-  refine ⟨ULift.up β, ?_, ?_⟩
-  · apply congrArg ULift.up
-    exact natTrans_ext (fun X => B.inv_comp (α.down.app X))
-  · apply congrArg ULift.up
-    exact natTrans_ext (fun X => B.comp_inv (α.down.app X))
+theorem eqCastOfHeq {α β : Sort v} {a : α} {b : β} (e : β = α) (h : HEq a b) : a = cast e b :=
+  eq_of_heq (h.trans (cast_heq e b).symm)
 
-private theorem cast_vcomp_two {K : TwoCat.{u}} {X Y : K.Obj}
-    {p₁ p₂ q₁ q₂ r₁ r₂ : K.Hom X Y}
-    (hp : p₁ = p₂) (hq : q₁ = q₂) (hr : r₁ = r₂)
-    (β : K.TwoCell q₂ r₂) (α : K.TwoCell p₂ q₂) :
-    K.vcomp (cast (by rw [hq, hr]) β : K.TwoCell q₁ r₁)
-            (cast (by rw [hp, hq]) α : K.TwoCell p₁ q₁) =
-      cast (by rw [hp, hr]) (K.vcomp β α) := by
-  subst hp; subst hq; subst hr; rfl
-
-private theorem cast_id2_two {K : TwoCat.{u}} {X Y : K.Obj} {p q : K.Hom X Y}
-    (h : p = q) : (cast (by rw [h]) (K.id2 q) : K.TwoCell p p) = K.id2 p := by
+theorem appHeq {α : Sort v} {β : α → Sort w} (f : ∀ a, β a) {a b : α} (h : a = b) :
+    HEq (f a) (f b) := by
   subst h; rfl
 
-private theorem em2Cat_isTwoOne {K : TwoCat.{u}} (hK : IsTwoOneCat K) (T : TwoMonad K) :
-    IsTwoOneCat (EM2Cat T) := by
-  intro A B f g α
-  obtain ⟨β₀, hleft, hright⟩ := hK α.cell
-  have hcomm : K.whiskerR β₀ A.act =
-      cast (by rw [g.comm, f.comm]) (K.whiskerL B.act (T.T.map2 β₀)) := by
-    let γ : K.TwoCell (K.comp1 g.hom A.act) (K.comp1 f.hom A.act) :=
-      cast (by rw [g.comm, f.comm]) (K.whiskerL B.act (T.T.map2 β₀))
-    have hαγ : K.vcomp (K.whiskerR α.cell A.act) γ = K.id2 (K.comp1 g.hom A.act) := by
-      dsimp [γ]
-      rw [α.comm2]
-      rw [cast_vcomp_two g.comm f.comm g.comm
-        (K.whiskerL B.act (T.T.map2 α.cell)) (K.whiskerL B.act (T.T.map2 β₀))]
-      rw [← K.whiskerL_vcomp, ← T.T.map2_vcomp, hright, T.T.map2_id, K.whiskerL_id2]
-      exact cast_id2_two g.comm
-    have hβα : K.vcomp (K.whiskerR β₀ A.act) (K.whiskerR α.cell A.act) =
-        K.id2 (K.comp1 f.hom A.act) := by
-      rw [← K.whiskerR_vcomp, hleft, K.whiskerR_id2]
-    calc
-      K.whiskerR β₀ A.act
-          = K.vcomp (K.whiskerR β₀ A.act) (K.id2 (K.comp1 g.hom A.act)) :=
-            (K.vcomp_id2 _).symm
-      _ = K.vcomp (K.whiskerR β₀ A.act) (K.vcomp (K.whiskerR α.cell A.act) γ) := by
-            rw [← hαγ]
-      _ = K.vcomp (K.vcomp (K.whiskerR β₀ A.act) (K.whiskerR α.cell A.act)) γ :=
-            (K.vcomp_assoc _ _ _).symm
-      _ = K.vcomp (K.id2 (K.comp1 f.hom A.act)) γ := by
-            rw [hβα]
-      _ = γ := K.id2_vcomp γ
-  refine ⟨⟨β₀, hcomm⟩, ?_, ?_⟩
-  · cases f; cases g; dsimp [EM2Cat] at hleft ⊢; simp only [hleft]
-  · cases f; cases g; dsimp [EM2Cat] at hright ⊢; simp only [hright]
+theorem functorExt {C : Cat.{w₁}} {D : Cat.{w₂}} {F₁ F₂ : S_mo_323679.Functor C D}
+    (ho : F₁.obj = F₂.obj)
+    (hm : ∀ (X Y : C.Obj) (u : C.Hom X Y), HEq (F₁.map u) (F₂.map u)) : F₁ = F₂ := by
+  cases F₁; cases F₂; dsimp at ho hm; subst ho
+  have hmeq : ∀ X Y u, _ = _ := fun X Y u => eq_of_heq (hm X Y u)
+  have hmfun : _ = _ := funext fun X => funext fun Y => funext (hmeq X Y)
+  subst hmfun; rfl
 
-private theorem emPsCell_inv (T : TwoMonad Gpd2Cat) (A B : EM2Alg T)
-    (f g : EMPsHom A B) (α : EMPsCell f g) :
+theorem fmapHeq {C : Cat.{w₁}} {D : Cat.{w₂}} {F₁ F₂ : S_mo_323679.Functor C D} (h : F₁ = F₂)
+    {X Y : C.Obj} (u : C.Hom X Y) : HEq (F₁.map u) (F₂.map u) := by
+  subst h; rfl
+
+theorem mapCongrHeq {C : Cat.{w₁}} {D : Cat.{w₂}} (F : S_mo_323679.Functor C D)
+    {X X' Y Y' : C.Obj} (hx : X = X') (hy : Y = Y') {u : C.Hom X Y} {u' : C.Hom X' Y'}
+    (h : HEq u u') : HEq (F.map u) (F.map u') := by
+  subst hx; subst hy
+  have := eq_of_heq h
+  subst this; rfl
+
+theorem idHeq (C : Cat.{w}) {x y : C.Obj} (h : x = y) : HEq (C.id x) (C.id y) := by
+  subst h; rfl
+
+theorem natExt {G H : Groupoid} {p q : S_mo_323679.Functor G.toCat H.toCat}
+    {δ₁ δ₂ : NatTrans p q} (h : δ₁.app = δ₂.app) :
+    (ULift.up.{1} δ₁ : ULift.{1} (NatTrans p q)) = ULift.up δ₂ := by
+  obtain ⟨a₁, n₁⟩ := δ₁
+  obtain ⟨a₂, n₂⟩ := δ₂
+  change a₁ = a₂ at h
+  subst h; rfl
+
+theorem castApp {G H : Groupoid} {F₁ F₂ G₁ G₂ : Gpd2Cat.Hom G H} (hF : F₁ = F₂) (hG : G₁ = G₂)
+    (δ₂ : Gpd2Cat.TwoCell F₂ G₂) (δ₁ : Gpd2Cat.TwoCell F₁ G₁)
+    (h : δ₁ = cast (by rw [hF, hG]) δ₂) (X : G.toCat.Obj) :
+    HEq (δ₁.down.app X) (δ₂.down.app X) := by
+  subst hF; subst hG; subst h; rfl
+
+theorem castOfApp {G H : Groupoid} {F₁ F₂ G₁ G₂ : Gpd2Cat.Hom G H} (hF : F₁ = F₂) (hG : G₁ = G₂)
+    {δ₁ : Gpd2Cat.TwoCell F₁ G₁} {δ₂ : Gpd2Cat.TwoCell F₂ G₂}
+    (h : ∀ X : G.toCat.Obj, HEq (δ₁.down.app X) (δ₂.down.app X)) :
+    δ₁ = cast (by rw [hF, hG]) δ₂ := by
+  subst hF; subst hG
+  cases δ₁ with
+  | up d1 =>
+    cases δ₂ with
+    | up d2 =>
+      cases d1; cases d2
+      have ha : _ = _ := funext fun X => eq_of_heq (h X)
+      subst ha; rfl
+
+theorem em2CellExt {K : TwoCat.{w}} {M : TwoMonad K} {A B : EM2Alg M} {f g : EM2Hom A B}
+    {c₁ c₂ : EM2Cell f g} (h : c₁.cell = c₂.cell) : c₁ = c₂ := by
+  obtain ⟨x₁, p₁⟩ := c₁
+  obtain ⟨x₂, p₂⟩ := c₂
+  change x₁ = x₂ at h
+  subst h; rfl
+
+theorem emHomExt {C : Cat.{w}} {M : Monad1 C} {A B : EMAlg M} {h₁ h₂ : EMHom A B}
+    (h : h₁.hom = h₂.hom) : h₁ = h₂ := by
+  obtain ⟨a, p⟩ := h₁
+  obtain ⟨b, q⟩ := h₂
+  change a = b at h
+  subst h; rfl
+
+theorem pcellExt {P Q : PointedGpd} {p q : PointedGpdHom P Q}
+    {δ₁ δ₂ : ULift.{1} (PointedGpdCell p q)} (h : δ₁.down.natTrans = δ₂.down.natTrans) :
+    δ₁ = δ₂ := by
+  obtain ⟨⟨n₁, p₁⟩⟩ := δ₁
+  obtain ⟨⟨n₂, p₂⟩⟩ := δ₂
+  change n₁ = n₂ at h
+  subst h; rfl
+
+theorem pshHomExt {C : SmallCat} {F G : Presheaf C} {α β : PShHom F G} (h : α.app = β.app) :
+    α = β := by
+  obtain ⟨a₁, n₁⟩ := α
+  obtain ⟨a₂, n₂⟩ := β
+  change a₁ = a₂ at h
+  subst h; rfl
+
+/-! ## Part 1: (2,1)-categories -/
+
+theorem gpdInvNat (H : Groupoid) {p q r s : H.toCat.Obj} (u : H.toCat.Hom p q)
+    (v : H.toCat.Hom r s) (a : H.toCat.Hom p r) (b : H.toCat.Hom q s)
+    (h : H.toCat.comp b u = H.toCat.comp v a) :
+    H.toCat.comp a (H.inv u) = H.toCat.comp (H.inv v) b := by
+  calc H.toCat.comp a (H.inv u)
+      = H.toCat.comp (H.toCat.comp (H.inv v) v) (H.toCat.comp a (H.inv u)) := by
+        rw [H.inv_comp, H.toCat.id_comp]
+    _ = H.toCat.comp (H.inv v) (H.toCat.comp (H.toCat.comp v a) (H.inv u)) := by
+        simp only [H.toCat.assoc]
+    _ = H.toCat.comp (H.inv v) (H.toCat.comp (H.toCat.comp b u) (H.inv u)) := by rw [h]
+    _ = H.toCat.comp (H.inv v) b := by rw [H.toCat.assoc, H.comp_inv, H.toCat.comp_id]
+
+def gpdInv {G H : Groupoid} {F₁ F₂ : S_mo_323679.Functor G.toCat H.toCat} (α : NatTrans F₁ F₂) :
+    NatTrans F₂ F₁ where
+  app := fun X => H.inv (α.app X)
+  naturality := fun f => gpdInvNat H _ _ _ _ (α.naturality f)
+
+theorem gInvL {G H : Groupoid} {F₁ F₂ : Gpd2Cat.Hom G H} (α : Gpd2Cat.TwoCell F₁ F₂) :
+    Gpd2Cat.vcomp (ULift.up (gpdInv α.down)) α = Gpd2Cat.id2 F₁ :=
+  natExt (funext fun X => H.inv_comp (α.down.app X))
+
+theorem gInvR {G H : Groupoid} {F₁ F₂ : Gpd2Cat.Hom G H} (α : Gpd2Cat.TwoCell F₁ F₂) :
+    Gpd2Cat.vcomp α (ULift.up (gpdInv α.down)) = Gpd2Cat.id2 F₂ :=
+  natExt (funext fun X => H.comp_inv (α.down.app X))
+
+theorem gpdTwoOne : IsTwoOneCat Gpd2Cat := by
+  intro G H F₁ F₂ α
+  exact ⟨ULift.up (gpdInv α.down), gInvL α, gInvR α⟩
+
+theorem invCast (K : TwoCat.{w}) {X Y : K.Obj} {P₁ P₂ Q₁ Q₂ : K.Hom X Y} (hP : P₁ = P₂)
+    (hQ : Q₁ = Q₂) (x₁ : K.TwoCell P₁ Q₁) (x₂ : K.TwoCell P₂ Q₂) (y₁ : K.TwoCell Q₁ P₁)
+    (y₂ : K.TwoCell Q₂ P₂) (hx : x₁ = cast (by rw [hP, hQ]) x₂)
+    (h1 : K.vcomp y₁ x₁ = K.id2 P₁) (h2 : K.vcomp x₂ y₂ = K.id2 Q₂) :
+    y₁ = cast (by rw [hP, hQ]) y₂ := by
+  subst hP; subst hQ
+  rw [cast_eq] at hx ⊢
+  rw [hx] at h1
+  calc y₁ = K.vcomp y₁ (K.id2 Q₁) := (K.vcomp_id2 y₁).symm
+    _ = K.vcomp y₁ (K.vcomp x₂ y₂) := by rw [h2]
+    _ = K.vcomp (K.vcomp y₁ x₂) y₂ := (K.vcomp_assoc _ _ _).symm
+    _ = y₂ := by rw [h1, K.id2_vcomp]
+
+theorem psLemma (K : TwoCat.{w}) {X Y : K.Obj} {P Q P' Q' : K.Hom X Y} {x : K.TwoCell P Q}
+    {y : K.TwoCell Q P} {x' : K.TwoCell P' Q'} {y' : K.TwoCell Q' P'} {cf : K.TwoCell P' P}
+    {cg : K.TwoCell Q' Q} (h : K.vcomp x cf = K.vcomp cg x') (hyx : K.vcomp y x = K.id2 P)
+    (hxy' : K.vcomp x' y' = K.id2 Q') : K.vcomp y cg = K.vcomp cf y' := by
+  calc K.vcomp y cg = K.vcomp y (K.vcomp cg (K.id2 Q')) := by rw [K.vcomp_id2]
+    _ = K.vcomp y (K.vcomp cg (K.vcomp x' y')) := by rw [hxy']
+    _ = K.vcomp y (K.vcomp (K.vcomp x cf) y') := by rw [← K.vcomp_assoc cg x' y', ← h]
+    _ = K.vcomp (K.vcomp y x) (K.vcomp cf y') := by
+        rw [K.vcomp_assoc x cf y', K.vcomp_assoc y x]
+    _ = K.vcomp cf y' := by rw [hyx, K.id2_vcomp]
+
+theorem emTwoOne (M : TwoMonad Gpd2Cat) : IsTwoOneCat (EM2Cat M) := by
+  intro A B f g α
+  refine ⟨EM2Cell.mk (ULift.up (gpdInv α.cell.down)) ?_, em2CellExt (gInvL α.cell),
+    em2CellExt (gInvR α.cell)⟩
+  exact invCast Gpd2Cat f.comm g.comm _ _ _ _ α.comm2
+    ((Gpd2Cat.whiskerR_vcomp _ _ A.act).symm.trans
+      ((congrArg (fun z => Gpd2Cat.whiskerR z A.act) (gInvL α.cell)).trans
+        (Gpd2Cat.whiskerR_id2 _ _)))
+    ((Gpd2Cat.whiskerL_vcomp B.act _ _).symm.trans
+      ((congrArg (fun z => Gpd2Cat.whiskerL B.act z) ((M.T.map2_vcomp _ _).symm.trans
+        ((congrArg (fun z => M.T.map2 z) (gInvR α.cell)).trans (M.T.map2_id _)))).trans
+        (Gpd2Cat.whiskerL_id2 _ _)))
+
+theorem psInv (M : TwoMonad Gpd2Cat) {A B : EM2Alg M} {f g : EMPsHom A B} (α : EMPsCell f g) :
     ∃ β : EMPsCell g f,
       Gpd2Cat.vcomp β.cell α.cell = Gpd2Cat.id2 f.hom ∧
       Gpd2Cat.vcomp α.cell β.cell = Gpd2Cat.id2 g.hom := by
-  obtain ⟨β₀, hleft, hright⟩ := gpd2Cat_isTwoOne α.cell
-  have hcomm :
-      Gpd2Cat.vcomp (Gpd2Cat.whiskerR β₀ A.act) g.coh =
-        Gpd2Cat.vcomp f.coh (Gpd2Cat.whiskerL B.act (T.T.map2 β₀)) := by
-    have h1 : Gpd2Cat.vcomp (Gpd2Cat.whiskerL B.act (T.T.map2 α.cell))
-        (Gpd2Cat.whiskerL B.act (T.T.map2 β₀)) =
-        Gpd2Cat.id2 (Gpd2Cat.comp1 B.act (T.T.map1 g.hom)) := by
-      rw [← Gpd2Cat.whiskerL_vcomp, ← T.T.map2_vcomp, hright, T.T.map2_id, Gpd2Cat.whiskerL_id2]
-    have h2 : Gpd2Cat.vcomp (Gpd2Cat.whiskerR β₀ A.act) (Gpd2Cat.whiskerR α.cell A.act) =
-        Gpd2Cat.id2 (Gpd2Cat.comp1 f.hom A.act) := by
-      rw [← Gpd2Cat.whiskerR_vcomp, hleft, Gpd2Cat.whiskerR_id2]
-    calc
-      Gpd2Cat.vcomp (Gpd2Cat.whiskerR β₀ A.act) g.coh
-          = Gpd2Cat.vcomp (Gpd2Cat.whiskerR β₀ A.act)
-              (Gpd2Cat.vcomp g.coh (Gpd2Cat.id2 (Gpd2Cat.comp1 B.act (T.T.map1 g.hom)))) := by
-            rw [Gpd2Cat.vcomp_id2]
-      _ = Gpd2Cat.vcomp (Gpd2Cat.whiskerR β₀ A.act)
-              (Gpd2Cat.vcomp g.coh
-                (Gpd2Cat.vcomp (Gpd2Cat.whiskerL B.act (T.T.map2 α.cell))
-                  (Gpd2Cat.whiskerL B.act (T.T.map2 β₀)))) := by
-            rw [← h1]
-      _ = Gpd2Cat.vcomp (Gpd2Cat.whiskerR β₀ A.act)
-              (Gpd2Cat.vcomp
-                (Gpd2Cat.vcomp g.coh (Gpd2Cat.whiskerL B.act (T.T.map2 α.cell)))
-                (Gpd2Cat.whiskerL B.act (T.T.map2 β₀))) := by
-            rw [Gpd2Cat.vcomp_assoc]
-      _ = Gpd2Cat.vcomp (Gpd2Cat.whiskerR β₀ A.act)
-              (Gpd2Cat.vcomp
-                (Gpd2Cat.vcomp (Gpd2Cat.whiskerR α.cell A.act) f.coh)
-                (Gpd2Cat.whiskerL B.act (T.T.map2 β₀))) := by
-            rw [← α.comm2]
-      _ = Gpd2Cat.vcomp
-              (Gpd2Cat.vcomp (Gpd2Cat.whiskerR β₀ A.act) (Gpd2Cat.whiskerR α.cell A.act))
-              (Gpd2Cat.vcomp f.coh (Gpd2Cat.whiskerL B.act (T.T.map2 β₀))) := by
-            rw [Gpd2Cat.vcomp_assoc, ← Gpd2Cat.vcomp_assoc]
-      _ = Gpd2Cat.vcomp (Gpd2Cat.id2 (Gpd2Cat.comp1 f.hom A.act))
-              (Gpd2Cat.vcomp f.coh (Gpd2Cat.whiskerL B.act (T.T.map2 β₀))) := by
-            rw [h2]
-      _ = Gpd2Cat.vcomp f.coh (Gpd2Cat.whiskerL B.act (T.T.map2 β₀)) :=
-            Gpd2Cat.id2_vcomp _
-  exact ⟨⟨β₀, hcomm⟩, hleft, hright⟩
+  refine ⟨EMPsCell.mk (ULift.up (gpdInv α.cell.down)) ?_, gInvL α.cell, gInvR α.cell⟩
+  exact psLemma Gpd2Cat α.comm2
+    ((Gpd2Cat.whiskerR_vcomp _ _ A.act).symm.trans
+      ((congrArg (fun z => Gpd2Cat.whiskerR z A.act) (gInvL α.cell)).trans
+        (Gpd2Cat.whiskerR_id2 _ _)))
+    ((Gpd2Cat.whiskerL_vcomp B.act _ _).symm.trans
+      ((congrArg (fun z => Gpd2Cat.whiskerL B.act z) ((M.T.map2_vcomp _ _).symm.trans
+        ((congrArg (fun z => M.T.map2 z) (gInvR α.cell)).trans (M.T.map2_id _)))).trans
+        (Gpd2Cat.whiskerL_id2 _ _)))
 
-private theorem twoEquiv_reflects_isTwoOne {K L : TwoCat.{u}}
-    (e : TwoEquiv K L) (hL : IsTwoOneCat L) : IsTwoOneCat K := by
+theorem twoOneOfFF {K : TwoCat.{w₁}} {L : TwoCat.{w₂}} (F : TwoFunctor K L)
+    (hF : IsLocallyFF2 F) (hL : IsTwoOneCat L) : IsTwoOneCat K := by
   intro X Y f g α
-  obtain ⟨γ, hγL, hγR⟩ := hL (e.toFun.map2 α)
-  obtain ⟨β, hβ⟩ := (e.toFF (X := X) (Y := Y) (f := g) (g := f)).2 γ
-  refine ⟨β, ?_, ?_⟩
-  · apply (e.toFF (X := X) (Y := Y) (f := f) (g := f)).1
-    rw [e.toFun.map2_vcomp, hβ, hγL, e.toFun.map2_id]
-  · apply (e.toFF (X := X) (Y := Y) (f := g) (g := g)).1
-    rw [e.toFun.map2_vcomp, hβ, hγR, e.toFun.map2_id]
+  obtain ⟨β', h1, h2⟩ := hL (F.map2 α)
+  obtain ⟨β, hβ⟩ := (@hF X Y g f).2 β'
+  subst hβ
+  refine ⟨β, (@hF X Y f f).1 _ _ ?_, (@hF X Y g g).1 _ _ ?_⟩
+  · rw [F.map2_vcomp, h1, F.map2_id]
+  · rw [F.map2_vcomp, h2, F.map2_id]
 
-/-! ## Part 2 & Part 3 Shared Construction: Evaluation Geometric Point `evalPoint` -/
+/-! ## Part 2: the topos 2-category is not (2,1) -/
 
-private theorem pshHom_ext {C : SmallCat} {F G : Presheaf C} {α β : PShHom F G}
-    (h : ∀ X x, α.app X x = β.app X x) : α = β := by
-  cases α with
-  | mk a ha =>
-    cases β with
-    | mk b hb =>
-      have hab : a = b := funext fun X => funext (h X)
-      subst hab; rfl
+def NM : SmallCat where
+  Obj := PUnit
+  Hom := fun _ _ => Nat
+  id := fun _ => (0 : Nat)
+  comp := fun (g : Nat) (f : Nat) => g + f
+  id_comp := fun (f : Nat) => Nat.zero_add f
+  comp_id := fun (f : Nat) => Nat.add_zero f
+  assoc := fun (h : Nat) (g : Nat) (f : Nat) => Nat.add_assoc h g f
 
-/-- Constant presheaf on `UnitCat` with value `S : Type 0`. -/
-private def unitPSh (S : Type 0) : Presheaf UnitCat where
-  obj := fun _ => S
-  map := fun _ x => x
-  map_id := fun _ _ => rfl
-  map_comp := fun _ _ _ => rfl
+def PNat' : Presheaf NM where
+  obj := fun _ => Nat
+  map := fun (f : Nat) (x : Nat) => x + f
+  map_id := fun _ (x : Nat) => Nat.add_zero x
+  map_comp := fun (g : Nat) (f : Nat) (z : Nat) => (Nat.add_assoc z g f).symm
 
-/-- Canonical geometric point `evalPoint C c : PSh(UnitCat) → PSh(C)` induced by an object `c : C.Obj`.
-    Its inverse image evaluates a presheaf at `c`, and its direct image is right Kan extension
-    `S ↦ (X ↦ C.Hom X c → S)`. -/
-private def evalPoint (C : SmallCat) (c : C.Obj) : GeomMorphP UnitCat C where
+def alphaN : GeomNatTransP (ToposGeom2Cat.id1 NM) (ToposGeom2Cat.id1 NM) where
+  app := fun X =>
+    { app := fun U x => X.map (X := U) (Y := U) (1 : Nat) x
+      nat := fun {U V} f y => by
+        have e1 := X.map_comp (X := U) (Y := U) (Z := V) f (1 : Nat) y
+        have e2 := X.map_comp (X := U) (Y := V) (Z := V) (1 : Nat) f y
+        have e3 : NM.comp (X := U) (Y := U) (Z := V) f (1 : Nat) =
+            NM.comp (X := U) (Y := V) (Z := V) (1 : Nat) f := Nat.add_comm f 1
+        exact e1.symm.trans ((congrArg (fun k => X.map k y) e3).trans e2) }
+  nat := fun u => pshHomExt (funext fun U => funext fun x => u.nat (X := U) (Y := U) (1 : Nat) x)
+
+theorem toposNot : ¬ IsTwoOneCat ToposGeom2Cat := by
+  intro h
+  obtain ⟨β, -, h2⟩ := h (X := NM) (Y := NM) (f := ToposGeom2Cat.id1 NM)
+    (g := ToposGeom2Cat.id1 NM) alphaN
+  have h3 := congrArg (fun γ : GeomNatTransP (ToposGeom2Cat.id1 NM) (ToposGeom2Cat.id1 NM) =>
+    (γ.app PNat').app PUnit.unit (0 : Nat)) h2
+  have h4 : Nat.succ ((β.app PNat').app PUnit.unit (0 : Nat)) = 0 := h3
+  exact Nat.succ_ne_zero _ h4
+
+/-! ## Part 3: pointed groupoids -/
+
+def emptyGpd : Groupoid where
+  toCat :=
+    { Obj := Empty
+      Hom := fun _ _ => Empty
+      id := fun X => X.elim
+      comp := fun g _ => g
+      id_comp := fun {X} _ => X.elim
+      comp_id := fun {X} _ => X.elim
+      assoc := fun {W} _ _ _ => W.elim }
+  inv := fun {X} _ => X.elim
+  inv_comp := fun {X} _ => X.elim
+  comp_inv := fun {X} _ => X.elim
+
+def evalGM (C : SmallCat) (c : C.Obj) : GeomMorphP UnitCat C where
   invImg :=
-    { obj := fun F => unitPSh (F.obj c)
-      map := fun u => ⟨fun _ x => u.app c x, fun _ _ => rfl⟩
+    { obj := fun F =>
+        { obj := fun _ => F.obj c
+          map := fun _ x => x
+          map_id := fun _ _ => rfl
+          map_comp := fun _ _ _ => rfl }
+      map := fun u => { app := fun _ x => u.app c x, nat := fun _ _ => rfl }
       map_id := fun _ => rfl
       map_comp := fun _ _ => rfl }
   dirImg :=
-    { obj := fun Y =>
-        { obj := fun X => C.Hom c X → Y.obj PUnit.unit
-          map := fun f k h => k (C.comp f h)
+    { obj := fun S =>
+        { obj := fun d => C.Hom c d → S.obj PUnit.unit
+          map := fun g k h => k (C.comp g h)
           map_id := fun _ k => funext fun h => congrArg k (C.id_comp h)
-          map_comp := fun g f k => funext fun h => congrArg k (C.assoc g f h) }
-      map := fun v =>
-        { app := fun _ k h => v.app PUnit.unit (k h)
-          nat := fun _ _ => rfl }
+          map_comp := fun g f z => funext fun h => congrArg z (C.assoc g f h) }
+      map := fun v => { app := fun _ k h => v.app PUnit.unit (k h), nat := fun _ _ => rfl }
       map_id := fun _ => rfl
       map_comp := fun _ _ => rfl }
-  homEquivTo := fun {F _} φ =>
-    { app := fun _ x h => φ.app PUnit.unit (F.map h x)
-      nat := fun f y => funext fun h => congrArg (φ.app PUnit.unit) (F.map_comp f h y).symm }
-  homEquivInv := fun {_ Y} ψ =>
-    { app := fun _ x => ψ.app c x (C.id c)
-      nat := fun {u₁ u₂} f x => by
-        cases u₁; cases u₂; cases f
-        exact (Y.map_id PUnit.unit (ψ.app c x (C.id c))).symm }
-  homEquiv_left := fun {F _} φ => pshHom_ext fun u x => by
-    cases u
-    exact congrArg (φ.app PUnit.unit) (F.map_id c x)
-  homEquiv_right := fun ψ => pshHom_ext fun X x => funext fun h => by
-    have hnat := congrFun (ψ.nat h x) (C.id c)
-    exact hnat.trans (congrArg (ψ.app X x) (C.comp_id h))
-  homEquiv_nat := fun u f v => pshHom_ext fun X x => funext fun h => by
-    dsimp [pshComp]
-    exact congrArg (fun z => v.app PUnit.unit (f.app PUnit.unit z)) (u.nat h x)
-  presTerm := ⟨⟨pshId _, pshId _, rfl, rfl⟩⟩
-  presProd := fun _ _ => ⟨⟨pshId _, pshId _, rfl, rfl⟩⟩
-  presEq := fun _ _ => ⟨⟨pshId _, pshId _, rfl, rfl⟩⟩
+  homEquivTo := fun {X Y} f =>
+    { app := fun _ x h => f.app PUnit.unit (X.map h x)
+      nat := fun g y => funext fun h => congrArg (f.app PUnit.unit) (X.map_comp g h y).symm }
+  homEquivInv := fun {X Y} g =>
+    { app := fun _ x => g.app c x (C.id c)
+      nat := fun _ _ => (Y.map_id _ _).symm }
+  homEquiv_left := fun {X Y} f => pshHomExt (funext fun U => funext fun x => by
+    show f.app PUnit.unit (X.map (C.id c) x) = f.app U x
+    rw [X.map_id]
+    cases U; rfl)
+  homEquiv_right := fun {X Y} g => pshHomExt (funext fun d => funext fun x => funext fun h => by
+    show g.app c (X.map h x) (C.id c) = g.app d x h
+    rw [g.nat h x]
+    show g.app d x (C.comp h (C.id c)) = g.app d x h
+    rw [C.comp_id])
+  homEquiv_nat := fun {X₁ X₂ Y₁ Y₂} u f v => pshHomExt (funext fun d => funext fun x =>
+    funext fun h => congrArg (fun z => v.app PUnit.unit (f.app PUnit.unit z)) (u.nat h x))
+  presTerm := ⟨⟨⟨fun _ x => x, fun _ _ => rfl⟩, ⟨fun _ x => x, fun _ _ => rfl⟩, rfl, rfl⟩⟩
+  presProd := fun _ _ =>
+    ⟨⟨⟨fun _ x => x, fun _ _ => rfl⟩, ⟨fun _ x => x, fun _ _ => rfl⟩, rfl, rfl⟩⟩
+  presEq := fun _ _ =>
+    ⟨⟨⟨fun _ x => x, fun _ _ => rfl⟩, ⟨fun _ x => x, fun _ _ => rfl⟩, rfl, rfl⟩⟩
 
-/-! ## Part 2: Non-2-Monadicity of `ToposGeom2Cat` via Sierpinski Topos `PSh(2)` -/
+theorem unitObj (A : EM2Alg pointedGpdMonad) (x : A.carrier.toCat.Obj) :
+    A.act.down.obj (some x) = x :=
+  congrFun (congrArg (fun F => F.down.obj) A.unit) x
 
-/-- Morphisms in the walking arrow category `2` (`false → true`). -/
-private def ArrowHom : Bool → Bool → Type 0
-  | false, false => PUnit
-  | true, true => PUnit
-  | false, true => PUnit
-  | true, false => Empty
+theorem unitMap (A : EM2Alg pointedGpdMonad) {x y : A.carrier.toCat.Obj}
+    (u : A.carrier.toCat.Hom x y) : HEq (A.act.down.map (X := some x) (Y := some y) u) u :=
+  fmapHeq (congrArg ULift.down A.unit) u
 
-/-- The walking arrow category `2` (`false → true`). -/
-private def ArrowCat : SmallCat where
-  Obj := Bool
-  Hom := ArrowHom
-  id := fun b => match b with | false => PUnit.unit | true => PUnit.unit
-  comp := fun {X Y Z} g f =>
-    match X, Y, Z, g, f with
-    | false, false, false, _, _ => PUnit.unit
-    | false, false, true, _, _ => PUnit.unit
-    | false, true, true, _, _ => PUnit.unit
-    | true, true, true, _, _ => PUnit.unit
-    | true, false, _, _, f => Empty.elim f
-    | _, true, false, g, _ => Empty.elim g
-  id_comp := fun {X Y} f => by
-    cases X <;> cases Y
-    · cases f; rfl
-    · cases f; rfl
-    · exact Empty.elim f
-    · cases f; rfl
-  comp_id := fun {X Y} f => by
-    cases X <;> cases Y
-    · cases f; rfl
-    · cases f; rfl
-    · exact Empty.elim f
-    · cases f; rfl
-  assoc := fun {W X Y Z} h g f => by
-    cases W <;> cases X <;> cases Y <;> cases Z
-    · rfl
-    · rfl
-    · exact Empty.elim h
-    · rfl
-    · exact Empty.elim g
-    · exact Empty.elim g
-    · exact Empty.elim h
-    · rfl
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · exact Empty.elim g
-    · exact Empty.elim g
-    · exact Empty.elim h
-    · rfl
+theorem cellPt {A B : EM2Alg pointedGpdMonad} {f g : EM2Hom A B} (c : EM2Cell f g) :
+    HEq (c.cell.down.app (A.act.down.obj none)) (B.carrier.toCat.id (B.act.down.obj none)) :=
+  (castApp f.comm g.comm _ _ c.comm2 none).trans (heq_of_eq (B.act.down.map_id none))
 
-/-- The specialization 2-cell `p₁* ⇒ p₀*` between the two geometric points of `PSh(2)`. -/
-private def sierpinskiSpec :
-    ToposGeom2Cat.TwoCell (evalPoint ArrowCat true) (evalPoint ArrowCat false) where
-  app := fun X =>
-    { app := fun _ x => X.map (X := false) (Y := true) PUnit.unit x
-      nat := fun _ _ => rfl }
-  nat := fun u => pshHom_ext fun _ x => u.nat (X := false) (Y := true) PUnit.unit x
+def mkCell {A B : EM2Alg pointedGpdMonad} {f g : EM2Hom A B}
+    (n : NatTrans f.hom.down g.hom.down)
+    (hpt : HEq (n.app (A.act.down.obj none)) (B.carrier.toCat.id (B.act.down.obj none))) :
+    EM2Cell f g :=
+  EM2Cell.mk (ULift.up n) (by
+    apply castOfApp f.comm g.comm
+    intro X
+    cases X with
+    | none => exact hpt.trans (heq_of_eq (B.act.down.map_id none)).symm
+    | some x => exact (appHeq n.app (unitObj A x)).trans (unitMap B (n.app x)).symm)
 
-/-- The representable/open presheaf `O` on `2` with `O(false) = PUnit` and `O(true) = Empty`. -/
-private def sierpinskiOpenPSh : Presheaf ArrowCat where
-  obj := fun b => match b with | false => PUnit | true => Empty
-  map := fun {X Y} f y =>
-    match X, Y, f, y with
-    | false, false, _, _ => PUnit.unit
-    | false, true, _, y => Empty.elim y
-    | true, true, _, y => Empty.elim y
-    | true, false, f, _ => Empty.elim f
-  map_id := fun X x => by
-    cases X
-    · cases x; rfl
-    · exact Empty.elim x
-  map_comp := fun {X Y Z} g f z => by
-    cases Z
-    · cases X <;> cases Y
-      · rfl
-      · exact Empty.elim g
-      · exact Empty.elim f
-      · exact Empty.elim g
-    · exact Empty.elim z
+def mkHom {A B : EM2Alg pointedGpdMonad}
+    (h : S_mo_323679.Functor A.carrier.toCat B.carrier.toCat)
+    (hpt : h.obj (A.act.down.obj none) = B.act.down.obj none) : EM2Hom A B :=
+  EM2Hom.mk (ULift.up h) (by
+    apply congrArg ULift.up
+    refine functorExt (funext fun X => ?_) ?_
+    · cases X with
+      | none => exact hpt
+      | some x => exact (congrArg h.obj (unitObj A x)).trans (unitObj B (h.obj x)).symm
+    · intro X Y u
+      cases X <;> cases Y
+      · cases u
+        exact ((heq_of_eq (congrArg h.map (A.act.down.map_id none))).trans
+          (heq_of_eq (h.map_id _))).trans
+          ((idHeq _ hpt).trans (heq_of_eq (B.act.down.map_id none)).symm)
+      · exact Empty.elim u
+      · exact Empty.elim u
+      · rename_i x y
+        exact (mapCongrHeq h (unitObj A x) (unitObj A y) (unitMap A u)).trans
+          (unitMap B (h.map u)).symm)
 
-private theorem toposGeom2Cat_not_isTwoOne : ¬ IsTwoOneCat ToposGeom2Cat := by
-  intro hTwoOne
-  obtain ⟨inv, _, _⟩ := hTwoOne sierpinskiSpec
-  exact Empty.elim ((inv.app sierpinskiOpenPSh).app PUnit.unit PUnit.unit)
-
-private theorem toposGeom2Cat_not_twoEquiv_em (T : TwoMonad Gpd2Cat) :
-    ¬ Nonempty (TwoEquiv ToposGeom2Cat (EM2Cat T)) := by
-  intro ⟨e⟩
-  exact toposGeom2Cat_not_isTwoOne
-    (twoEquiv_reflects_isTwoOne e (em2Cat_isTwoOne gpd2Cat_isTwoOne T))
-
-/-! ## Part 3: Positive 2-Monadic Example `EM2Cat pointedGpdMonad ≃ PointedGpd2Cat` -/
-
-private theorem functor_ext {C D : SmallCat} {F₁ F₂ : Functor C D}
-    (ho : F₁.obj = F₂.obj)
-    (hm : ∀ (X Y : C.Obj) (f : C.Hom X Y), HEq (F₁.map f) (F₂.map f)) : F₁ = F₂ := by
-  cases F₁; cases F₂; dsimp at ho hm; subst ho
-  have hmfun : _ = _ := funext fun X => funext fun Y => funext fun f => eq_of_heq (hm X Y f)
-  subst hmfun; rfl
-
-private theorem pointedGpdCell_ext {P Q : PointedGpd} {f g : PointedGpdHom P Q}
-    {α β : PointedGpdCell f g} (h : ∀ X, α.natTrans.app X = β.natTrans.app X) : α = β := by
-  cases α with
-  | mk n1 _ =>
-    cases β with
-    | mk n2 _ =>
-      have hn : n1 = n2 := natTrans_ext h
-      subst hn; rfl
-
-/-- Forward 2-functor `EM2Cat pointedGpdMonad → PointedGpd2Cat`, extracting `pt := act(none)`. -/
-private def emToPointed : TwoFunctor (EM2Cat pointedGpdMonad) PointedGpd2Cat where
-  obj := fun A => ⟨A.carrier, A.act.down.obj none⟩
-  map1 := fun {A B} f =>
-    ULift.up
-      { functor := f.hom.down
-        map_pt := congrFun (congrArg (fun F => F.down.obj) f.comm) none }
-  map1_id := fun _ => rfl
-  map1_comp := fun _ _ => rfl
-  map2 := fun {A B} {f g} α =>
-    ULift.up
-      { natTrans := α.cell.down
-        app_pt := by
-          have h1 : HEq (α.cell.down.app (A.act.down.obj none))
-              ((Gpd2Cat.whiskerR α.cell A.act).down.app none) := HEq.rfl
-          have h2 : HEq ((Gpd2Cat.whiskerR α.cell A.act).down.app none)
-              ((Gpd2Cat.whiskerL B.act (pointedGpdMonad.T.map2 α.cell)).down.app none) := by
-            have hcast : ∀ {F₁ F₂ G₁ G₂ : Gpd2Cat.Hom (optionGpd A.carrier) B.carrier}
-                (hF : F₁ = F₂) (hG : G₁ = G₂) (δ : Gpd2Cat.TwoCell F₂ G₂),
-                HEq ((cast (by rw [hF, hG]) δ : Gpd2Cat.TwoCell F₁ G₁).down.app none)
-                    (δ.down.app none) := by
-              intro F₁ F₂ G₁ G₂ hF hG δ; subst hF; subst hG; exact HEq.rfl
-            rw [α.comm2]
-            exact hcast f.comm g.comm _
-          have h3 : (Gpd2Cat.whiskerL B.act (pointedGpdMonad.T.map2 α.cell)).down.app none =
-              B.carrier.toCat.id (B.act.down.obj none) := by
-            exact B.act.down.map_id none
-          have h4 : HEq (α.cell.down.app (A.act.down.obj none))
-              (B.carrier.toCat.id (B.act.down.obj none)) :=
-            h1.trans (h2.trans (heq_of_eq h3))
-          exact eq_of_heq (h4.trans (cast_heq _ _).symm) }
-  map2_id := fun {_ _} _ => rfl
-  map2_vcomp := fun {_ _} {_ _ _} _ _ => rfl
-  map2_whiskerL := fun {_ _ _} _ {_ _} _ => rfl
-  map2_whiskerR := fun {_ _ _} {_ _} _ _ => rfl
-
-/-- Action functor `optionGpd P.gpd → P.gpd` sending `none ↦ P.pt` and `some X ↦ X`. -/
-private def pointedAct (P : PointedGpd) : Functor (optionGpd P.gpd).toCat P.gpd.toCat where
-  obj := fun X => match X with | none => P.pt | some x => x
+def ptAct (G : Groupoid) (p : G.toCat.Obj) :
+    S_mo_323679.Functor (optionGpd G).toCat G.toCat where
+  obj := fun X => match X with | none => p | some x => x
   map := fun {X Y} f =>
     match X, Y, f with
-    | none, none, _ => P.gpd.toCat.id P.pt
+    | none, none, _ => G.toCat.id p
     | some _, some _, f => f
     | none, some _, f => Empty.elim f
     | some _, none, f => Empty.elim f
-  map_id := fun X => by cases X <;> rfl
+  map_id := fun X => by cases X with | none => rfl | some X => rfl
   map_comp := fun {X Y Z} g f => by
     cases X <;> cases Y <;> cases Z
-    · exact (P.gpd.toCat.id_comp _).symm
+    · exact (G.toCat.id_comp _).symm
     · exact Empty.elim g
     · exact Empty.elim f
     · exact Empty.elim f
@@ -402,375 +344,199 @@ private def pointedAct (P : PointedGpd) : Functor (optionGpd P.gpd).toCat P.gpd.
     · exact Empty.elim g
     · rfl
 
-/-- Inverse 2-functor `PointedGpd2Cat → EM2Cat pointedGpdMonad`. -/
-private def pointedToEM : TwoFunctor PointedGpd2Cat (EM2Cat pointedGpdMonad) where
-  obj := fun P =>
-    { carrier := P.gpd
-      act := ULift.up (pointedAct P)
-      unit := rfl
-      assoc := by
-        apply congrArg ULift.up
-        refine functor_ext (funext fun X => by cases X with | none => rfl | some x => cases x <;> rfl) ?_
-        intro X Y f
-        cases X <;> cases Y
-        · cases f; exact HEq.rfl
-        · exact Empty.elim f
-        · exact Empty.elim f
-        · rename_i x y; cases x <;> cases y
-          · cases f; exact HEq.rfl
-          · exact Empty.elim f
-          · exact Empty.elim f
-          · exact HEq.rfl }
-  map1 := fun {P Q} f =>
-    { hom := ULift.up f.down.functor
-      comm := by
-        apply congrArg ULift.up
-        refine functor_ext (funext fun X => by cases X with | none => exact f.down.map_pt | some _ => rfl) ?_
-        intro X Y u
-        cases X <;> cases Y
-        · cases u
-          have h1 : f.down.functor.map (P.gpd.toCat.id P.pt) =
-              Q.gpd.toCat.id (f.down.functor.obj P.pt) := f.down.functor.map_id P.pt
-          have h2 : ∀ (x y : Q.gpd.toCat.Obj) (h : x = y),
-              HEq (Q.gpd.toCat.id x) (Q.gpd.toCat.id y) := by
-            intro x y h; subst h; exact HEq.rfl
-          exact (heq_of_eq h1).trans (h2 _ _ f.down.map_pt)
-        · exact Empty.elim u
-        · exact Empty.elim u
-        · exact HEq.rfl }
+theorem ptActAssoc (G : Groupoid) (p : G.toCat.Obj) :
+    Gpd2Cat.comp1 (ULift.up (ptAct G p)) (pointedGpdMonad.mu G) =
+      Gpd2Cat.comp1 (ULift.up (ptAct G p)) (pointedGpdMonad.T.map1 (ULift.up (ptAct G p))) := by
+  apply congrArg ULift.up
+  refine functorExt (funext fun X => by
+    cases X with | none => rfl | some x => cases x <;> rfl) ?_
+  intro X Y u
+  cases X <;> cases Y
+  · cases u; exact HEq.rfl
+  · exact Empty.elim u
+  · exact Empty.elim u
+  · rename_i x y; cases x <;> cases y
+    · cases u; exact HEq.rfl
+    · exact Empty.elim u
+    · exact Empty.elim u
+    · exact HEq.rfl
+
+theorem actEq (A : EM2Alg pointedGpdMonad) :
+    (ULift.up (ptAct A.carrier (A.act.down.obj none)) :
+      Gpd2Cat.Hom (pointedGpdMonad.T.obj A.carrier) A.carrier) = A.act := by
+  show ULift.up _ = ULift.up A.act.down
+  apply congrArg ULift.up
+  refine functorExt (funext fun X => ?_) ?_
+  · cases X with
+    | none => rfl
+    | some x => exact (unitObj A x).symm
+  · intro X Y u
+    cases X <;> cases Y
+    · cases u; exact (heq_of_eq (A.act.down.map_id none)).symm
+    · exact Empty.elim u
+    · exact Empty.elim u
+    · exact (unitMap A u).symm
+
+theorem algExt {A B : EM2Alg pointedGpdMonad} (hc : A.carrier = B.carrier)
+    (ha : HEq A.act B.act) : A = B := by
+  obtain ⟨c₁, a₁, u₁, s₁⟩ := A
+  obtain ⟨c₂, a₂, u₂, s₂⟩ := B
+  change c₁ = c₂ at hc
+  subst hc
+  have := eq_of_heq ha
+  subst this; rfl
+
+def Phi : TwoFunctor (EM2Cat pointedGpdMonad) PointedGpd2Cat where
+  obj := fun A => ⟨A.carrier, A.act.down.obj none⟩
+  map1 := fun {A B} f => ULift.up ⟨f.hom.down, congrArg (fun F => F.down.obj none) f.comm⟩
   map1_id := fun _ => rfl
   map1_comp := fun _ _ => rfl
-  map2 := fun {P Q} {f g} α =>
-    { cell := ULift.up α.down.natTrans
-      comm2 := by
-        have hcast : ∀ {F₁ F₂ G₁ G₂ : Gpd2Cat.Hom (optionGpd P.gpd) Q.gpd}
-            (hF : F₁ = F₂) (hG : G₁ = G₂)
-            (δ₁ : Gpd2Cat.TwoCell F₁ G₁) (δ₂ : Gpd2Cat.TwoCell F₂ G₂),
-            (∀ X : Option P.gpd.toCat.Obj, HEq (δ₁.down.app X) (δ₂.down.app X)) →
-            δ₁ = cast (by rw [hF, hG]) δ₂ := by
-          intro F₁ F₂ G₁ G₂ hF hG δ₁ δ₂ hδ
-          subst hF; subst hG
-          cases δ₁ with
-          | up d1 =>
-            cases δ₂ with
-            | up d2 =>
-              exact congrArg ULift.up (natTrans_ext fun X => eq_of_heq (hδ X))
-        have hcomm : ∀ (h : PointedGpdHom P Q),
-            Gpd2Cat.comp1 (ULift.up h.functor) (ULift.up (pointedAct P)) =
-              Gpd2Cat.comp1 (ULift.up (pointedAct Q))
-                (pointedGpdMonad.T.map1 (ULift.up h.functor)) := by
-          intro h; apply congrArg ULift.up
-          refine functor_ext (funext fun X => by cases X with | none => exact h.map_pt | some _ => rfl) ?_
-          intro X Y u
-          cases X <;> cases Y
-          · cases u
-            have h1 : h.functor.map (P.gpd.toCat.id P.pt) =
-                Q.gpd.toCat.id (h.functor.obj P.pt) := h.functor.map_id P.pt
-            have h2 : ∀ (x y : Q.gpd.toCat.Obj) (he : x = y),
-                HEq (Q.gpd.toCat.id x) (Q.gpd.toCat.id y) := by
-              intro x y he; subst he; exact HEq.rfl
-            exact (heq_of_eq h1).trans (h2 _ _ h.map_pt)
-          · exact Empty.elim u
-          · exact Empty.elim u
-          · exact HEq.rfl
-        refine hcast (hcomm f.down) (hcomm g.down) _ _ fun X => ?_
-        cases X with
-        | none =>
-          change HEq (α.down.natTrans.app P.pt) (Q.gpd.toCat.id Q.pt)
-          rw [α.down.app_pt]
-          exact cast_heq _ _
-        | some _ => exact HEq.rfl }
-  map2_id := fun {_ _} _ => rfl
-  map2_vcomp := fun {_ _} {_ _ _} _ _ => rfl
+  map2 := fun {A B} {f g} c => ULift.up ⟨c.cell.down, eqCastOfHeq _ (cellPt c)⟩
+  map2_id := fun _ => rfl
+  map2_vcomp := fun _ _ => rfl
   map2_whiskerL := fun {_ _ _} _ {_ _} _ => rfl
   map2_whiskerR := fun {_ _ _} {_ _} _ _ => rfl
 
-private theorem pointedToEM_emToPointed_obj (A : EM2Alg pointedGpdMonad) :
-    pointedToEM.obj (emToPointed.obj A) = A := by
-  cases A with
-  | mk G act hunit hassoc =>
-    dsimp [pointedToEM, emToPointed]
-    have hact : ULift.up (pointedAct ⟨G, act.down.obj none⟩) = act := by
-      cases act with
-      | up a =>
-        apply congrArg ULift.up
-        have hsomeObj : ∀ x : G.toCat.Obj, a.obj (some x) = x := fun x =>
-          congrFun (congrArg (fun F => F.down.obj) hunit) x
-        have hobj : (pointedAct ⟨G, a.obj none⟩).obj = a.obj :=
-          funext fun X => by
-            cases X with
-            | none => rfl
-            | some x => exact (hsomeObj x).symm
-        refine functor_ext hobj fun X Y u => ?_
-        cases X <;> cases Y
-        · cases u
-          exact heq_of_eq (a.map_id none).symm
-        · exact Empty.elim u
-        · exact Empty.elim u
-        · rename_i x y
-          have hmap : ∀ {F₁ F₂ : Functor G.toCat G.toCat} (hF : F₁ = F₂)
-              (x y : G.toCat.Obj) (u : G.toCat.Hom x y), HEq (F₁.map u) (F₂.map u) := by
-            intro F₁ F₂ hF x y u; subst hF; exact HEq.rfl
-          have hF : (Gpd2Cat.comp1 (ULift.up a) (pointedGpdMonad.eta G)).down =
-              (Gpd2Cat.id1 G).down := congrArg ULift.down hunit
-          exact (hmap hF x y u).symm
-    have hmk : ∀ {a₁ a₂ : Gpd2Cat.Hom (pointedGpdMonad.T.obj G) G} (h : a₁ = a₂)
-        {u₁ u₂ c₁ c₂}, EM2Alg.mk G a₁ u₁ c₁ = EM2Alg.mk G a₂ u₂ c₂ := by
-      intro a₁ a₂ h _ _ _ _; subst h; rfl
-    exact hmk hact
+def Psi : TwoFunctor PointedGpd2Cat (EM2Cat pointedGpdMonad) where
+  obj := fun P => ⟨P.gpd, ULift.up (ptAct P.gpd P.pt), rfl, ptActAssoc P.gpd P.pt⟩
+  map1 := fun {P Q} f => mkHom f.down.functor f.down.map_pt
+  map1_id := fun _ => rfl
+  map1_comp := fun _ _ => rfl
+  map2 := fun {P Q} {f g} c =>
+    mkCell c.down.natTrans ((heq_of_eq c.down.app_pt).trans (cast_heq _ _))
+  map2_id := fun _ => rfl
+  map2_vcomp := fun _ _ => rfl
+  map2_whiskerL := fun {_ _ _} _ {_ _} _ => rfl
+  map2_whiskerR := fun {_ _ _} {_ _} _ _ => rfl
 
-private theorem objEquiv_of_eq {K : TwoCat.{u}} {X Y : K.Obj} (h : X = Y) : ObjEquiv X Y := by
-  subst h
-  have haux : ∀ {p q : K.Hom X X} (hp : p = q),
-      ∃ α : K.TwoCell p q, IsTwoIso α := by
-    intro p q hp; subst hp
-    exact ⟨K.id2 p, K.id2 p, K.id2_vcomp _, K.id2_vcomp _⟩
-  exact ⟨K.id1 X, K.id1 X, haux (K.id1_comp1 (K.id1 X)), haux (K.id1_comp1 (K.id1 X))⟩
+theorem psiPhi (A : EM2Alg pointedGpdMonad) : Psi.obj (Phi.obj A) = A :=
+  algExt rfl (heq_of_eq (actEq A))
 
-private theorem pointed_lift_cell {P Q : PointedGpd2Cat.Obj}
-    {A B : (EM2Cat pointedGpdMonad).Obj}
-    (hA : pointedToEM.obj P = A) (hB : pointedToEM.obj Q = B)
-    (f g : (EM2Cat pointedGpdMonad).Hom A B)
-    (β : PointedGpd2Cat.TwoCell (emToPointed.map1 f) (emToPointed.map1 g)) :
-    ∃ α : (EM2Cat pointedGpdMonad).TwoCell f g, emToPointed.map2 α = β := by
-  subst hA; subst hB
-  exact ⟨pointedToEM.map2 β, rfl⟩
+theorem oeReflE (A : EM2Alg pointedGpdMonad) : ObjEquiv (K := EM2Cat pointedGpdMonad) A A :=
+  ⟨(EM2Cat pointedGpdMonad).id1 A, (EM2Cat pointedGpdMonad).id1 A,
+    ⟨(EM2Cat pointedGpdMonad).id2 ((EM2Cat pointedGpdMonad).id1 A),
+      (EM2Cat pointedGpdMonad).id2 ((EM2Cat pointedGpdMonad).id1 A),
+      (EM2Cat pointedGpdMonad).id2_vcomp _, (EM2Cat pointedGpdMonad).id2_vcomp _⟩,
+    ⟨(EM2Cat pointedGpdMonad).id2 ((EM2Cat pointedGpdMonad).id1 A),
+      (EM2Cat pointedGpdMonad).id2 ((EM2Cat pointedGpdMonad).id1 A),
+      (EM2Cat pointedGpdMonad).id2_vcomp _, (EM2Cat pointedGpdMonad).id2_vcomp _⟩⟩
 
-private theorem pointed_lift_hom {P Q : PointedGpd2Cat.Obj}
-    {A B : (EM2Cat pointedGpdMonad).Obj}
-    (hA : pointedToEM.obj P = A) (hB : pointedToEM.obj Q = B)
-    (h : PointedGpd2Cat.Hom (emToPointed.obj A) (emToPointed.obj B)) :
-    ∃ f : (EM2Cat pointedGpdMonad).Hom A B, emToPointed.map1 f = h := by
-  subst hA; subst hB
-  exact ⟨pointedToEM.map1 h, rfl⟩
+theorem oeReflP (P : PointedGpd) : ObjEquiv (K := PointedGpd2Cat) P P :=
+  ⟨PointedGpd2Cat.id1 P, PointedGpd2Cat.id1 P,
+    ⟨PointedGpd2Cat.id2 (PointedGpd2Cat.id1 P), PointedGpd2Cat.id2 (PointedGpd2Cat.id1 P),
+      PointedGpd2Cat.id2_vcomp _, PointedGpd2Cat.id2_vcomp _⟩,
+    ⟨PointedGpd2Cat.id2 (PointedGpd2Cat.id1 P), PointedGpd2Cat.id2 (PointedGpd2Cat.id1 P),
+      PointedGpd2Cat.id2_vcomp _, PointedGpd2Cat.id2_vcomp _⟩⟩
 
-private def pointedGpd_twoEquiv : TwoEquiv (EM2Cat pointedGpdMonad) PointedGpd2Cat where
-  toFun := emToPointed
-  invFun := pointedToEM
+theorem oeOfEq {K : TwoCat.{w}} {X Y : K.Obj} (h : X = Y) (hr : ObjEquiv Y Y) : ObjEquiv X Y := by
+  subst h; exact hr
+
+def theEquiv : TwoEquiv (EM2Cat pointedGpdMonad) PointedGpd2Cat where
+  toFun := Phi
+  invFun := Psi
   toFF := by
     intro A B f g
-    constructor
-    · intro α₁ α₂ h
-      have hc : α₁.cell = α₂.cell :=
-        congrArg ULift.up (congrArg PointedGpdCell.natTrans (congrArg ULift.down h))
-      cases α₁; cases α₂; cases hc; rfl
-    · intro β
-      exact pointed_lift_cell (pointedToEM_emToPointed_obj A) (pointedToEM_emToPointed_obj B) f g β
+    refine ⟨fun α₁ α₂ h => ?_, fun β =>
+      ⟨mkCell β.down.natTrans ((heq_of_eq β.down.app_pt).trans (cast_heq _ _)), rfl⟩⟩
+    have h' : α₁.cell.down = α₂.cell.down := congrArg (fun z => z.down.natTrans) h
+    exact em2CellExt (congrArg ULift.up h')
   invFF := by
     intro P Q f g
-    constructor
-    · intro α₁ α₂ h
-      apply congrArg ULift.up
-      apply pointedGpdCell_ext
-      intro X
-      exact congrArg (fun δ => δ.cell.down.app X) h
-    · intro β
-      exact ⟨emToPointed.map2 β, rfl⟩
+    refine ⟨fun α₁ α₂ h => ?_, fun β =>
+      ⟨ULift.up ⟨β.cell.down, eqCastOfHeq _ (cellPt β)⟩, rfl⟩⟩
+    have h' : α₁.down.natTrans = α₂.down.natTrans := congrArg (fun z => z.cell.down) h
+    exact pcellExt h'
   toEssSurj1 := by
     intro A B h
-    obtain ⟨f, hf⟩ := pointed_lift_hom (pointedToEM_emToPointed_obj A) (pointedToEM_emToPointed_obj B) h
-    refine ⟨f, cast (by rw [hf]) (PointedGpd2Cat.id2 h), ?_⟩
-    subst hf
-    exact ⟨PointedGpd2Cat.id2 _, PointedGpd2Cat.id2_vcomp _, PointedGpd2Cat.id2_vcomp _⟩
+    exact ⟨mkHom h.down.functor h.down.map_pt, PointedGpd2Cat.id2 h, PointedGpd2Cat.id2 h,
+      PointedGpd2Cat.id2_vcomp _, PointedGpd2Cat.id2_vcomp _⟩
   invEssSurj1 := by
     intro P Q h
-    refine ⟨emToPointed.map1 h, (EM2Cat pointedGpdMonad).id2 h, ?_⟩
-    exact ⟨(EM2Cat pointedGpdMonad).id2 h,
-      (EM2Cat pointedGpdMonad).id2_vcomp _,
-      (EM2Cat pointedGpdMonad).id2_vcomp _⟩
-  unitObj := fun A => objEquiv_of_eq (pointedToEM_emToPointed_obj A)
-  counitObj := fun P => objEquiv_of_eq rfl
+    exact ⟨ULift.up ⟨h.hom.down, congrArg (fun F => F.down.obj none) h.comm⟩,
+      (EM2Cat pointedGpdMonad).id2 h, (EM2Cat pointedGpdMonad).id2 h,
+      (EM2Cat pointedGpdMonad).id2_vcomp _, (EM2Cat pointedGpdMonad).id2_vcomp _⟩
+  unitObj := fun A => oeOfEq (psiPhi A) (oeReflE A)
+  counitObj := fun P => oeReflP P
 
-/-- The empty groupoid, witnessing that `pointedGpdMonad.eta` is not an isomorphism. -/
-private def EmptyGpd : Groupoid where
-  toCat :=
-    { Obj := Empty
-      Hom := fun x _ => Empty.elim x
-      id := fun x => Empty.elim x
-      comp := fun {x _ _} _ _ => Empty.elim x
-      id_comp := fun {x _} _ => Empty.elim x
-      comp_id := fun {x _} _ => Empty.elim x
-      assoc := fun {w _ _ _} _ _ _ => Empty.elim w }
-  inv := fun {x _} _ => Empty.elim x
-  inv_comp := fun {x _} _ => Empty.elim x
-  comp_inv := fun {x _} _ => Empty.elim x
+/-! ## Part 4: conservativity -/
 
-private theorem pointedGpdMonad_nontrivial :
-    ∃ G : Groupoid, ¬ IsIso (C := Gpd1) (pointedGpdMonad.eta G) := by
-  refine ⟨EmptyGpd, ?_⟩
-  intro ⟨g, _, _⟩
-  exact Empty.elim (g.down.obj none)
+theorem invComm (C : Cat.{1}) (M : Monad1 C) (X Y : EMAlg M) (f : EMHom X Y)
+    (g : C.Hom Y.carrier X.carrier) (hgf : C.comp g f.hom = C.id X.carrier)
+    (hfg : C.comp f.hom g = C.id Y.carrier) :
+    C.comp g Y.act = C.comp X.act (M.T.map g) := by
+  calc C.comp g Y.act = C.comp g (C.comp Y.act (C.id _)) := by rw [C.comp_id]
+    _ = C.comp g (C.comp Y.act (M.T.map (C.comp f.hom g))) := by rw [hfg, M.T.map_id]
+    _ = C.comp g (C.comp (C.comp Y.act (M.T.map f.hom)) (M.T.map g)) := by
+        rw [M.T.map_comp, C.assoc]
+    _ = C.comp g (C.comp (C.comp f.hom X.act) (M.T.map g)) := by rw [f.comm]
+    _ = C.comp (C.comp g f.hom) (C.comp X.act (M.T.map g)) := by simp only [C.assoc]
+    _ = C.comp X.act (M.T.map g) := by rw [hgf, C.id_comp]
 
-/-! ## Part 4: 1-Categorical Beck Conservativity Obstruction for `coreFunctor` -/
+theorem emConservative (C : Cat.{1}) (M : Monad1 C) : IsConservative (emForget M) := by
+  intro X Y f hf
+  obtain ⟨g, hgf, hfg⟩ := hf
+  exact ⟨EMHom.mk g (invComm C M X Y f g hgf hfg), emHomExt hgf, emHomExt hfg⟩
 
-private theorem emForget_isConservative_aux {C : Cat.{1}} {M : Monad1 C}
-    {A B : EMAlg M} (f : EMHom A B) (g : C.Hom B.carrier A.carrier)
-    (hgf : C.comp g f.hom = C.id A.carrier) (hfg : C.comp f.hom g = C.id B.carrier) :
-    IsIso (C := EMCat M) f := by
-  have hcomm : C.comp g B.act = C.comp A.act (M.T.map g) := by
-    calc
-      C.comp g B.act
-          = C.comp g (C.comp B.act (C.id (M.T.obj B.carrier))) := by rw [C.comp_id]
-      _ = C.comp g (C.comp B.act (M.T.map (C.id B.carrier))) := by rw [M.T.map_id]
-      _ = C.comp g (C.comp B.act (M.T.map (C.comp f.hom g))) := by rw [← hfg]
-      _ = C.comp g (C.comp B.act (C.comp (M.T.map f.hom) (M.T.map g))) := by rw [M.T.map_comp]
-      _ = C.comp g (C.comp (C.comp B.act (M.T.map f.hom)) (M.T.map g)) :=
-            congrArg (C.comp g) (C.assoc B.act (M.T.map f.hom) (M.T.map g)).symm
-      _ = C.comp g (C.comp (C.comp f.hom A.act) (M.T.map g)) := by rw [← f.comm]
-      _ = C.comp (C.comp (C.comp g f.hom) A.act) (M.T.map g) := by rw [← C.assoc, ← C.assoc]
-      _ = C.comp (C.comp (C.id A.carrier) A.act) (M.T.map g) := by rw [hgf]
-      _ = C.comp A.act (M.T.map g) := by rw [C.id_comp]
-  refine ⟨⟨g, hcomm⟩, ?_, ?_⟩
-  · have hmk : ∀ {h₁ h₂ : C.Hom A.carrier A.carrier} {c₁ c₂},
-        h₁ = h₂ → EMHom.mk h₁ c₁ = EMHom.mk h₂ c₂ := by
-      intro h₁ h₂ _ _ hh; subst hh; rfl
-    exact hmk hgf
-  · have hmk : ∀ {h₁ h₂ : C.Hom B.carrier B.carrier} {c₁ c₂},
-        h₁ = h₂ → EMHom.mk h₁ c₁ = EMHom.mk h₂ c₂ := by
-      intro h₁ h₂ _ _ hh; subst hh; rfl
-    exact hmk hfg
-
-private theorem emForget_isConservative (C : Cat.{1}) (M : Monad1 C) :
-    IsConservative (emForget M) :=
-  fun f ⟨g, hgf, hfg⟩ => emForget_isConservative_aux f g hgf hfg
-
-/-- Morphisms in the discrete 2-object category `1 ⊔ 1` (`Bool`). -/
-private def DiscreteBoolHom : Bool → Bool → Type 0
-  | false, false => PUnit
-  | true, true => PUnit
-  | false, true => Empty
-  | true, false => Empty
-
-/-- The discrete 2-object category `1 ⊔ 1`. -/
-private def DiscreteBoolCat : SmallCat where
+def C2 : SmallCat where
   Obj := Bool
-  Hom := DiscreteBoolHom
-  id := fun b => match b with | false => PUnit.unit | true => PUnit.unit
-  comp := fun {X Y Z} g f =>
-    match X, Y, Z, g, f with
-    | false, false, false, _, _ => PUnit.unit
-    | true, true, true, _, _ => PUnit.unit
-    | false, true, _, _, f => Empty.elim f
-    | true, false, _, _, f => Empty.elim f
-    | false, false, true, g, _ => Empty.elim g
-    | true, true, false, g, _ => Empty.elim g
-  id_comp := fun {X Y} f => by
-    cases X <;> cases Y
-    · cases f; rfl
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · cases f; rfl
-  comp_id := fun {X Y} f => by
-    cases X <;> cases Y
-    · cases f; rfl
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · cases f; rfl
-  assoc := fun {W X Y Z} h g f => by
-    cases W <;> cases X <;> cases Y <;> cases Z
-    · rfl
-    · exact Empty.elim h
-    · exact Empty.elim g
-    · exact Empty.elim g
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · exact Empty.elim g
-    · exact Empty.elim g
-    · exact Empty.elim h
-    · rfl
+  Hom := fun a b => PLift (a = b)
+  id := fun _ => ⟨rfl⟩
+  comp := fun g f => ⟨f.down.trans g.down⟩
+  id_comp := fun _ => rfl
+  comp_id := fun _ => rfl
+  assoc := fun _ _ _ => rfl
 
-/-- The inclusion functor `1 ⊔ 1 ↪ 2`. -/
-private def boolInclArrow : Functor DiscreteBoolCat ArrowCat where
+def D2 : SmallCat where
+  Obj := Bool
+  Hom := fun a b => PLift (a = true → b = true)
+  id := fun _ => ⟨fun h => h⟩
+  comp := fun g f => ⟨fun h => g.down (f.down h)⟩
+  id_comp := fun _ => rfl
+  comp_id := fun _ => rfl
+  assoc := fun _ _ _ => rfl
+
+def F2 : S_mo_323679.Functor C2 D2 where
   obj := fun b => b
-  map := fun {X Y} f =>
-    match X, Y, f with
-    | false, false, _ => PUnit.unit
-    | true, true, _ => PUnit.unit
-    | false, true, f => Empty.elim f
-    | true, false, f => Empty.elim f
-  map_id := fun b => by cases b <;> rfl
-  map_comp := fun {X Y Z} g f => by
-    cases X <;> cases Y <;> cases Z
-    · rfl
-    · exact Empty.elim g
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · exact Empty.elim f
-    · exact Empty.elim g
-    · rfl
+  map := fun f => ⟨fun h => f.down.symm.trans h⟩
+  map_id := fun _ => rfl
+  map_comp := fun _ _ => rfl
 
-/-- The inverse on groupoid cores `coreGpd(2) → coreGpd(1 ⊔ 1)`. -/
-private def coreArrowToBool :
-    Functor (coreGpd ArrowCat).toCat (coreGpd DiscreteBoolCat).toCat where
+theorem boolEqOfIso {a b : Bool} (e : CatIso D2 a b) : a = b := by
+  cases a <;> cases b
+  · rfl
+  · exact absurd (PLift.down e.invHom rfl) (by decide)
+  · exact absurd (PLift.down e.toHom rfl) (by decide)
+  · rfl
+
+def G2 : S_mo_323679.Functor (coreGpd D2).toCat (coreGpd C2).toCat where
   obj := fun b => b
-  map := fun {X Y} e =>
-    match X, Y, e with
-    | false, false, _ => (coreGpd DiscreteBoolCat).toCat.id false
-    | true, true, _ => (coreGpd DiscreteBoolCat).toCat.id true
-    | false, true, e => Empty.elim e.invHom
-    | true, false, e => Empty.elim e.toHom
-  map_id := fun b => by cases b <;> rfl
-  map_comp := fun {X Y Z} g f => by
-    cases X <;> cases Y <;> cases Z
-    · rfl
-    · exact Empty.elim g.invHom
-    · exact Empty.elim f.invHom
-    · exact Empty.elim f.invHom
-    · exact Empty.elim f.toHom
-    · exact Empty.elim f.toHom
-    · exact Empty.elim g.toHom
-    · rfl
+  map := fun {X Y} (e : CatIso D2 X Y) =>
+    (CatIso.mk ⟨boolEqOfIso e⟩ ⟨(boolEqOfIso e).symm⟩ rfl rfl : CatIso C2 X Y)
+  map_id := fun _ => rfl
+  map_comp := fun _ _ => rfl
 
-private theorem coreFunctor_not_conservative : ¬ IsConservative coreFunctor := by
-  intro hCons
-  have hCoreIso : IsIso (C := Gpd1) (coreFunctor.map (ULift.up boolInclArrow)) := by
-    refine ⟨ULift.up coreArrowToBool, ?_, ?_⟩
-    · apply congrArg ULift.up
-      refine functor_ext rfl fun X Y e => ?_
-      cases X <;> cases Y
-      · cases e with | mk t i hl hr => cases t; cases i; exact HEq.rfl
-      · exact Empty.elim e.toHom
-      · exact Empty.elim e.toHom
-      · cases e with | mk t i hl hr => cases t; cases i; exact HEq.rfl
-    · apply congrArg ULift.up
-      refine functor_ext rfl fun X Y e => ?_
-      cases X <;> cases Y
-      · cases e with | mk t i hl hr => cases t; cases i; exact HEq.rfl
-      · exact Empty.elim e.invHom
-      · exact Empty.elim e.toHom
-      · cases e with | mk t i hl hr => cases t; cases i; exact HEq.rfl
-  obtain ⟨inv, hleft, _⟩ := hCons (ULift.up boolInclArrow) hCoreIso
-  have hfalse : inv.down.obj false = false :=
-    congrFun (congrArg (fun F => F.down.obj) hleft) false
-  have htrue : inv.down.obj true = true :=
-    congrFun (congrArg (fun F => F.down.obj) hleft) true
-  have hhom : DiscreteBoolHom (inv.down.obj false) (inv.down.obj true) :=
-    inv.down.map (X := false) (Y := true) PUnit.unit
-  rw [hfalse, htrue] at hhom
-  exact Empty.elim hhom
+theorem coreIso : IsIso (C := Gpd1) (coreFunctor.map (X := C2) (Y := D2) (ULift.up F2)) :=
+  ⟨ULift.up G2, rfl, rfl⟩
+
+theorem F2NotIso : ¬ IsIso (C := SmallCat1) (ULift.up F2 : SmallCat1.Hom C2 D2) := by
+  rintro ⟨G, h1, -⟩
+  have hb : ∀ b : Bool, G.down.obj b = b := fun b =>
+    congrFun (congrArg (fun H => H.down.obj) h1) b
+  have m := PLift.down (G.down.map (X := false) (Y := true) (PLift.up (fun _ => rfl)))
+  rw [hb, hb] at m
+  exact absurd m (by decide)
+
+theorem coreNotCons : ¬ IsConservative coreFunctor := fun h =>
+  F2NotIso (h (X := C2) (Y := D2) (ULift.up F2) coreIso)
 
 end OMA.P_mo_323679
 
-/-! ## Assembly of `OMA.solution` -/
+open OMA.P_mo_323679
 
-theorem OMA.solution : type_of% @OMA.S_mo_323679.main :=
-  ⟨⟨OMA.P_mo_323679.gpd2Cat_isTwoOne,
-    fun T => OMA.P_mo_323679.em2Cat_isTwoOne OMA.P_mo_323679.gpd2Cat_isTwoOne T,
-    OMA.P_mo_323679.emPsCell_inv,
-    fun _ T ⟨e⟩ =>
-      OMA.P_mo_323679.twoEquiv_reflects_isTwoOne e
-        (OMA.P_mo_323679.em2Cat_isTwoOne OMA.P_mo_323679.gpd2Cat_isTwoOne T)⟩,
-   ⟨OMA.P_mo_323679.toposGeom2Cat_not_isTwoOne,
-    OMA.P_mo_323679.toposGeom2Cat_not_twoEquiv_em⟩,
-   ⟨⟨OMA.P_mo_323679.pointedGpd_twoEquiv⟩,
-    OMA.P_mo_323679.pointedGpdMonad_nontrivial,
-    fun P => ⟨OMA.P_mo_323679.evalPoint P.gpd.toCat P.pt⟩⟩,
-   ⟨OMA.P_mo_323679.emForget_isConservative,
-    OMA.P_mo_323679.coreFunctor_not_conservative⟩⟩
+theorem OMA.solution : type_of% @OMA.S_mo_323679.main := by
+  refine ⟨⟨gpdTwoOne, fun T => emTwoOne T, fun T A B f g α => psInv T α,
+      fun K T ⟨e⟩ => twoOneOfFF e.toFun e.toFF (emTwoOne T)⟩,
+    ⟨toposNot, fun T ⟨e⟩ => toposNot (twoOneOfFF e.toFun e.toFF (emTwoOne T))⟩,
+    ⟨⟨theEquiv⟩, ⟨emptyGpd, fun ⟨g, _, _⟩ => Empty.elim (g.down.obj none)⟩,
+      fun P => ⟨evalGM P.gpd.toCat P.pt⟩⟩,
+    ⟨fun C M => emConservative C M, coreNotCons⟩⟩

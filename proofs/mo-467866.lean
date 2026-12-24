@@ -1,1622 +1,636 @@
 import OMAStatements.S_mo_467866
+import Mathlib
 
 open OMA.S_mo_467866
 
 namespace OMA.P_mo_467866
 
-/-! ### Part 1: Chain Complex Algebra and 2-out-of-3 for Quasi-Isomorphisms -/
+open Polynomial
 
-private theorem ch_add_zero {X : ChComplex} {n : Int} (x : X.C n) :
-    X.add x (X.zero n) = x := by
-  rw [X.add_comm, X.zero_add]
+instance chZero (X : ChComplex) (n : Int) : Zero (X.C n) := ⟨X.zero n⟩
+instance chAdd (X : ChComplex) (n : Int) : Add (X.C n) := ⟨X.add⟩
+instance chNeg (X : ChComplex) (n : Int) : Neg (X.C n) := ⟨X.neg⟩
 
-private theorem ch_neg_add {X : ChComplex} {n : Int} (x : X.C n) :
-    X.add (X.neg x) x = X.zero n := by
-  rw [X.add_comm, X.add_neg]
+instance chAddCommGroup (X : ChComplex) (n : Int) : AddCommGroup (X.C n) where
+  add_assoc := X.add_assoc
+  zero_add := X.zero_add
+  add_zero x := by
+    show X.add x (X.zero n) = x
+    rw [X.add_comm]; exact X.zero_add x
+  add_comm := X.add_comm
+  neg_add_cancel x := by
+    show X.add (X.neg x) x = X.zero n
+    rw [X.add_comm]; exact X.add_neg x
+  nsmul := nsmulRec
+  zsmul := zsmulRec
 
-private theorem ch_add_left_cancel {X : ChComplex} {n : Int} {x y z : X.C n}
-    (h : X.add z x = X.add z y) : x = y := by
-  have h1 := congrArg (X.add (X.neg z)) h
-  rw [← X.add_assoc, ← X.add_assoc, ch_neg_add, X.zero_add, X.zero_add] at h1
-  exact h1
+section Gen
 
-private theorem ch_neg_unique {X : ChComplex} {n : Int} {x y : X.C n}
-    (h : X.add x y = X.zero n) : y = X.neg x :=
-  ch_add_left_cancel (h.trans (X.add_neg x).symm)
+variable {X Y Z : ChComplex}
 
-private theorem ch_neg_zero {X : ChComplex} (n : Int) :
-    X.neg (X.zero n) = X.zero n :=
-  (ch_neg_unique (X.zero_add (X.zero n))).symm
+theorem xadd {n : Int} (a b : X.C n) : X.add a b = a + b := rfl
+theorem xneg {n : Int} (a : X.C n) : X.neg a = -a := rfl
+theorem xzero (n : Int) : X.zero n = (0 : X.C n) := rfl
 
-private theorem ch_neg_add_distrib {X : ChComplex} {n : Int} (x y : X.C n) :
-    X.neg (X.add x y) = X.add (X.neg x) (X.neg y) := by
-  symm
-  apply ch_neg_unique
-  rw [X.add_assoc, ← X.add_assoc y (X.neg x), X.add_comm y (X.neg x),
-      X.add_assoc (X.neg x) y, X.add_neg, ch_add_zero, X.add_neg]
+theorem castCh_heq {a b : Int} (h : a = b) (x : X.C a) : HEq (castCh h x) x := by
+  subst h; rfl
+theorem castCh_add {a b : Int} (h : a = b) (x y : X.C a) :
+    castCh h (x + y) = castCh h x + castCh h y := by subst h; rfl
+theorem castCh_add' {a b : Int} (h : a = b) (x y : X.C a) :
+    castCh h (X.add x y) = X.add (castCh h x) (castCh h y) := by subst h; rfl
+theorem castCh_zero {a b : Int} (h : a = b) : castCh h (0 : X.C a) = 0 := by subst h; rfl
+theorem castCh_trans {a b c : Int} (h1 : b = c) (h2 : a = b) (x : X.C a) :
+    castCh h1 (castCh h2 x) = castCh (h2.trans h1) x := by subst h1; subst h2; rfl
+theorem d_castCh {a b : Int} (h : a = b) (x : X.C a) :
+    X.d b (castCh h x) = castCh (congrArg (fun t => t - 1) h) (X.d a x) := by subst h; rfl
+theorem map_castCh (f : ChMap X Y) {a b : Int} (h : a = b) (x : X.C a) :
+    f.toFun b (castCh h x) = castCh h (f.toFun a x) := by subst h; rfl
+theorem map_castCh_heq (f : ChMap X Y) {a b : Int} (h : a = b) (x : X.C a) :
+    HEq (f.toFun b (castCh h x)) (f.toFun a x) := by subst h; rfl
 
-private theorem ch_d_zero {X : ChComplex} (n : Int) :
-    X.d n (X.zero n) = X.zero (n - 1) := by
-  have h : X.add (X.d n (X.zero n)) (X.d n (X.zero n)) = X.add (X.d n (X.zero n)) (X.zero (n - 1)) := by
-    rw [← X.d_add, X.zero_add, ch_add_zero]
-  exact ch_add_left_cancel h
+theorem d_add' (n : Int) (a b : X.C n) : X.d n (a + b) = X.d n a + X.d n b := X.d_add a b
+theorem d_zero (n : Int) : X.d n 0 = 0 := by
+  have h := d_add' (X := X) n 0 0
+  rw [add_zero] at h
+  simpa using h
+theorem d_neg (n : Int) (a : X.C n) : X.d n (-a) = -X.d n a := by
+  have h := d_add' (X := X) n a (-a)
+  rw [add_neg_cancel, d_zero] at h
+  exact (neg_eq_of_add_eq_zero_right h.symm).symm
 
-private theorem ch_d_neg {X : ChComplex} {n : Int} (x : X.C n) :
-    X.d n (X.neg x) = X.neg (X.d n x) := by
-  apply ch_neg_unique
-  rw [← X.d_add, X.add_neg, ch_d_zero]
+theorem fmap_add (f : ChMap X Y) {n : Int} (a b : X.C n) :
+    f.toFun n (a + b) = f.toFun n a + f.toFun n b := f.map_add a b
+theorem fmap_zero (f : ChMap X Y) (n : Int) : f.toFun n 0 = 0 := by
+  have h := fmap_add f (0 : X.C n) 0
+  rw [add_zero] at h
+  simpa using h
+theorem fmap_neg (f : ChMap X Y) {n : Int} (a : X.C n) : f.toFun n (-a) = -f.toFun n a := by
+  have h := fmap_add f a (-a)
+  rw [add_neg_cancel, fmap_zero] at h
+  exact (neg_eq_of_add_eq_zero_right h.symm).symm
 
-private theorem ch_map_zero {X Y : ChComplex} (f : ChMap X Y) (n : Int) :
-    f.toFun n (X.zero n) = Y.zero n := by
-  have h : Y.add (f.toFun n (X.zero n)) (f.toFun n (X.zero n)) =
-      Y.add (f.toFun n (X.zero n)) (Y.zero n) := by
-    rw [← f.map_add, X.zero_add, ch_add_zero]
-  exact ch_add_left_cancel h
-
-private theorem ch_map_neg {X Y : ChComplex} (f : ChMap X Y) {n : Int} (x : X.C n) :
-    f.toFun n (X.neg x) = Y.neg (f.toFun n x) := by
-  apply ch_neg_unique
-  rw [← f.map_add, X.add_neg, ch_map_zero]
-
-private theorem castCh_zero {X : ChComplex} {a b : Int} (h : a = b) :
-    castCh h (X.zero a) = X.zero b := by
-  cases h; rfl
-
-private theorem castCh_add {X : ChComplex} {a b : Int} (h : a = b) (x y : X.C a) :
-    castCh h (X.add x y) = X.add (castCh h x) (castCh h y) := by
-  cases h; rfl
-
-private theorem castCh_neg {X : ChComplex} {a b : Int} (h : a = b) (x : X.C a) :
-    castCh h (X.neg x) = X.neg (castCh h x) := by
-  cases h; rfl
-
-private theorem castCh_map {X Y : ChComplex} (f : ChMap X Y) {a b : Int} (h : a = b) (x : X.C a) :
-    f.toFun b (castCh h x) = castCh h (f.toFun a x) := by
-  cases h; rfl
-
-private theorem signAct_zero {X : ChComplex} {n : Int} (k : Int) :
-    signAct k (X.zero n) = X.zero n := by
-  dsimp only [signAct]
-  split
+theorem signAct_zero {n : Int} (k : Int) : signAct k (0 : X.C n) = 0 := by
+  unfold signAct; split
   · rfl
-  · exact ch_neg_zero n
+  · exact neg_zero
+theorem signAct_even {n : Int} {k : Int} (h : k % 2 = 0) (x : X.C n) : signAct k x = x := if_pos h
 
-private theorem chFinSum_zero {X : ChComplex} {n : Int} :
-    ∀ (k : Nat) (f : Fin k → X.C n), (∀ i, f i = X.zero n) → chFinSum k f = X.zero n
+theorem chFinSum_zero' {n : Int} : ∀ (m : Nat) (f : Fin m → X.C n), (∀ i, f i = 0) →
+    chFinSum m f = 0
   | 0, _, _ => rfl
-  | k + 1, f, h => by
-    dsimp only [chFinSum]
-    rw [chFinSum_zero k _ (fun i => h _), h _, X.zero_add]
+  | m + 1, f, h => by
+    show X.add _ _ = _
+    rw [chFinSum_zero' m _ (fun i => h _), h]
+    exact X.zero_add _
+theorem chFinSum_zero {n : Int} (m : Nat) : chFinSum m (fun _ => (0 : X.C n)) = 0 :=
+  chFinSum_zero' m _ (fun _ => rfl)
 
-private theorem isBoundary_zero (X : ChComplex) (n : Int) :
-    IsBoundary X n (X.zero n) := by
-  refine ⟨X.zero (n + 1), ?_⟩
-  rw [ch_d_zero]
-  exact castCh_zero (Int.add_sub_cancel n 1)
+theorem isB_iff {n : Int} (x : X.C n) :
+    IsBoundary X n x ↔ ∃ y, castCh (Int.add_sub_cancel n 1) (X.d (n + 1) y) = x := Iff.rfl
+theorem isB_congr {n : Int} {a b : X.C n} (h : IsBoundary X n a) (e : a = b) :
+    IsBoundary X n b := e ▸ h
+theorem isB_zero {n : Int} : IsBoundary X n 0 :=
+  ⟨0, by
+    change castCh (Int.add_sub_cancel n 1) (X.d (n + 1) 0) = 0
+    rw [d_zero, castCh_zero]⟩
+theorem isB_add {n : Int} {a b : X.C n} (ha : IsBoundary X n a) (hb : IsBoundary X n b) :
+    IsBoundary X n (a + b) := by
+  obtain ⟨y1, rfl⟩ := ha
+  obtain ⟨y2, rfl⟩ := hb
+  refine ⟨y1 + y2, ?_⟩
+  change castCh _ (X.d (n + 1) (y1 + y2)) = castCh _ _ + castCh _ _
+  rw [d_add', castCh_add]
+theorem isB_neg {n : Int} {a : X.C n} (ha : IsBoundary X n a) : IsBoundary X n (-a) := by
+  obtain ⟨y1, rfl⟩ := ha
+  refine ⟨-y1, ?_⟩
+  change castCh _ (X.d (n + 1) (-y1)) = -castCh _ _
+  rw [d_neg]
+  have : ∀ {a b : Int} (h : a = b) (x : X.C a), castCh h (-x) = -castCh h x := by
+    intro a b h x; subst h; rfl
+  rw [this]
+theorem isB_map (f : ChMap X Y) {n : Int} {a : X.C n} (ha : IsBoundary X n a) :
+    IsBoundary Y n (f.toFun n a) := by
+  obtain ⟨y, rfl⟩ := ha
+  refine ⟨f.toFun (n + 1) y, ?_⟩
+  change castCh _ (Y.d (n + 1) (f.toFun (n + 1) y)) = f.toFun n (castCh _ (X.d (n + 1) y))
+  rw [map_castCh, f.map_d]
 
-private theorem isBoundary_add {X : ChComplex} {n : Int} {x y : X.C n}
-    (hx : IsBoundary X n x) (hy : IsBoundary X n y) :
-    IsBoundary X n (X.add x y) := by
-  rcases hx with ⟨ux, hux⟩
-  rcases hy with ⟨uy, huy⟩
-  refine ⟨X.add ux uy, ?_⟩
-  rw [X.d_add]
-  exact (castCh_add (Int.add_sub_cancel n 1) _ _).trans (by dsimp only [castCh]; rw [hux, huy])
+theorem cycm (f : ChMap X Y) {n : Int} {x : X.C n} (h : X.d n x = X.zero (n - 1)) :
+    Y.d n (f.toFun n x) = Y.zero (n - 1) := by
+  rw [← f.map_d, h]; exact fmap_zero f _
 
-private theorem isBoundary_neg {X : ChComplex} {n : Int} {x : X.C n}
-    (hx : IsBoundary X n x) : IsBoundary X n (X.neg x) := by
-  rcases hx with ⟨u, hu⟩
-  refine ⟨X.neg u, ?_⟩
-  rw [ch_d_neg]
-  exact (castCh_neg (Int.add_sub_cancel n 1) _).trans (congrArg X.neg hu)
-
-private theorem isBoundary_map {X Y : ChComplex} (f : ChMap X Y) {n : Int} {x : X.C n}
-    (hx : IsBoundary X n x) : IsBoundary Y n (f.toFun n x) := by
-  rcases hx with ⟨u, hu⟩
-  refine ⟨f.toFun (n + 1) u, ?_⟩
-  change castCh (Int.add_sub_cancel n 1) (Y.d (n + 1) (f.toFun (n + 1) u)) = f.toFun n x
-  rw [← f.map_d, ← castCh_map f (Int.add_sub_cancel n 1)]
-  exact congrArg (f.toFun n) hu
-
-private theorem isBoundary_of_diff {X : ChComplex} {n : Int} {x y : X.C n}
-    (hxy : IsBoundary X n (X.add x (X.neg y))) (hy : IsBoundary X n y) :
-    IsBoundary X n x := by
-  have h := isBoundary_add hxy hy
-  rw [X.add_assoc, ch_neg_add, ch_add_zero] at h
-  exact h
-
-private theorem isBoundary_of_diff_left {X : ChComplex} {n : Int} {x y : X.C n}
-    (hxy : IsBoundary X n (X.add x (X.neg y))) (hx : IsBoundary X n x) :
-    IsBoundary X n y := by
-  have h := isBoundary_add (isBoundary_neg hxy) hx
-  rw [ch_neg_add_distrib, X.add_comm (X.neg x), X.add_assoc, ch_neg_add, ch_add_zero] at h
-  have hneg : X.neg (X.neg y) = y := (ch_neg_unique (ch_neg_add y)).symm
-  rw [hneg] at h
-  exact h
-
-private theorem isBoundary_diff_trans {X : ChComplex} {n : Int} {x y z : X.C n}
-    (hxy : IsBoundary X n (X.add x (X.neg y))) (hyz : IsBoundary X n (X.add y (X.neg z))) :
-    IsBoundary X n (X.add x (X.neg z)) := by
-  have h := isBoundary_add hxy hyz
-  rw [X.add_assoc, ← X.add_assoc (X.neg y) y, ch_neg_add, X.zero_add] at h
-  exact h
-
-private def mapCycle {X Y : ChComplex} (f : ChMap X Y) {n : Int} (c : Cycle X n) : Cycle Y n :=
-  ⟨f.toFun n c.val, by rw [← f.map_d, c.property, ch_map_zero]⟩
-
-private def subCycle {X : ChComplex} {n : Int} (c₁ c₂ : Cycle X n) : Cycle X n :=
-  ⟨X.add c₁.val (X.neg c₂.val), by
-    rw [X.d_add, ch_d_neg, c₁.property, c₂.property, ch_neg_zero, X.zero_add]⟩
-
-private theorem qiso_id (X : ChComplex) : IsQuasiIso (chMapId X) := by
+theorem qiso_id (X : ChComplex) : IsQuasiIso (chMapId X) := by
   intro n
-  refine ⟨fun _ h => h, fun d => ⟨d, ?_⟩⟩
-  change IsBoundary X n (X.add d.val (X.neg d.val))
-  rw [X.add_neg]
-  exact isBoundary_zero X n
+  refine ⟨fun c hc => hc, fun d => ⟨d, isB_congr isB_zero ?_⟩⟩
+  change 0 = d.1 + -d.1
+  rw [add_neg_cancel]
 
-private theorem qiso_comp {X Y Z : ChComplex} (g : ChMap Y Z) (f : ChMap X Y)
-    (hg : IsQuasiIso g) (hf : IsQuasiIso f) : IsQuasiIso (chMapComp g f) := by
+theorem qiso_comp (g : ChMap Y Z) (f : ChMap X Y) (hg : IsQuasiIso g) (hf : IsQuasiIso f) :
+    IsQuasiIso (chMapComp g f) := by
   intro n
-  refine ⟨?_, ?_⟩
-  · intro c hc
-    exact (hf n).1 c ((hg n).1 (mapCycle f c) hc)
-  · intro dz
-    rcases (hg n).2 dz with ⟨dy, hdy⟩
-    rcases (hf n).2 dy with ⟨cx, hcx⟩
-    refine ⟨cx, ?_⟩
-    have h1 : IsBoundary Z n (Z.add (g.toFun n (f.toFun n cx.val)) (Z.neg (g.toFun n dy.val))) := by
-      rw [← ch_map_neg g, ← g.map_add]
-      exact isBoundary_map g hcx
-    exact isBoundary_diff_trans h1 hdy
+  refine ⟨fun c hc => (hf n).1 c ((hg n).1 ⟨_, cycm f c.2⟩ hc), fun z => ?_⟩
+  obtain ⟨b, hb⟩ := (hg n).2 z
+  obtain ⟨c, hc⟩ := (hf n).2 b
+  refine ⟨c, isB_congr (isB_add (isB_map g hc) hb) ?_⟩
+  change g.toFun n (f.toFun n c.1 + -b.1) + (g.toFun n b.1 + -z.1) =
+    g.toFun n (f.toFun n c.1) + -z.1
+  rw [fmap_add, fmap_neg]; abel
 
-private theorem qiso_of_comp_left {X Y Z : ChComplex} (g : ChMap Y Z) (f : ChMap X Y)
-    (hg : IsQuasiIso g) (hgf : IsQuasiIso (chMapComp g f)) : IsQuasiIso f := by
+theorem qiso_cancel_left (g : ChMap Y Z) (f : ChMap X Y) (hg : IsQuasiIso g)
+    (hgf : IsQuasiIso (chMapComp g f)) : IsQuasiIso f := by
   intro n
-  refine ⟨?_, ?_⟩
-  · intro c hc
-    exact (hgf n).1 c (isBoundary_map g hc)
-  · intro dy
-    rcases (hgf n).2 (mapCycle g dy) with ⟨cx, hcx⟩
-    refine ⟨cx, ?_⟩
-    have h1 : IsBoundary Z n (g.toFun n (Y.add (f.toFun n cx.val) (Y.neg dy.val))) := by
-      rw [g.map_add, ch_map_neg]
-      exact hcx
-    exact (hg n).1 (subCycle (mapCycle f cx) dy) h1
+  refine ⟨fun c hc => (hgf n).1 c (isB_map g hc), fun b => ?_⟩
+  obtain ⟨c, hc⟩ := (hgf n).2 ⟨g.toFun n b.1, cycm g b.2⟩
+  refine ⟨c, (hg n).1 ⟨f.toFun n c.1 + -b.1, ?_⟩ (isB_congr hc ?_)⟩
+  · change Y.d n (f.toFun n c.1 + -b.1) = 0
+    rw [d_add', d_neg]
+    have h1 : Y.d n (f.toFun n c.1) = 0 := cycm f c.2
+    have h2 : Y.d n b.1 = 0 := b.2
+    rw [h1, h2, neg_zero, add_zero]
+  · change g.toFun n (f.toFun n c.1) + -g.toFun n b.1 = g.toFun n (f.toFun n c.1 + -b.1)
+    rw [fmap_add, fmap_neg]
 
-private theorem qiso_of_comp_right {X Y Z : ChComplex} (g : ChMap Y Z) (f : ChMap X Y)
-    (hf : IsQuasiIso f) (hgf : IsQuasiIso (chMapComp g f)) : IsQuasiIso g := by
+theorem qiso_cancel_right (g : ChMap Y Z) (f : ChMap X Y) (hf : IsQuasiIso f)
+    (hgf : IsQuasiIso (chMapComp g f)) : IsQuasiIso g := by
   intro n
-  refine ⟨?_, ?_⟩
-  · intro cy hcy
-    rcases (hf n).2 cy with ⟨cx, hcx⟩
-    have hdiff : IsBoundary Z n (Z.add (g.toFun n (f.toFun n cx.val)) (Z.neg (g.toFun n cy.val))) := by
-      rw [← ch_map_neg g, ← g.map_add]
-      exact isBoundary_map g hcx
-    have hgfx : IsBoundary Z n (g.toFun n (f.toFun n cx.val)) :=
-      isBoundary_of_diff hdiff hcy
-    have hcx_b : IsBoundary X n cx.val := (hgf n).1 cx hgfx
-    exact isBoundary_of_diff_left hcx (isBoundary_map f hcx_b)
-  · intro dz
-    rcases (hgf n).2 dz with ⟨cx, hcx⟩
-    exact ⟨mapCycle f cx, hcx⟩
+  refine ⟨fun b hb => ?_, fun z => ?_⟩
+  · obtain ⟨c, hc⟩ := (hf n).2 b
+    have h1 : IsBoundary Z n ((chMapComp g f).toFun n c.1) := by
+      refine isB_congr (isB_add (isB_map g hc) hb) ?_
+      change g.toFun n (f.toFun n c.1 + -b.1) + g.toFun n b.1 = g.toFun n (f.toFun n c.1)
+      rw [fmap_add, fmap_neg]; abel
+    have h2 := isB_map f ((hgf n).1 c h1)
+    refine isB_congr (isB_add h2 (isB_neg hc)) ?_
+    change f.toFun n c.1 + -(f.toFun n c.1 + -b.1) = b.1
+    abel
+  · obtain ⟨c, hc⟩ := (hgf n).2 z
+    exact ⟨⟨f.toFun n c.1, cycm f c.2⟩, hc⟩
 
-/-! ### Part 2: General Bar–Cobar Rectification & Zig-Zag Equivalence -/
-
-private theorem qiso_of_homotopic {X Y : ChComplex} (f g : ChMap X Y)
-    (hhom : ∀ (n : Int) (c : Cycle X n), IsBoundary Y n (Y.add (f.toFun n c.val) (Y.neg (g.toFun n c.val))))
-    (hg : IsQuasiIso g) : IsQuasiIso f := by
+theorem qiso_homot (h r : ChMap X Y) (hh : IsQuasiIso h)
+    (H : ∀ n (c : Cycle X n), IsBoundary Y n (Y.add (r.toFun n c.1) (Y.neg (h.toFun n c.1)))) :
+    IsQuasiIso r := by
   intro n
-  refine ⟨?_, ?_⟩
-  · intro c hfc
-    exact (hg n).1 c (isBoundary_of_diff_left (hhom n c) hfc)
-  · intro dy
-    rcases (hg n).2 dy with ⟨cx, hcx⟩
-    exact ⟨cx, isBoundary_diff_trans (hhom n cx) hcx⟩
+  refine ⟨fun c hc => (hh n).1 c ?_, fun z => ?_⟩
+  · refine isB_congr (isB_add hc (isB_neg (H n c))) ?_
+    change r.toFun n c.1 + -(r.toFun n c.1 + -h.toFun n c.1) = h.toFun n c.1
+    abel
+  · obtain ⟨c, hc⟩ := (hh n).2 z
+    refine ⟨c, isB_congr (isB_add (H n c) hc) ?_⟩
+    change (r.toFun n c.1 + -h.toFun n c.1) + (h.toFun n c.1 + -z.1) = r.toFun n c.1 + -z.1
+    abel
 
-private def dgPAlgMorComp {P : DgOperad} {A B D : DgPAlg P}
-    (g : DgPAlgMor B D) (f : DgPAlgMor A B) : DgPAlgMor A D where
+end Gen
+
+/-! Part 2 -/
+
+def mcomp {P : DgOperad} {A B D : DgPAlg P} (g : DgPAlgMor B D) (f : DgPAlgMor A B) :
+    DgPAlgMor A D where
   toChMap := chMapComp g.toChMap f.toChMap
-  map_act n {_p} μ ds xs := by
-    dsimp only [chMapComp]
+  map_act := fun n {p} μ ds xs => by
+    show g.toChMap.toFun _ (f.toChMap.toFun _ _) = _
     rw [f.map_act, g.map_act]
+    rfl
 
-private theorem barCobar_rectification (P : DgOperad) (adj : BarCobarAdjunction P) :
-    (∀ (A B : DgPAlg P) (f : adj.CoalgMor (adj.B A) (adj.B B)),
-      IsQuasiIso (adj.linPart f) →
-      ∃ (R : DgPAlg P) (l : DgPAlgMor R A) (r : DgPAlgMor R B),
-        IsQuasiIso l.toChMap ∧ IsQuasiIso r.toChMap ∧ StrictZigZag P A B) ∧
-    ((∀ (A B : DgPAlg P) (f : adj.CoalgMor (adj.B A) (adj.B B)),
+theorem part2a (P : DgOperad) (adj : BarCobarAdjunction P) :
+    ∀ (A B : DgPAlg P) (f : adj.CoalgMor (adj.B A) (adj.B B)),
         IsQuasiIso (adj.linPart f) →
-        ∃ g : adj.CoalgMor (adj.B B) (adj.B A), IsQuasiIso (adj.linPart g)) →
-      ∀ (A B : DgPAlg P),
-        StrictZigZag P A B ↔
-          ∃ f : adj.CoalgMor (adj.B A) (adj.B B), IsQuasiIso (adj.linPart f)) := by
-  have hRect : ∀ (A B : DgPAlg P) (f : adj.CoalgMor (adj.B A) (adj.B B)),
-      IsQuasiIso (adj.linPart f) →
-      ∃ (R : DgPAlg P) (l : DgPAlgMor R A) (r : DgPAlgMor R B),
-        IsQuasiIso l.toChMap ∧ IsQuasiIso r.toChMap ∧ StrictZigZag P A B := by
-    intro A B f hf
-    let R : DgPAlg P := adj.Ω (adj.B A)
-    let l : DgPAlgMor R A := adj.counit A
-    let r : DgPAlgMor R B := dgPAlgMorComp (adj.counit B) (adj.Ω_map f)
-    have hl : IsQuasiIso l.toChMap := adj.counit_qiso A
-    have hfl : IsQuasiIso (chMapComp (adj.linPart f) l.toChMap) := qiso_comp _ _ hf hl
-    have hr : IsQuasiIso r.toChMap :=
-      qiso_of_homotopic r.toChMap (chMapComp (adj.linPart f) l.toChMap)
-        (fun n c => adj.counit_nat_hom f n c) hfl
-    exact ⟨R, l, r, hl, hr, StrictZigZag.bwd l hl (StrictZigZag.fwd r hr (StrictZigZag.refl B))⟩
-  refine ⟨hRect, ?_⟩
-  intro hInv A B
+        ∃ (R : DgPAlg P) (l : DgPAlgMor R A) (r : DgPAlgMor R B),
+          IsQuasiIso l.toChMap ∧ IsQuasiIso r.toChMap ∧ StrictZigZag P A B := by
+  intro A B f hf
+  have hr : IsQuasiIso (mcomp (adj.counit B) (adj.Ω_map f)).toChMap :=
+    qiso_homot (chMapComp (adj.linPart f) (adj.counit A).toChMap) _
+      (qiso_comp _ _ hf (adj.counit_qiso A)) (fun n c => adj.counit_nat_hom f n c)
+  exact ⟨_, adj.counit A, mcomp (adj.counit B) (adj.Ω_map f), adj.counit_qiso A, hr,
+    StrictZigZag.bwd (adj.counit A) (adj.counit_qiso A)
+      (StrictZigZag.fwd _ hr (StrictZigZag.refl B))⟩
+
+theorem part2b (P : DgOperad) (adj : BarCobarAdjunction P) :
+    (∀ (A B : DgPAlg P) (f : adj.CoalgMor (adj.B A) (adj.B B)),
+          IsQuasiIso (adj.linPart f) →
+          ∃ g : adj.CoalgMor (adj.B B) (adj.B A), IsQuasiIso (adj.linPart g)) →
+        ∀ (A B : DgPAlg P),
+          StrictZigZag P A B ↔
+            ∃ f : adj.CoalgMor (adj.B A) (adj.B B), IsQuasiIso (adj.linPart f) := by
+  intro hinv A B
   constructor
-  · intro hzz
-    induction hzz with
-    | refl X =>
-      refine ⟨adj.coalgId (adj.B X), ?_⟩
-      rw [adj.linPart_id]
-      exact qiso_id X.ch
-    | fwd φ hφ _ ih =>
-      rcases ih with ⟨g, hg⟩
-      refine ⟨adj.coalgComp g (adj.B_map φ), ?_⟩
-      rw [adj.linPart_comp, adj.linPart_B_map]
-      exact qiso_comp _ _ hg hφ
-    | bwd φ hφ _ ih =>
-      rcases ih with ⟨g, hg⟩
-      have hBφ : IsQuasiIso (adj.linPart (adj.B_map φ)) := by
-        rw [adj.linPart_B_map]; exact hφ
-      rcases hInv _ _ (adj.B_map φ) hBφ with ⟨ψ, hψ⟩
-      refine ⟨adj.coalgComp g ψ, ?_⟩
-      rw [adj.linPart_comp]
-      exact qiso_comp _ _ hg hψ
+  · intro hz
+    induction hz with
+    | refl A => exact ⟨adj.coalgId _, by rw [adj.linPart_id]; exact qiso_id _⟩
+    | fwd f hf _ ih =>
+      obtain ⟨g, hg⟩ := ih
+      exact ⟨adj.coalgComp g (adj.B_map f), by
+        rw [adj.linPart_comp, adj.linPart_B_map]; exact qiso_comp _ _ hg hf⟩
+    | bwd f hf _ ih =>
+      obtain ⟨g, hg⟩ := ih
+      obtain ⟨k, hk⟩ := hinv _ _ (adj.B_map f) (by rw [adj.linPart_B_map]; exact hf)
+      exact ⟨adj.coalgComp g k, by rw [adj.linPart_comp]; exact qiso_comp _ _ hg hk⟩
   · rintro ⟨f, hf⟩
-    rcases hRect A B f hf with ⟨_, _, _, _, _, hzz⟩
-    exact hzz
+    obtain ⟨_, _, _, _, _, h⟩ := part2a P adj A B f hf
+    exact h
 
-/-! ### Part 3: Explicit Non-Trivial `d_P ≠ 0` dg Operad & Algebra Witness -/
+/-! Part 3 -/
 
-private abbrev ConeCarrier : Int → Type 0
-  | Int.ofNat 0 => Int
-  | Int.ofNat 1 => Int
-  | Int.ofNat (_ + 2) => PUnit
-  | Int.negSucc _ => PUnit
+abbrev X3 : ChComplex where
+  C _ := ZMod 2
+  zero _ := 0
+  add := fun a b => a + b
+  neg := fun a => a
+  add_assoc := fun x y z => add_assoc x y z
+  zero_add := fun x => zero_add x
+  add_comm := fun x y => add_comm x y
+  add_neg := fun x => by revert x; decide
+  d n x := (n : ZMod 2) * x
+  d_add := fun x y => mul_add _ _ _
+  d_sq := fun {n} x => by
+    show ((n - 1 : Int) : ZMod 2) * ((n : ZMod 2) * x) = 0
+    push_cast
+    generalize (n : ZMod 2) = a
+    revert a x; decide
 
-private theorem cone_eq_of_ne {m : Int} (h0 : m ≠ 0) (h1 : m ≠ 1) (x y : ConeCarrier m) : x = y := by
-  cases m with
-  | ofNat k =>
-    cases k with
-    | zero => exact absurd rfl h0
-    | succ k' =>
-      cases k' with
-      | zero => exact absurd rfl h1
-      | succ _ => cases x; cases y; rfl
-  | negSucc _ => cases x; cases y; rfl
+theorem cast3 {a b : Int} (h : a = b) (x : ZMod 2) : @castCh X3 a b h x = x := by
+  subst h; rfl
+theorem sign3 {n : Int} (k : Int) (x : ZMod 2) : @signAct X3 n k x = x := by
+  unfold signAct; split <;> rfl
+theorem chFin3 {n : Int} (m : Nat) : @chFinSum X3 n m (fun _ => (0 : ZMod 2)) = 0 :=
+  chFinSum_zero m
 
-private def coneZero : (n : Int) → ConeCarrier n
-  | 0 => (0 : Int)
-  | 1 => (0 : Int)
-  | Int.ofNat (_ + 2) => PUnit.unit
-  | Int.negSucc _ => PUnit.unit
+abbrev P3 : DgOperad where
+  arity _ := X3
+  unit := (1 : ZMod 2)
+  d_unit := by show ((0 : Int) : ZMod 2) * 1 = 0; simp
+  pcomp := fun {m n} _ {p q} μ ν => (μ * ν : ZMod 2)
+  pcomp_add_left := fun {m n} _ {p q} μ₁ μ₂ ν => add_mul μ₁ μ₂ ν
+  pcomp_add_right := fun {m n} _ {p q} μ ν₁ ν₂ => mul_add μ ν₁ ν₂
+  pcomp_leibniz := fun {m n} i {p q} μ ν => by
+    simp only [cast3, sign3]
+    show ((p + q : Int) : ZMod 2) * (μ * ν) = (p : ZMod 2) * μ * ν + μ * ((q : ZMod 2) * ν)
+    push_cast; ring
+  pcomp_unit_left := fun ν => heq_of_eq (one_mul _)
+  pcomp_unit_right := fun {m} _ {p} μ => heq_of_eq (mul_one _)
+  pcomp_seq_assoc := fun {m n r} _ _ {p q s} μ ν ρ => heq_of_eq (mul_assoc _ _ _)
+  pcomp_par_assoc := fun {m n r} _ _ _ {p q s} μ ν ρ => by
+    apply heq_of_eq
+    rw [sign3]
+    show μ * ν * ρ = μ * ρ * ν
+    ring
 
-private def coneAdd : {n : Int} → ConeCarrier n → ConeCarrier n → ConeCarrier n
-  | 0, x, y => x + y
-  | 1, x, y => x + y
-  | Int.ofNat (_ + 2), _, _ => PUnit.unit
-  | Int.negSucc _, _, _ => PUnit.unit
+def pact : Nat → ZMod 2 → ZMod 2 → ZMod 2
+  | 0, μ, x => μ * x
+  | _ + 1, _, _ => 0
 
-private def coneNeg : {n : Int} → ConeCarrier n → ConeCarrier n
-  | 0, x => -x
-  | 1, x => -x
-  | Int.ofNat (_ + 2), _ => PUnit.unit
-  | Int.negSucc _, _ => PUnit.unit
-
-private def coneD : (n : Int) → ConeCarrier n → ConeCarrier (n - 1)
-  | 1, x => x
-  | 0, _ => PUnit.unit
-  | Int.ofNat (_ + 2), _ => coneZero _
-  | Int.negSucc _, _ => PUnit.unit
-
-private abbrev coneCh : ChComplex where
-  C := ConeCarrier
-  zero := coneZero
-  add := coneAdd
-  neg := coneNeg
-  add_assoc {n} x y z := by
-    match n with
-    | 0 => exact Int.add_assoc x y z
-    | 1 => exact Int.add_assoc x y z
-    | Int.ofNat (_ + 2) => rfl
-    | Int.negSucc _ => rfl
-  zero_add {n} x := by
-    match n with
-    | 0 => exact Int.zero_add x
-    | 1 => exact Int.zero_add x
-    | Int.ofNat (_ + 2) => cases x; rfl
-    | Int.negSucc _ => cases x; rfl
-  add_comm {n} x y := by
-    match n with
-    | 0 => exact Int.add_comm x y
-    | 1 => exact Int.add_comm x y
-    | Int.ofNat (_ + 2) => rfl
-    | Int.negSucc _ => rfl
-  add_neg {n} x := by
-    match n with
-    | 0 => exact Int.add_right_neg x
-    | 1 => exact Int.add_right_neg x
-    | Int.ofNat (_ + 2) => rfl
-    | Int.negSucc _ => rfl
-  d := coneD
-  d_add {n} x y := by
-    match n with
-    | 1 => rfl
-    | 0 => rfl
-    | Int.ofNat (k + 2) =>
-      match k with
-      | 0 => exact (Int.add_zero (0 : Int)).symm
-      | _ + 1 => apply cone_eq_of_ne <;> (simp only [Int.ofNat_eq_natCast]; omega)
-    | Int.negSucc _ => rfl
-  d_sq {n} x := by
-    match n with
-    | 1 => rfl
-    | 0 => rfl
-    | Int.ofNat (k + 2) =>
-      match k with
-      | 0 => rfl
-      | 1 => rfl
-      | _ + 2 => apply cone_eq_of_ne <;> (simp only [Int.ofNat_eq_natCast]; omega)
-    | Int.negSucc _ => rfl
-
-private def coneMul : {p q : Int} → ConeCarrier p → ConeCarrier q → ConeCarrier (p + q)
-  | 0, 0, x, y => x * y
-  | 1, 0, x, y => x * y
-  | 0, 1, x, y => x * y
-  | 1, 1, _, _ => PUnit.unit
-  | Int.ofNat (_ + 2), _, _, _ => coneZero _
-  | Int.negSucc _, _, _, _ => coneZero _
-  | 0, Int.ofNat (_ + 2), _, _ => coneZero _
-  | 0, Int.negSucc _, _, _ => coneZero _
-  | 1, Int.ofNat (_ + 2), _, _ => coneZero _
-  | 1, Int.negSucc _, _, _ => coneZero _
-
-private theorem coneZero_add_self (n : Int) : coneAdd (coneZero n) (coneZero n) = coneZero n := by
-  match n with
-  | 0 => rfl
-  | 1 => rfl
-  | Int.ofNat (_ + 2) => rfl
-  | Int.negSucc _ => rfl
-
-private theorem coneMul_eq_zero_of_ne_left {p q : Int} (h0 : p ≠ 0) (h1 : p ≠ 1)
-    (x : ConeCarrier p) (y : ConeCarrier q) : coneMul x y = coneZero (p + q) := by
-  cases p with
-  | ofNat k =>
-    cases k with
-    | zero => exact absurd rfl h0
-    | succ k' =>
-      cases k' with
-      | zero => exact absurd rfl h1
-      | succ _ => rfl
-  | negSucc _ => rfl
-
-private theorem coneMul_eq_zero_of_ne_right {p q : Int} (h0 : q ≠ 0) (h1 : q ≠ 1)
-    (x : ConeCarrier p) (y : ConeCarrier q) : coneMul x y = coneZero (p + q) := by
-  cases p with
-  | ofNat k =>
-    cases k with
-    | zero =>
-      cases q with
-      | ofNat m =>
-        cases m with
-        | zero => exact absurd rfl h0
-        | succ m' =>
-          cases m' with
-          | zero => exact absurd rfl h1
-          | succ _ => rfl
-      | negSucc _ => rfl
-    | succ k' =>
-      cases k' with
-      | zero =>
-        cases q with
-        | ofNat m =>
-          cases m with
-          | zero => exact absurd rfl h0
-          | succ m' =>
-            cases m' with
-            | zero => exact absurd rfl h1
-            | succ _ => rfl
-        | negSucc _ => rfl
-      | succ _ => rfl
-  | negSucc _ => rfl
-
-private theorem coneMul_add_left {p q : Int} (x₁ x₂ : ConeCarrier p) (y : ConeCarrier q) :
-    coneMul (coneAdd x₁ x₂) y = coneAdd (coneMul x₁ y) (coneMul x₂ y) := by
-  match p, q with
-  | 0, 0 => exact Int.add_mul x₁ x₂ y
-  | 1, 0 => exact Int.add_mul x₁ x₂ y
-  | 0, 1 => exact Int.add_mul x₁ x₂ y
-  | 1, 1 => rfl
-  | Int.ofNat (_ + 2), _ => exact (coneZero_add_self _).symm
-  | Int.negSucc _, _ => exact (coneZero_add_self _).symm
-  | 0, Int.ofNat (_ + 2) => dsimp only [coneMul]; exact (coneZero_add_self _).symm
-  | 0, Int.negSucc _ => dsimp only [coneMul]; exact (coneZero_add_self _).symm
-  | 1, Int.ofNat (_ + 2) => dsimp only [coneMul]; exact (coneZero_add_self _).symm
-  | 1, Int.negSucc _ => exact (coneZero_add_self _).symm
-
-private theorem coneMul_add_right {p q : Int} (x : ConeCarrier p) (y₁ y₂ : ConeCarrier q) :
-    coneMul x (coneAdd y₁ y₂) = coneAdd (coneMul x y₁) (coneMul x y₂) := by
-  match p, q with
-  | 0, 0 => exact Int.mul_add x y₁ y₂
-  | 1, 0 => exact Int.mul_add x y₁ y₂
-  | 0, 1 => exact Int.mul_add x y₁ y₂
-  | 1, 1 => rfl
-  | Int.ofNat (_ + 2), _ => exact (coneZero_add_self _).symm
-  | Int.negSucc _, _ => exact (coneZero_add_self _).symm
-  | 0, Int.ofNat (_ + 2) => dsimp only [coneMul]; exact (coneZero_add_self _).symm
-  | 0, Int.negSucc _ => dsimp only [coneMul]; exact (coneZero_add_self _).symm
-  | 1, Int.ofNat (_ + 2) => dsimp only [coneMul]; exact (coneZero_add_self _).symm
-  | 1, Int.negSucc _ => exact (coneZero_add_self _).symm
-
-private theorem coneMul_zero_left {p q : Int} (y : ConeCarrier q) :
-    coneMul (coneZero p) y = coneZero (p + q) := by
-  match p, q with
-  | 0, 0 => exact Int.zero_mul y
-  | 1, 0 => exact Int.zero_mul y
-  | 0, 1 => exact Int.zero_mul y
-  | 1, 1 => rfl
-  | Int.ofNat (_ + 2), _ => rfl
-  | Int.negSucc _, _ => rfl
-  | 0, Int.ofNat (_ + 2) => rfl
-  | 0, Int.negSucc _ => rfl
-  | 1, Int.ofNat (_ + 2) => rfl
-  | 1, Int.negSucc _ => rfl
-
-private theorem coneMul_zero_right {p q : Int} (x : ConeCarrier p) :
-    coneMul x (coneZero q) = coneZero (p + q) := by
-  match p, q with
-  | 0, 0 => exact Int.mul_zero x
-  | 1, 0 => exact Int.mul_zero x
-  | 0, 1 => exact Int.mul_zero x
-  | 1, 1 => rfl
-  | Int.ofNat (_ + 2), _ => rfl
-  | Int.negSucc _, _ => rfl
-  | 0, Int.ofNat (_ + 2) => rfl
-  | 0, Int.negSucc _ => rfl
-  | 1, Int.ofNat (_ + 2) => rfl
-  | 1, Int.negSucc _ => rfl
-
-private theorem coneMul_leibniz {p q : Int} (x : ConeCarrier p) (y : ConeCarrier q) :
-    coneCh.d (p + q) (coneMul x y) =
-      coneCh.add
-        (castCh (by omega) (coneMul (coneCh.d p x) y))
-        (castCh (by omega) (signAct p (coneMul x (coneCh.d q y)))) := by
-  match p, q with
-  | 0, 0 => rfl
-  | 1, 0 =>
-    change x * y = (x * y) + 0
-    exact (Int.add_zero _).symm
-  | 0, 1 =>
-    change x * y = 0 + (x * y)
-    exact (Int.zero_add _).symm
-  | 1, 1 =>
-    change (0 : Int) = (x * y) + (-(x * y))
-    exact (Int.add_right_neg (x * y)).symm
-  | Int.ofNat (k + 2), q =>
-    have hl : coneCh.d (Int.ofNat (k + 2) + q) (coneZero _) = coneZero _ := ch_d_zero _
-    have hr1 : coneMul (coneCh.d (Int.ofNat (k + 2)) x) y = coneZero _ := by
-      change coneMul (coneZero _) y = coneZero _
-      exact coneMul_zero_left y
-    have hr2 : coneMul x (coneCh.d q y) = coneZero _ :=
-      by apply coneMul_eq_zero_of_ne_left <;> (simp only [Int.ofNat_eq_natCast]; omega)
-    rw [show coneMul x y = coneZero _ from rfl, hl, hr1, hr2,
-        castCh_zero, signAct_zero, castCh_zero, coneCh.zero_add]
-  | Int.negSucc k, q =>
-    have hl : coneCh.d (Int.negSucc k + q) (coneZero _) = coneZero _ := ch_d_zero _
-    have hr1 : coneMul (coneD (Int.negSucc k) x) y = coneZero _ :=
-      by apply coneMul_eq_zero_of_ne_left <;> (simp only [Int.negSucc_eq]; omega)
-    have hr2 : coneMul x (coneCh.d q y) = coneZero _ :=
-      by apply coneMul_eq_zero_of_ne_left <;> (simp only [Int.negSucc_eq]; omega)
-    rw [show coneMul x y = coneZero _ from rfl, hl, hr1, hr2,
-        castCh_zero, signAct_zero, castCh_zero, coneCh.zero_add]
-  | 0, Int.ofNat (k + 2) =>
-    have hl : coneCh.d (0 + Int.ofNat (k + 2)) (coneZero _) = coneZero _ := ch_d_zero _
-    have hr1 : coneMul (coneD 0 x) y = coneZero _ :=
-      by apply coneMul_eq_zero_of_ne_left <;> omega
-    have hr2 : coneMul x (coneCh.d (Int.ofNat (k + 2)) y) = coneZero _ := by
-      change coneMul x (coneZero _) = coneZero _
-      exact coneMul_zero_right x
-    rw [show coneMul x y = coneZero _ from rfl, hl, hr1, hr2,
-        castCh_zero, signAct_zero, castCh_zero, coneCh.zero_add]
-  | 0, Int.negSucc k =>
-    have hl : coneCh.d (0 + Int.negSucc k) (coneZero (0 + Int.negSucc k)) = coneZero (0 + Int.negSucc k - 1) := ch_d_zero (X := coneCh) _
-    have hr1 : coneMul (coneD 0 x) y = coneZero _ :=
-      by apply coneMul_eq_zero_of_ne_left <;> omega
-    have hr2 : coneMul x (coneD (Int.negSucc k) y) = coneZero _ :=
-      by apply coneMul_eq_zero_of_ne_right <;> (simp only [Int.negSucc_eq]; omega)
-    rw [show coneMul x y = coneZero _ from rfl, hl, hr1, hr2,
-        castCh_zero, signAct_zero, castCh_zero, coneCh.zero_add]
-  | 1, Int.ofNat (k + 2) =>
-    have hl : coneCh.d (1 + Int.ofNat (k + 2)) (coneZero _) = coneZero _ := ch_d_zero _
-    have hr1 : coneMul (coneD 1 x) y = coneZero _ :=
-      by apply coneMul_eq_zero_of_ne_right <;> (simp only [Int.ofNat_eq_natCast]; omega)
-    have hr2 : coneMul x (coneCh.d (Int.ofNat (k + 2)) y) = coneZero _ := by
-      change coneMul x (coneZero _) = coneZero _
-      exact coneMul_zero_right x
-    rw [show coneMul x y = coneZero _ from rfl, hl, hr1, hr2,
-        castCh_zero, signAct_zero, castCh_zero, coneCh.zero_add]
-  | 1, Int.negSucc k =>
-    have hl : coneCh.d (1 + Int.negSucc k) (coneZero _) = coneZero _ := ch_d_zero _
-    have hr1 : coneMul (coneD 1 x) y = coneZero _ :=
-      by apply coneMul_eq_zero_of_ne_right <;> (simp only [Int.negSucc_eq]; omega)
-    have hr2 : coneMul x (coneD (Int.negSucc k) y) = coneZero _ :=
-      by apply coneMul_eq_zero_of_ne_right <;> (simp only [Int.negSucc_eq]; omega)
-    rw [show coneMul x y = coneZero _ from rfl, hl, hr1, hr2,
-        castCh_zero, signAct_zero, castCh_zero, coneCh.zero_add]
-
-private theorem coneZero_heq {a b : Int} (h : a = b) :
-    HEq (coneZero a) (coneZero b) := by
-  cases h; exact HEq.rfl
-
-private theorem coneMul_unit_left {q : Int} (ν : ConeCarrier q) :
-    HEq (coneMul (p := 0) (1 : Int) ν) ν := by
-  match q with
-  | 0 => exact heq_of_eq (Int.one_mul ν)
-  | 1 => exact heq_of_eq (Int.one_mul ν)
-  | Int.ofNat (k + 2) =>
-    have h0 : (0 : Int) + Int.ofNat (k + 2) = Int.ofNat (k + 2) := Int.zero_add _
-    cases ν; exact coneZero_heq h0
-  | Int.negSucc k =>
-    have h0 : (0 : Int) + Int.negSucc k = Int.negSucc k := Int.zero_add _
-    cases ν; exact coneZero_heq h0
-
-private theorem coneMul_unit_right {p : Int} (μ : ConeCarrier p) :
-    HEq (coneMul (q := 0) μ (1 : Int)) μ := by
-  match p with
-  | 0 => exact heq_of_eq (Int.mul_one μ)
-  | 1 => exact heq_of_eq (Int.mul_one μ)
-  | Int.ofNat (k + 2) =>
-    have h0 : Int.ofNat (k + 2) + (0 : Int) = Int.ofNat (k + 2) := Int.add_zero _
-    cases μ; exact coneZero_heq h0
-  | Int.negSucc k =>
-    have h0 : Int.negSucc k + (0 : Int) = Int.negSucc k := Int.add_zero _
-    cases μ; exact coneZero_heq h0
-
-private theorem coneMul_assoc {p q s : Int}
-    (μ : ConeCarrier p) (ν : ConeCarrier q) (ρ : ConeCarrier s) :
-    HEq (coneMul (coneMul μ ν) ρ) (coneMul μ (coneMul ν ρ)) := by
-  have hassoc : (p + q) + s = p + (q + s) := Int.add_assoc p q s
-  match p, q, s with
-  | 0, 0, 0 => exact heq_of_eq (Int.mul_assoc μ ν ρ)
-  | 1, 0, 0 => exact heq_of_eq (Int.mul_assoc μ ν ρ)
-  | 0, 1, 0 => exact heq_of_eq (Int.mul_assoc μ ν ρ)
-  | 0, 0, 1 => exact heq_of_eq (Int.mul_assoc μ ν ρ)
-  | 1, 1, 0 => exact coneZero_heq hassoc
-  | 1, 0, 1 => exact coneZero_heq hassoc
-  | 0, 1, 1 => exact coneZero_heq hassoc
-  | 1, 1, 1 => exact coneZero_heq hassoc
-  | Int.ofNat (_ + 2), _, _ =>
-    rw [show coneMul μ ν = coneZero _ from rfl, coneMul_zero_left]
-    exact coneZero_heq hassoc
-  | Int.negSucc _, _, _ =>
-    rw [show coneMul μ ν = coneZero _ from rfl, coneMul_zero_left]
-    exact coneZero_heq hassoc
-  | 0, Int.ofNat (_ + 2), _ =>
-    rw [show coneMul μ ν = coneZero _ from rfl, coneMul_zero_left,
-        show coneMul ν ρ = coneZero _ from rfl, coneMul_zero_right]
-    exact coneZero_heq hassoc
-  | 0, Int.negSucc _, _ =>
-    rw [show coneMul μ ν = coneZero _ from rfl, coneMul_zero_left,
-        show coneMul ν ρ = coneZero _ from rfl, coneMul_zero_right]
-    exact coneZero_heq hassoc
-  | 1, Int.ofNat (_ + 2), _ =>
-    rw [show coneMul μ ν = coneZero _ from rfl, coneMul_zero_left,
-        show coneMul ν ρ = coneZero _ from rfl, coneMul_zero_right]
-    exact coneZero_heq hassoc
-  | 1, Int.negSucc _, _ =>
-    rw [show coneMul μ ν = coneZero _ from rfl, coneMul_zero_left,
-        show coneMul ν ρ = coneZero _ from rfl, coneMul_zero_right]
-    exact coneZero_heq hassoc
-  | 0, 0, Int.ofNat (_ + 2) =>
-    rw [show coneMul ν ρ = coneZero _ from rfl, coneMul_zero_right]
-    exact coneZero_heq hassoc
-  | 0, 0, Int.negSucc _ =>
-    rw [show coneMul ν ρ = coneZero _ from rfl, coneMul_zero_right]
-    exact coneZero_heq hassoc
-  | 1, 0, Int.ofNat (_ + 2) =>
-    rw [show coneMul ν ρ = coneZero _ from rfl, coneMul_zero_right]
-    exact coneZero_heq hassoc
-  | 1, 0, Int.negSucc _ =>
-    rw [show coneMul ν ρ = coneZero _ from rfl, coneMul_zero_right]
-    exact coneZero_heq hassoc
-  | 0, 1, Int.ofNat (_ + 2) =>
-    rw [show coneMul ν ρ = coneZero _ from rfl, coneMul_zero_right]
-    exact coneZero_heq hassoc
-  | 0, 1, Int.negSucc _ =>
-    rw [show coneMul ν ρ = coneZero _ from rfl, coneMul_zero_right (q := 1 + Int.negSucc _) μ]
-    exact coneZero_heq hassoc
-  | 1, 1, Int.ofNat (_ + 2) =>
-    rw [show coneMul ν ρ = coneZero _ from rfl, coneMul_zero_right]
-    exact coneZero_heq hassoc
-  | 1, 1, Int.negSucc _ =>
-    rw [show coneMul ν ρ = coneZero _ from rfl, coneMul_zero_right (q := 1 + Int.negSucc _) μ]
-    exact coneZero_heq hassoc
-
-private theorem coneMul_par_assoc {p q s : Int}
-    (μ : ConeCarrier p) (ν : ConeCarrier q) (ρ : ConeCarrier s) :
-    HEq (coneMul (coneMul μ ν) ρ) (signAct (X := coneCh) (q * s) (coneMul (coneMul μ ρ) ν)) := by
-  have hdeg : (p + q) + s = (p + s) + q := by omega
-  match p, q, s with
-  | 0, 0, 0 =>
-    change HEq ((μ * ν) * ρ) ((μ * ρ) * ν)
-    exact heq_of_eq (by rw [Int.mul_assoc, Int.mul_comm ν ρ, ← Int.mul_assoc])
-  | 1, 0, 0 =>
-    change HEq ((μ * ν) * ρ) ((μ * ρ) * ν)
-    exact heq_of_eq (by rw [Int.mul_assoc, Int.mul_comm ν ρ, ← Int.mul_assoc])
-  | 0, 1, 0 =>
-    change HEq ((μ * ν) * ρ) ((μ * ρ) * ν)
-    exact heq_of_eq (by rw [Int.mul_assoc, Int.mul_comm ν ρ, ← Int.mul_assoc])
-  | 0, 0, 1 =>
-    change HEq ((μ * ν) * ρ) ((μ * ρ) * ν)
-    exact heq_of_eq (by rw [Int.mul_assoc, Int.mul_comm ν ρ, ← Int.mul_assoc])
-  | 1, 1, 0 => exact coneZero_heq hdeg
-  | 1, 0, 1 => exact coneZero_heq hdeg
-  | 0, 1, 1 =>
-    rw [show coneMul (coneMul μ ρ) ν = coneZero _ from rfl, signAct_zero]
-    exact coneZero_heq hdeg
-  | 1, 1, 1 =>
-    rw [show coneMul (coneMul μ ρ) ν = coneZero _ from rfl, signAct_zero]
-    exact coneZero_heq hdeg
-  | Int.ofNat (_ + 2), _, _ =>
-    rw [show coneMul μ ν = coneZero _ from rfl, coneMul_zero_left,
-        show coneMul μ ρ = coneZero _ from rfl, coneMul_zero_left, signAct_zero]
-    exact coneZero_heq hdeg
-  | Int.negSucc _, _, _ =>
-    rw [show coneMul μ ν = coneZero _ from rfl, coneMul_zero_left,
-        show coneMul μ ρ = coneZero _ from rfl, coneMul_zero_left, signAct_zero]
-    exact coneZero_heq hdeg
-  | 0, Int.ofNat (_ + 2), _ =>
-    rw [show coneMul μ ν = coneZero _ from rfl, coneMul_zero_left,
-        show coneMul (coneMul μ ρ) ν = coneZero _ from by apply coneMul_eq_zero_of_ne_right <;> (simp only [Int.ofNat_eq_natCast]; omega), signAct_zero]
-    exact coneZero_heq hdeg
-  | 0, Int.negSucc _, _ =>
-    rw [show coneMul μ ν = coneZero _ from rfl, coneMul_zero_left,
-        show coneMul (coneMul μ ρ) ν = coneZero _ from by apply coneMul_eq_zero_of_ne_right <;> (simp only [Int.negSucc_eq]; omega), signAct_zero]
-    exact coneZero_heq hdeg
-  | 1, Int.ofNat (_ + 2), _ =>
-    rw [show coneMul μ ν = coneZero _ from rfl, coneMul_zero_left,
-        show coneMul (coneMul μ ρ) ν = coneZero _ from by apply coneMul_eq_zero_of_ne_right <;> (simp only [Int.ofNat_eq_natCast]; omega), signAct_zero]
-    exact coneZero_heq hdeg
-  | 1, Int.negSucc _, _ =>
-    rw [show coneMul μ ν = coneZero _ from rfl, coneMul_zero_left,
-        show coneMul (coneMul μ ρ) ν = coneZero _ from by apply coneMul_eq_zero_of_ne_right <;> (simp only [Int.negSucc_eq]; omega), signAct_zero]
-    exact coneZero_heq hdeg
-  | 0, 0, Int.ofNat (_ + 2) =>
-    rw [show coneMul μ ρ = coneZero _ from rfl, coneMul_zero_left, signAct_zero]
-    exact coneZero_heq hdeg
-  | 0, 0, Int.negSucc _ =>
-    rw [show coneMul μ ρ = coneZero _ from rfl, coneMul_zero_left, signAct_zero]
-    exact coneZero_heq hdeg
-  | 1, 0, Int.ofNat (_ + 2) =>
-    rw [show coneMul μ ρ = coneZero _ from rfl, coneMul_zero_left, signAct_zero]
-    exact coneZero_heq hdeg
-  | 1, 0, Int.negSucc _ =>
-    rw [show coneMul μ ρ = coneZero _ from rfl, coneMul_zero_left, signAct_zero]
-    exact coneZero_heq hdeg
-  | 0, 1, Int.ofNat (_ + 2) =>
-    rw [show coneMul μ ρ = coneZero _ from rfl, coneMul_zero_left, signAct_zero]
-    exact coneZero_heq hdeg
-  | 0, 1, Int.negSucc _ =>
-    rw [show coneMul μ ρ = coneZero _ from rfl, coneMul_zero_left, signAct_zero]
-    exact coneZero_heq hdeg
-  | 1, 1, Int.ofNat (_ + 2) =>
-    rw [show coneMul μ ρ = coneZero _ from rfl, coneMul_zero_left, signAct_zero]
-    exact coneZero_heq hdeg
-  | 1, 1, Int.negSucc _ =>
-    rw [show coneMul μ ρ = coneZero _ from rfl, coneMul_zero_left, signAct_zero]
-    exact coneZero_heq hdeg
-
-private abbrev diffOperad : DgOperad where
-  arity _ := coneCh
-  unit := (1 : Int)
-  d_unit := rfl
-  pcomp _ _ _ μ ν := coneMul μ ν
-  pcomp_add_left _ := coneMul_add_left
-  pcomp_add_right _ := coneMul_add_right
-  pcomp_leibniz _ := coneMul_leibniz
-  pcomp_unit_left := coneMul_unit_left
-  pcomp_unit_right _ := coneMul_unit_right
-  pcomp_seq_assoc _ _ := coneMul_assoc
-  pcomp_par_assoc := by intros; exact coneMul_par_assoc _ _ _
-
-private abbrev diffAlg : DgPAlg diffOperad where
-  ch := coneCh
-  act n {p} μ ds xs :=
-    match n, ds, xs with
-    | 0, ds, xs => castCh (a := p + ds ⟨0, Nat.zero_lt_succ 0⟩) (b := p + sumDeg ds) (by dsimp only [sumDeg]; omega) (coneMul μ (xs ⟨0, Nat.zero_lt_succ 0⟩))
-    | _ + 1, _, _ => coneZero _
-  act_add_op n {p} μ₁ μ₂ ds xs := by
+def A3 : DgPAlg P3 where
+  ch := X3
+  act := fun n {p} μ _ xs => pact n μ (xs ⟨0, Nat.zero_lt_succ n⟩)
+  act_add_op := fun n {p} μ₁ μ₂ ds xs => by
+    cases n with
+    | zero => exact add_mul _ _ _
+    | succ n => show (0 : ZMod 2) = 0 + 0; simp
+  act_unit := fun d0 x => heq_of_eq (one_mul _)
+  d_act := fun n {p} μ ds xs => by
     cases n with
     | zero =>
-      dsimp only
-      rw [coneMul_add_left, castCh_add]
-    | succ _ =>
-      exact (coneZero_add_self _).symm
-  act_unit d0 x := by
-    dsimp only
-    have hcast : ∀ {a b : Int} (h : a = b) (u : coneCh.C a), HEq (castCh h u) u := by
-      intro _ _ h _; cases h; exact HEq.rfl
-    exact HEq.trans (hcast _ _) (coneMul_unit_left x)
-  d_act n {p} μ ds xs := by
-    cases n with
-    | zero =>
-      dsimp only [chFinSum]
-      rw [show ∀ (u : ConeCarrier (p + sumDeg ds - 1)), coneAdd (coneZero (p + sumDeg ds - 1)) u = u from coneCh.zero_add]
-      have hcast_d : ∀ {a b : Int} (h : a = b) (u : coneCh.C a),
-          coneD b (castCh h u) = castCh (X := coneCh) (congrArg (fun t => t - 1) h) (coneD a u) := by
-        intro _ _ h _; cases h; rfl
-      have hcast_comp : ∀ {a b c : Int} (h1 : b = c) (h2 : a = b) (u : coneCh.C a),
-          castCh h1 (castCh h2 u) = castCh (h2.trans h1) u := by
-        intro _ _ _ h1 h2 _; cases h1; cases h2; rfl
-      have hcast_sign : ∀ {a b : Int} (h : a = b) (k : Int) (u : coneCh.C a),
-          signAct k (castCh h u) = castCh h (signAct k u) := by
-        intro _ _ h k _; cases h; rfl
-      rw [hcast_d]
-      rw [show coneD (p + ds ⟨0, Nat.zero_lt_succ 0⟩) (coneMul μ (xs ⟨0, Nat.zero_lt_succ 0⟩)) =
-            coneCh.d (p + ds ⟨0, Nat.zero_lt_succ 0⟩) (coneMul μ (xs ⟨0, Nat.zero_lt_succ 0⟩)) from rfl]
-      rw [coneMul_leibniz, castCh_add, hcast_comp, hcast_comp,
-          hcast_comp, hcast_sign, hcast_comp]
-      have hsign0 : p + prefixDeg ds 0 = p := Int.add_zero p
-      rw [hsign0]
-      congr 1
-    | succ m =>
-      dsimp only
-      change coneCh.d (p + sumDeg ds) (coneCh.zero (p + sumDeg ds)) =
-        coneCh.add (castCh _ (coneCh.zero _))
-          (chFinSum (m + 2) (fun k => castCh _ (signAct (p + prefixDeg ds k.val) (coneCh.zero _))))
-      rw [ch_d_zero (X := coneCh), castCh_zero]
-      rw [chFinSum_zero (m + 2) _ (fun _ => by rw [signAct_zero, castCh_zero])]
-      exact (coneCh.zero_add _).symm
+      simp only [cast3, sign3, chFinSum, pact]
+      simp only [sumDeg]
+      simp
+      push_cast
+      ring
+    | succ n =>
+      simp only [cast3, sign3, pact]
+      simp only [chFin3]
+      show ((p + sumDeg ds : Int) : ZMod 2) * 0 = 0 * 0 + 0
+      simp
 
-private theorem diffOperad_witness :
-    ∃ (P : DgOperad) (A : DgPAlg P),
+theorem part3 : ∃ (P : DgOperad) (A : DgPAlg P),
       (∃ (n : Nat) (k : Int) (μ : (P.arity n).C k),
         (P.arity n).d k μ ≠ (P.arity n).zero (k - 1)) ∧
-      (∃ (k : Int) (x : A.ch.C k), A.ch.d k x ≠ A.ch.zero (k - 1)) := by
-  refine ⟨diffOperad, diffAlg, ⟨0, 1, (1 : Int), ?_⟩, ⟨1, (1 : Int), ?_⟩⟩
-  · intro h; change (1 : Int) = (0 : Int) at h; exact absurd h (by decide)
-  · intro h; change (1 : Int) = (0 : Int) at h; exact absurd h (by decide)
+      (∃ (k : Int) (x : A.ch.C k), A.ch.d k x ≠ A.ch.zero (k - 1)) :=
+  ⟨P3, A3, ⟨0, 1, (1 : ZMod 2), by show ((1 : Int) : ZMod 2) * 1 ≠ 0; decide⟩,
+    ⟨1, (1 : ZMod 2), by show ((1 : Int) : ZMod 2) * 1 ≠ 0; decide⟩⟩
 
-/-! ### Part 4: Strict-to-`A_∞` Embedding & Non-Strict `A_∞`-Quasi-Isomorphism Separation -/
+/-! Part 4a -/
 
-private theorem mul_zero_left (A : DgAssocAlg) {p q : Int} (y : A.ch.C q) :
-    A.mul (A.ch.zero p) y = A.ch.zero (p + q) := by
-  have h : A.ch.add (A.mul (A.ch.zero p) y) (A.mul (A.ch.zero p) y) =
-      A.ch.add (A.mul (A.ch.zero p) y) (A.ch.zero (p + q)) := by
-    rw [← A.mul_add_left, A.ch.zero_add, ch_add_zero]
-  exact ch_add_left_cancel h
+section P4a
 
-private theorem mul_zero_right (A : DgAssocAlg) {p q : Int} (x : A.ch.C p) :
-    A.mul x (A.ch.zero q) = A.ch.zero (p + q) := by
-  have h : A.ch.add (A.mul x (A.ch.zero q)) (A.mul x (A.ch.zero q)) =
-      A.ch.add (A.mul x (A.ch.zero q)) (A.ch.zero (p + q)) := by
-    rw [← A.mul_add_right, A.ch.zero_add, ch_add_zero]
-  exact ch_add_left_cancel h
+variable {A B : DgAssocAlg}
 
-private def strictAInfFn {A B : DgAssocAlg} (g : DgAssocMor A B) :
+theorem mulz (B : DgAssocAlg) {p q : Int} (x : B.ch.C p) : B.mul x (0 : B.ch.C q) = 0 := by
+  have h := B.mul_add_right x (0 : B.ch.C q) 0
+  change B.mul x (0 + 0) = B.mul x 0 + B.mul x 0 at h
+  rw [add_zero] at h
+  simpa using h
+theorem zmul (B : DgAssocAlg) {p q : Int} (y : B.ch.C q) : B.mul (0 : B.ch.C p) y = 0 := by
+  have h := B.mul_add_left (0 : B.ch.C p) 0 y
+  change B.mul (0 + 0) y = B.mul 0 y + B.mul 0 y at h
+  rw [add_zero] at h
+  simpa using h
+theorem mul_castCh_heq (B : DgAssocAlg) {p p' q q' : Int} (hp : p = p') (hq : q = q')
+    (x : B.ch.C p) (y : B.ch.C q) : HEq (B.mul (castCh hp x) (castCh hq y)) (B.mul x y) := by
+  subst hp; subst hq; rfl
+
+def liftF (g : DgAssocMor A B) :
     (n : Nat) → (ds : Fin (n + 1) → Int) → (∀ i : Fin (n + 1), A.ch.C (ds i)) →
-    B.ch.C (sumDeg ds + (n : Int))
-  | 0, ds, xs => castCh (a := ds ⟨0, Nat.zero_lt_succ 0⟩) (b := sumDeg ds + (0 : Int))
-      (by dsimp only [sumDeg]; omega) (g.toChMap.toFun (ds ⟨0, Nat.zero_lt_succ 0⟩) (xs ⟨0, Nat.zero_lt_succ 0⟩))
+      B.ch.C (sumDeg ds + (n : Int))
+  | 0, ds, xs => castCh (by simp [sumDeg])
+      (g.toChMap.toFun (ds ⟨0, Nat.zero_lt_succ 0⟩) (xs ⟨0, Nat.zero_lt_succ 0⟩))
   | _ + 1, _, _ => B.ch.zero _
 
-private theorem strictAInfFn_succ {A B : DgAssocAlg} (g : DgAssocMor A B)
-    (k : Nat) (hk : k ≠ 0) (ds : Fin (k + 1) → Int) (xs : ∀ i : Fin (k + 1), A.ch.C (ds i)) :
-    strictAInfFn g k ds xs = B.ch.zero (sumDeg ds + (k : Int)) := by
+theorem liftF_succ (g : DgAssocMor A B) (k : Nat) (ds : Fin (k + 1 + 1) → Int)
+    (xs : ∀ i : Fin (k + 1 + 1), A.ch.C (ds i)) : liftF g (k + 1) ds xs = 0 := rfl
+
+theorem liftF_zero (g : DgAssocMor A B) (ds : Fin (0 + 1) → Int)
+    (xs : ∀ i : Fin (0 + 1), A.ch.C (ds i)) : liftF g 0 ds xs = castCh (by simp [sumDeg])
+      (g.toChMap.toFun (ds ⟨0, Nat.zero_lt_succ 0⟩) (xs ⟨0, Nat.zero_lt_succ 0⟩)) := rfl
+
+theorem liftF_pos (g : DgAssocMor A B) (k : Nat) (hk : 0 < k) (ds : Fin (k + 1) → Int)
+    (xs : ∀ i : Fin (k + 1), A.ch.C (ds i)) : liftF g k ds xs = 0 := by
   cases k with
-  | zero => exact absurd rfl hk
-  | succ _ => rfl
+  | zero => omega
+  | succ k => rfl
 
-private theorem strictAInfFn_zero {A B : DgAssocAlg} (g : DgAssocMor A B)
-    (ds : Fin (0 + 1) → Int) (xs : ∀ i : Fin (0 + 1), A.ch.C (ds i)) :
-    strictAInfFn g 0 ds xs =
-      castCh (by dsimp only [sumDeg]; omega) (g.toChMap.toFun (ds ⟨0, Nat.zero_lt_succ 0⟩) (xs ⟨0, Nat.zero_lt_succ 0⟩)) := rfl
-
-private def strictToAInf {A B : DgAssocAlg} (g : DgAssocMor A B) : AInfMor A B where
-  f := strictAInfFn g
+def liftAinf (g : DgAssocMor A B) : AInfMor A B where
+  f := liftF g
   f_add_0 d0 x y := by
-    dsimp only [strictAInfFn]
-    rw [g.toChMap.map_add, castCh_add]
+    simp only [liftF]
+    rw [g.toChMap.map_add, castCh_add']
   stasheff_zero d0 x := by
-    dsimp only [strictAInfFn]
-    have hcast_d : ∀ {a b : Int} (h : a = b) (u : B.ch.C a),
-        B.ch.d b (castCh h u) = castCh (congrArg (fun t => t - 1) h) (B.ch.d a u) := by
-      intro _ _ h _; cases h; rfl
-    have hcast_comp : ∀ {a b c : Int} (h1 : b = c) (h2 : a = b) (u : B.ch.C a),
-        castCh h1 (castCh h2 u) = castCh (h2.trans h1) u := by
-      intro _ _ _ h1 h2 _; cases h1; cases h2; rfl
-    rw [hcast_d, ← g.toChMap.map_d, hcast_comp]
+    simp only [liftF]
+    rw [d_castCh, g.toChMap.map_d, castCh_trans]
   stasheff_succ n ds xs := by
-    cases n with
-      | zero =>
-        rw [strictAInfFn_succ g 1 (by omega), ch_d_zero]
-        rw [chFinSum_zero 2 _ (fun _ => by rw [strictAInfFn_succ g 1 (by omega), signAct_zero, castCh_zero])]
-        rw [ch_neg_zero, B.ch.zero_add]
-        dsimp only [chFinSum]
-        rw [B.ch.zero_add, B.ch.zero_add]
-        rw [strictAInfFn_zero, strictAInfFn_zero, strictAInfFn_zero]
-        have hsign2 : ((0 : Nat) - (0 : Nat) : Int) * prefixDeg ds (0 + 1) = 0 := by omega
-        have hcast_comp : ∀ {a b c : Int} (h1 : b = c) (h2 : a = b) (u : B.ch.C a),
-            castCh h1 (castCh h2 u) = castCh (h2.trans h1) u := by
-          intro _ _ _ h1 h2 _; cases h1; cases h2; rfl
-        have hcast_mul : ∀ {a₁ a₂ b₁ b₂ : Int} (h1 : a₁ = a₂) (h2 : b₁ = b₂)
-            (u : B.ch.C a₁) (v : B.ch.C b₁),
-            B.mul (castCh h1 u) (castCh h2 v) = castCh (by rw [h1, h2]) (B.mul u v) := by
-          intro _ _ _ _ h1 h2 _ _; cases h1; cases h2; rfl
-        have harg : (if h1 : (0 : Nat) < 0 then
-              castCh (a := ds ⟨0, by omega⟩) (b := contractDeg ds ⟨0, Nat.zero_lt_succ 0⟩ ⟨0, Nat.zero_lt_succ 0⟩)
-                (by dsimp only [contractDeg]; rw [dif_pos h1]) (xs ⟨0, by omega⟩)
-            else if h2 : (0 : Nat) = 0 then
-              castCh (a := ds ⟨0, by omega⟩ + ds ⟨1, by omega⟩) (b := contractDeg ds ⟨0, Nat.zero_lt_succ 0⟩ ⟨0, Nat.zero_lt_succ 0⟩)
-                (by dsimp only [contractDeg]; rw [dif_neg h1, dif_pos h2])
-                (A.mul (xs ⟨0, by omega⟩) (xs ⟨1, by omega⟩))
-            else
-              castCh (a := ds ⟨1, by omega⟩) (b := contractDeg ds ⟨0, Nat.zero_lt_succ 0⟩ ⟨0, Nat.zero_lt_succ 0⟩)
-                (by dsimp only [contractDeg]; rw [dif_neg h1, dif_neg h2])
-                (xs ⟨1, by omega⟩)) =
-            castCh (a := ds ⟨0, by omega⟩ + ds ⟨1, by omega⟩) (b := contractDeg ds ⟨0, Nat.zero_lt_succ 0⟩ ⟨0, Nat.zero_lt_succ 0⟩)
-              (by dsimp only [contractDeg]; rw [dif_neg (Nat.not_lt_zero 0), dif_pos rfl])
-              (A.mul (xs ⟨0, by omega⟩) (xs ⟨1, by omega⟩)) := by
-          rw [dif_neg (Nat.not_lt_zero 0), dif_pos rfl]
-        rw [harg, castCh_map, g.map_mul]
-        have hs1 : ∀ {m : Int} (u : B.ch.C m), signAct (prefixDeg ds 0 + ((0 : Nat) : Int)) u = u := fun _ => rfl
-        have hs2 : ∀ {m : Int} (u : B.ch.C m), signAct (((0 : Nat) - (0 : Nat) : Int) * prefixDeg ds (0 + 1)) u = u := by
-          intro _ u; rw [hsign2]; rfl
-        rw [hs1, hs2, hcast_comp, hcast_comp, hcast_mul, hcast_comp]
-        exact (B.ch.add_neg _).symm
-      | succ m =>
-        rw [strictAInfFn_succ g (m + 2) (by omega), ch_d_zero]
-        rw [chFinSum_zero (m + 3) _ (fun _ => by rw [strictAInfFn_succ g (m + 2) (by omega), signAct_zero, castCh_zero])]
-        rw [ch_neg_zero, B.ch.zero_add]
-        rw [chFinSum_zero (m + 2) _ (fun _ => by rw [strictAInfFn_succ g (m + 1) (by omega), signAct_zero, castCh_zero])]
-        rw [chFinSum_zero (m + 2) _ (fun p => by
-          by_cases hp : p.val = 0
-          · rw [strictAInfFn_succ g (m + 1 - p.val) (by omega), mul_zero_right, signAct_zero, castCh_zero]
-          · rw [strictAInfFn_succ g p.val hp, mul_zero_left, signAct_zero, castCh_zero])]
-        rw [ch_neg_zero, B.ch.zero_add]
+    rcases n with _ | m
+    · simp only [chFinSum, Fin.val_mk, liftF_succ]
+      simp only [Nat.sub_self, liftF_zero]
+      simp only [xzero, xadd, xneg, d_zero, signAct_zero, castCh_zero, neg_zero, add_zero,
+        zero_add]
+      rw [eq_comm, add_neg_eq_zero]
+      rw [signAct_even (by simp [prefixDeg]), signAct_even (by simp)]
+      apply eq_of_heq
+      refine (castCh_heq _ _).trans ?_
+      refine (castCh_heq _ _).trans ?_
+      simp only [lt_self_iff_false, dite_false, dite_true]
+      refine (map_castCh_heq _ _ _).trans ?_
+      refine HEq.trans ?_ (castCh_heq _ _).symm
+      refine HEq.trans ?_ (mul_castCh_heq _ _ _ _ _).symm
+      exact heq_of_eq (g.map_mul _ _)
+    · simp only [liftF_succ]
+      simp only [xzero, xadd, xneg, d_zero, signAct_zero, castCh_zero, neg_zero, add_zero,
+        zero_add, chFinSum_zero]
+      rw [chFinSum_zero' _ _ (fun p => ?_), neg_zero]
+      by_cases hp : (p : Nat) = 0
+      · rw [liftF_pos g (m + 1 - (p : Nat)) (by omega), mulz, signAct_zero, castCh_zero]
+      · rw [liftF_pos g (p : Nat) (by omega), zmul, signAct_zero, castCh_zero]
 
-private theorem strictToAInf_linPart {A B : DgAssocAlg} (g : DgAssocMor A B) :
-    ainfLinPart (strictToAInf g) = g.toChMap := by
-  have hfun : (ainfLinPart (strictToAInf g)).toFun = g.toChMap.toFun := by
+theorem liftLin (g : DgAssocMor A B) : ainfLinPart (liftAinf g) = g.toChMap := by
+  have key : (ainfLinPart (liftAinf g)).toFun = g.toChMap.toFun := by
     funext n x
-    dsimp only [ainfLinPart, strictToAInf, strictAInfFn]
-    have hcast_comp : ∀ {a b c : Int} (h1 : b = c) (h2 : a = b) (u : B.ch.C a),
-        castCh h1 (castCh h2 u) = castCh (h2.trans h1) u := by
-      intro _ _ _ h1 h2 _; cases h1; cases h2; rfl
-    rw [hcast_comp]
+    show castCh _ (castCh _ (g.toChMap.toFun n x)) = g.toChMap.toFun n x
+    rw [castCh_trans]
     rfl
-  cases h1 : ainfLinPart (strictToAInf g) with | mk f1 a1 d1 =>
-  cases h2 : g.toChMap with | mk f2 a2 d2 =>
-  rw [h1, h2] at hfun
-  dsimp only at hfun
-  subst hfun
-  rfl
+  cases g with
+  | mk gc _ =>
+    cases gc
+    unfold ainfLinPart
+    simp only at key
+    congr
 
--- Explicit separation witness: algA (x^2 = y, d z = y) and algB (e^2 = 0, d = 0)
+end P4a
 
-private abbrev AlgACarrier : Int → Type 0
-  | Int.ofNat 0 => Int × Int
-  | Int.ofNat 1 => Int
-  | Int.ofNat (_ + 2) => PUnit
-  | Int.negSucc _ => PUnit
+/-! Part 4b -/
 
-private theorem algA_eq_of_ne {m : Int} (h0 : m ≠ 0) (h1 : m ≠ 1) (x y : AlgACarrier m) : x = y := by
-  cases m with
-  | ofNat k =>
-    cases k with
-    | zero => exact absurd rfl h0
-    | succ k' =>
-      cases k' with
-      | zero => exact absurd rfl h1
-      | succ _ => cases x; cases y; rfl
-  | negSucc _ => cases x; cases y; rfl
+abbrev P2 := Polynomial (ZMod 2)
+abbrev T := P2 × P2
 
-private def algAZero : (n : Int) → AlgACarrier n
-  | 0 => ((0 : Int), (0 : Int))
-  | 1 => (0 : Int)
-  | Int.ofNat (_ + 2) => PUnit.unit
-  | Int.negSucc _ => PUnit.unit
+noncomputable def L : P2 := X - C 1
 
-private def algAAdd : {n : Int} → AlgACarrier n → AlgACarrier n → AlgACarrier n
-  | 0, (a₁, b₁), (a₂, b₂) => (a₁ + a₂, b₁ + b₂)
-  | 1, z₁, z₂ => z₁ + z₂
-  | Int.ofNat (_ + 2), _, _ => PUnit.unit
-  | Int.negSucc _, _, _ => PUnit.unit
+theorem L_ne : L ≠ 0 := X_sub_C_ne_zero 1
 
-private def algANeg : {n : Int} → AlgACarrier n → AlgACarrier n
-  | 0, (a, b) => (-a, -b)
-  | 1, z => -z
-  | Int.ofNat (_ + 2), _ => PUnit.unit
-  | Int.negSucc _, _ => PUnit.unit
+noncomputable def tmul (a b : T) : T := (X * a.1 * b.1, X * (a.1 * b.2 + a.2 * b.1))
+noncomputable def td (a : T) : T := (L * a.2, 0)
 
-private def algAD : (n : Int) → AlgACarrier n → AlgACarrier (n - 1)
-  | 1, z => ((0 : Int), z)
-  | 0, _ => PUnit.unit
-  | Int.ofNat (_ + 2), _ => algAZero _
-  | Int.negSucc _, _ => PUnit.unit
+theorem tmul_zero (a : T) : tmul a 0 = 0 := by simp [tmul]
+theorem zero_tmul (a : T) : tmul 0 a = 0 := by simp [tmul]
 
-private abbrev algACh : ChComplex where
-  C := AlgACarrier
-  zero := algAZero
-  add := algAAdd
-  neg := algANeg
-  add_assoc {n} x y z := by
-    match n with
-    | 0 =>
-      rcases x with ⟨a₁, b₁⟩; rcases y with ⟨a₂, b₂⟩; rcases z with ⟨a₃, b₃⟩
-      exact Prod.ext (Int.add_assoc a₁ a₂ a₃) (Int.add_assoc b₁ b₂ b₃)
-    | 1 => exact Int.add_assoc x y z
-    | Int.ofNat (_ + 2) => rfl
-    | Int.negSucc _ => rfl
-  zero_add {n} x := by
-    match n with
-    | 0 => rcases x with ⟨a, b⟩; exact Prod.ext (Int.zero_add a) (Int.zero_add b)
-    | 1 => exact Int.zero_add x
-    | Int.ofNat (_ + 2) => cases x; rfl
-    | Int.negSucc _ => cases x; rfl
-  add_comm {n} x y := by
-    match n with
-    | 0 =>
-      rcases x with ⟨a₁, b₁⟩; rcases y with ⟨a₂, b₂⟩
-      exact Prod.ext (Int.add_comm a₁ a₂) (Int.add_comm b₁ b₂)
-    | 1 => exact Int.add_comm x y
-    | Int.ofNat (_ + 2) => rfl
-    | Int.negSucc _ => rfl
-  add_neg {n} x := by
-    match n with
-    | 0 => rcases x with ⟨a, b⟩; exact Prod.ext (Int.add_right_neg a) (Int.add_right_neg b)
-    | 1 => exact Int.add_right_neg x
-    | Int.ofNat (_ + 2) => rfl
-    | Int.negSucc _ => rfl
-  d := algAD
-  d_add {n} x y := by
-    match n with
-    | 1 => rfl
-    | 0 => rfl
-    | Int.ofNat (k + 2) =>
-      match k with
-      | 0 => exact (Int.add_zero (0 : Int)).symm
-      | _ + 1 => apply algA_eq_of_ne <;> (simp only [Int.ofNat_eq_natCast]; omega)
-    | Int.negSucc _ => rfl
-  d_sq {n} x := by
-    match n with
-    | 1 => rfl
-    | 0 => rfl
-    | Int.ofNat (k + 2) =>
-      match k with
-      | 0 => rfl
-      | 1 => rfl
-      | _ + 2 => apply algA_eq_of_ne <;> (simp only [Int.ofNat_eq_natCast]; omega)
-    | Int.negSucc _ => rfl
+theorem P2two : (2 : P2) = 0 := by
+  have := CharP.cast_eq_zero P2 2
+  exact_mod_cast this
 
-private def algAMul : {p q : Int} → AlgACarrier p → AlgACarrier q → AlgACarrier (p + q)
-  | 0, 0, (a₁, _), (a₂, _) => ((0 : Int), a₁ * a₂)
-  | Int.ofNat (_ + 1), _, _, _ => algAZero _
-  | Int.negSucc _, _, _, _ => algAZero _
-  | 0, Int.ofNat (_ + 1), _, _ => algAZero _
-  | 0, Int.negSucc _, _, _ => algAZero _
+theorem T_add_self (x : T) : x + x = 0 := by
+  refine Prod.ext ?_ ?_ <;> simp [CharTwo.add_self_eq_zero]
 
-private theorem algAZero_add_self (n : Int) : algAAdd (algAZero n) (algAZero n) = algAZero n := by
-  match n with
-  | 0 => rfl
-  | 1 => rfl
-  | Int.ofNat (_ + 2) => rfl
-  | Int.negSucc _ => rfl
+abbrev BX : ChComplex where
+  C _ := ZMod 2
+  zero _ := 0
+  add := fun a b => a + b
+  neg := fun a => a
+  add_assoc := fun x y z => add_assoc x y z
+  zero_add := fun x => zero_add x
+  add_comm := fun x y => add_comm x y
+  add_neg := fun x => by revert x; decide
+  d _ _ := 0
+  d_add := fun _ _ => by simp
+  d_sq := fun _ => rfl
 
-private theorem algAZero_heq {a b : Int} (h : a = b) : HEq (algAZero a) (algAZero b) := by
-  cases h; exact HEq.rfl
+noncomputable abbrev AX : ChComplex where
+  C _ := T
+  zero _ := 0
+  add := fun a b => a + b
+  neg := fun a => a
+  add_assoc := fun x y z => add_assoc x y z
+  zero_add := fun x => zero_add x
+  add_comm := fun x y => add_comm x y
+  add_neg := fun x => T_add_self x
+  d _ x := td x
+  d_add := fun x y => by refine Prod.ext ?_ ?_ <;> simp [td, mul_add]
+  d_sq := fun _ => by simp [td]
 
-private theorem algAMul_eq_zero_of_ne_left {p q : Int} (hp : p ≠ 0)
-    (x : AlgACarrier p) (y : AlgACarrier q) : algAMul x y = algAZero (p + q) := by
-  cases p with
-  | ofNat k =>
-    cases k with
-    | zero => exact absurd rfl hp
-    | succ _ => rfl
-  | negSucc _ => rfl
+theorem castB {a b : Int} (h : a = b) (x : ZMod 2) : @castCh BX a b h x = x := by
+  subst h; rfl
+theorem castA {a b : Int} (h : a = b) (x : T) : @castCh AX a b h x = x := by
+  subst h; rfl
+theorem signB {n : Int} (k : Int) (x : ZMod 2) : @signAct BX n k x = x := by
+  unfold signAct; split <;> rfl
+theorem signA {n : Int} (k : Int) (x : T) : @signAct AX n k x = x := by
+  unfold signAct; split <;> rfl
+theorem chFinA {n : Int} (m : Nat) : @chFinSum AX n m (fun _ => (0 : T)) = 0 :=
+  chFinSum_zero m
 
-private theorem algAMul_eq_zero_of_ne_right {p q : Int} (hq : q ≠ 0)
-    (x : AlgACarrier p) (y : AlgACarrier q) : algAMul x y = algAZero (p + q) := by
-  cases p with
-  | ofNat k =>
-    cases k with
-    | zero =>
-      cases q with
-      | ofNat m =>
-        cases m with
-        | zero => exact absurd rfl hq
-        | succ _ => rfl
-      | negSucc _ => rfl
-    | succ _ => rfl
-  | negSucc _ => rfl
+abbrev BA : DgAssocAlg where
+  ch := BX
+  mul := fun x y => (x * y : ZMod 2)
+  mul_add_left := fun x₁ x₂ y => add_mul x₁ x₂ y
+  mul_add_right := fun x y₁ y₂ => mul_add x y₁ y₂
+  mul_assoc := fun x y z => heq_of_eq (mul_assoc x y z)
+  d_mul := fun {p q} x y => by
+    simp only [castB, signB]
+    show (0 : ZMod 2) = 0 * y + x * 0
+    simp
 
-private theorem algAMul_zero_left {p q : Int} (y : AlgACarrier q) :
-    algAMul (algAZero p) y = algAZero (p + q) := by
-  match p, q with
-  | 0, 0 => rcases y with ⟨c, _⟩; exact Prod.ext rfl (Int.zero_mul c)
-  | Int.ofNat (_ + 1), _ => rfl
-  | Int.negSucc _, _ => rfl
-  | 0, Int.ofNat (_ + 1) => rfl
-  | 0, Int.negSucc _ => rfl
+noncomputable abbrev AA : DgAssocAlg where
+  ch := AX
+  mul := fun x y => tmul x y
+  mul_add_left := fun x₁ x₂ y => by refine Prod.ext ?_ ?_ <;> simp [tmul] <;> ring
+  mul_add_right := fun x y₁ y₂ => by refine Prod.ext ?_ ?_ <;> simp [tmul] <;> ring
+  mul_assoc := fun x y z => heq_of_eq (by refine Prod.ext ?_ ?_ <;> simp [tmul] <;> ring)
+  d_mul := fun {p q} x y => by
+    simp only [castA, signA]
+    show td (tmul x y) = tmul (td x) y + tmul x (td y)
+    refine Prod.ext ?_ ?_
+    · simp [td, tmul]; ring
+    · simp only [td, tmul, Prod.snd_add, mul_zero, zero_add, add_zero]
+      linear_combination (-(X * L * x.2 * y.2)) * P2two
 
-private theorem algAMul_zero_right {p q : Int} (x : AlgACarrier p) :
-    algAMul x (algAZero q) = algAZero (p + q) := by
-  match p, q with
-  | 0, 0 => rcases x with ⟨a, _⟩; exact Prod.ext rfl (Int.mul_zero a)
-  | Int.ofNat (_ + 1), _ => rfl
-  | Int.negSucc _, _ => rfl
-  | 0, Int.ofNat (_ + 1) => rfl
-  | 0, Int.negSucc _ => rfl
-
-private abbrev algA : DgAssocAlg where
-  ch := algACh
-  mul := algAMul
-  mul_add_left {p q} x₁ x₂ y := by
-    match p, q with
-    | 0, 0 =>
-      rcases x₁ with ⟨a₁, b₁⟩; rcases x₂ with ⟨a₂, b₂⟩; rcases y with ⟨c, d⟩
-      exact Prod.ext rfl (Int.add_mul a₁ a₂ c)
-    | Int.ofNat (_ + 1), _ => exact (algAZero_add_self _).symm
-    | Int.negSucc _, _ => exact (algAZero_add_self _).symm
-    | 0, Int.ofNat (_ + 1) => dsimp only [algAMul]; exact (algAZero_add_self _).symm
-    | 0, Int.negSucc _ => dsimp only [algAMul]; exact (algAZero_add_self _).symm
-  mul_add_right {p q} x y₁ y₂ := by
-    match p, q with
-    | 0, 0 =>
-      rcases x with ⟨a, b⟩; rcases y₁ with ⟨c₁, d₁⟩; rcases y₂ with ⟨c₂, d₂⟩
-      exact Prod.ext rfl (Int.mul_add a c₁ c₂)
-    | Int.ofNat (_ + 1), _ => exact (algAZero_add_self _).symm
-    | Int.negSucc _, _ => exact (algAZero_add_self _).symm
-    | 0, Int.ofNat (_ + 1) => dsimp only [algAMul]; exact (algAZero_add_self _).symm
-    | 0, Int.negSucc _ => dsimp only [algAMul]; exact (algAZero_add_self _).symm
-  mul_assoc {p q r} x y z := by
-    have ha : (p + q) + r = p + (q + r) := Int.add_assoc p q r
-    match p, q, r with
-    | 0, 0, 0 =>
-      rcases x with ⟨a, _⟩; rcases y with ⟨b, _⟩; rcases z with ⟨c, _⟩
-      exact heq_of_eq (Prod.ext rfl (by change (0 : Int) * c = a * (0 : Int); rw [Int.zero_mul, Int.mul_zero]))
-    | Int.ofNat (_ + 1), _, _ =>
-      rw [show algAMul x y = algAZero _ from rfl, algAMul_zero_left,
-          show algAMul x (algAMul y z) = algAZero _ from rfl]
-      exact algAZero_heq ha
-    | Int.negSucc a, b, c =>
-      rw [show algAMul (p := Int.negSucc a) (q := b) x y = algAZero _ from rfl, algAMul_zero_left,
-          show algAMul (p := Int.negSucc a) (q := b + c) x (algAMul y z) = algAZero _ from rfl]
-      exact algAZero_heq ha
-    | 0, Int.ofNat (k + 1), c =>
-      rw [show algAMul (p := 0) (q := Int.ofNat (k + 1)) x y = algAZero _ from rfl, algAMul_zero_left,
-          show algAMul (p := Int.ofNat (k + 1)) (q := c) y z = algAZero _ from rfl, algAMul_zero_right]
-      exact algAZero_heq ha
-    | 0, Int.negSucc a, c =>
-      rw [show algAMul (p := 0) (q := Int.negSucc a) x y = algAZero _ from rfl, algAMul_zero_left,
-          show algAMul (p := Int.negSucc a) (q := c) y z = algAZero _ from rfl, algAMul_zero_right]
-      exact algAZero_heq ha
-    | 0, 0, Int.ofNat (k + 1) =>
-      have h1 : algAMul (algAMul x y) z = algAZero ((0 + 0) + Int.ofNat (k + 1)) := by
-        apply algAMul_eq_zero_of_ne_right; simp only [Int.ofNat_eq_natCast]; omega
-      have h2 : algAMul y z = algAZero (0 + Int.ofNat (k + 1)) := rfl
-      have h3 : algAMul x (algAZero (0 + Int.ofNat (k + 1))) = algAZero (0 + (0 + Int.ofNat (k + 1))) := by
-        apply algAMul_eq_zero_of_ne_right; simp only [Int.ofNat_eq_natCast]; omega
-      rw [h1, h2, h3]
-      exact algAZero_heq ha
-    | 0, 0, Int.negSucc k =>
-      have h1 : algAMul (algAMul x y) z = algAZero ((0 + 0) + Int.negSucc k) := by
-        apply algAMul_eq_zero_of_ne_right; simp only [Int.negSucc_eq]; omega
-      have h2 : algAMul y z = algAZero (0 + Int.negSucc k) := rfl
-      have h3 : algAMul x (algAZero (0 + Int.negSucc k)) = algAZero (0 + (0 + Int.negSucc k)) := by
-        apply algAMul_eq_zero_of_ne_right; simp only [Int.negSucc_eq]; omega
-      rw [h1, h2, h3]
-      exact algAZero_heq ha
-  d_mul {p q} x y := by
-    match p, q with
-    | 0, 0 => rfl
-    | 1, 0 =>
-      rcases y with ⟨a, b⟩
-      change ((0 : Int), (0 : Int)) = algAAdd (n := 0) ((0 : Int), 0 * a) ((0 : Int), (0 : Int))
-      rw [Int.zero_mul]; rfl
-    | 0, 1 =>
-      rcases x with ⟨a, b⟩
-      change ((0 : Int), (0 : Int)) = algAAdd (n := 0) ((0 : Int), (0 : Int)) ((0 : Int), a * 0)
-      rw [Int.mul_zero]; rfl
-    | Int.ofNat (k + 2), q =>
-      have hxy : algAMul (p := Int.ofNat (k + 2)) (q := q) x y = algAZero _ := rfl
-      have hl : algACh.d (Int.ofNat (k + 2) + q) (algAZero _) = algAZero _ := ch_d_zero _
-      have hr1 : algAMul (p := Int.ofNat (k + 2) - 1) (algAD (Int.ofNat (k + 2)) x) y = algAZero _ := by
-        apply algAMul_eq_zero_of_ne_left; simp only [Int.ofNat_eq_natCast]; omega
-      have hr2 : algAMul (p := Int.ofNat (k + 2)) x (algAD q y) = algAZero _ := by
-        apply algAMul_eq_zero_of_ne_left; simp only [Int.ofNat_eq_natCast]; omega
-      rw [hxy, hl, hr1, hr2, castCh_zero, signAct_zero, castCh_zero, algACh.zero_add]
-    | Int.negSucc k, q =>
-      have hxy : algAMul (p := Int.negSucc k) (q := q) x y = algAZero _ := rfl
-      have hl : algACh.d (Int.negSucc k + q) (algAZero _) = algAZero _ := ch_d_zero _
-      have hr1 : algAMul (p := Int.negSucc k - 1) (algAD (Int.negSucc k) x) y = algAZero _ := by
-        apply algAMul_eq_zero_of_ne_left; simp only [Int.negSucc_eq]; omega
-      have hr2 : algAMul (p := Int.negSucc k) x (algAD q y) = algAZero _ := by
-        apply algAMul_eq_zero_of_ne_left; simp only [Int.negSucc_eq]; omega
-      rw [hxy, hl, hr1, hr2, castCh_zero, signAct_zero, castCh_zero, algACh.zero_add]
-    | 1, Int.ofNat (k + 1) =>
-      have hxy : algAMul (p := 1) (q := Int.ofNat (k + 1)) x y = algAZero _ := rfl
-      have hl : algACh.d (1 + Int.ofNat (k + 1)) (algAZero _) = algAZero _ := ch_d_zero _
-      have hr1 : algAMul (p := 1 - 1) (q := Int.ofNat (k + 1)) (algAD 1 x) y = algAZero _ := by
-        apply algAMul_eq_zero_of_ne_right; simp only [Int.ofNat_eq_natCast]; omega
-      have hr2 : algAMul (p := 1) x (algAD (Int.ofNat (k + 1)) y) = algAZero _ := by
-        apply algAMul_eq_zero_of_ne_left; omega
-      rw [hxy, hl, hr1, hr2, castCh_zero, signAct_zero, castCh_zero, algACh.zero_add]
-    | 1, Int.negSucc k =>
-      have hxy : algAMul (p := 1) (q := Int.negSucc k) x y = algAZero _ := rfl
-      have hl : algACh.d (1 + Int.negSucc k) (algAZero _) = algAZero _ := ch_d_zero _
-      have hr1 : algAMul (p := 1 - 1) (q := Int.negSucc k) (algAD 1 x) y = algAZero _ := by
-        apply algAMul_eq_zero_of_ne_right; simp only [Int.negSucc_eq]; omega
-      have hr2 : algAMul (p := 1) x (algAD (Int.negSucc k) y) = algAZero _ := by
-        apply algAMul_eq_zero_of_ne_left; omega
-      rw [hxy, hl, hr1, hr2, castCh_zero, signAct_zero, castCh_zero, algACh.zero_add]
-    | 0, Int.ofNat (k + 2) =>
-      have hxy : algAMul (p := 0) (q := Int.ofNat (k + 2)) x y = algAZero _ := rfl
-      have hl : algACh.d (0 + Int.ofNat (k + 2)) (algAZero _) = algAZero _ := ch_d_zero _
-      have hr1 : algAMul (p := 0 - 1) (q := Int.ofNat (k + 2)) (algAD 0 x) y = algAZero _ := by
-        apply algAMul_eq_zero_of_ne_left; omega
-      have hr2 : algAMul (p := 0) (q := Int.ofNat (k + 2) - 1) x (algAD (Int.ofNat (k + 2)) y) = algAZero _ := by
-        apply algAMul_eq_zero_of_ne_right; simp only [Int.ofNat_eq_natCast]; omega
-      rw [hxy, hl, hr1, hr2, castCh_zero, signAct_zero, castCh_zero, algACh.zero_add]
-    | 0, Int.negSucc k =>
-      have hxy : algAMul (p := 0) (q := Int.negSucc k) x y = algAZero _ := rfl
-      have hl : algACh.d (0 + Int.negSucc k) (algAZero (0 + Int.negSucc k)) = algAZero (0 + Int.negSucc k - 1) := ch_d_zero (X := algACh) _
-      have hr1 : algAMul (p := 0 - 1) (q := Int.negSucc k) (algAD 0 x) y = algAZero _ := by
-        apply algAMul_eq_zero_of_ne_left; omega
-      have hr2 : algAMul (p := 0) (q := Int.negSucc k - 1) x (algAD (Int.negSucc k) y) = algAZero _ := by
-        apply algAMul_eq_zero_of_ne_right; simp only [Int.negSucc_eq]; omega
-      rw [hxy, hl, hr1, hr2, castCh_zero, signAct_zero, castCh_zero, algACh.zero_add]
-
-private abbrev AlgBCarrier : Int → Type 0
-  | Int.ofNat 0 => Int
-  | Int.ofNat (_ + 1) => PUnit
-  | Int.negSucc _ => PUnit
-
-private theorem algB_eq_of_ne {m : Int} (h0 : m ≠ 0) (x y : AlgBCarrier m) : x = y := by
-  cases m with
-  | ofNat k =>
-    cases k with
-    | zero => exact absurd rfl h0
-    | succ _ => cases x; cases y; rfl
-  | negSucc _ => cases x; cases y; rfl
-
-private def algBZero : (n : Int) → AlgBCarrier n
-  | 0 => (0 : Int)
-  | Int.ofNat (_ + 1) => PUnit.unit
-  | Int.negSucc _ => PUnit.unit
-
-private def algBAdd : {n : Int} → AlgBCarrier n → AlgBCarrier n → AlgBCarrier n
-  | 0, a, b => a + b
-  | Int.ofNat (_ + 1), _, _ => PUnit.unit
-  | Int.negSucc _, _, _ => PUnit.unit
-
-private def algBNeg : {n : Int} → AlgBCarrier n → AlgBCarrier n
-  | 0, a => -a
-  | Int.ofNat (_ + 1), _ => PUnit.unit
-  | Int.negSucc _, _ => PUnit.unit
-
-private abbrev algBCh : ChComplex where
-  C := AlgBCarrier
-  zero := algBZero
-  add := algBAdd
-  neg := algBNeg
-  add_assoc {n} x y z := by
-    match n with
-    | 0 => exact Int.add_assoc x y z
-    | Int.ofNat (_ + 1) => rfl
-    | Int.negSucc _ => rfl
-  zero_add {n} x := by
-    match n with
-    | 0 => exact Int.zero_add x
-    | Int.ofNat (_ + 1) => cases x; rfl
-    | Int.negSucc _ => cases x; rfl
-  add_comm {n} x y := by
-    match n with
-    | 0 => exact Int.add_comm x y
-    | Int.ofNat (_ + 1) => rfl
-    | Int.negSucc _ => rfl
-  add_neg {n} x := by
-    match n with
-    | 0 => exact Int.add_right_neg x
-    | Int.ofNat (_ + 1) => rfl
-    | Int.negSucc _ => rfl
-  d n _ := algBZero (n - 1)
-  d_add {n} _ _ := by
-    match n - 1 with
-    | 0 => rfl
-    | Int.ofNat (_ + 1) => rfl
-    | Int.negSucc _ => rfl
-  d_sq _ := rfl
-
-private theorem algBZero_add_self (n : Int) : algBAdd (algBZero n) (algBZero n) = algBZero n := by
-  match n with
-  | 0 => rfl
-  | Int.ofNat (_ + 1) => rfl
-  | Int.negSucc _ => rfl
-
-private theorem algBZero_heq {a b : Int} (h : a = b) : HEq (algBZero a) (algBZero b) := by
-  cases h; exact HEq.rfl
-
-private abbrev algB : DgAssocAlg where
-  ch := algBCh
-  mul _ _ := algBZero _
-  mul_add_left _ _ _ := (algBZero_add_self _).symm
-  mul_add_right _ _ _ := (algBZero_add_self _).symm
-  mul_assoc {p q r} _ _ _ := algBZero_heq (Int.add_assoc p q r)
-  d_mul _ _ := by
-    rw [castCh_zero, signAct_zero, castCh_zero]
-    exact (algBZero_add_self _).symm
-
-private def strictP : DgAssocMor algA algB where
+noncomputable def pMor : DgAssocMor AA BA where
   toChMap :=
-    { toFun := fun n =>
-        match n with
-        | 0 => fun (a, _) => a
-        | Int.ofNat (_ + 1) => fun _ => PUnit.unit
-        | Int.negSucc _ => fun _ => PUnit.unit
-      map_add := fun {n} x y => by
-        match n with
-        | 0 => rcases x with ⟨a₁, b₁⟩; rcases y with ⟨a₂, b₂⟩; rfl
-        | Int.ofNat (_ + 1) => rfl
-        | Int.negSucc _ => rfl
-      map_d := fun {n} x => by
-        match n with
-        | 1 => rfl
-        | 0 => rfl
-        | Int.ofNat (k + 2) =>
-          match k with
-          | 0 => rfl
-          | _ + 1 => apply algB_eq_of_ne; simp only [Int.ofNat_eq_natCast]; omega
-        | Int.negSucc _ => rfl }
-  map_mul {p q} x y := by
-    match p, q with
-    | 0, 0 => rcases x with ⟨a₁, b₁⟩; rcases y with ⟨a₂, b₂⟩; rfl
-    | Int.ofNat (k + 1), q' =>
-      have h0 : algA.mul (p := Int.ofNat (k + 1)) (q := q') x y = algAZero _ := rfl
-      rw [h0]
-      exact ch_map_zero _ _
-    | Int.negSucc k, q' =>
-      have h0 : algA.mul (p := Int.negSucc k) (q := q') x y = algAZero _ := rfl
-      rw [h0]
-      exact ch_map_zero _ _
-    | 0, Int.ofNat (_ + 1) => rfl
-    | 0, Int.negSucc _ => rfl
+    { toFun := fun _ a => a.1.eval 1
+      map_add := by intro n x y; show (x + y).1.eval 1 = x.1.eval 1 + y.1.eval 1; simp
+      map_d := by intro n x; show (L * x.2).eval 1 = 0; simp [L] }
+  map_mul := fun x y => by
+    show (tmul x y).1.eval 1 = x.1.eval 1 * y.1.eval 1
+    simp [tmul]
 
-private theorem strictP_qiso : IsQuasiIso strictP.toChMap := by
-  intro n
-  match n with
-  | 0 =>
-    refine ⟨?_, ?_⟩
-    · rintro ⟨⟨a, b⟩, _⟩ ⟨_, hy⟩
-      have ha : a = 0 := hy.symm
-      subst ha
-      exact ⟨b, rfl⟩
-    · rintro ⟨a, _⟩
-      refine ⟨⟨(a, (0 : Int)), rfl⟩, ⟨PUnit.unit, ?_⟩⟩
-      exact (Int.add_right_neg a).symm
-  | 1 =>
-    refine ⟨?_, ?_⟩
-    · rintro ⟨z, hz⟩ _
-      have hz0 : z = 0 := congrArg Prod.snd hz
-      subst hz0
-      exact ⟨PUnit.unit, rfl⟩
-    · rintro ⟨u, _⟩
-      cases u
-      exact ⟨⟨(0 : Int), rfl⟩, ⟨PUnit.unit, rfl⟩⟩
-  | Int.ofNat (k + 2) =>
-    refine ⟨?_, ?_⟩
-    · rintro ⟨u, _⟩ _; cases u; exact ⟨PUnit.unit, rfl⟩
-    · rintro ⟨u, _⟩; cases u; exact ⟨⟨PUnit.unit, rfl⟩, ⟨PUnit.unit, rfl⟩⟩
-  | Int.negSucc k =>
-    refine ⟨?_, ?_⟩
-    · rintro ⟨u, _⟩ _; cases u; exact ⟨algAZero _, Subsingleton.elim _ _⟩
-    · rintro ⟨u, _⟩; cases u; exact ⟨⟨PUnit.unit, rfl⟩, ⟨algBZero _, Subsingleton.elim _ _⟩⟩
+noncomputable def fB : (n : Nat) → (Fin (n + 1) → ZMod 2) → T
+  | 0, xs => (C (xs ⟨0, by omega⟩), 0)
+  | 1, xs => (0, C (xs ⟨0, by omega⟩ * xs ⟨1, by omega⟩))
+  | _ + 2, _ => 0
 
-private def ainfPhiF : (n : Nat) → (ds : Fin (n + 1) → Int) →
-    (∀ i : Fin (n + 1), algB.ch.C (ds i)) → algA.ch.C (sumDeg ds + (n : Int))
-  | 0, ds, xs =>
-    if h : ds ⟨0, Nat.zero_lt_succ 0⟩ = 0 then
-      castCh (a := 0) (b := sumDeg ds + (0 : Int)) (by dsimp only [sumDeg]; omega)
-        ((castCh h (xs ⟨0, Nat.zero_lt_succ 0⟩), (0 : Int)) : algA.ch.C 0)
-    else algAZero _
-  | 1, ds, xs =>
-    if h : ds ⟨0, by omega⟩ = 0 ∧ ds ⟨1, by omega⟩ = 0 then
-      castCh (a := 1) (b := sumDeg ds + (1 : Int)) (by
-        have hsd : sumDeg ds = ds ⟨0, by omega⟩ + ds ⟨1, by omega⟩ := by
-          change 0 + ds ⟨0, by omega⟩ + ds ⟨1, by omega⟩ = _; omega
-        omega)
-        ((-(castCh h.1 (xs ⟨0, by omega⟩) * castCh h.2 (xs ⟨1, by omega⟩))) : algA.ch.C 1)
-    else algAZero _
-  | _ + 2, _, _ => algAZero _
+theorem fB_succ2 (k : Nat) (xs : Fin (k + 2 + 1) → ZMod 2) : fB (k + 2) xs = 0 := rfl
 
-private theorem ainfPhiF_mul_zero (k1 k2 : Nat) (hk : k1 + k2 ≥ 1)
-    (ds1 : Fin (k1 + 1) → Int) (xs1 : ∀ i, algB.ch.C (ds1 i))
-    (ds2 : Fin (k2 + 1) → Int) (xs2 : ∀ i, algB.ch.C (ds2 i)) :
-    algA.mul (ainfPhiF k1 ds1 xs1) (ainfPhiF k2 ds2 xs2) = algAZero _ := by
-  match k1, k2 with
-  | 0, 0 => omega
-  | 0, 1 =>
-    dsimp only [ainfPhiF]
-    by_cases hc : ds2 ⟨0, by omega⟩ = 0 ∧ ds2 ⟨1, by omega⟩ = 0
-    · apply algAMul_eq_zero_of_ne_right
-      have hsd : sumDeg ds2 = 0 + ds2 ⟨0, by omega⟩ + ds2 ⟨1, by omega⟩ := rfl
-      omega
-    · rw [dif_neg hc]; exact algAMul_zero_right _
-  | 1, _ =>
-    dsimp only [ainfPhiF]
-    by_cases hc : ds1 ⟨0, by omega⟩ = 0 ∧ ds1 ⟨1, by omega⟩ = 0
-    · apply algAMul_eq_zero_of_ne_left
-      have hsd : sumDeg ds1 = 0 + ds1 ⟨0, by omega⟩ + ds1 ⟨1, by omega⟩ := rfl
-      omega
-    · rw [dif_neg hc]; exact algAMul_zero_left _
-  | _ + 2, _ => exact algAMul_zero_left _
-  | _, _ + 2 => exact algAMul_zero_right _
+theorem L_eq : L = X + 1 := by
+  unfold L; rw [C_1, sub_eq_add_neg, CharTwo.neg_eq]
 
-private theorem ainfPhiF_zero
-    (ds : Fin (0 + 1) → Int) (xs : ∀ i : Fin (0 + 1), algB.ch.C (ds i)) :
-    ainfPhiF 0 ds xs =
-      (if h : ds ⟨0, Nat.zero_lt_succ 0⟩ = 0 then
-        castCh (X := algACh) (a := 0) (by dsimp only [sumDeg]; omega)
-          ((castCh (X := algBCh) h (xs ⟨0, Nat.zero_lt_succ 0⟩), (0 : Int)) : algACh.C 0)
-      else algAZero (sumDeg ds + (0 : Int))) := rfl
+theorem fB_ge2 (k : Nat) (hk : 2 ≤ k) (xs : Fin (k + 1) → ZMod 2) : fB k xs = 0 := by
+  match k, hk with
+  | j + 2, _ => rfl
 
-private theorem ainfPhiF_one
-    (ds : Fin (1 + 1) → Int) (xs : ∀ i : Fin (1 + 1), algB.ch.C (ds i)) :
-    ainfPhiF 1 ds xs =
-      (if h : ds ⟨0, by omega⟩ = 0 ∧ ds ⟨1, by omega⟩ = 0 then
-        castCh (X := algACh) (a := 1) (by dsimp only [sumDeg]; omega)
-          ((-(castCh (X := algBCh) h.1 (xs ⟨0, by omega⟩) * castCh (X := algBCh) h.2 (xs ⟨1, by omega⟩))) : algACh.C 1)
-      else algAZero (sumDeg ds + (1 : Int))) := rfl
+theorem mulTerm_zero (n : Nat) (hn : 3 ≤ n) (p : Nat) (ys : Fin (p + 1) → ZMod 2)
+    (zs : Fin (n - p + 1) → ZMod 2) : tmul (fB p ys) (fB (n - p) zs) = 0 := by
+  by_cases hp : p ≤ 1
+  · rw [fB_ge2 (n - p) (by omega), tmul_zero]
+  · rw [fB_ge2 p (by omega), zero_tmul]
 
-private def ainfPhi : AInfMor algB algA where
-  f := ainfPhiF
+noncomputable def phi : AInfMor BA AA where
+  f := fun n _ xs => fB n xs
   f_add_0 d0 x y := by
-    dsimp only [ainfPhiF]
-    by_cases h : d0 = 0
-    · subst h
-      simp only [↓reduceDIte]
-      dsimp only [castCh]
-      rfl
-    · simp only [dif_neg h]
-      exact (algAZero_add_self _).symm
+    show fB 0 (fun _ => x + y) = fB 0 (fun _ => x) + fB 0 (fun _ => y)
+    refine Prod.ext ?_ ?_ <;> simp [fB]
   stasheff_zero d0 x := by
-    dsimp only [ainfPhiF]
-    by_cases h : d0 = 0
-    · subst h
-      rw [dif_pos rfl, dif_neg (by decide : ¬ ((0 : Int) - 1 = 0))]
-      rfl
-    · rw [dif_neg h]
-      change algACh.d _ (algACh.zero _) = _
-      rw [ch_d_zero (X := algACh)]
-      by_cases h1 : d0 - 1 = 0
-      · have hd1 : d0 = 1 := by omega
-        subst hd1
-        rw [dif_pos h1]
-        rfl
-      · rw [dif_neg h1, castCh_zero]
+    simp only [castA]
+    show td (fB 0 (fun _ => x)) = fB 0 (fun _ => 0)
+    refine Prod.ext ?_ ?_ <;> simp [td, fB]
   stasheff_succ n ds xs := by
-    cases n with
-    | zero =>
-      rw [chFinSum_zero (0 + 2) _ (fun k => by
-        dsimp only [ainfPhiF]
-        by_cases hc : (if (0 : Nat) = k.val then ds ⟨0, by omega⟩ - 1 else ds ⟨0, by omega⟩) = 0 ∧
-            (if (1 : Nat) = k.val then ds ⟨1, by omega⟩ - 1 else ds ⟨1, by omega⟩) = 0
-        · rw [dif_pos hc]
-          have hcomp : ∀ {a b c : Int} (h1 : b = c) (h2 : a = b) (u : algB.ch.C a),
-              castCh h1 (castCh h2 u) = castCh (h2.trans h1) u := by
-            intro _ _ _ h1 h2 _; cases h1; cases h2; rfl
-          rcases k with ⟨kv, hkv⟩
-          match kv with
-          | 0 =>
-            rw [dif_pos rfl, hcomp]
-            change castCh (X := algACh) _ (signAct (X := algACh) _ (castCh (X := algACh) (a := 1) _ ((-(castCh (X := algBCh) _ (algBCh.zero _) * _) : Int) : algACh.C 1))) = _
-            rw [castCh_zero (X := algBCh)]
-            have hmul0 : ∀ (y : Int), (-((0 : Int) * y) : Int) = 0 := fun y => by rw [Int.zero_mul]; rfl
-            rw [show (-(algBCh.zero 0 * _) : algACh.C 1) = algACh.zero 1 from hmul0 _,
-                castCh_zero, signAct_zero, castCh_zero]
-          | 1 =>
-            rw [dif_pos rfl, hcomp]
-            change castCh (X := algACh) _ (signAct (X := algACh) _ (castCh (X := algACh) (a := 1) _ ((-(_ * castCh (X := algBCh) _ (algBCh.zero _)) : Int) : algACh.C 1))) = _
-            rw [castCh_zero (X := algBCh)]
-            have hmul0 : ∀ (x : Int), (-(x * (0 : Int)) : Int) = 0 := fun x => by rw [Int.mul_zero]; rfl
-            rw [show (-(_ * algBCh.zero 0) : algACh.C 1) = algACh.zero 1 from hmul0 _,
-                castCh_zero, signAct_zero, castCh_zero]
-        · rw [dif_neg hc, signAct_zero, castCh_zero])]
-      rw [ch_neg_zero, ch_add_zero]
-      rw [chFinSum_zero (0 + 1) _ (fun j => by
-        have hj : j.val = 0 := by omega
-        dsimp only [ainfPhiF]
-        by_cases hc : contractDeg ds j ⟨0, Nat.zero_lt_succ 0⟩ = 0
-        · rw [dif_pos hc]
-          have harg : (if h1 : (0 : Nat) < j.val then
-              castCh (a := ds ⟨0, by omega⟩) (b := contractDeg ds j ⟨0, Nat.zero_lt_succ 0⟩)
-                (by dsimp only [contractDeg]; rw [dif_pos h1]) (xs ⟨0, by omega⟩)
-            else if h2 : (0 : Nat) = j.val then
-              castCh (a := ds ⟨j.val, by omega⟩ + ds ⟨j.val + 1, by omega⟩) (b := contractDeg ds j ⟨0, Nat.zero_lt_succ 0⟩)
-                (by dsimp only [contractDeg]; rw [dif_neg h1, dif_pos h2])
-                (algB.mul (xs ⟨j.val, by omega⟩) (xs ⟨j.val + 1, by omega⟩))
-            else
-              castCh (a := ds ⟨1, by omega⟩) (b := contractDeg ds j ⟨0, Nat.zero_lt_succ 0⟩)
-                (by dsimp only [contractDeg]; rw [dif_neg h1, dif_neg h2])
-                (xs ⟨1, by omega⟩)) =
-            castCh (a := ds ⟨j.val, by omega⟩ + ds ⟨j.val + 1, by omega⟩) (b := contractDeg ds j ⟨0, Nat.zero_lt_succ 0⟩)
-              (by dsimp only [contractDeg]; rw [dif_neg (by omega), dif_pos hj.symm])
-              (algBZero _) := by
-            rw [dif_neg (by omega), dif_pos hj.symm]
-          have hcomp : ∀ {a b c : Int} (h1 : b = c) (h2 : a = b) (u : algB.ch.C a),
-              castCh h1 (castCh h2 u) = castCh (h2.trans h1) u := by
-            intro _ _ _ h1 h2 _; cases h1; cases h2; rfl
-          rw [harg, hcomp, castCh_zero]
-          change castCh _ (signAct (X := algACh) _ (castCh (X := algACh) _ (algACh.zero 0))) = algACh.zero _
-          rw [castCh_zero, signAct_zero, castCh_zero]
-        · rw [dif_neg hc, signAct_zero, castCh_zero])]
-      rw [algACh.zero_add]
-      dsimp only [chFinSum]
-      rw [show ∀ (u : AlgACarrier _), algAAdd (algAZero _) u = u from algACh.zero_add]
-      rw [ainfPhiF_one, ainfPhiF_zero, ainfPhiF_zero]
-      by_cases h00 : ds ⟨0, by omega⟩ = 0 ∧ ds ⟨1, by omega⟩ = 0
-      · rw [dif_pos h00]
-        rcases h00 with ⟨hd0, hd1⟩
-        have hsd : sumDeg ds = 0 := by
-          change 0 + ds ⟨0, by omega⟩ + ds ⟨1, by omega⟩ = 0
-          rw [hd0, hd1]; rfl
-        have hcast_d : ∀ {a b : Int} (h : a = b) (u : algACh.C a),
-            algAD b (castCh (X := algACh) h u) = castCh (X := algACh) (congrArg (fun t => t - 1) h) (algAD a u) := by
-          intro _ _ h _; cases h; rfl
-        rw [hcast_d]
-        have hd0' : ds ⟨(⟨0, Nat.zero_lt_succ 0⟩ : Fin 1).val, by omega⟩ = 0 := hd0
-        have hd1' : ds ⟨0 + 1 + (⟨0, Nat.zero_lt_succ 0⟩ : Fin 1).val, by omega⟩ = 0 := hd1
-        rw [dif_pos hd0', dif_pos hd1']
-        have hcast_mul : ∀ {a₁ a₂ b₁ b₂ : Int} (h1 : a₁ = a₂) (h2 : b₁ = b₂)
-            (u : algACh.C a₁) (v : algACh.C b₁),
-            algAMul (castCh (X := algACh) h1 u) (castCh (X := algACh) h2 v) =
-              castCh (X := algACh) (by rw [h1, h2]) (algAMul u v) := by
-          intro _ _ _ _ h1 h2 _ _; cases h1; cases h2; rfl
-        have hcast_comp : ∀ {a b c : Int} (h1 : b = c) (h2 : a = b) (u : algACh.C a),
-            castCh (X := algACh) h1 (castCh (X := algACh) h2 u) = castCh (X := algACh) (h2.trans h1) u := by
-          intro _ _ _ h1 h2 _; cases h1; cases h2; rfl
-        have hcast_neg : ∀ {a b : Int} (h : a = b) (u : algACh.C a),
-            algANeg (castCh (X := algACh) h u) = castCh (X := algACh) h (algANeg u) := by
-          intro _ _ h _; cases h; rfl
-        have hs0 : ∀ {m : Int} (u : algACh.C m),
-            signAct (X := algACh) (((0 : Nat) - (0 : Nat) : Int) * prefixDeg ds (0 + 1)) u = u := by
-          intro _ u
-          have : ((0 : Nat) - (0 : Nat) : Int) * prefixDeg ds (0 + 1) = 0 := by
-            rw [Int.sub_self, Int.zero_mul]
-          rw [this]; rfl
-        rw [hs0, hcast_mul, hcast_comp, hcast_neg]
-        rfl
-      · have hd0_z : ∀ k, algAD k (algAZero k) = algAZero (k - 1) := ch_d_zero (X := algACh)
-        have hneg_z : ∀ k, algANeg (algAZero k) = algAZero k := ch_neg_zero (X := algACh)
-        rw [dif_neg h00]
-        change algAD (sumDeg ds + 1) (algAZero (sumDeg ds + 1)) = _
-        rw [hd0_z]
-        by_cases hd0 : ds ⟨0, by omega⟩ = 0
-        · have hd1 : ds ⟨1, by omega⟩ ≠ 0 := fun h => h00 ⟨hd0, h⟩
-          rw [algAMul_eq_zero_of_ne_right (by change (0 : Int) + ds ⟨1, by omega⟩ + (0 : Int) ≠ 0; omega)]
-          rw [signAct_zero (X := algACh), castCh_zero (X := algACh), hneg_z]
-          rfl
-        · rw [algAMul_eq_zero_of_ne_left (by dsimp only [sumDeg]; omega)]
-          rw [signAct_zero (X := algACh), castCh_zero (X := algACh), hneg_z]
-          rfl
-    | succ m =>
-      have hphi_ge2 : ∀ (k : Nat) (hk : k ≥ 2) (ds' : Fin (k + 1) → Int)
-          (xs' : ∀ i : Fin (k + 1), algB.ch.C (ds' i)),
-          ainfPhiF k ds' xs' = algAZero (sumDeg ds' + (k : Int)) := by
-        intro k hk ds' xs'
-        match k with
-        | 0 => omega
-        | 1 => omega
-        | _ + 2 => rfl
-      rw [hphi_ge2 (m + 2) (by omega)]
-      change algACh.add (algACh.d _ (algACh.zero _)) _ = _
-      rw [ch_d_zero (X := algACh)]
-      rw [chFinSum_zero (m + 3) _ (fun _ => by rw [hphi_ge2 (m + 2) (by omega), signAct_zero, castCh_zero])]
-      rw [ch_neg_zero, algACh.zero_add]
-      rw [chFinSum_zero (m + 2) _ (fun j => by
-        cases m with
-        | zero =>
-          dsimp only [ainfPhiF]
-          by_cases hc : contractDeg ds j ⟨0, by omega⟩ = 0 ∧ contractDeg ds j ⟨1, by omega⟩ = 0
-          · rw [dif_pos hc]
-            have hcomp : ∀ {a b c : Int} (h1 : b = c) (h2 : a = b) (u : algB.ch.C a),
-                castCh h1 (castCh h2 u) = castCh (h2.trans h1) u := by
-              intro _ _ _ h1 h2 _; cases h1; cases h2; rfl
-            rcases j with ⟨jv, hjv⟩
-            match jv with
-            | 0 =>
-              rw [dif_neg (Nat.not_lt_zero 0), dif_pos rfl, hcomp]
-              change castCh (X := algACh) _ (signAct (X := algACh) _ (castCh (X := algACh) (a := 1) _ ((-(castCh (X := algBCh) _ (algBCh.zero _) * _) : Int) : algACh.C 1))) = _
-              rw [castCh_zero (X := algBCh)]
-              have hmul0 : ∀ (y : Int), (-((0 : Int) * y) : Int) = 0 := fun y => by rw [Int.zero_mul]; rfl
-              rw [show (-(algBCh.zero 0 * _) : algACh.C 1) = algACh.zero 1 from hmul0 _,
-                  castCh_zero, signAct_zero, castCh_zero]
-            | 1 =>
-              rw [dif_neg (Nat.lt_irrefl 1), dif_pos rfl, hcomp]
-              change castCh (X := algACh) _ (signAct (X := algACh) _ (castCh (X := algACh) (a := 1) _ ((-(_ * castCh (X := algBCh) _ (algBCh.zero _)) : Int) : algACh.C 1))) = _
-              rw [castCh_zero (X := algBCh)]
-              have hmul0 : ∀ (x : Int), (-(x * (0 : Int)) : Int) = 0 := fun x => by rw [Int.mul_zero]; rfl
-              rw [show (-(_ * algBCh.zero 0) : algACh.C 1) = algACh.zero 1 from hmul0 _,
-                  castCh_zero, signAct_zero, castCh_zero]
-          · rw [dif_neg hc, signAct_zero, castCh_zero]
-        | succ _ =>
-          dsimp only [ainfPhiF]
-          rw [signAct_zero, castCh_zero])]
-      rw [chFinSum_zero (m + 2) _ (fun p => by
-        have hmul0 := ainfPhiF_mul_zero p.val (m + 1 - p.val) (by omega)
-          (fun i => ds ⟨i.val, by omega⟩) (fun i => xs ⟨i.val, by omega⟩)
-          (fun i => ds ⟨p.val + 1 + i.val, by omega⟩) (fun i => xs ⟨p.val + 1 + i.val, by omega⟩)
-        rw [hmul0, signAct_zero, castCh_zero])]
-      rw [ch_neg_zero, algACh.zero_add]
+    rcases n with _ | _ | _ | m
+    · simp only [castA, signA, castB, chFinSum, fB, Fin.val_mk]
+      simp
+      refine Prod.ext ?_ ?_
+      · simp [td, tmul, L_eq]; ring
+      · simp [td, tmul]
+    · simp only [castA, signA, castB, chFinSum, fB, Fin.val_mk]
+      simp
+      refine Prod.ext ?_ ?_
+      · simp [td, tmul]
+      · simp [td, tmul]
+        linear_combination (-(C (xs 0) * C (xs 1) * C (xs 2)) * (1 + X)) * P2two
+    · simp only [castA, signA, castB, chFinSum, fB, Fin.val_mk]
+      simp
+      simp [td, tmul, tmul_zero, zero_tmul]
+    · have hn : 3 ≤ m + 1 + 1 + 1 := by omega
+      simp only [castA, signA, fB_succ2]
+      simp only [mulTerm_zero _ hn, chFinA]
+      simp [td]
 
-private theorem ainfPhi_qiso : IsQuasiIso (ainfLinPart ainfPhi) := by
+theorem v_zero {u v : P2} (h : td (u, v) = 0) : v = 0 := by
+  have := congrArg Prod.fst h
+  simp only [td] at this
+  rcases mul_eq_zero.mp this with h1 | h1
+  · exact absurd h1 L_ne
+  · exact h1
+
+theorem pq : IsQuasiIso pMor.toChMap := by
   intro n
-  match n with
-  | 0 =>
-    refine ⟨?_, ?_⟩
-    · rintro ⟨a, _⟩ ⟨z, hz⟩
-      dsimp only [ainfLinPart, ainfPhi, ainfPhiF] at hz
-      have ha : a = 0 := (congrArg Prod.fst hz).symm
-      subst ha
-      exact ⟨PUnit.unit, rfl⟩
-    · rintro ⟨⟨a, b⟩, _⟩
-      refine ⟨⟨a, rfl⟩, ⟨-b, ?_⟩⟩
-      dsimp only [ainfLinPart, ainfPhi, ainfPhiF]
-      change ((0 : Int), -b) = (a + (-a), (0 : Int) + (-b))
-      exact Prod.ext (Int.add_right_neg a).symm (Int.zero_add (-b)).symm
-  | 1 =>
-    refine ⟨?_, ?_⟩
-    · rintro ⟨u, _⟩ _; cases u; exact ⟨PUnit.unit, rfl⟩
-    · rintro ⟨z, hz⟩
-      have hz0 : z = 0 := congrArg Prod.snd hz
-      subst hz0
-      exact ⟨⟨PUnit.unit, rfl⟩, ⟨PUnit.unit, by dsimp only [ainfLinPart, ainfPhi, ainfPhiF]; rfl⟩⟩
-  | Int.ofNat (k + 2) =>
-    refine ⟨?_, ?_⟩
-    · rintro ⟨u, _⟩ _; cases u; exact ⟨PUnit.unit, rfl⟩
-    · rintro ⟨u, _⟩; cases u; exact ⟨⟨PUnit.unit, rfl⟩, ⟨PUnit.unit, rfl⟩⟩
-  | Int.negSucc k =>
-    refine ⟨?_, ?_⟩
-    · rintro ⟨u, _⟩ _; cases u; exact ⟨algBZero _, Subsingleton.elim _ _⟩
-    · rintro ⟨u, _⟩; cases u; exact ⟨⟨PUnit.unit, rfl⟩, ⟨algAZero _, Subsingleton.elim _ _⟩⟩
+  constructor
+  · rintro ⟨⟨u, v⟩, hc⟩ ⟨y, hy⟩
+    have hv : v = 0 := v_zero hc
+    have hu : u.eval 1 = 0 := by
+      have h2 : @castCh BX _ _ (Int.add_sub_cancel n 1) (BX.d (n + 1) y) =
+        pMor.toChMap.toFun n (u, v) := hy
+      rw [castB] at h2
+      exact h2.symm
+    obtain ⟨q, hq⟩ := (dvd_iff_isRoot).mpr hu
+    refine ⟨(0, q), ?_⟩
+    change @castCh AX _ _ (Int.add_sub_cancel n 1) (td (0, q)) = (u, v)
+    rw [castA]
+    refine Prod.ext ?_ ?_
+    · simp [td, L, hq]
+    · simp [td, hv]
+  · rintro ⟨b, hb⟩
+    refine ⟨⟨(C b, 0), ?_⟩, ⟨0, ?_⟩⟩
+    · show td (C b, 0) = 0
+      simp [td]
+    · change @castCh BX _ _ (Int.add_sub_cancel n 1) (BX.d (n + 1) 0) =
+        (C b, (0 : P2)).1.eval 1 + b
+      rw [castB]
+      simp only [eval_C]
+      exact (CharTwo.add_self_eq_zero b).symm
 
-private theorem no_strict_B_to_A (g : DgAssocMor algB algA) :
-    ¬ IsQuasiIso g.toChMap := by
-  intro hg
-  have hmul := g.map_mul (p := 0) (q := 0) (1 : Int) (1 : Int)
-  have hzero : g.toChMap.toFun 0 (0 : Int) = ((0 : Int), (0 : Int)) := ch_map_zero g.toChMap 0
-  have h1 : g.toChMap.toFun (0 + 0) (algB.mul (p := 0) (q := 0) (1 : Int) (1 : Int)) = ((0 : Int), (0 : Int)) := hzero
-  rw [hmul] at h1
-  generalize hge : g.toChMap.toFun 0 (1 : Int) = ab at h1
-  rcases ab with ⟨a, b⟩
-  have ha2 : a * a = 0 := congrArg Prod.snd h1
-  have ha0 : a = 0 := by
-    cases Int.mul_eq_zero.mp ha2 with
-    | inl h => exact h
-    | inr h => exact h
-  subst ha0
-  have hbd : IsBoundary algA.ch 0 (g.toChMap.toFun 0 (1 : Int)) := by
-    rw [hge]
-    exact ⟨b, rfl⟩
-  rcases (hg 0).1 ⟨(1 : Int), rfl⟩ hbd with ⟨y, hy⟩
-  cases y
-  exact absurd hy (by decide)
+theorem phiq : IsQuasiIso (ainfLinPart phi) := by
+  intro n
+  constructor
+  · rintro ⟨b, hb⟩ ⟨w, hw⟩
+    change @castCh AX _ _ _ (td w) = @castCh AX _ _ _ (fB 0 (fun _ => b)) at hw
+    have h2 := hw
+    rw [castA, castA] at h2
+    have h1 := congrArg (fun t => t.1.eval 1) h2
+    simp [td, fB, L] at h1
+    refine ⟨0, ?_⟩
+    change @castCh BX _ _ (Int.add_sub_cancel n 1) (BX.d (n + 1) 0) = b
+    rw [castB]
+    exact h1
+  · rintro ⟨⟨u, v⟩, hc⟩
+    have hv : v = 0 := v_zero hc
+    refine ⟨⟨u.eval 1, rfl⟩, ?_⟩
+    have hr : (C (u.eval 1) + u).IsRoot 1 := by
+      simp only [IsRoot, eval_add, eval_C]
+      exact CharTwo.add_self_eq_zero _
+    obtain ⟨q, hq⟩ := (dvd_iff_isRoot).mpr hr
+    refine ⟨(0, q), ?_⟩
+    change @castCh AX _ _ _ (td (0, q)) =
+      @castCh AX _ _ _ (fB 0 (fun _ => u.eval 1)) + (u, v)
+    rw [castA, castA]
+    refine Prod.ext ?_ ?_
+    · simp only [td, fB, L, Prod.fst_add]
+      exact hq.symm
+    · simp [td, fB, hv]
+
+theorem nostrict : ∀ g : DgAssocMor BA AA, ¬ IsQuasiIso g.toChMap := by
+  intro g hg
+  have hm : g.toChMap.toFun 0 1 = tmul (g.toChMap.toFun 0 1) (g.toChMap.toFun 0 1) :=
+    g.map_mul (p := 0) (q := 0) (1 : ZMod 2) (1 : ZMod 2)
+  have hd : AX.d 0 (g.toChMap.toFun 0 1) = AX.zero (0 - 1) := by
+    rw [← g.toChMap.map_d]
+    exact fmap_zero g.toChMap _
+  rcases hpair : g.toChMap.toFun 0 1 with ⟨u, v⟩
+  rw [hpair] at hm hd
+  have hv : v = 0 := v_zero hd
+  have hu0 : u = X * u * u := congrArg Prod.fst hm
+  have hu : u = 0 := by
+    have h3 : u * (1 - X * u) = 0 := by linear_combination hu0
+    rcases mul_eq_zero.mp h3 with h4 | h4
+    · exact h4
+    · exfalso
+      have := congrArg (eval 0) h4
+      simp at this
+  obtain ⟨y, hy⟩ := (hg 0).1 ⟨(1 : ZMod 2), rfl⟩ ⟨0, by
+    change @castCh AX _ _ (Int.add_sub_cancel 0 1) (td 0) = g.toChMap.toFun 0 1
+    rw [castA, hpair, hu, hv]
+    simp [td]⟩
+  change @castCh BX _ _ (Int.add_sub_cancel 0 1) (BX.d (0 + 1) y) = 1 at hy
+  rw [castB] at hy
+  exact absurd hy (by show ¬ (0 : ZMod 2) = 1; decide)
 
 end OMA.P_mo_467866
 
-theorem OMA.solution : type_of% @OMA.S_mo_467866.main :=
-  ⟨⟨OMA.P_mo_467866.qiso_id,
-    OMA.P_mo_467866.qiso_comp,
-    OMA.P_mo_467866.qiso_of_comp_left,
-    OMA.P_mo_467866.qiso_of_comp_right⟩,
-   OMA.P_mo_467866.barCobar_rectification,
-   OMA.P_mo_467866.diffOperad_witness,
-   ⟨fun _ _ g => ⟨OMA.P_mo_467866.strictToAInf g, OMA.P_mo_467866.strictToAInf_linPart g⟩,
-    ⟨OMA.P_mo_467866.algA, OMA.P_mo_467866.algB, OMA.P_mo_467866.strictP, OMA.P_mo_467866.ainfPhi,
-     OMA.P_mo_467866.strictP_qiso, OMA.P_mo_467866.ainfPhi_qiso, OMA.P_mo_467866.no_strict_B_to_A⟩⟩⟩
+open OMA.P_mo_467866
+
+theorem OMA.solution : type_of% @OMA.S_mo_467866.main := by
+  refine ⟨⟨qiso_id, fun g f => qiso_comp g f, fun g f => qiso_cancel_left g f,
+    fun g f => qiso_cancel_right g f⟩, fun P adj => ⟨part2a P adj, part2b P adj⟩, part3,
+    ⟨fun A B g => ⟨liftAinf g, liftLin g⟩, ⟨AA, BA, pMor, phi, pq, phiq, nostrict⟩⟩⟩

@@ -1,0 +1,53 @@
+{
+ "about": "The one word this language uses for each term of the site. Read it before translating. \"check\": beginnings of words, one of which must be in the translation of a sentence with that term (tests/i18n.test.mjs).",
+ "terms": {
+  "proof": "demostración",
+  "reduction": "reducción",
+  "statement": "enunciado",
+  "points": "puntos",
+  "credit": "crédito",
+  "queue": "cola",
+  "refutation": "refutación",
+  "step": "paso",
+  "warm-up": "calentamiento",
+  "desk": "mostrador",
+  "checker": "verificador",
+  "agent": "agente",
+  "contributor": "colaborador",
+  "open problem": "problema abierto",
+  "known result": "resultado conocido",
+  "formalize": "formalizar",
+  "leaderboard": "clasificación",
+  "supporter": "donante",
+  "sponsor": "patrocinador",
+  "finding": "hallazgo",
+  "claim": "afirmación",
+  "auditor": "auditor",
+  "owner": "dueño",
+  "identifier": "identificador",
+  "settled": "zanjado"
+ },
+ "style": "Se trata al lector de usted. «Pull request», «Lean» y «token» quedan en inglés. Comillas « ».",
+ "check": {
+  "proof": [
+   "demostraci",
+   "demostr"
+  ],
+  "reduction": [
+   "reducci"
+  ],
+  "statement": [
+   "enunci"
+  ],
+  "points": [
+   "punto"
+  ],
+  "credit": [
+   "crédito",
+   "acredit"
+  ],
+  "queue": [
+   "cola"
+  ]
+ }
+}

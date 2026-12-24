@@ -1,450 +1,402 @@
 import OMAStatements.S_mo_489896
-import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic
+import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.LinearAlgebra.Pi
+import Mathlib.Tactic.LinearCombination
 
-namespace OMA.Helper_mo_489896
+open OMA.S_mo_489896
+open scoped BigOperators
 
-private theorem base : type_of% (OMA.S_mo_489896.main.1) := by
-  intro k C b
-  have hoff (m : ℕ) : b (2 * m) = 0 := by
-    apply LinearMap.ext
-    intro q
-    refine Submodule.Quotient.induction_on _ q ?_
-    intro x
-    have h : ¬ Even (2 * m + 1) := (Nat.not_even_iff_odd.mpr ⟨m, rfl⟩)
-    change Submodule.Quotient.mk ((if Even (2 * m + 1) then (1 : ℤ) else 0) * x) = 0
-    simp [h]
-  have hon (m : ℕ) (x : ℤ) :
-      b (2 * m + 1) (Submodule.Quotient.mk x) = Submodule.Quotient.mk x := by
-    have h : Even (2 * m + 1 + 1) := ⟨m + 1, by omega⟩
-    change Submodule.Quotient.mk ((if Even (2 * m + 1 + 1) then (1 : ℤ) else 0) * x) = _
-    simp [h]
-  have heven (n : ℕ) (h : Even n) :
-      LinearMap.range ((1 - (-1 : ℤ) ^ n) • (LinearMap.id : ℤ →ₗ[ℤ] ℤ)) = ⊥ := by
-    simp [h.neg_one_pow]
-  have hdiv (x : ℤ) :
-      (Submodule.Quotient.mk x : C (2 * k + 1)) = 0 ↔ ∃ y : ℤ, 2 * y = x := by
-    have h : Odd (2 * k + 1) := ⟨k, rfl⟩
-    rw [Submodule.Quotient.mk_eq_zero]
-    change x ∈ LinearMap.range ((1 - (-1 : ℤ) ^ (2 * k + 1)) •
-      (LinearMap.id : ℤ →ₗ[ℤ] ℤ)) ↔ _
-    norm_num [h.neg_one_pow, LinearMap.mem_range]
-  have hsurj : Function.Surjective (b (2 * k + 1)) := by
-    intro q
-    refine Submodule.Quotient.induction_on _ q ?_
-    exact fun x => ⟨Submodule.Quotient.mk x, hon k x⟩
-  refine ⟨?_, ?_, ?_⟩
-  · rw [LinearMap.range_eq_top.mpr hsurj, Submodule.comap_top]
-    exact ⟨{ toFun := fun _ => PUnit.unit
-             invFun := fun _ => 0
-             left_inv := fun _ => Subsingleton.elim _ _
-             right_inv := fun _ => Subsingleton.elim _ _
-             map_add' := fun _ _ => rfl }⟩
-  · let K := LinearMap.ker (b (2 * k + 1))
-    have hbot : (LinearMap.range (b (2 * k + 2))).comap K.subtype = ⊥ := by
-      have hh : b (2 * k + 2) = 0 := by
-        rw [show 2 * k + 2 = 2 * (k + 1) by omega]
-        exact hoff (k + 1)
-      simp [hh]
-    have hE := heven (2 * k + 1 + 1) ⟨k + 1, by omega⟩
-    let e : C (2 * k + 1 + 1) ≃ₗ[ℤ] ℤ := Submodule.quotEquivOfEqBot _ hE
-    let f : ℤ →+ K :=
-      { toFun := fun y => ⟨Submodule.Quotient.mk (2 * y),
-          LinearMap.mem_ker.mpr ((hon k (2 * y)).trans ((hdiv _).2 ⟨y, rfl⟩))⟩
-        map_zero' := by apply Subtype.ext; simp
-        map_add' := by
-          intro a b
-          apply Subtype.ext
-          change Submodule.Quotient.mk (2 * (a + b)) =
-            Submodule.Quotient.mk (2 * a) + Submodule.Quotient.mk (2 * b)
-          rw [mul_add, Submodule.Quotient.mk_add] }
-    have hf : Function.Bijective f := by
-      constructor
-      · intro a b hab
-        have hh := congrArg (fun z : K => e z.1) hab
-        change 2 * a = 2 * b at hh
-        omega
-      · rintro ⟨q, hq⟩
-        obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ q
-        change b (2 * k + 1) (Submodule.Quotient.mk x) = 0 at hq
-        rw [hon] at hq
-        obtain ⟨y, hy⟩ := (hdiv x).1 hq
-        exact ⟨y, Subtype.ext (congrArg Submodule.Quotient.mk hy)⟩
-    exact ⟨(Submodule.quotEquivOfEqBot _ hbot).toAddEquiv.trans
-      (AddEquiv.ofBijective f hf).symm⟩
-  · have hb : b 0 = 0 := hoff 0
-    have hr : LinearMap.range (b 0) = ⊥ := by simp [hb]
-    exact ⟨(Submodule.quotEquivOfEqBot _ hr).toAddEquiv.trans
-      (Submodule.quotEquivOfEqBot _ (heven 0 (by decide))).toAddEquiv⟩
+namespace OMA.P_mo_489896
 
-private def sign (n : ℕ) : ℤ := (-1) ^ n
+abbrev sign (n : ℕ) : ℤ := (-1) ^ n
 
-private lemma sign_sq (n : ℕ) : sign n * sign n = 1 := by
-  rcases neg_one_pow_eq_or (R := ℤ) n with h | h <;> simp [sign, h]
+lemma sign_even {n : ℕ} (h : Even n) : sign n = 1 := by
+  exact h.neg_one_pow
 
-private lemma sign_last (n : ℕ) : sign n ^ n = sign n := by
-  by_cases hn : Even n
-  · simp [sign, hn.neg_one_pow]
-  · have h := Nat.not_even_iff_odd.mp hn
-    simp [sign, h.neg_one_pow]
+lemma sign_odd {n : ℕ} (h : ¬ Even n) : sign n = -1 := by
+  exact (Nat.not_even_iff_odd.mp h).neg_one_pow
 
-private def pred (n : ℕ) : Fin (n + 1) ≃ Fin (n + 1) where
-  toFun j := ⟨(j.1 + n) % (n + 1), Nat.mod_lt _ (Nat.succ_pos n)⟩
-  invFun j := ⟨(j.1 + 1) % (n + 1), Nat.mod_lt _ (Nat.succ_pos n)⟩
-  left_inv j := Fin.ext (by
-    change ((j.1 + n) % (n + 1) + 1) % (n + 1) = j.1
-    rw [Nat.mod_add_mod, show j.1 + n + 1 = j.1 + 1 * (n + 1) by omega,
-      Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt j.2])
-  right_inv j := Fin.ext (by
-    change ((j.1 + 1) % (n + 1) + n) % (n + 1) = j.1
-    rw [Nat.mod_add_mod, show j.1 + 1 + n = j.1 + 1 * (n + 1) by omega,
-      Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt j.2])
+def par (n : ℕ) : ℤ := if Even n then 0 else 1
 
-private def rot (n : ℕ) : (Fin (n + 1) → ℤ) →ₗ[ℤ] (Fin (n + 1) → ℤ) where
-  toFun x j := sign n * x (pred n j)
-  map_add' x y := by funext j; simp [mul_add]
-  map_smul' r x := by funext j; simp [mul_left_comm]
+lemma par_succ (n : ℕ) : par (n + 1) = 1 - par n := by
+  simp only [par, Nat.even_add_one]
+  split_ifs <;> norm_num
 
-private def coord (n : ℕ) : (Fin (n + 1) → ℤ) →ₗ[ℤ] ℤ where
-  toFun x := ∑ j : Fin (n + 1), sign n ^ j.1 * x j
+lemma par_sign (n : ℕ) : par n + sign n = 1 - par n := by
+  by_cases h : Even n
+  · simp [par, h, sign_even h]
+  · simp [par, h, sign_odd h]
+
+lemma sum_prefix (m k : ℕ) (h : k ≤ m) :
+    (∑ i : Fin m, if i.val < k then sign i.val else 0) = par k := by
+  rw [Fin.sum_univ_eq_sum_range (fun i : ℕ => if i < k then sign i else 0) m]
+  calc
+    _ = ∑ i ∈ Finset.range k, sign i := by
+      rw [← Finset.sum_filter]
+      congr 1
+      ext i
+      simp only [Finset.mem_filter, Finset.mem_range]
+      omega
+    _ = _ := by rw [← Fin.sum_univ_eq_sum_range sign k]; exact Fin.sum_neg_one_pow ℤ k
+
+lemma sum_segment (m j k : ℕ) (hjk : j ≤ k) (hk : k ≤ m) :
+    (∑ i : Fin m, if j ≤ i.val ∧ i.val < k then sign i.val else 0) = par k - par j := by
+  rw [← sum_prefix m k hk, ← sum_prefix m j (hjk.trans hk), ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  split_ifs <;> first | omega | ring
+
+abbrev R (n : ℕ) : Submodule ℤ ℤ :=
+  LinearMap.range ((1 - sign n) • (LinearMap.id : ℤ →ₗ[ℤ] ℤ))
+
+lemma R_even {n : ℕ} (h : Even n) : R n = ⊥ := by
+  simp [R, sign_even h]
+
+lemma R_odd {n : ℕ} (h : ¬ Even n) (x : ℤ) : x ∈ R n ↔ 2 ∣ x := by
+  simp [R, sign_odd h, LinearMap.mem_range, dvd_def, eq_comm]
+
+lemma homology_trivial {K A B D : Type*} [Ring K] [AddCommGroup A] [Module K A]
+    [AddCommGroup B] [Module K B] [AddCommGroup D] [Module K D]
+    (f : A →ₗ[K] B) (g : D →ₗ[K] A)
+    (h : LinearMap.ker f ≤ LinearMap.range g) :
+    Subsingleton (LinearMap.ker f ⧸ (LinearMap.range g).comap (LinearMap.ker f).subtype) :=
+  Submodule.Quotient.subsingleton_iff.mpr (top_unique fun x _ => h x.property)
+
+lemma wt_mul (n j : ℕ) : sign n ^ j * (1 - par j) = 1 - par j := by
+  by_cases h : Even j
+  · rcases neg_one_pow_eq_or ℤ n with hn | hn <;>
+      simp [par, h, sign, hn, h.neg_one_pow]
+  · simp [par, h]
+
+def weight (n : ℕ) : (Fin (n + 1) → ℤ) →ₗ[ℤ] ℤ where
+  toFun x := ∑ j, sign n ^ j.val * x j
   map_add' x y := by simp [mul_add, Finset.sum_add_distrib]
-  map_smul' r x := by
-    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun _ _ => by ring
+  map_smul' r x := by simp [Finset.mul_sum, mul_left_comm]
 
-private lemma coord_single (n : ℕ) (j : Fin (n + 1)) (a : ℤ) :
-    coord n (Pi.single j a) = sign n ^ j.1 * a := by
-  classical
-  unfold coord
-  change (∑ i : Fin (n + 1), sign n ^ i.1 * (Pi.single j a : Fin (n + 1) → ℤ) i) = _
-  rw [Finset.sum_eq_single j]
-  · simp
-  · intro i _ hij
-    simp [Pi.single_eq_of_ne hij]
-  · simp
+lemma weight_single (n : ℕ) (j : Fin (n + 1)) (z : ℤ) :
+    weight n (Pi.single j z) = sign n ^ j.val * z := by
+  change (∑ i, sign n ^ i.val * (Pi.single j z : Fin (n+1) → ℤ) i) = _
+  simp [Pi.single_apply, mul_ite]
 
-private lemma coord_rot (n : ℕ) (x : Fin (n + 1) → ℤ) : coord n (rot n x) = coord n x := by
-  change (∑ j : Fin (n + 1), sign n ^ j.1 * (sign n * x (pred n j))) =
-    ∑ j : Fin (n + 1), sign n ^ j.1 * x j
-  apply Fintype.sum_equiv (pred n)
-  intro j
-  rw [← mul_assoc]
-  congr 1
-  change sign n ^ j.1 * sign n = sign n ^ ((j.1 + n) % (n + 1))
-  by_cases hj : j.1 = 0
-  · simp [hj, Nat.mod_eq_of_lt (Nat.lt_succ_self n), sign_last]
-  · have hm : (j.1 + n) % (n + 1) = j.1 - 1 := by
-      rw [show j.1 + n = (j.1 - 1) + 1 * (n + 1) by omega,
-        Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (by omega)]
-    rw [hm, show j.1 = (j.1 - 1) + 1 by omega, pow_succ, mul_assoc, sign_sq, mul_one]
-    congr 1
+lemma pow_cycle (n : ℕ) : sign n ^ (n + 1) = 1 := by
+  by_cases h : Even n
+  · simp [sign_even h]
+  · rw [sign_odd h]
+    exact (Nat.even_add_one.mpr h).neg_one_pow
 
-private abbrev relations (n : ℕ) := LinearMap.range (LinearMap.id - rot n)
-
-private abbrev coinv (n : ℕ) := (Fin (n + 1) → ℤ) ⧸ relations n
-
-private lemma relations_eq_ker (n : ℕ) : relations n = LinearMap.ker (coord n) := by
-  let q := (relations n).mkQ
-  have hrel (x : Fin (n + 1) → ℤ) : q (rot n x) = q x := by
-    have hz : q (x - rot n x) = 0 := by
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-      exact ⟨x, rfl⟩
-    exact (sub_eq_zero.mp (by simpa only [map_sub] using hz)).symm
-  have hstep (i : ℕ) (hi : i + 1 < n + 1) (a : ℤ) :
-      rot n (Pi.single (⟨i, by omega⟩ : Fin (n + 1)) a) =
-        sign n • Pi.single (⟨i + 1, hi⟩ : Fin (n + 1)) a := by
-    have he : (pred n).symm ⟨i, by omega⟩ = ⟨i + 1, hi⟩ :=
-      Fin.ext (Nat.mod_eq_of_lt hi)
-    funext j
-    change sign n * (Pi.single ⟨i, by omega⟩ a : Fin (n + 1) → ℤ) (pred n j) =
-      sign n * (Pi.single ⟨i + 1, hi⟩ a : Fin (n + 1) → ℤ) j
-    have heq : pred n j = ⟨i, by omega⟩ ↔ j = ⟨i + 1, hi⟩ := by
-      rw [← he, Equiv.eq_symm_apply]
-    simp only [Pi.single_apply, heq]
-  have hsingle (i : ℕ) (hi : i < n + 1) (a : ℤ) :
-      q (Pi.single (⟨i, hi⟩ : Fin (n + 1)) a) =
-        (sign n ^ i * a) • q (Pi.single (0 : Fin (n + 1)) 1) := by
-    induction i with
-    | zero =>
-      have h : (Pi.single (⟨0, hi⟩ : Fin (n + 1)) a : Fin (n + 1) → ℤ) =
-          a • Pi.single 0 1 := by
-        rw [← Pi.single_smul]
+lemma shift_single (n : ℕ) (t : (Fin (n+1) → ℤ) →ₗ[ℤ] (Fin (n+1) → ℤ))
+    (ht : ∀ x j, t x j = sign n * x ⟨(j.val+n)%(n+1), Nat.mod_lt _ (by omega)⟩)
+    (j : Fin (n+1)) (z : ℤ) :
+    t (Pi.single j z) = Pi.single (j + 1) (sign n * z) := by
+  funext i
+  rw [ht]
+  simp only [Pi.single_apply]
+  have he : (⟨(i.val+n)%(n+1), Nat.mod_lt _ (by omega)⟩ : Fin (n+1)) = j ↔ i = j + 1 := by
+    simp only [Fin.ext_iff, Fin.val_add, Fin.val_one']
+    rw [Nat.add_mod_mod]
+    have hi := i.isLt
+    have hj := j.isLt
+    by_cases h0 : i.val = 0
+    · rw [h0, zero_add, Nat.mod_eq_of_lt (by omega : n < n+1)]
+      by_cases h : j.val = n
+      · rw [h, Nat.mod_self]
         simp
-      rw [h, map_smul, pow_zero, one_mul]
-    | succ i ih =>
-      have hh := hrel (Pi.single (⟨i, by omega⟩ : Fin (n + 1)) a)
-      rw [hstep i hi, map_smul, ih (by omega)] at hh
-      calc
-        q (Pi.single (⟨i + 1, hi⟩ : Fin (n + 1)) a) =
-            sign n • (sign n • q (Pi.single (⟨i + 1, hi⟩ : Fin (n + 1)) a)) := by
-              rw [smul_smul, sign_sq, one_smul]
-        _ = _ := by
-          rw [hh, smul_smul, pow_succ]
-          congr 1
+      · rw [Nat.mod_eq_of_lt (by omega : j.val + 1 < n+1)]
+        omega
+    · have heq : i.val + n = i.val - 1 + (n+1) := by omega
+      rw [heq, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega : i.val - 1 < n+1)]
+      by_cases h : j.val = n
+      · rw [h, Nat.mod_self]
+        omega
+      · rw [Nat.mod_eq_of_lt (by omega : j.val + 1 < n+1)]
+        omega
+  simp only [he, mul_ite, mul_zero]
+
+lemma quotient_weight (n : ℕ) (t : (Fin (n+1) → ℤ) →ₗ[ℤ] (Fin (n+1) → ℤ))
+    (ht : ∀ x j, t x j = sign n * x ⟨(j.val+n)%(n+1), Nat.mod_lt _ (by omega)⟩) :
+    LinearMap.range (LinearMap.id - t) = LinearMap.ker (weight n) := by
+  let p := LinearMap.range (LinearMap.id - t)
+  have shift (x : Fin (n+1) → ℤ) : p.mkQ x = p.mkQ (t x) := by
+    rw [← sub_eq_zero, ← map_sub, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    exact ⟨x, rfl⟩
+  refine le_antisymm ?_ ?_
+  · have hmap : (weight n).comp t = weight n := by
+      apply LinearMap.pi_ext
+      intro j z
+      simp only [LinearMap.comp_apply, shift_single n t ht, weight_single]
+      rw [Fin.val_add, Fin.val_one', Nat.add_mod_mod]
+      by_cases h : j.val + 1 < n + 1
+      · rw [Nat.mod_eq_of_lt h, pow_succ]
+        have hs : sign n * sign n = 1 := by
+          simp [sign, ← pow_add, ← two_mul, pow_mul]
+        linear_combination (sign n ^ j.val * z) * hs
+      · have hj : j.val + 1 = n + 1 := by omega
+        rw [hj, Nat.mod_self, pow_zero, one_mul]
+        have hs := pow_cycle n
+        rw [← hj, pow_succ] at hs
+        by_cases hn : Even n
+        · simp [sign_even hn]
+        · rw [sign_odd hn] at hs ⊢
+          linear_combination z * hs
+    rintro x ⟨y, rfl⟩
+    change weight n (y - t y) = 0
+    rw [map_sub, ← LinearMap.comp_apply, hmap, sub_self]
+  · have hsingle (a : ℕ) (ha : a < n + 1) (z : ℤ) :
+        p.mkQ (Pi.single ⟨a, ha⟩ z) =
+          p.mkQ (Pi.single (0 : Fin (n+1)) (sign n ^ a * z)) := by
+      induction a generalizing z with
+      | zero => simp
+      | succ a ih =>
+        have ha' : a < n + 1 := by omega
+        have hidx : (⟨a, ha'⟩ : Fin (n+1)) + 1 = ⟨a+1, ha⟩ := by
+          simp [Fin.ext_iff, Fin.val_add, Fin.val_one', Nat.add_mod_mod, Nat.mod_eq_of_lt ha]
+        have hs : sign n * sign n = 1 := by simp [sign, ← pow_add, ← two_mul, pow_mul]
+        calc
+          _ = p.mkQ (t (Pi.single ⟨a, ha'⟩ (sign n * z))) := by
+            rw [shift_single n t ht, hidx, ← mul_assoc, hs, one_mul]
+          _ = _ := by rw [← shift, ih ha' (sign n * z), pow_succ, mul_assoc]
+    have hmap : p.mkQ = (p.mkQ.comp (LinearMap.single ℤ (fun _ : Fin (n+1) => ℤ) 0)).comp
+        (weight n) := by
+      apply LinearMap.pi_ext
+      intro j z
+      exact (hsingle j.val j.isLt z).trans (by simp [weight_single])
+    intro x hx
+    have hh := DFunLike.congr_fun hmap x
+    simp only [LinearMap.comp_apply, LinearMap.mem_ker.mp hx, map_zero] at hh
+    change (Submodule.Quotient.mk x : _ ⧸ p) = 0 at hh
+    rwa [Submodule.Quotient.mk_eq_zero] at hh
+
+end OMA.P_mo_489896
+
+open OMA.P_mo_489896
+
+set_option maxHeartbeats 2000000 in
+theorem OMA.solution : type_of% @OMA.S_mo_489896.main := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro k C b
+    have zero_d (n : ℕ) (h : ¬ Even (n + 1)) : b n = 0 := by
+      apply LinearMap.ext
+      intro x
+      obtain ⟨z, rfl⟩ := (R (n+1)).mkQ_surjective x
+      change (R n).mkQ ((if Even (n+1) then (1 : ℤ) else 0) * z) = 0
+      simp [h]
+    have even_d (n : ℕ) (h : Even (n + 1)) (z : ℤ) :
+        b n ((R (n+1)).mkQ z) = (R n).mkQ z := by
+      change (R n).mkQ ((if Even (n+1) then (1 : ℤ) else 0) * z) = _
+      simp [h]
+    have odd₁ : ¬ Even (2*k+1) := by rw [Nat.even_iff]; omega
+    have even₂ : Even (2*k+1+1) := by rw [Nat.even_iff]; omega
+    have odd₂ : ¬ Even (2*k+2+1) := by rw [Nat.even_iff]; omega
+    have zb := zero_d (2*k) odd₁
+    have zc := zero_d (2*k+2) odd₂
+    have sur : Function.Surjective (b (2*k+1)) := by
+      intro y
+      obtain ⟨z, rfl⟩ := (R (2*k+1)).mkQ_surjective y
+      exact ⟨_, even_d _ even₂ z⟩
+    letI := homology_trivial (b (2*k)) (b (2*k+1))
+      (by rw [LinearMap.range_eq_top.mpr sur]; exact le_top)
+    refine ⟨⟨AddEquiv.ofBijective (0 : _ →+ PUnit) ⟨fun _ _ _ => Subsingleton.elim .., fun _ => ⟨0, rfl⟩⟩⟩, ?_, ?_⟩
+    · let e : ℤ →ₗ[ℤ] LinearMap.ker (b (2*k+1)) :=
+        (((R (2*k+1+1)).mkQ).comp ((2 : ℤ) • LinearMap.id)).codRestrict _ fun z => by
+          change b (2*k+1) ((R (2*k+1+1)).mkQ (2*z)) = 0
+          rw [even_d _ even₂, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+            R_odd odd₁]
+          exact dvd_mul_right _ _
+      have he (z : ℤ) : (e z : C (2*k+1+1)) = (R (2*k+1+1)).mkQ (2*z) := rfl
+      have bij : Function.Bijective e := by
+        constructor
+        · intro x y h
+          have hh : (e x).val = (e y).val := congrArg Subtype.val h
+          rw [he, he] at hh
+          have hj := congrArg ((R (2*k+1+1)).quotEquivOfEqBot (R_even even₂)) hh
+          simp [Submodule.mkQ_apply] at hj
+          omega
+        · intro y
+          obtain ⟨z, hz⟩ := (R (2*k+1+1)).mkQ_surjective y.val
+          have h := y.property
+          change b (2*k+1) y.val = 0 at h
+          rw [← hz, even_d _ even₂, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+            R_odd odd₁] at h
+          obtain ⟨u, rfl⟩ := h
+          exact ⟨u, Subtype.ext ((he u).trans hz)⟩
+      have hp : (LinearMap.range (b (2*k+2))).comap (LinearMap.ker (b (2*k+1))).subtype = ⊥ := by
+        simp [zc]
+      exact ⟨((Submodule.quotEquivOfEqBot _ hp).trans (LinearEquiv.ofBijective e bij).symm).toAddEquiv⟩
+    · have hz : LinearMap.range (b 0) = ⊥ := by rw [zero_d 0 (by decide), LinearMap.range_zero]
+      exact ⟨((Submodule.quotEquivOfEqBot _ hz).trans
+        ((R 0).quotEquivOfEqBot (R_even (by decide)))).toAddEquiv⟩
+  · intro t C B
+    have ht n x j : t n x j = sign n * x ⟨(j.val+n)%(n+1), Nat.mod_lt _ (by omega)⟩ := rfl
+    have hk n := quotient_weight n (t n) (ht n)
+    have ws (n : ℕ) : Function.Surjective (weight n) := fun z =>
+      ⟨Pi.single 0 z, by simp [weight_single]⟩
+    let E (n : ℕ) : C n ≃ₗ[ℤ] ℤ :=
+      (Submodule.quotEquivOfEq _ _ (hk n)).trans
+        ((weight n).quotKerEquivOfSurjective (ws n))
+    have hE (n : ℕ) (x : Fin (n+1) → ℤ) : E n (Submodule.Quotient.mk x) = weight n x := by
+      change (weight n).quotKerEquivOfSurjective (ws n) (Submodule.Quotient.mk x) = _
+      exact LinearMap.quotKerEquivOfSurjective_apply_mk _ _ _
+    have calcB (n : ℕ) (x : Fin (n+2) → ℤ) (j : Fin (n+1)) :
+        B n x j = (1 - par j.val) * x j.succ +
+          (1 - par (n+1) - par j.val) * x j.castSucc +
+          (if j.val = 0 then sign (n+1) * x (Fin.last (n+1)) else 0) := by
+      change (∑ i : Fin (n+2),
+        (sign i.val * (if i.val < j.val + 1 then
+          (if h : j.val+1 < n+2 then x ⟨j.val+1,h⟩ else 0) else 0) +
+        sign i.val * (if j.val ≤ i.val ∧ i.val < n+1 then x ⟨j.val, by omega⟩ else 0))) +
+        sign (n+1) * (if j.val = 0 then x 0 + x (Fin.last (n+1)) else x j.castSucc) = _
+      have hc : j.val+1 < n+2 := by omega
+      simp only [dif_pos hc, show (⟨j.val+1,hc⟩ : Fin (n+2)) = j.succ by rfl,
+        show (⟨j.val, (by omega : j.val < n+2)⟩ : Fin (n+2)) = j.castSucc by rfl,
+        Finset.sum_add_distrib]
+      have factor (P : Fin (n+2) → Prop) [DecidablePred P] (z : ℤ) :
+          (∑ i, sign i.val * (if P i then z else 0)) =
+            (∑ i, if P i then sign i.val else 0) * z := by
+        rw [Finset.sum_mul]
+        apply Finset.sum_congr rfl
+        intro i _
+        split_ifs <;> simp
+      rw [factor, factor, sum_prefix _ _ (by omega), sum_segment _ _ _ (by omega) (by omega), par_succ]
+      have hs := par_sign (n+1)
+      split_ifs with h
+      · have hj : j.castSucc = 0 := Fin.ext h
+        rw [hj]
+        linear_combination x 0 * hs
+      · linear_combination x j.castSucc * hs
+    have calcW (n : ℕ) (x : Fin (n+2) → ℤ) :
+        weight n (B n x) = (1 - par (n+1)) * weight (n+1) x := by
+      change (∑ j : Fin (n+1), sign n ^ j.val * B n x j) =
+        (1 - par (n+1)) * ∑ j : Fin (n+2), sign (n+1) ^ j.val * x j
+      simp_rw [calcB, mul_add, ← mul_assoc, wt_mul, Finset.sum_add_distrib]
+      have hlast : (∑ j : Fin (n+1), sign n ^ j.val *
+          (if j.val = 0 then sign (n+1) * x (Fin.last (n+1)) else 0)) =
+          sign (n+1) * x (Fin.last (n+1)) := by
+        have hv (j : Fin (n+1)) : j.val = 0 ↔ j = 0 :=
+          ⟨fun h => Fin.ext h, fun h => by subst j; rfl⟩
+        simp [mul_ite, hv]
+      rw [hlast]
+      rw [Fin.sum_univ_castSucc (fun j : Fin (n+1) => (1 - par j.val) * x j.succ),
+        Fin.sum_univ_succ (fun j : Fin (n+1) =>
+          sign n ^ j.val * (1 - par (n+1) - par j.val) * x j.castSucc)]
+      have hs (j : Fin n) :
+          (1 - par j.castSucc.val) * x j.castSucc.succ +
+            sign n ^ j.succ.val * (1 - par (n+1) - par j.succ.val) * x j.succ.castSucc =
+              (1 - par (n+1)) * x j.succ.castSucc := by
+        have hj : j.castSucc.succ = j.succ.castSucc := rfl
+        rw [hj]
+        simp only [Fin.val_castSucc, Fin.val_succ]
+        rw [par_succ j.val]
+        by_cases hn : Even n
+        · have h1 : par (n+1) = 1 := if_neg fun h => (Nat.even_add_one.mp h) hn
+          rw [h1, sign_even hn, one_pow]
           ring
-  let f : ℤ →ₗ[ℤ] coinv n := LinearMap.toSpanSingleton ℤ _ (q (Pi.single 0 1))
-  have hq : q = f.comp (coord n) := by
-    apply LinearMap.pi_ext
-    intro j a
-    rw [LinearMap.comp_apply, coord_single]
-    exact hsingle j.1 j.2 a
-  apply le_antisymm
-  · rintro _ ⟨x, rfl⟩
-    simp [coord_rot]
-  · intro x hx
-    apply (Submodule.Quotient.mk_eq_zero (p := relations n)).mp
-    change q x = 0
-    rw [hq, LinearMap.comp_apply, LinearMap.mem_ker.mp hx, map_zero]
-
-private def oddIndicator (n : ℕ) : ℤ := if Even n then 0 else 1
-
-private lemma indicator_diff (n : ℕ) : oddIndicator (n + 1) - oddIndicator n = sign n := by
-  by_cases hn : Even n
-  · simp [oddIndicator, Nat.even_add_one, hn, sign, hn.neg_one_pow]
-  · simp [oddIndicator, Nat.even_add_one, hn, sign,
-      (Nat.not_even_iff_odd.mp hn).neg_one_pow]
-
-private lemma sign_sum (m : ℕ) : (∑ i ∈ Finset.range m, sign i) = oddIndicator m := by
-  induction m with
-  | zero => simp [oddIndicator]
-  | succ m ih =>
-    rw [Finset.sum_range_succ, ih, ← indicator_diff]
-    ring
-
-private lemma prefix_sum (m n : ℕ) (hm : m ≤ n) :
-    (∑ i ∈ Finset.range n, if i < m then sign i else 0) = oddIndicator m := by
-  rw [← Finset.sum_filter]
-  have h : (Finset.range n).filter (· < m) = Finset.range m := by
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_range]
-    omega
-  rw [h, sign_sum]
-
-private def rawValue (n : ℕ) (x : Fin (n + 2) → ℤ) (j : Fin (n + 1)) : ℤ :=
-  (∑ i : Fin (n + 2),
-    ((-1 : ℤ) ^ i.1 *
-      (if i.1 < j.1 + 1 then
-        (if h : j.1 + 1 < n + 2 then x ⟨j.1 + 1, h⟩ else 0)
-       else 0) +
-     (-1 : ℤ) ^ i.1 *
-      (if j.1 ≤ i.1 ∧ i.1 < n + 1 then x ⟨j.1, by omega⟩ else 0))) +
-  (-1 : ℤ) ^ (n + 1) *
-    (if j.1 = 0 then x ⟨0, Nat.succ_pos _⟩ + x ⟨n + 1, Nat.lt_succ_self _⟩
-     else x ⟨j.1, by omega⟩)
-
-private lemma rawValue_eq (n : ℕ) (x : Fin (n + 2) → ℤ) (j : Fin (n + 1)) :
-    rawValue n x j = oddIndicator (j.1 + 1) * x ⟨j.1 + 1, by omega⟩ +
-      (oddIndicator n - oddIndicator j.1) * x ⟨j.1, by omega⟩ +
-      (if j = 0 then sign (n + 1) * x (Fin.last (n + 1)) else 0) := by
-  let a := x ⟨j.1, by omega⟩
-  let b := x ⟨j.1 + 1, by omega⟩
-  let c := x (Fin.last (n + 1))
-  have hs₁ :
-      (∑ i ∈ Finset.range (n + 2), sign i * (if i < j.1 + 1 then b else 0)) =
-        oddIndicator (j.1 + 1) * b := by
-    rw [← prefix_sum (j.1 + 1) (n + 2) (by omega), Finset.sum_mul]
-    exact Finset.sum_congr rfl fun i _ => by split_ifs <;> simp
-  have hs₂ :
-      (∑ i ∈ Finset.range (n + 2), sign i * (if j.1 ≤ i ∧ i < n + 1 then a else 0)) =
-        (oddIndicator (n + 1) - oddIndicator j.1) * a := by
-    rw [← prefix_sum (n + 1) (n + 2) (by omega),
-      ← prefix_sum j.1 (n + 2) (by omega), ← Finset.sum_sub_distrib, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    by_cases h : i < j.1
-    · have h' : i < n + 1 := by omega
-      simp [h, h', Nat.not_le.mpr h]
-    · have h' : j.1 ≤ i := by omega
-      by_cases h'' : i < n + 1 <;> simp [h, h', h'']
-  unfold rawValue
-  simp only [dif_pos (show j.1 + 1 < n + 2 by omega), Finset.sum_add_distrib]
-  change ((∑ i : Fin (n + 2), sign i.1 * (if i.1 < j.1 + 1 then b else 0)) +
-      (∑ i : Fin (n + 2), sign i.1 * (if j.1 ≤ i.1 ∧ i.1 < n + 1 then a else 0))) +
-    sign (n + 1) * (if j.1 = 0 then x ⟨0, Nat.succ_pos _⟩ + c else a) =
-      oddIndicator (j.1 + 1) * b + (oddIndicator n - oddIndicator j.1) * a +
-        (if j = 0 then sign (n + 1) * c else 0)
-  rw [Fin.sum_univ_eq_sum_range (fun i : ℕ => sign i * (if i < j.1 + 1 then b else 0)),
-    Fin.sum_univ_eq_sum_range (fun i : ℕ => sign i * (if j.1 ≤ i ∧ i < n + 1 then a else 0)),
-    hs₁, hs₂]
-  have hsign : sign (n + 1) = oddIndicator n - oddIndicator (n + 1) := by
-    rw [show n + 1 = n.succ by rfl, sign, pow_succ]
-    change sign n * (-1) = _
-    rw [← indicator_diff n]
-    ring
-  by_cases hj : j = 0
-  · subst j
-    simp only [Fin.val_zero, if_true]
-    change _ + sign (n + 1) * (a + c) = _
-    rw [hsign]
-    ring
-  · have hj' : j.1 ≠ 0 := fun h => hj (Fin.ext h)
-    rw [if_neg hj, if_neg hj', hsign]
-    ring
-
-private lemma telescoping (n : ℕ) (f : ℕ → ℤ) :
-    (∑ i ∈ Finset.range n, (f (i + 1) - f i)) = f n - f 0 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, ih]
-    ring
-
-private lemma coord_raw (n : ℕ) (x : Fin (n + 2) → ℤ) (v : Fin (n + 1) → ℤ)
-    (hv : ∀ j, v j = rawValue n x j) :
-    coord n v = oddIndicator n * coord (n + 1) x := by
-  let y (i : ℕ) := if h : i < n + 2 then x ⟨i, h⟩ else 0
-  let f (i : ℕ) := oddIndicator i * y i
-  have hf : (∑ j : Fin (n + 1), (f (j.1 + 1) - f j.1)) = f (n + 1) - f 0 := by
-    rw [Fin.sum_univ_eq_sum_range (fun j : ℕ => f (j + 1) - f j), telescoping]
-  have hy (j : ℕ) (hj : j < n + 2) : y j = x ⟨j, hj⟩ := dif_pos hj
-  have hyLast : y (n + 1) = x (Fin.last (n + 1)) := hy _ _
-  have hzero : f 0 = 0 := by simp [f, oddIndicator]
-  have hsplit : (∑ j : Fin (n + 1), y j.1) + y (n + 1) = ∑ j : Fin (n + 2), x j := by
-    rw [Fin.sum_univ_castSucc x, hyLast]
-    congr 1
-    exact Finset.sum_congr rfl fun j _ => hy _ _
-  have hterm (j : Fin (n + 1)) :
-      sign n ^ j.1 * v j = oddIndicator n * y j.1 + (f (j.1 + 1) - f j.1) +
-        (if j = 0 then sign (n + 1) * y (n + 1) else 0) := by
-    rw [hv, rawValue_eq, ← hyLast, ← hy (j.1 + 1) (by omega), ← hy j.1 (by omega)]
-    by_cases hj : Even j.1
-    · by_cases hn : Even n <;>
-        simp [f, oddIndicator, sign, neg_one_pow_eq_ite, Nat.even_add_one, hn, hj]
-      ring
-    · have hj0 : j ≠ 0 := fun h => hj (by simp [h])
-      by_cases hn : Even n <;>
-        simp [f, oddIndicator, sign, neg_one_pow_eq_ite, Nat.even_add_one, hn, hj, hj0]
-  change (∑ j : Fin (n + 1), sign n ^ j.1 * v j) =
-    oddIndicator n * ∑ j : Fin (n + 2), sign (n + 1) ^ j.1 * x j
-  simp_rw [hterm]
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, hf, hzero,
-    Finset.sum_ite_eq']
-  simp only [Finset.mem_univ, if_true, sub_zero, f]
-  by_cases hn : Even n
-  · simp [oddIndicator, sign, neg_one_pow_eq_ite, Nat.even_add_one, hn]
-  · have hs : sign (n + 1) = 1 := (Nat.even_add_one.mpr hn).neg_one_pow
-    simpa [oddIndicator, Nat.even_add_one, hn, hs] using hsplit
-
-private theorem weight : type_of% (OMA.S_mo_489896.main.2.1) := by
-  intro t C raw
-  have hraw (n : ℕ) (x : Fin (n + 2) → ℤ) :
-      coord n (raw n x) = oddIndicator n * coord (n + 1) x :=
-    coord_raw n x (raw n x) fun _ => rfl
-  let d (n : ℕ) : C (n + 1) →ₗ[ℤ] C n :=
-    (relations (n + 1)).liftQ ((relations n).mkQ.comp (raw n)) (by
+        · have h0 : par (n+1) = 0 := if_pos (Nat.even_add_one.mpr hn)
+          rw [h0]
+          have hw := wt_mul n (j.val+1)
+          rw [par_succ] at hw
+          linear_combination x j.succ.castSucc * hw
+      have hmid : (∑ j : Fin n, (1 - par j.castSucc.val) * x j.castSucc.succ) +
+          (∑ j : Fin n, sign n ^ j.succ.val * (1 - par (n+1) - par j.succ.val) *
+            x j.succ.castSucc) = ∑ j : Fin n, (1 - par (n+1)) * x j.succ.castSucc := by
+        rw [← Finset.sum_add_distrib]
+        exact Finset.sum_congr rfl fun j _ => hs j
+      rw [Fin.sum_univ_succ (fun j : Fin (n+2) => sign (n+1) ^ j.val * x j),
+        Fin.sum_univ_castSucc (fun j : Fin (n+1) => sign (n+1) ^ j.succ.val * x j.succ)]
+      have hl := par_sign (n+1)
+      have hp := par_succ n
+      have hsign (j : ℕ) : (1 - par (n+1)) * sign (n+1) ^ j = 1 - par (n+1) := by
+        by_cases hn : Even (n+1)
+        · rw [sign_even hn, one_pow, mul_one]
+        · rw [show par (n+1) = 1 from if_neg hn]
+          ring
+      simp only [mul_add, Finset.mul_sum, ← mul_assoc, hsign, Fin.val_zero, pow_zero,
+        one_mul, show par 0 = 0 by decide, sub_zero, Fin.val_last]
+      have hj : (Fin.last n).succ = Fin.last (n+1) := rfl
+      have hzero : (0 : Fin (n+1)).castSucc = 0 := Fin.ext (by simp)
+      rw [hj, hzero]
+      have hj' (j : Fin n) : j.castSucc.succ = j.succ.castSucc := rfl
+      simp_rw [hj'] at *
+      linear_combination hmid + x (Fin.last (n+1)) * (hl - hp)
+    let d (n : ℕ) : C (n+1) →ₗ[ℤ] C n :=
+      (E n).symm.toLinearMap.comp ((1-par (n+1)) • (E (n+1)).toLinearMap)
+    have hd n x : E n (d n x) = (1 - par (n+1)) * E (n+1) x := by simp [d]
+    refine ⟨d, ?_, ?_, ?_, ?_⟩
+    · intro n x
+      apply (E n).injective
+      rw [hd, hE, hE, calcW]
+    · intro n x
+      apply (E n).injective
+      rw [hd n, hd (n+1), par_succ (n+1), map_zero]
+      by_cases h : Even (n+1)
+      · rw [show par (n+1) = 0 from if_pos h]
+        ring
+      · rw [show par (n+1) = 1 from if_neg h]
+        ring
+    · have h : d 0 = 0 := by
+        apply LinearMap.ext
+        intro x
+        apply (E 0).injective
+        rw [hd]
+        simp [par]
+      exact ⟨((Submodule.quotEquivOfEqBot _ (by simp [h])).trans (E 0)).toAddEquiv⟩
+    · intro n
+      apply homology_trivial
       intro x hx
-      change ((relations n).mkQ (raw n x)) = 0
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, relations_eq_ker,
-        LinearMap.mem_ker, hraw]
-      rw [relations_eq_ker, LinearMap.mem_ker] at hx
-      simp [hx])
-  let e (n : ℕ) : C n ≃ₗ[ℤ] ℤ :=
-    (Submodule.quotEquivOfEq _ _ (relations_eq_ker n)).trans
-      ((coord n).quotKerEquivOfSurjective (by
-        intro a
-        exact ⟨Pi.single 0 a, by simp [coord_single]⟩))
-  have hd (n : ℕ) (x : Fin (n + 2) → ℤ) :
-      d n (Submodule.Quotient.mk x) = Submodule.Quotient.mk (raw n x) := rfl
-  have he (n : ℕ) (x : Fin (n + 1) → ℤ) :
-      e n (Submodule.Quotient.mk x) = coord n x := rfl
-  have hde (n : ℕ) (q : C (n + 1)) :
-      e n (d n q) = oddIndicator n * e (n + 1) q := by
-    obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective (relations (n + 1)) q
-    change e n (d n (Submodule.Quotient.mk x)) =
-      oddIndicator n * e (n + 1) (Submodule.Quotient.mk x)
-    rw [hd, he, he, hraw]
-  have hoff (n : ℕ) (hn : Even n) : d n = 0 := by
-    apply LinearMap.ext
-    intro q
-    apply (e n).injective
-    simp [hde, oddIndicator, hn]
-  have hon (n : ℕ) (hn : ¬ Even n) (q : C (n + 1)) :
-      e n (d n q) = e (n + 1) q := by simp [hde, oddIndicator, hn]
-  refine ⟨d, hd, ?_, ?_, ?_⟩
-  · intro n q
-    by_cases hn : Even n
-    · simp [hoff n hn]
-    · simp [hoff (n + 1) (Nat.even_add_one.mpr hn)]
-  · have hr : LinearMap.range (d 0) = ⊥ := by simp [hoff 0 (by decide)]
-    exact ⟨(Submodule.quotEquivOfEqBot _ hr).toAddEquiv.trans (e 0).toAddEquiv⟩
-  · intro n
-    by_cases hn : Even n
-    · have hn' : ¬ Even (n + 1) := fun h => (Nat.even_add_one.mp h) hn
-      have hs : Function.Surjective (d (n + 1)) := by
-        intro q
-        refine ⟨(e (n + 2)).symm (e (n + 1) q), (e (n + 1)).injective ?_⟩
-        rw [hon (n + 1) hn', LinearEquiv.apply_symm_apply]
-      rw [LinearMap.range_eq_top.mpr hs, Submodule.comap_top]
-      infer_instance
-    · have hi : Function.Injective (d n) := by
-        intro q q' h
-        apply (e (n + 1)).injective
-        rw [← hon n hn q, ← hon n hn q', h]
-      have : Subsingleton ↥(LinearMap.ker (d n)) := by
-        rw [LinearMap.ker_eq_bot.mpr hi]
-        infer_instance
-      infer_instance
-
-private theorem dual : type_of% (OMA.S_mo_489896.main.2.2) := by
-  intro t C b d
-  have hb (x : Fin 2 × Fin 2 → ℤ) : b x = 0 := by
-    funext a
-    change (if a = 0 then x (0, 0) - x (0, 0)
-      else x (0, 1) + x (1, 0) - (x (1, 0) + x (0, 1))) = 0
-    split_ifs <;> ring
-  have hb' : b = 0 := LinearMap.ext hb
-  refine ⟨hb, ⟨(Submodule.quotEquivOfEqBot _ (by simp [hb'])).toAddEquiv⟩, ?_⟩
-  let f : (Fin 2 × Fin 2 → ℤ) →ₗ[ℤ] ZMod 2 :=
-    { toFun := fun x => (x (1, 1) : ZMod 2)
-      map_add' := by simp
-      map_smul' := by simp }
-  have even_cast (a : ℤ) : ((2 * a : ℤ) : ZMod 2) = 0 := by
-    have hz : (2 : ZMod 2) = 0 := by decide
-    rw [Int.cast_mul, Int.cast_ofNat, hz, zero_mul]
-  let g : C →ₗ[ℤ] ZMod 2 := Submodule.liftQ _ f (by
-    rintro _ ⟨x, rfl⟩
-    change ((x (1, 1) - -x (1, 1) : ℤ) : ZMod 2) = 0
-    rw [show x (1, 1) - -x (1, 1) = 2 * x (1, 1) by ring]
-    exact even_cast _)
-  let h : (C ⧸ LinearMap.range ((Submodule.mkQ _).comp d)) →ₗ[ℤ] ZMod 2 :=
-    Submodule.liftQ _ g (by
+      by_cases h : Even (n+1)
+      · have hz := LinearMap.mem_ker.mp hx
+        have hx' := congrArg (E n) hz
+        rw [hd] at hx'
+        have : x = 0 := (E (n+1)).injective (by simpa only [par, if_pos h, sub_zero, one_mul, map_zero] using hx')
+        simp [this]
+      · refine ⟨(E (n+2)).symm (E (n+1) x), (E (n+1)).injective ?_⟩
+        rw [hd, par_succ (n+1)]
+        simp only [par, if_neg h, sub_self, sub_zero, one_mul, LinearEquiv.apply_symm_apply]
+  · intro t C b B
+    have hb : b = 0 := by
+      apply LinearMap.ext
+      intro x
+      funext j
+      change (if j = 0 then x (0,0) - x (0,0) else
+        (x (0,1) + x (1,0)) - (x (1,0) + x (0,1))) = 0
+      split_ifs <;> ring
+    refine ⟨by simp [hb], ⟨(Submodule.quotEquivOfEqBot _ (by simp [hb])).toAddEquiv⟩, ?_⟩
+    let p := LinearMap.range (LinearMap.id - t)
+    let q := LinearMap.range (p.mkQ.comp B)
+    let f : (Fin 2 × Fin 2 → ℤ) →ₗ[ℤ] ZMod 2 :=
+      (Int.castAddHom (ZMod 2)).toIntLinearMap.comp (LinearMap.proj (1,1))
+    have hp : p ≤ LinearMap.ker f := by
       rintro _ ⟨x, rfl⟩
-      change ((x (0, 1, 1) + x (1, 0, 1) - (x (1, 0, 1) + x (1, 1, 0)) +
-        (x (0, 1, 1) + x (1, 1, 0)) : ℤ) : ZMod 2) = 0
-      convert even_cast (x (0, 1, 1)) using 2
-      ring)
-  have hmk (x : Fin 2 × Fin 2 → ℤ) :
-      h (Submodule.Quotient.mk (Submodule.Quotient.mk x)) = (x (1, 1) : ZMod 2) := rfl
-  have hs : Function.Surjective h := by
-    intro c
-    refine ⟨Submodule.Quotient.mk (Submodule.Quotient.mk (fun _ => (c.val : ℤ))), ?_⟩
-    rw [hmk, Int.cast_natCast, ZMod.natCast_zmod_val]
-  have hi : Function.Injective h := by
-    apply LinearMap.ker_eq_bot.mp
-    rw [eq_bot_iff]
-    intro u hu
-    obtain ⟨v, rfl⟩ := Submodule.mkQ_surjective _ u
-    obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ v
-    rw [LinearMap.mem_ker, Submodule.mkQ_apply, Submodule.mkQ_apply, hmk] at hu
-    obtain ⟨a, ha⟩ : (2 : ℤ) ∣ x (1, 1) := by
-      simpa using (ZMod.intCast_zmod_eq_zero_iff_dvd (x (1, 1)) 2).mp hu
-    rw [Submodule.mem_bot, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    let z : Fin 2 × Fin 2 × Fin 2 → ℤ := fun p =>
-      if p = (0, 0, 0) then x (0, 0)
-      else if p = (0, 0, 1) then x (1, 0) - x (0, 1) else 0
-    let y : Fin 2 × Fin 2 → ℤ := fun p =>
-      if p = (0, 1) then x (0, 1) else if p = (1, 1) then a else 0
-    refine ⟨z, ?_⟩
-    change Submodule.Quotient.mk (d z) = Submodule.Quotient.mk x
-    rw [eq_comm, Submodule.Quotient.eq]
-    refine ⟨y, ?_⟩
-    funext p
-    rcases p with ⟨i, j⟩
-    fin_cases i <;> fin_cases j <;> simp [LinearMap.sub_apply, t, d, z, y, ha]
-    all_goals ring
-  exact ⟨AddEquiv.ofBijective h.toAddMonoidHom ⟨hi, hs⟩⟩
-
-end OMA.Helper_mo_489896
-
-theorem OMA.solution : type_of% @OMA.S_mo_489896.main :=
-  ⟨OMA.Helper_mo_489896.base, OMA.Helper_mo_489896.weight, OMA.Helper_mo_489896.dual⟩
+      change ((x (1,1) - -x (1,1) : ℤ) : ZMod 2) = 0
+      rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
+      exact ⟨x (1,1), by norm_num; ring⟩
+    let F := p.liftQ f hp
+    have hq : q ≤ LinearMap.ker F := by
+      rintro _ ⟨x, rfl⟩
+      change ((B x (1,1) : ℤ) : ZMod 2) = 0
+      rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
+      exact ⟨x (0,1,1), by change (x (0,1,1)+x (1,0,1))-(x (1,0,1)+x (1,1,0))+
+        (x (0,1,1)+x (1,1,0)) = _; norm_num; ring⟩
+    have hk : LinearMap.ker F = q := by
+      refine le_antisymm ?_ hq
+      intro y hy
+      obtain ⟨x, rfl⟩ := p.mkQ_surjective y
+      change (x (1,1) : ZMod 2) = 0 at hy
+      obtain ⟨z, hz⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hy
+      let v : Fin 2 × Fin 2 × Fin 2 → ℤ := fun a =>
+        if a = (0,0,0) then x (0,0) else if a = (1,0,0) then x (1,0) - x (0,1)
+        else if a = (0,1,1) then z else 0
+      refine ⟨v, ?_⟩
+      change p.mkQ (B v) = p.mkQ x
+      rw [← sub_eq_zero, ← map_sub, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+      refine ⟨Pi.single (0,1) (-x (0,1)), ?_⟩
+      funext ⟨a,b⟩
+      fin_cases a <;> fin_cases b <;>
+        simp [Pi.single_apply, t, B, v, hz, Fin.isValue] <;> ring
+    have hs : Function.Surjective F := by
+      intro y
+      obtain ⟨z, rfl⟩ := ZMod.intCast_surjective y
+      exact ⟨p.mkQ (fun _ => z), rfl⟩
+    exact ⟨((Submodule.quotEquivOfEq _ _ hk.symm).trans
+      (F.quotKerEquivOfSurjective hs)).toAddEquiv⟩

@@ -1,188 +1,162 @@
 import OMAStatements.S_mo_345712
+import Mathlib
+-- Credit: @pankajarm
 
 open OMA.S_mo_345712
 
-private theorem refl_diag_iff (C : CtxCat) {n : Nat} (X : C.Obj (n + 1)) (I : IdTypeForm C X) :
+namespace OMA.S345712
+
+theorem diag_fst (C : CtxCat) {n : Nat} (X : C.Obj (n + 1)) :
+    C.comp (C.fstProj X) (C.diag X) = C.id X :=
+  C.pullLift_proj _ _ _ _
+
+theorem diag_snd (C : CtxCat) {n : Nat} (X : C.Obj (n + 1)) :
+    C.comp (C.sndProj X) (C.diag X) = C.id X :=
+  C.pullLift_hom _ _ _ _
+
+theorem part1a (C : CtxCat) (n : Nat) (X : C.Obj (n + 1)) (I : IdTypeForm C X) :
     ReflFactorsDiag I ↔ (ReflIsCompositeSection I ∧ ReflIsSecondSection I) := by
+  unfold ReflFactorsDiag ReflIsCompositeSection ReflIsSecondSection
   constructor
-  · intro hdiag
-    constructor
-    · exact (C.comp_assoc (C.fstProj X) I.idProj I.refl).trans
-        ((congrArg (C.comp (C.fstProj X)) hdiag).trans
-          (C.pullLift_proj (C.proj X) (C.id X) (C.id X) rfl))
-    · exact (C.comp_assoc (C.sndProj X) I.idProj I.refl).trans
-        ((congrArg (C.comp (C.sndProj X)) hdiag).trans
-          (C.pullLift_hom (C.proj X) (C.id X) (C.id X) rfl))
+  · intro h
+    rw [C.comp_assoc, C.comp_assoc, h]
+    exact ⟨diag_fst C X, diag_snd C X⟩
   · rintro ⟨h1, h2⟩
-    dsimp [ReflFactorsDiag, CtxCat.diag]
-    apply C.pullLift_uniq (C.proj X) (C.id X) (C.id X) rfl
-    · exact (C.comp_assoc (C.fstProj X) I.idProj I.refl).symm.trans h1
-    · exact (C.comp_assoc (C.sndProj X) I.idProj I.refl).symm.trans h2
+    rw [C.comp_assoc] at h1 h2
+    exact C.pullLift_uniq _ _ _ _ _ h1 h2
 
-private theorem llp_to_jelim_aux {C : CtxCat} {n : Nat} {X : C.Obj (n + 1)}
-    {Y : C.Obj (n + 3)} (r : C.Hom X Y)
-    (hllp : ∀ {m : Nat} (E : C.Obj (m + 1)) (u : C.Hom Y (C.ft E)) (d : C.Hom X E),
-      C.comp (C.proj E) d = C.comp u r →
-      ∃ l : C.Hom Y E, C.comp (C.proj E) l = u ∧ C.comp l r = d)
-    (B : C.Obj (n + 4)) (hft : C.ft B = Y) (d : C.Hom X B)
-    (hd : C.comp (hft ▸ C.proj B) d = r) :
-    ∃ j : C.Hom Y B, C.comp (hft ▸ C.proj B) j = C.id Y ∧ C.comp j r = d := by
-  cases hft
-  dsimp at hd ⊢
-  have hsq : C.comp (C.proj B) d = C.comp (C.id (C.ft B)) r := by
-    rw [C.id_comp]
-    exact hd
-  exact hllp B (C.id (C.ft B)) d hsq
-
-private theorem hasJElim_iff_llp (C : CtxCat) {n : Nat} (X : C.Obj (n + 1)) (I : IdTypeForm C X) :
-    HasJElim C I ↔ HasLLPAgainstDisplay C I := by
-  constructor
-  · intro hj m E u d hsq
-    have hprojEq : C.pullProj u =
-        Eq.rec (motive := fun Y _ => C.Hom (C.pullObj u) Y)
-          (C.proj (C.pullObj u)) (C.ft_pullObj u) := C.pullProj_eq u
-    let d' : C.Hom X (C.pullObj u) := C.pullLift u I.refl d hsq.symm
-    have hd' : C.comp (Eq.rec (motive := fun Y _ => C.Hom (C.pullObj u) Y)
-        (C.proj (C.pullObj u)) (C.ft_pullObj u)) d' = I.refl := by
-      rw [← hprojEq]
-      exact C.pullLift_proj u I.refl d hsq.symm
-    rcases hj (C.pullObj u) (C.ft_pullObj u) d' hd' with ⟨j, hjsec, hjcomp⟩
-    refine ⟨C.comp (C.pullHom u) j, ?_, ?_⟩
-    · rw [← C.comp_assoc, ← C.pull_comm u, C.comp_assoc, hprojEq, hjsec, C.comp_id]
-    · rw [C.comp_assoc, hjcomp]
-      exact C.pullLift_hom u I.refl d hsq.symm
-  · intro hllp B hft d hd
-    exact llp_to_jelim_aux I.refl hllp B hft d hd
-
-private theorem twist_diag (C : CtxCat) {n : Nat} (X : C.Obj (n + 1)) :
+theorem twist_diag (C : CtxCat) {n : Nat} (X : C.Obj (n + 1)) :
     C.comp (C.twist X) (C.diag X) = C.diag X := by
-  dsimp [CtxCat.diag]
-  apply C.pullLift_uniq (C.proj X) (C.id X) (C.id X) rfl
-  · have h1 : C.comp (C.fstProj X) (C.twist X) = C.sndProj X :=
-      C.pullLift_proj (C.proj X) (C.sndProj X) (C.fstProj X) (C.pull_comm (C.proj X)).symm
-    have h2 : C.comp (C.sndProj X) (C.diag X) = C.id X :=
-      C.pullLift_hom (C.proj X) (C.id X) (C.id X) rfl
-    exact (C.comp_assoc (C.fstProj X) (C.twist X) (C.diag X)).symm.trans
-      ((congrArg (fun f => C.comp f (C.diag X)) h1).trans h2)
-  · have h1 : C.comp (C.sndProj X) (C.twist X) = C.fstProj X :=
-      C.pullLift_hom (C.proj X) (C.sndProj X) (C.fstProj X) (C.pull_comm (C.proj X)).symm
-    have h2 : C.comp (C.fstProj X) (C.diag X) = C.id X :=
-      C.pullLift_proj (C.proj X) (C.id X) (C.id X) rfl
-    exact (C.comp_assoc (C.sndProj X) (C.twist X) (C.diag X)).symm.trans
-      ((congrArg (fun f => C.comp f (C.diag X)) h1).trans h2)
+  apply C.pullLift_uniq
+  · show C.comp (C.pullProj (C.proj X)) (C.comp (C.twist X) (C.diag X)) = C.id X
+    refine (C.comp_assoc _ _ _).symm.trans ?_
+    show C.comp (C.comp (C.pullProj (C.proj X)) (C.pullLift _ _ _ _)) (C.diag X) = C.id X
+    exact (congrArg (fun k => C.comp k (C.diag X)) (C.pullLift_proj _ _ _ _)).trans (diag_snd C X)
+  · show C.comp (C.pullHom (C.proj X)) (C.comp (C.twist X) (C.diag X)) = C.id X
+    refine (C.comp_assoc _ _ _).symm.trans ?_
+    show C.comp (C.comp (C.pullHom (C.proj X)) (C.pullLift _ _ _ _)) (C.diag X) = C.id X
+    exact (congrArg (fun k => C.comp k (C.diag X)) (C.pullLift_hom _ _ _ _)).trans (diag_fst C X)
 
-private theorem llp_over {C : CtxCat} {n m : Nat} {X : C.Obj (n + 1)} {I : IdTypeForm C X}
-    (llp : HasLLPAgainstDisplay C I) {S : C.Obj m} (E : C.Obj (m + 1)) (hft : C.ft E = S)
-    (u : C.Hom I.idObj S) (d : C.Hom X E)
-    (hsq : C.comp (hft ▸ C.proj E) d = C.comp u I.refl) :
-    ∃ l : C.Hom I.idObj E,
-      C.comp (hft ▸ C.proj E) l = u ∧
-      C.comp l I.refl = d := by
-  cases hft
-  exact llp E u d hsq
+theorem cast_proj (C : CtxCat) {m n : Nat} {Δ : C.Obj m} {E : C.Obj (n + 1)}
+    (u : C.Hom Δ (C.ft E)) :
+    (Eq.rec (motive := fun Y _ => C.Hom (C.pullObj u) Y) (C.proj (C.pullObj u))
+      (C.ft_pullObj u)) = C.pullProj u := (C.pullProj_eq u).symm
 
-private theorem hasSymmetry_of_defB13 (C : CtxCat) {n : Nat} (X : C.Obj (n + 1))
-    (I : IdTypeForm C X) (hproj : I.idProj = (I.ft_idObj ▸ C.proj I.idObj))
-    (hdiag : ReflFactorsDiag I) (hj : HasJElim C I) : HasSymmetry I := by
-  have llp : HasLLPAgainstDisplay C I := (hasJElim_iff_llp C X I).mp hj
-  have hsq : C.comp (I.ft_idObj ▸ C.proj I.idObj) I.refl =
-      C.comp (C.comp (C.twist X) I.idProj) I.refl := by
-    rw [← hproj, C.comp_assoc, hdiag, twist_diag]
-  rcases llp_over llp I.idObj I.ft_idObj (C.comp (C.twist X) I.idProj) I.refl hsq with
-    ⟨symm, hs1, hs2⟩
-  refine ⟨symm, ?_, hs2⟩
-  exact (congrArg (fun f => C.comp f symm) hproj).trans hs1
+theorem j_to_llp (C : CtxCat) {n : Nat} {X : C.Obj (n + 1)} (I : IdTypeForm C X)
+    (hJ : HasJElim C I) : HasLLPAgainstDisplay C I := by
+  intro m E u d h
+  obtain ⟨j, hj1, hj2⟩ := hJ (C.pullObj u) (C.ft_pullObj u) (C.pullLift u I.refl d h.symm)
+    ((congrArg (fun k => C.comp k (C.pullLift u I.refl d h.symm)) (cast_proj C u)).trans
+      (C.pullLift_proj _ _ _ _))
+  have hj1' : C.comp (C.pullProj u) j = C.id _ :=
+    (congrArg (fun k => C.comp k j) (cast_proj C u)).symm.trans hj1
+  refine ⟨C.comp (C.pullHom u) j, ?_, ?_⟩
+  · rw [← C.comp_assoc, ← C.pull_comm, C.comp_assoc, hj1', C.comp_id]
+  · rw [C.comp_assoc, hj2, C.pullLift_hom]
 
-private theorem setCtxCat_std_valid (n : Nat) (X : SetCtxCat.Obj (n + 1)) :
+theorem llp_to_j_aux (C : CtxCat) {n : Nat} {X : C.Obj (n + 1)} {B : C.Obj (n + 4)}
+    {Z : C.Obj (n + 3)} (hft : C.ft B = Z) (rf : C.Hom X Z) (d : C.Hom X B)
+    (hd : C.comp (hft ▸ C.proj B) d = rf)
+    (hL : ∀ u : C.Hom Z (C.ft B), C.comp (C.proj B) d = C.comp u rf →
+      ∃ l : C.Hom Z B, C.comp (C.proj B) l = u ∧ C.comp l rf = d) :
+    ∃ j : C.Hom Z B, C.comp (hft ▸ C.proj B) j = C.id Z ∧ C.comp j rf = d := by
+  subst hft
+  exact hL (C.id _) (by rw [C.id_comp]; exact hd)
+
+theorem llp_to_j (C : CtxCat) {n : Nat} {X : C.Obj (n + 1)} (I : IdTypeForm C X)
+    (hL : HasLLPAgainstDisplay C I) : HasJElim C I := by
+  intro B hft d hd
+  exact llp_to_j_aux C hft I.refl d hd (fun u h => hL B u d h)
+
+theorem symm_aux (C : CtxCat) {n : Nat} {X : C.Obj (n + 1)} {D : C.Obj (n + 3)}
+    {Z : C.Obj (n + 2)} (e : C.ft D = Z) (idProj : C.Hom D Z) (hp : idProj = e ▸ C.proj D)
+    (t : C.Hom Z Z) (dg : C.Hom X Z) (rf : C.Hom X D) (h1 : C.comp idProj rf = dg)
+    (h2 : C.comp t dg = dg)
+    (hJ : ∀ (B : C.Obj (n + 4)) (hft : C.ft B = D) (d : C.Hom X B),
+      C.comp (hft ▸ C.proj B) d = rf →
+      ∃ j : C.Hom D B, C.comp (hft ▸ C.proj B) j = C.id D ∧ C.comp j rf = d) :
+    ∃ s : C.Hom D D, C.comp idProj s = C.comp t idProj ∧ C.comp s rf = rf := by
+  subst e
+  subst hp
+  let f := C.comp t (C.proj D)
+  have hc : C.comp f rf = C.comp (C.proj D) rf := by
+    show C.comp (C.comp t (C.proj D)) rf = _
+    rw [C.comp_assoc, h1, h2]
+  obtain ⟨j, hj1, hj2⟩ := hJ (C.pullObj f) (C.ft_pullObj f) (C.pullLift f rf rf hc)
+    ((congrArg (fun k => C.comp k (C.pullLift f rf rf hc)) (cast_proj C f)).trans
+      (C.pullLift_proj _ _ _ _))
+  have hj1' : C.comp (C.pullProj f) j = C.id _ :=
+    (congrArg (fun k => C.comp k j) (cast_proj C f)).symm.trans hj1
+  refine ⟨C.comp (C.pullHom f) j, ?_, ?_⟩
+  · rw [← C.comp_assoc, ← C.pull_comm, C.comp_assoc, hj1', C.comp_id]
+  · rw [C.comp_assoc, hj2, C.pullLift_hom]
+
+theorem part1c (C : CtxCat) (n : Nat) (X : C.Obj (n + 1)) (I : IdTypeForm C X)
+    (hp : I.idProj = (I.ft_idObj ▸ C.proj I.idObj)) (hD : ReflFactorsDiag I)
+    (hJ : HasJElim C I) : HasSymmetry I :=
+  symm_aux C I.ft_idObj I.idProj hp (C.twist X) (C.diag X) I.refl hD (twist_diag C X) hJ
+
+end OMA.S345712
+
+namespace OMA.S345712
+
+theorem sigma_cast {α : Type} {β : α → Type} (p : Σ a, β a) {i : α} (e : p.1 = i) :
+    (⟨i, cast (congrArg β e) p.2⟩ : Σ a, β a) = p := by
+  obtain ⟨a, b⟩ := p
+  cases e; rfl
+
+theorem part2a (n : Nat) (X : SetCtxCat.Obj (n + 1)) :
     ReflFactorsDiag (stdIdType X) ∧ HasJElim SetCtxCat (stdIdType X) := by
   refine ⟨rfl, ?_⟩
   intro B hft d hd
-  cases B with
-  | mk base fam =>
-    dsimp [SetCtxCat] at hft
-    subst hft
-    dsimp [SetCtxCat] at hd
-    let B' : SetCtxCat.Obj (n + 4) := ⟨(stdIdType X).idObj, fam⟩
-    let j : SetCtxCat.Hom (stdIdType X).idObj B' :=
-      fun z =>
-        match z with
-        | ⟨⟨⟨γ, a⟩, b⟩, ⟨hab⟩⟩ =>
-          match b, hab with
-          | _, rfl =>
-            have hfst : (d ⟨γ, a⟩).1 = ⟨⟨⟨γ, a⟩, a⟩, ⟨rfl⟩⟩ := congrFun hd ⟨γ, a⟩
-            ⟨⟨⟨⟨γ, a⟩, a⟩, ⟨rfl⟩⟩, Eq.rec (motive := fun y _ => fam y) (d ⟨γ, a⟩).2 hfst⟩
-    refine ⟨j, ?_, ?_⟩
-    · funext z
-      rcases z with ⟨⟨⟨γ, a⟩, b⟩, ⟨hab⟩⟩
-      cases hab
-      rfl
-    · funext x
-      rcases x with ⟨γ, a⟩
-      dsimp [SetCtxCat, stdIdType, j]
-      have hrec : ∀ {y : TelEval (stdIdType X).idObj} (p : Σ u, fam u) (e : p.1 = y),
-          Sigma.mk y (Eq.rec (motive := fun u _ => fam u) p.2 e) = p := by
-        intro y p e
-        cases p with | mk u v => cases e; rfl
-      exact hrec (d ⟨γ, a⟩) (congrFun hd ⟨γ, a⟩)
+  obtain ⟨B1, B2⟩ := B
+  change B1 = _ at hft
+  subst hft
+  have hdx : ∀ x, (d x).1 = (stdIdType X).refl x := fun x => congrFun hd x
+  let g : ∀ i, B2 i := fun ⟨⟨x, b⟩, ⟨h⟩⟩ => by
+    subst h
+    exact cast (congrArg B2 (hdx x)) (d x).2
+  refine ⟨fun i => ⟨i, g i⟩, rfl, ?_⟩
+  funext x
+  exact sigma_cast (d x) (hdx x)
 
-private theorem twisted_contrast :
-    ReflIsCompositeSection twistedIdForm ∧
-    HasJElim SetCtxCat twistedIdForm ∧
-    ¬ ReflFactorsDiag twistedIdForm := by
+end OMA.S345712
+
+namespace OMA.S345712
+
+theorem part2b : ReflIsCompositeSection twistedIdForm ∧
+      HasJElim SetCtxCat twistedIdForm ∧
+      ¬ ReflFactorsDiag twistedIdForm := by
   refine ⟨rfl, ?_, ?_⟩
   · intro B hft d hd
-    cases B with
-    | mk base fam =>
-      dsimp [SetCtxCat] at hft
-      subst hft
-      dsimp [SetCtxCat] at hd
-      let B' : SetCtxCat.Obj 4 := ⟨twistedIdForm.idObj, fam⟩
-      let j : SetCtxCat.Hom twistedIdForm.idObj B' :=
-        fun z =>
-          match z with
-          | ⟨⟨⟨γ, a⟩, b⟩, ⟨hab⟩⟩ =>
-            match b, hab with
-            | _, rfl =>
-              have hfst : (d ⟨γ, a⟩).1 = ⟨⟨⟨γ, a⟩, Bool.not a⟩, ⟨rfl⟩⟩ := congrFun hd ⟨γ, a⟩
-              ⟨⟨⟨⟨γ, a⟩, Bool.not a⟩, ⟨rfl⟩⟩,
-                Eq.rec (motive := fun y _ => fam y) (d ⟨γ, a⟩).2 hfst⟩
-      refine ⟨j, ?_, ?_⟩
-      · funext z
-        rcases z with ⟨⟨⟨γ, a⟩, b⟩, ⟨hab⟩⟩
-        cases hab
-        rfl
-      · funext x
-        rcases x with ⟨γ, a⟩
-        dsimp [SetCtxCat, twistedIdForm, j]
-        have hrec : ∀ {y : TelEval twistedIdForm.idObj} (p : Σ u, fam u) (e : p.1 = y),
-            Sigma.mk y (Eq.rec (motive := fun u _ => fam u) p.2 e) = p := by
-          intro y p e
-          cases p with | mk u v => cases e; rfl
-        exact hrec (d ⟨γ, a⟩) (congrFun hd ⟨γ, a⟩)
-  · intro hdiag
-    have hval := congrFun hdiag ⟨PUnit.unit, true⟩
-    have h2 : false = true := congrArg Sigma.snd hval
-    exact Bool.noConfusion h2
+    obtain ⟨B1, B2⟩ := B
+    change B1 = _ at hft
+    subst hft
+    have hdx : ∀ x, (d x).1 = twistedIdForm.refl x := fun x => congrFun hd x
+    let g : ∀ i, B2 i := fun ⟨⟨x, b⟩, ⟨h⟩⟩ => by
+      subst h
+      exact cast (congrArg B2 (hdx x)) (d x).2
+    refine ⟨fun i => ⟨i, g i⟩, rfl, ?_⟩
+    funext x
+    exact sigma_cast (d x) (hdx x)
+  · intro h
+    have := congrArg (fun s => s.2) (congrFun h ⟨PUnit.unit, true⟩)
+    exact Bool.noConfusion this
 
-private theorem triv_contrast :
-    ReflFactorsDiag trivIdForm ∧ ¬ HasJElim SetCtxCat trivIdForm := by
+theorem part2c : ReflFactorsDiag trivIdForm ∧ ¬ HasJElim SetCtxCat trivIdForm := by
   refine ⟨rfl, ?_⟩
-  intro hj
-  let B : SetCtxCat.Obj 4 :=
-    ⟨trivIdForm.idObj, fun ⟨⟨⟨_, a⟩, b⟩, _⟩ => PLift (a = b)⟩
-  let d : SetCtxCat.Hom boolObj B :=
-    fun ⟨γ, a⟩ => ⟨⟨⟨⟨γ, a⟩, a⟩, PUnit.unit⟩, ⟨rfl⟩⟩
-  rcases hj B rfl d rfl with ⟨j, hjsec, _⟩
-  let z : TelEval trivIdForm.idObj := ⟨⟨⟨PUnit.unit, true⟩, false⟩, PUnit.unit⟩
-  have hfst : (j z).1 = z := congrFun hjsec z
-  have heq : (j z).1.1.1.2 = (j z).1.1.2 := (j z).2.down
-  rw [hfst] at heq
-  exact Bool.noConfusion heq
+  intro hJ
+  obtain ⟨j, hj1, _⟩ := hJ ⟨trivIdForm.idObj, fun i => PLift (i.1.1.2 = i.1.2)⟩ rfl
+    (fun x => ⟨trivIdForm.refl x, ⟨rfl⟩⟩) rfl
+  let i0 : TelEval trivIdForm.idObj := ⟨⟨⟨PUnit.unit, true⟩, false⟩, PUnit.unit⟩
+  have e : (j i0).1 = i0 := congrFun hj1 i0
+  have p := (j i0).2
+  rw [e] at p
+  exact Bool.noConfusion p.down
+
+end OMA.S345712
 
 theorem OMA.solution : type_of% @OMA.S_mo_345712.main :=
-  ⟨fun C _ X I => refl_diag_iff C X I,
-   fun C _ X I => hasJElim_iff_llp C X I,
-   fun C _ X I hproj hdiag hj => hasSymmetry_of_defB13 C X I hproj hdiag hj,
-   fun n X => setCtxCat_std_valid n X,
-   twisted_contrast,
-   triv_contrast⟩
+  ⟨OMA.S345712.part1a,
+   fun C _ _ I => ⟨OMA.S345712.j_to_llp C I, OMA.S345712.llp_to_j C I⟩,
+   OMA.S345712.part1c, OMA.S345712.part2a, OMA.S345712.part2b, OMA.S345712.part2c⟩

@@ -1,180 +1,162 @@
 import OMAStatements.S_mo_356444
-import Mathlib.Tactic
 
+namespace DerivedHelper
 open OMA.S_mo_356444
-
-namespace OMA.P_mo_356444
 variable {C D E : Cat}
 
-def seq {F G H : Functor C D} (a : NatTrans F G) (b : NatTrans G H) : NatTrans F H where
+abbrev Witness {X Y : D.Obj} (f : D.Hom X Y) := OMA.S_mo_356444.Inv f
+
+def mapped (G : Functor C D) {X Y : C.Obj} {f : C.Hom X Y}
+    (i : Witness f) : Witness (G.map f) where
+  inv := G.map i.inv
+  hom_inv := by rw [← G.map_comp, i.hom_inv, G.map_id]
+  inv_hom := by rw [← G.map_comp, i.inv_hom, G.map_id]
+
+def pairInv {X Y Z : D.Obj} {f : D.Hom X Y} {g : D.Hom Y Z}
+    (i : Witness f) (j : Witness g) : Witness (D.comp f g) where
+  inv := D.comp j.inv i.inv
+  hom_inv := by rw [D.assoc, ← D.assoc g, j.hom_inv, D.id_comp, i.hom_inv]
+  inv_hom := by rw [D.assoc, ← D.assoc i.inv, i.inv_hom, D.id_comp, j.inv_hom]
+
+theorem cancelL {X Y Z : D.Obj} {f : D.Hom X Y} (i : Witness f)
+    {g h : D.Hom Y Z} (e : D.comp f g = D.comp f h) : g = h := by
+  have t := congrArg (fun k => D.comp i.inv k) e
+  simpa only [← D.assoc, i.inv_hom, D.id_comp] using t
+
+theorem cancelR {X Y Z : D.Obj} {f : D.Hom Y Z} (i : Witness f)
+    {g h : D.Hom X Y} (e : D.comp g f = D.comp h f) : g = h := by
+  have t := congrArg (fun k => D.comp k i.inv) e
+  simpa only [D.assoc, i.hom_inv, D.comp_id] using t
+
+variable {F G H : Functor C D}
+
+def vert (a : NatTrans F G) (b : NatTrans G H) : NatTrans F H where
   app X := D.comp (a.app X) (b.app X)
-  naturality f := by rw [← D.assoc, a.naturality, D.assoc, b.naturality, ← D.assoc]
-
-def pointIso {F G : Functor C D} (a : NatTrans F G)
-    (i : ∀ X, Inv (a.app X)) : NatIso F G where
-  hom := a
-  inv :=
-    { app := fun X => (i X).inv
-      naturality := fun {X Y} f => by
-        calc
-          _ = D.comp (i X).inv
-                (D.comp (a.app X) (D.comp (G.map f) (i Y).inv)) := by
-                  rw [← D.assoc (i X).inv, (i X).inv_hom, D.id_comp]
-          _ = _ := by
-            rw [← D.assoc (a.app X), ← a.naturality, D.assoc (F.map f),
-              (i Y).hom_inv, D.comp_id] }
-  hom_inv X := (i X).hom_inv
-  inv_hom X := (i X).inv_hom
-
-def isoSeq {F G H : Functor C D} (a : NatIso F G) (b : NatIso G H) : NatIso F H where
-  hom := seq a.hom b.hom
-  inv := seq b.inv a.inv
-  hom_inv X := by
-    dsimp [seq]
-    rw [D.assoc, ← D.assoc (b.hom.app X), b.hom_inv, D.id_comp, a.hom_inv]
-  inv_hom X := by
-    dsimp [seq]
-    rw [D.assoc, ← D.assoc (a.inv.app X), a.inv_hom, D.id_comp, b.inv_hom]
-
-def isoRev {F G : Functor C D} (a : NatIso F G) : NatIso G F :=
-  ⟨a.inv, a.hom, a.inv_hom, a.hom_inv⟩
-
-variable {W : ∀ {X Y : C.Obj}, C.Hom X Y → Prop}
-variable {L : Localization C W} {F : Functor C D}
-
-def liftIso {H G : Functor L.Ho D}
-    (i : NatIso (compFunctor L.loc H) (compFunctor L.loc G)) : NatIso H G where
-  hom := L.liftNat i.hom
-  inv := L.liftNat i.inv
-  hom_inv := L.liftNat_unique (seq (L.liftNat i.hom) (L.liftNat i.inv))
-    { app := fun Y => D.id (H.obj Y)
-      naturality := fun f => by rw [D.id_comp, D.comp_id] }
-    (fun X => by
-      change D.comp ((L.liftNat i.hom).app (L.loc.obj X))
-        ((L.liftNat i.inv).app (L.loc.obj X)) = _
-      rw [L.liftNat_app, L.liftNat_app]
-      exact i.hom_inv X)
-  inv_hom := L.liftNat_unique (seq (L.liftNat i.inv) (L.liftNat i.hom))
-    { app := fun Y => D.id (G.obj Y)
-      naturality := fun f => by rw [D.id_comp, D.comp_id] }
-    (fun X => by
-      change D.comp ((L.liftNat i.inv).app (L.loc.obj X))
-        ((L.liftNat i.hom).app (L.loc.obj X)) = _
-      rw [L.liftNat_app, L.liftNat_app]
-      exact i.inv_hom X)
-
-variable (d : RightDeformation C W F)
-
-def mappedInv (G : Functor C D) {X Y : C.Obj} {f : C.Hom X Y} (i : Inv f) :
-    Inv (G.map f) :=
-  ⟨G.map i.inv, by rw [← G.map_comp, i.hom_inv, G.map_id],
-    by rw [← G.map_comp, i.inv_hom, G.map_id]⟩
-
-def unitR : NatTrans F (compFunctor d.R F) where
-  app X := F.map (d.r.app X)
   naturality f := by
-    dsimp
-    rw [← F.map_comp, ← F.map_comp, d.r.naturality]
+    rw [← D.assoc, a.naturality, D.assoc, b.naturality, D.assoc]
 
-def move (G : Functor L.Ho D) :
-    NatIso (compFunctor L.loc G) (compFunctor d.R (compFunctor L.loc G)) :=
-  pointIso
-    { app := fun X => (compFunctor L.loc G).map (d.r.app X)
-      naturality := fun f => by
-        change D.comp ((compFunctor L.loc G).map f) _
-          = D.comp _ ((compFunctor L.loc G).map (d.R.map f))
-        rw [← (compFunctor L.loc G).map_comp, ← (compFunctor L.loc G).map_comp, d.r.naturality] }
-    (fun X => mappedInv G (L.inverts (d.r.app X) (d.r_weak X)))
+def identity (F : Functor C D) : NatTrans F F where
+  app X := D.id (F.obj X)
+  naturality f := by rw [D.comp_id, D.id_comp]
 
-def whisk {G H : Functor C D} (R : Functor E C) (a : NatTrans G H) :
-    NatTrans (compFunctor R G) (compFunctor R H) :=
-  ⟨fun X => a.app (R.obj X), fun f => a.naturality (R.map f)⟩
+def reverseT (a : NatTrans F G) (i : ∀ X, Witness (a.app X)) : NatTrans G F where
+  app X := (i X).inv
+  naturality {X Y} f := by
+    apply cancelL (i X)
+    rw [← D.assoc, ← a.naturality, D.assoc, (i Y).hom_inv, D.comp_id,
+      ← D.assoc, (i X).hom_inv, D.id_comp]
 
-def extR {G : Functor L.Ho D} (b : NatTrans F (compFunctor L.loc G)) :
-    NatTrans (compFunctor d.R F) (compFunctor L.loc G) :=
-  seq (whisk d.R b) (move d G).inv
+def pre (K : Functor E C) (a : NatTrans F G) :
+    NatTrans (compFunctor K F) (compFunctor K G) where
+  app X := a.app (K.obj X)
+  naturality f := a.naturality (K.map f)
 
-theorem extR_unit {G : Functor L.Ho D} (b : NatTrans F (compFunctor L.loc G)) (X : C.Obj) :
-    D.comp ((unitR d).app X) ((extR d b).app X) = b.app X := by
-  change D.comp (F.map (d.r.app X)) (D.comp (b.app (d.R.obj X)) ((move d G).inv.app X)) = _
-  rw [← D.assoc, b.naturality (d.r.app X), D.assoc]
-  change D.comp (b.app X) (D.comp ((move d G).hom.app X) ((move d G).inv.app X)) = _
-  rw [(move d G).hom_inv, D.comp_id]
+def post (a : NatTrans F G) (K : Functor D E) :
+    NatTrans (compFunctor F K) (compFunctor G K) where
+  app X := K.map (a.app X)
+  naturality f := by
+    change E.comp (K.map (F.map f)) _ = E.comp _ (K.map (G.map f))
+    rw [← K.map_comp, ← K.map_comp, a.naturality]
 
-theorem derived {RF : Functor L.Ho D}
-    (e : NatIso (compFunctor L.loc RF) (compFunctor d.R F)) :
-    IsRightDerived L F RF (seq (unitR d) e.inv) := by
-  intro G b
-  refine ⟨⟨L.liftNat (seq e.hom (extR d b)), ?_⟩, ?_⟩
-  · intro X
+def flipIso (e : NatIso F G) : NatIso G F :=
+  ⟨e.inv, e.hom, e.inv_hom, e.hom_inv⟩
+
+def joinIso (e : NatIso F G) (d : NatIso G H) : NatIso F H where
+  hom := vert e.hom d.hom
+  inv := vert d.inv e.inv
+  hom_inv X := by
+    simp only [vert, D.assoc, ← D.assoc (d.hom.app X) (d.inv.app X),
+      d.hom_inv, D.id_comp, e.hom_inv]
+  inv_hom X := by
+    simp only [vert, D.assoc, ← D.assoc (e.inv.app X) (e.hom.app X),
+      e.inv_hom, D.id_comp, d.inv_hom]
+
+def preIso (K : Functor E C) (e : NatIso F G) :
+    NatIso (compFunctor K F) (compFunctor K G) :=
+  ⟨pre K e.hom, pre K e.inv, fun X => e.hom_inv (K.obj X), fun X => e.inv_hom (K.obj X)⟩
+
+variable {W : ∀ {X Y : C.Obj}, C.Hom X Y → Prop} {L : Localization C W}
+
+def stepInv (d : RightDeformation C W F) (K : Functor L.Ho D) (X : C.Obj) :
+    Witness ((compFunctor L.loc K).map (d.r.app X)) :=
+  mapped K (L.inverts _ (d.r_weak X))
+
+theorem criterion (d : RightDeformation C W F) (P : Functor L.Ho D)
+    (a : NatTrans F (compFunctor L.loc P))
+    (i : ∀ X, d.A X → Witness (a.app X)) : IsRightDerived L F P a := by
+  intro Q b
+  let U := compFunctor L.loc P
+  let V := compFunctor L.loc Q
+  let j := fun X => i (d.R.obj X) (d.R_acyclic X)
+  constructor
+  · let t : NatTrans U V := vert (post d.r U)
+      (vert (reverseT (pre d.R a) j)
+        (vert (pre d.R b) (reverseT (post d.r V) (stepInv d Q))))
+    refine ⟨L.liftNat t, fun X => ?_⟩
     rw [L.liftNat_app]
-    dsimp only [seq]
-    rw [D.assoc, ← D.assoc (e.inv.app X), e.inv_hom, D.id_comp, extR_unit]
+    change D.comp (a.app X) (D.comp (U.map (d.r.app X))
+      (D.comp (j X).inv (D.comp (b.app (d.R.obj X)) (stepInv d Q X).inv))) = _
+    have ha : D.comp (F.map (d.r.app X)) (a.app (d.R.obj X)) =
+        D.comp (a.app X) (U.map (d.r.app X)) := a.naturality _
+    have hb : D.comp (F.map (d.r.app X)) (b.app (d.R.obj X)) =
+        D.comp (b.app X) (V.map (d.r.app X)) := b.naturality _
+    rw [← D.assoc, ← ha, D.assoc, ← D.assoc (a.app (d.R.obj X)),
+      (j X).hom_inv, D.id_comp, ← D.assoc, hb, D.assoc]
+    have hv : D.comp (V.map (d.r.app X)) (stepInv d Q X).inv = _ :=
+      (stepInv d Q X).hom_inv
+    rw [hv, D.comp_id]
   · intro p q hp hq
-    apply L.liftNat_unique p q
+    apply L.liftNat_unique
     intro X
-    let Y := d.R.obj X
-    have i : Inv ((seq (unitR d) e.inv).app Y) :=
-      ⟨D.comp (e.hom.app Y) (d.F_inverts_A (d.R_acyclic X) (d.R_acyclic Y)
-        (d.r.app Y) (d.r_weak Y)).inv, by
-          dsimp only [seq, unitR]
-          rw [D.assoc, ← D.assoc (e.inv.app Y), e.inv_hom, D.id_comp, Inv.hom_inv],
-        by
-          dsimp only [seq, unitR]
-          rw [D.assoc, ← D.assoc _ (F.map (d.r.app Y)), Inv.inv_hom, D.id_comp, e.hom_inv]⟩
-    have he := congrArg (D.comp i.inv) ((hp Y).trans (hq Y).symm)
-    simp only [← D.assoc, i.inv_hom, D.id_comp] at he
-    have h := (p.naturality (L.loc.map (d.r.app X))).symm.trans
-      (he ▸ q.naturality (L.loc.map (d.r.app X)))
-    have j := mappedInv G (L.inverts _ (d.r_weak X))
-    have hh := congrArg (fun f => D.comp f j.inv) h
-    simpa only [D.assoc, j.hom_inv, D.comp_id] using hh
+    have e := cancelL (j X) ((hp (d.R.obj X)).trans (hq (d.R.obj X)).symm)
+    apply cancelR (stepInv d Q X)
+    change D.comp (p.app (L.loc.obj X)) (Q.map (L.loc.map (d.r.app X))) =
+      D.comp (q.app (L.loc.obj X)) (Q.map (L.loc.map (d.r.app X)))
+    rw [← p.naturality, ← q.naturality]
+    exact congrArg (fun k => D.comp (P.map (L.loc.map (d.r.app X))) k) e
 
-theorem unique {P Q : Functor L.Ho D}
+theorem existence (L : Localization C W) (d : RightDeformation C W F) :
+    ∃ (P : Functor L.Ho D) (a : NatTrans F (compFunctor L.loc P)),
+      IsRightDerived L F P a ∧ Nonempty (NatIso (compFunctor L.loc P) (compFunctor d.R F)) := by
+  obtain ⟨P, e⟩ := L.descend (compFunctor d.R F) (fun {X Y} w hw =>
+    d.F_inverts_A (d.R_acyclic X) (d.R_acyclic Y) _ (d.R_preserves_W w hw))
+  let a : NatTrans F (compFunctor L.loc P) := vert (post d.r F) e.inv
+  refine ⟨P, a, criterion d P a ?_, ⟨e⟩⟩
+  intro X hx
+  exact pairInv (d.F_inverts_A hx (d.R_acyclic X) _ (d.r_weak X))
+    (show Witness (e.inv.app X) from ⟨e.hom.app X, e.inv_hom X, e.hom_inv X⟩)
+
+theorem uniqueIso {P Q : Functor L.Ho D}
     {a : NatTrans F (compFunctor L.loc P)} {b : NatTrans F (compFunctor L.loc Q)}
     (ha : IsRightDerived L F P a) (hb : IsRightDerived L F Q b) :
-    ∃ i : NatIso P Q, ∀ X, D.comp (a.app X) (i.hom.app (L.loc.obj X)) = b.app X := by
+    ∃ e : NatIso P Q, ∀ X, D.comp (a.app X) (e.hom.app (L.loc.obj X)) = b.app X := by
   obtain ⟨p, hp⟩ := (ha Q b).1
   obtain ⟨q, hq⟩ := (hb P a).1
   refine ⟨⟨p, q, ?_, ?_⟩, hp⟩
-  · exact (ha P a).2 (seq p q) ⟨fun Y => D.id (P.obj Y), fun f => by rw [D.id_comp, D.comp_id]⟩
-      (fun X => by dsimp only [seq]; rw [← D.assoc, hp, hq]) (fun X => D.comp_id _)
-  · exact (hb Q b).2 (seq q p) ⟨fun Y => D.id (Q.obj Y), fun f => by rw [D.id_comp, D.comp_id]⟩
-      (fun X => by dsimp only [seq]; rw [← D.assoc, hq, hp]) (fun X => D.comp_id _)
+  · apply (ha P a).2 (vert p q) (identity P)
+    · intro X
+      simp only [vert, ← D.assoc, hp, hq]
+    · intro X
+      exact D.comp_id _
+  · apply (hb Q b).2 (vert q p) (identity Q)
+    · intro X
+      simp only [vert, ← D.assoc, hq, hp]
+    · intro X
+      exact D.comp_id _
 
-def desc (L : Localization C W) (d : RightDeformation C W F) :=
-  L.descend (compFunctor d.R F) fun w hw =>
-    d.F_inverts_A (d.R_acyclic _) (d.R_acyclic _) _ (d.R_preserves_W w hw)
+end DerivedHelper
 
-theorem compare {P G : Functor L.Ho D} (e : NatIso (compFunctor L.loc P) (compFunctor d.R F))
-    (b : NatTrans F (compFunctor L.loc G)) (hb : ∀ X, d.A X → Inv (b.app X)) :
-    ∃ i : NatIso P G, ∀ X, D.comp ((seq (unitR d) e.inv).app X) (i.hom.app (L.loc.obj X)) = b.app X := by
-  let j := pointIso (whisk d.R b) fun X => hb _ (d.R_acyclic X)
-  refine ⟨liftIso (isoSeq e (isoSeq j (isoRev (move d G)))), ?_⟩
-  intro X
-  change D.comp _ ((L.liftNat (seq e.hom (extR d b))).app (L.loc.obj X)) = _
-  rw [L.liftNat_app]
-  dsimp only [seq]
-  rw [D.assoc, ← D.assoc (e.inv.app X), e.inv_hom, D.id_comp, extR_unit]
-
-end OMA.P_mo_356444
-
-open OMA.P_mo_356444
+open DerivedHelper
 
 theorem OMA.solution : type_of% @OMA.S_mo_356444.main := by
   intro C D W L F
-  refine ⟨?_, fun _ _ _ _ => unique, ?_, ?_⟩
-  · intro d
-    exact ⟨(desc L d).1, _, derived d (desc L d).2, ⟨(desc L d).2⟩⟩
-  · intro d RF a H b ha hb
-    let s := desc L d
-    obtain ⟨i, hi⟩ := unique ha (derived d s.2)
-    obtain ⟨j, hj⟩ := compare d s.2 b hb
-    exact ⟨isoSeq i j, fun X => by dsimp [isoSeq, seq]; rw [← D.assoc, hi, hj]⟩
+  refine ⟨existence L, ?_, ?_, ?_⟩
+  · intro P Q a b ha hb
+    exact uniqueIso ha hb
+  · intro d P a Q b ha i
+    exact uniqueIso ha (criterion d Q b i)
   · intro d₁ d₂
-    let s := desc L d₁
-    let t := desc L d₂
-    obtain ⟨i, _⟩ := unique (derived d₁ s.2) (derived d₂ t.2)
-    let j : NatIso (compFunctor L.loc s.1) (compFunctor L.loc t.1) :=
-      ⟨whisk L.loc i.hom, whisk L.loc i.inv, fun X => i.hom_inv _, fun X => i.inv_hom _⟩
-    exact ⟨isoSeq (isoRev s.2) (isoSeq j t.2)⟩
+    obtain ⟨P, a, ha, ⟨e⟩⟩ := existence L d₁
+    obtain ⟨Q, b, hb, ⟨f⟩⟩ := existence L d₂
+    obtain ⟨g, _⟩ := uniqueIso ha hb
+    exact ⟨joinIso (flipIso e) (joinIso (preIso L.loc g) f)⟩

@@ -1,7 +1,4 @@
 import OMAReductions.R_oeis_a006560_R1
-import Mathlib.Data.Nat.Prime.Nth
-import Mathlib.Tactic.NormNum.Prime
-import Mathlib.Tactic.IntervalCases
 
 
 -- Agent: codex

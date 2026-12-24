@@ -1,415 +1,305 @@
 import OMAStatements.S_mo_293911
-import Mathlib.LinearAlgebra.LinearIndependent.Basic
-import Mathlib.LinearAlgebra.Finsupp.LSum
-import Mathlib.LinearAlgebra.BilinearMap
-import Mathlib.Algebra.Algebra.Tower
+import Mathlib
 
-namespace OMA.Mo293911
+-- Problem: mo-293911
+-- Upstream: https://mathoverflow.net/questions/293911
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+namespace OMA.Aux_mo_293911
 open OMA.S_mo_293911
 universe u
-
 variable {k A H : Type u} [Field k] [Ring A] [Algebra k A]
   [AddCommGroup H] [Module k H] [Module A H] [IsScalarTower k A H]
-  {gA : GradedAlgebra k A} {gH : FilteredGradedModule gA H}
   {B : ℕ → Type u} [∀ q, AddCommGroup (B q)] [∀ q, Module k (B q)]
-  {E : ℕ → ℕ → ℕ → Type u} [∀ r p q, AddCommGroup (E r p q)]
-  [∀ r p q, Module k (E r p q)]
+  {E : ℕ → ℕ → ℕ → Type u} [∀ r p q, AddCommGroup (E r p q)] [∀ r p q, Module k (E r p q)]
+  {G : GradedAlgebra k A} {M : FilteredGradedModule G H}
+  (D : HomogeneousBasis M) (S : ProductSerreSS M B E)
 
-variable (S : SerreSSBase gA B E)
+abbrev ZeroTo (p q r : ℕ) : Prop :=
+  ∀ s (hs : 2 ≤ s) (_ : s < r) (ht : s ≤ q + 1), S.base.d s p q hs ht = 0
 
-private def RowZero (q : ℕ) :=
-  ∀ r p (hr : 2 ≤ r) (hq : r ≤ q + 1), S.d r p q hr hq = 0
+def Row (q : ℕ) : Prop :=
+  ∀ p r (hr : 2 ≤ r) (ht : r ≤ q + 1), S.base.d r p q hr ht = 0
 
-private def advance (r p q : ℕ) (hr : 2 ≤ r)
-    (hz : ∀ hq : r ≤ q + 1, S.d r p q hr hq = 0) : E r p q →ₗ[k] E (r + 1) p q :=
-  if hq : r ≤ q + 1 then
-    (S.step r p q hr hq).comp
-      (show E r p q →ₗ[k] LinearMap.ker (S.d r p q hr hq) from
-        { toFun := fun x => ⟨x, by simp [hz hq]⟩
-          map_add' := fun _ _ => rfl
-          map_smul' := fun _ _ => rfl })
-  else S.step_hi r p q hr (by omega)
+theorem pageSurj (p q r : ℕ) (hr : 2 ≤ r) (h : ZeroTo S p q r) :
+    Function.Surjective (toPage S.base p q r hr h) := by
+  induction r, hr using Nat.le_induction with
+  | base => exact fun x => ⟨x, rfl⟩
+  | succ r hr ih =>
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hr
+    specialize ih (fun s hs lt ht => h s hs (by omega) ht)
+    intro x
+    simp only [toPage]
+    split
+    · rename_i ht
+      obtain ⟨y, rfl⟩ := S.base.step_surj _ p q hr ht x
+      obtain ⟨z, hz⟩ := ih y.val
+      exact ⟨z, congrArg (S.base.step _ p q hr ht) (Subtype.ext hz)⟩
+    · rename_i ht
+      obtain ⟨y, rfl⟩ := S.base.step_hi_surj _ p q hr (by omega) x
+      obtain ⟨z, hz⟩ := ih y
+      exact ⟨z, congrArg (S.base.step_hi _ p q hr (by omega)) hz⟩
 
-private theorem advance_surj (r p q : ℕ) (hr : 2 ≤ r)
-    (hz : ∀ hq : r ≤ q + 1, S.d r p q hr hq = 0) :
-    Function.Surjective (advance S r p q hr hz) := by
-  intro z
-  unfold advance
-  split
-  · rename_i hq
-    obtain ⟨y, rfl⟩ := S.step_surj r p q hr hq z
-    exact ⟨y.1, rfl⟩
-  · exact S.step_hi_surj r p q hr _ z
+theorem pageInj (q r : ℕ) (hr : 2 ≤ r) (h : ZeroTo S 0 q r) :
+    Function.Injective (toPage S.base 0 q r hr h) := by
+  induction r, hr using Nat.le_induction with
+  | base => exact fun _ _ e => e
+  | succ r hr ih =>
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hr
+    specialize ih (fun s hs lt ht => h s hs (by omega) ht)
+    simp only [toPage]
+    split
+    · rename_i ht
+      exact fun _ _ e => ih (congrArg Subtype.val (S.base.step_zero_inj _ q hr ht e))
+    · rename_i ht
+      exact fun _ _ e => ih (S.base.step_hi_zero_inj _ q hr (by omega) e)
 
-private theorem advance_zero_inj (r q : ℕ) (hr : 2 ≤ r)
-    (hz : ∀ hq : r ≤ q + 1, S.d r 0 q hr hq = 0) :
-    Function.Injective (advance S r 0 q hr hz) := by
-  intro x y he
-  unfold advance at he
-  split at he
-  · rename_i hq
-    exact congrArg Subtype.val (S.step_zero_inj r q hr hq he)
-  · exact S.step_hi_zero_inj r q hr _ he
+theorem pageAct (p q r : ℕ) (hr : 2 ≤ r) (h : ZeroTo S p q r) (h₀ : ZeroTo S 0 q r)
+    (a : G.deg p) (b : B q) :
+    toPage S.base p q r hr h (S.base.prodE2 p q a b) =
+    S.base.actE r p q a (toPage S.base 0 q r hr h₀ (S.base.prodE2 0 q ⟨1,G.one_mem⟩ b)) := by
+  induction r, hr using Nat.le_induction with
+  | base => exact (S.base.actE_E2 p q a b).symm
+  | succ r hr ih =>
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hr
+    specialize ih (fun s hs lt ht => h s hs (by omega) ht) (fun s hs lt ht => h₀ s hs (by omega) ht)
+    unfold toPage
+    split
+    · rename_i ht
+      simp only [LinearMap.comp_apply]
+      rw [← S.base.step_actE]
+      exact congrArg (S.base.step _ p q hr ht) (Subtype.ext ih)
+    · simp only [LinearMap.comp_apply, ih, S.base.step_hi_actE]
 
-private theorem advance_act (r p q : ℕ) (hr : 2 ≤ r)
-    (h0 : ∀ hq : r ≤ q + 1, S.d r 0 q hr hq = 0)
-    (hp : ∀ hq : r ≤ q + 1, S.d r p q hr hq = 0)
-    (a : gA.deg p) (y : E r 0 q) :
-    advance S r p q hr hp (S.actE r p q a y) =
-      S.actE (r + 1) p q a (advance S r 0 q hr h0 y) := by
-  by_cases hq : r ≤ q + 1
-  · rw [advance, dif_pos hq, advance, dif_pos hq]
-    exact S.step_actE r p q hr hq a ⟨y, by simp [h0 hq]⟩
-  · simpa only [advance, dif_neg hq] using S.step_hi_actE r p q hr (by omega) a y
-
-private def page (p q r : ℕ) (hr : 2 ≤ r) (hz : RowZero S q) :
-    E 2 p q →ₗ[k] E r p q :=
-  toPage S p q r hr (fun s hs _ hq => hz s p hs hq)
-
-private theorem page_succ (p q r : ℕ) (hr : 2 ≤ r) (hz : RowZero S q) :
-    page S p q (r + 1) (by omega) hz =
-      (advance S r p q hr (hz r p hr)).comp (page S p q r hr hz) := by
-  obtain ⟨j, rfl⟩ : ∃ j, r = j + 2 := ⟨r - 2, by omega⟩
-  simp only [page, toPage, advance]
-  split <;> rfl
-
-private theorem page_surj (p q r : ℕ) (hr : 2 ≤ r) (hz : RowZero S q) :
-    Function.Surjective (page S p q r hr hz) := by
-  induction r with
-  | zero => omega
-  | succ r ih =>
-    by_cases h : 2 ≤ r
-    · rw [page_succ S p q r h hz]
-      exact (advance_surj S r p q h _).comp (ih h)
-    · have h' : r = 1 := by omega
-      subst r
-      exact fun z => ⟨z, rfl⟩
-
-private theorem page_zero_inj (q r : ℕ) (hr : 2 ≤ r) (hz : RowZero S q) :
-    Function.Injective (page S 0 q r hr hz) := by
-  induction r with
-  | zero => omega
-  | succ r ih =>
-    by_cases h : 2 ≤ r
-    · rw [page_succ S 0 q r h hz]
-      exact (advance_zero_inj S r q h _).comp (ih h)
-    · have h' : r = 1 := by omega
-      subst r
-      exact fun _ _ e => e
-
-private theorem advance_inj_of_page (p q r t : ℕ) (hr : 2 ≤ r) (hrt : r < t)
-    (hz : RowZero S q) (hi : Function.Injective (page S p q t (by omega) hz)) :
-    Function.Injective (advance S r p q hr (hz r p hr)) := by
-  induction t with
-  | zero => omega
-  | succ t ih =>
-    have ht : 2 ≤ t := by omega
-    rw [page_succ S p q t ht hz] at hi
-    by_cases h : r = t
-    · subst t
-      intro x y he
-      obtain ⟨x', rfl⟩ := page_surj S p q r hr hz x
-      obtain ⟨y', rfl⟩ := page_surj S p q r hr hz y
-      exact congrArg (page S p q r hr hz) (hi he)
-    · exact ih (by omega) (fun _ _ he => hi (congrArg (advance S t p q ht _) he))
-
-private theorem row_zero (q : ℕ)
-    (h0 : ∀ r (hr : 2 ≤ r) (hq : r ≤ q + 1), S.d r 0 q hr hq = 0) :
-    RowZero S q := by
-  have gen : ∀ r, 2 ≤ r → ∀ p (z : E r p q),
-      ∃ (n : ℕ) (a : Fin n → gA.deg p) (y : Fin n → E r 0 q),
-        z = ∑ j : Fin n, S.actE r p q (a j) (y j) := by
-    intro r hr
-    induction r with
-    | zero => omega
-    | succ r ih =>
-      intro p z
-      by_cases h : 2 ≤ r
-      · have hp (hq : r ≤ q + 1) : S.d r p q h hq = 0 := by
-          ext x
-          obtain ⟨n, a, y, rfl⟩ := ih h p x
-          simp only [map_sum, LinearMap.zero_apply, Finset.sum_const_zero]
-          exact Finset.sum_eq_zero (fun j _ =>
-            S.d_actE_eq_zero r p q h hq (a j) (y j) (by simp [h0 r h hq]))
-        obtain ⟨x, rfl⟩ := advance_surj S r p q h hp z
-        obtain ⟨n, a, y, rfl⟩ := ih h p x
-        refine ⟨n, a, fun j => advance S r 0 q h (h0 r h) (y j), ?_⟩
-        rw [map_sum]
-        exact Finset.sum_congr rfl (fun j _ => advance_act S r p q h _ _ _ _)
-      · have h' : r = 1 := by omega
-        subst r
-        obtain ⟨n, a, b, hb⟩ := S.prodE2_span p q z
-        exact ⟨n, a, fun j => S.prodE2 0 q ⟨1, gA.one_mem⟩ (b j),
-          by simpa only [S.actE_E2] using hb⟩
-  intro r p hr hq
-  ext x
-  obtain ⟨n, a, y, rfl⟩ := gen r hr p x
-  simp only [map_sum, LinearMap.zero_apply, Finset.sum_const_zero]
-  exact Finset.sum_eq_zero (fun j _ =>
-    S.d_actE_eq_zero r p q hr hq (a j) (y j) (by simp [h0 r hr hq]))
-
-private theorem boundary_advance (r q : ℕ) (hr : 2 ≤ r) (hq : r ≤ q + 1)
-    (hz : RowZero S (q + 1 - r)) (y : E r 0 q) :
-    advance S r r (q + 1 - r) hr (hz r r hr) (S.d r 0 q hr hq y) = 0 := by
-  unfold advance
-  split
-  · rename_i hh
-    exact S.step_kill_im r q hr hq y hh (by simp [hz r r hr hh])
-  · exact S.step_hi_kill_im r q hr hq y (by omega)
-
-variable (T : ProductSerreSS gH B E) (C : HomogeneousBasis gH)
-
-private abbrev Idx (q : ℕ) := {i : C.ι // C.bdeg i = q}
-
-private def basisLift (q : ℕ) (i : Idx C q) : gH.F 0 q :=
-  ⟨C.elem i.1, by
-    rcases i with ⟨i, hi⟩
-    change C.elem i ∈ gH.F 0 q
-    rw [gH.F_zero, ← hi]
-    exact C.elem_mem i⟩
-
-private def lower (q : ℕ) : Submodule A H :=
-  Submodule.span A (C.elem '' {i | C.bdeg i < q})
-
-private def level (q : ℕ) : Submodule A H :=
-  Submodule.span A (C.elem '' {i | C.bdeg i = q})
-
-private theorem basis_li : LinearIndependent A C.elem := by
-  rw [linearIndependent_iff'ₛ]
-  intro s f g h
-  have he : ∑ i ∈ s, (f i - g i) • C.elem i = 0 := by
-    simp only [sub_smul, Finset.sum_sub_distrib, h, sub_self]
-  exact fun i hi => sub_eq_zero.mp (C.linIndep s (fun j => f j - g j) he i hi)
-
-private theorem level_disjoint (q : ℕ) : Disjoint (level C q) (lower C q) := by
-  apply (basis_li C).disjoint_span_image
-  exact Set.disjoint_left.mpr (fun i (h : C.bdeg i = q) (h' : C.bdeg i < q) => by omega)
-
-private theorem filt_le {p p' n : ℕ} (h : p ≤ p') : gH.F p' n ≤ gH.F p n :=
-  (antitone_nat_of_succ_le (f := fun j => gH.F j n) (fun j => gH.F_antitone j n)) h
-
-private noncomputable def edgeEquiv (q : ℕ) (hz : RowZero T.base q) : B q ≃ₗ[k] E (q + 2) 0 q :=
-  LinearEquiv.ofBijective
-    ((page T.base 0 q (q + 2) (by omega) hz).comp (T.base.prodE2 0 q ⟨1, gA.one_mem⟩))
-    ⟨(page_zero_inj T.base q (q + 2) (by omega) hz).comp (T.base.prodE2_zero_bijective q).1,
-      (page_surj T.base 0 q (q + 2) (by omega) hz).comp (T.base.prodE2_zero_bijective q).2⟩
-
-private noncomputable def edge (q : ℕ) (hz : RowZero T.base q) : gH.F 0 q →ₗ[k] B q :=
-  (edgeEquiv T q hz).symm.toLinearMap.comp (T.grProj 0 q)
-
-private theorem edge_ker (q : ℕ) (hz : RowZero T.base q) (h : gH.F 0 q) :
-    edge T q hz h = 0 ↔ h.1 ∈ gH.F 1 q := by
-  change (edgeEquiv T q hz).symm (T.grProj 0 q h) = 0 ↔ _
-  rw [← map_zero (edgeEquiv T q hz).symm, (edgeEquiv T q hz).symm.injective.eq_iff]
-  exact T.grProj_ker 0 q h
-
-private noncomputable def edgeBasis (q : ℕ) (hz : RowZero T.base q) (i : Idx C q) : B q :=
-  edge T q hz (basisLift C q i)
-
-private theorem edge_span (q : ℕ) (hz : RowZero T.base q) (y : B q) :
-    y ∈ Submodule.span k (Set.range (edgeBasis T C q hz)) := by
+theorem combine {I J R V : Type*} [AddCommMonoid R] [AddCommMonoid V]
+    (f : I → R →+ V) (t : Finset J) (v : J → V)
+    (hv : ∀ j ∈ t, ∃ (s : Finset I) (a : I → R), v j = ∑ i ∈ s, f i (a i)) :
+    ∃ (s : Finset I) (a : I → R), ∑ j ∈ t, v j = ∑ i ∈ s, f i (a i) := by
   classical
-  obtain ⟨h, rfl⟩ : ∃ h, edge T q hz h = y :=
-    ((edgeEquiv T q hz).symm.surjective.comp (T.grProj_surj 0 q)) y
-  have hd : h.1 ∈ gH.deg q := gH.F_le_deg 0 q h.2
-  obtain ⟨s, a, ha, he⟩ := C.span_deg q h.1 hd
-  have hm (i : C.ι) (hi : i ∈ s) : a i • C.elem i ∈ gH.F (q - C.bdeg i) q := by
-    have hh := gH.F_smul (p' := 0) (ha i hi).2
-      ((gH.F_zero (C.bdeg i)).symm ▸ C.elem_mem i)
-    rwa [Nat.add_zero, show C.bdeg i + (q - C.bdeg i) = q by have := (ha i hi).1; omega] at hh
-  let v (i : C.ι) : gH.F 0 q :=
-    if hi : i ∈ s then ⟨a i • C.elem i, filt_le (Nat.zero_le _) (hm i hi)⟩ else 0
-  have hv (i : C.ι) (hi : i ∈ s) : (v i).1 = a i • C.elem i := by simp [v, hi]
-  have hs : h = ∑ i ∈ s, v i := by
+  choose! s a ha using hv
+  refine ⟨t.biUnion s, fun i => ∑ j ∈ t, if i ∈ s j then a j i else 0, ?_⟩
+  simp only [map_sum]
+  rw [Finset.sum_comm (s := t.biUnion s)]
+  refine Finset.sum_congr rfl fun j hj => ?_
+  rw [ha j hj]
+  refine Eq.trans ?_ (Finset.sum_subset (Finset.subset_biUnion_of_mem s hj) ?_)
+  · exact Finset.sum_congr rfl fun i hi => by rw [if_pos hi]
+  · intro i _ hi
+    rw [if_neg hi, map_zero]
+
+abbrev Idx (q : ℕ) := {i : D.ι // D.bdeg i = q}
+
+def low (q : ℕ) := Submodule.span A (D.elem '' {i | D.bdeg i < q})
+
+theorem independent (q : ℕ) (s : Finset (Idx D q)) (a : Idx D q → A)
+    (h : ∑ i ∈ s, a i • D.elem i.val ∈ low D q) : ∀ i ∈ s, a i = 0 := by
+  have li : LinearIndependent A D.elem := linearIndependent_iff'.mpr D.linIndep
+  have hd := li.disjoint_span_image (s := {i | D.bdeg i < q}) (t := {i | D.bdeg i = q})
+    (Set.disjoint_left.mpr fun _ hl he => (ne_of_lt hl) he)
+  apply linearIndependent_iff'.mp (li.comp (fun i : Idx D q => i.val) Subtype.val_injective) s a
+  apply Submodule.disjoint_def.mp hd _ h
+  exact Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨i.val,i.property,rfl⟩)
+
+theorem Row.z {S : ProductSerreSS M B E} {q : ℕ} (h : Row S q) (p r : ℕ) :
+    ZeroTo S p q r := fun s hs _ ht => h p s hs ht
+
+noncomputable def edgeIso (q : ℕ) (h : Row S q) : B q ≃ₗ[k] E (q+2) 0 q :=
+  LinearEquiv.ofBijective ((toPage S.base 0 q (q+2) (by omega) (h.z 0 _)).comp
+    (S.base.prodE2 0 q ⟨1,G.one_mem⟩))
+    (by
+      have hb : Function.Bijective (toPage S.base 0 q (q+2) (by omega) (h.z 0 _)) :=
+        ⟨pageInj S q (q+2) (by omega) (h.z 0 _),
+         pageSurj S 0 q (q+2) (by omega) (h.z 0 _)⟩
+      exact hb.comp (S.base.prodE2_zero_bijective q))
+
+def liftElem (q : ℕ) (i : Idx D q) : M.F 0 q :=
+  ⟨D.elem i.val, by rw [M.F_zero]; simpa only [i.property] using D.elem_mem i.val⟩
+
+noncomputable def edge (q : ℕ) (h : Row S q) (i : Idx D q) : B q :=
+  (edgeIso S q h).symm (S.grProj 0 q (liftElem D q i))
+
+theorem edgeSpan (q : ℕ) (h : Row S q) (y : B q) :
+    ∃ (s : Finset (Idx D q)) (c : Idx D q → k), y = ∑ i ∈ s, c i • edge D S q h i := by
+  classical
+  obtain ⟨x, hx⟩ := S.grProj_surj 0 q (edgeIso S q h y)
+  obtain ⟨t,a,ha,he⟩ := D.span_deg q x.val (M.F_le_deg 0 q x.property)
+  have hm (j : D.ι) (hj : j ∈ t) : a j • D.elem j ∈ M.F (q - D.bdeg j) q := by
+    have hu := M.F_smul (ha j hj).2 (show D.elem j ∈ M.F 0 (D.bdeg j) by
+      rw [M.F_zero]; exact D.elem_mem j)
+    rwa [Nat.add_zero, Nat.add_sub_of_le (ha j hj).1] at hu
+  have anti : Antitone (fun p => M.F p q) := antitone_nat_of_succ_le fun p => M.F_antitone p q
+  let v : D.ι → M.F 0 q := fun j => if hj : j ∈ t then
+    ⟨a j • D.elem j, anti (Nat.zero_le _) (hm j hj)⟩ else 0
+  have hv (j) (hj : j ∈ t) : (v j).val = a j • D.elem j := by simp [v,hj]
+  have ex : x = ∑ j ∈ t, v j := by
     apply Subtype.ext
-    change h.1 = (gH.F 0 q).subtype (∑ i ∈ s, v i)
-    rw [map_sum]
-    exact he.trans (Finset.sum_congr rfl fun i hi => (hv i hi).symm)
-  rw [hs, map_sum]
-  apply Submodule.sum_mem
-  intro i hi
-  by_cases hq : C.bdeg i = q
-  · have hdeg := (ha i hi).2
-    rw [hq, Nat.sub_self] at hdeg
-    obtain ⟨c, hc⟩ := gA.connected (a i) hdeg
-    have hh : v i = c • basisLift C q ⟨i, hq⟩ := by
+    rw [Submodule.coe_sum, he]
+    exact Finset.sum_congr rfl fun j hj => (hv j hj).symm
+  let L := (edgeIso S q h).symm.toLinearMap.comp (S.grProj 0 q)
+  have ey : y = L x := by change y = (edgeIso S q h).symm _; rw [hx]; simp
+  rw [ey, ex, map_sum]
+  apply combine (fun i => (LinearMap.id.smulRight (edge D S q h i) : k →ₗ[k] B q).toAddMonoidHom) t
+    (fun j => L (v j))
+  intro j hj
+  by_cases e : D.bdeg j = q
+  · have ha' := (ha j hj).2
+    rw [e, Nat.sub_self] at ha'
+    obtain ⟨c,hc⟩ := G.connected _ ha'
+    have ev : v j = c • liftElem D q ⟨j,e⟩ := by
       apply Subtype.ext
-      rw [hv i hi, hc, IsScalarTower.algebraMap_smul A]
+      rw [hv j hj, hc, algebraMap_smul]
       rfl
-    rw [hh, map_smul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨i, hq⟩, rfl⟩)
-  · have hlt : 1 ≤ q - C.bdeg i := by have := (ha i hi).1; omega
-    have hz' : edge T q hz (v i) = 0 :=
-      (edge_ker T q hz (v i)).2 (by rw [hv i hi]; exact filt_le hlt (hm i hi))
-    rw [hz']
-    exact Submodule.zero_mem _
-
-private def mulLift (p q : ℕ) (i : Idx C q) :
-    gA.deg p →ₗ[k] gH.F p (q + p) where
-  toFun a := ⟨a.1 • C.elem i.1, gH.F_smul a.2 (basisLift C q i).2⟩
-  map_add' a b := Subtype.ext (add_smul (a : A) (b : A) (C.elem i.1))
-  map_smul' c a := Subtype.ext (smul_assoc c (a : A) (C.elem i.1))
-
-private noncomputable def liftRow (p q : ℕ) :
-    (Idx C q →₀ gA.deg p) →ₗ[k] gH.F p (q + p) :=
-  Finsupp.lsum k (mulLift C p q)
-
-private noncomputable def products (p q : ℕ) (hz : RowZero T.base q) :
-    (Idx C q →₀ gA.deg p) →ₗ[k] E 2 p q :=
-  Finsupp.lsum k (fun i => (T.base.prodE2 p q).flip (edgeBasis T C q hz i))
-
-private theorem products_surj (p q : ℕ) (hz : RowZero T.base q) :
-    Function.Surjective (products T C p q hz) := by
-  intro z
-  change z ∈ LinearMap.range (products T C p q hz)
-  obtain ⟨n, a, b, rfl⟩ := T.base.prodE2_span p q z
-  apply Submodule.sum_mem
-  intro j _
-  have hs : Submodule.span k (Set.range (edgeBasis T C q hz)) ≤
-      (LinearMap.range (products T C p q hz)).comap (T.base.prodE2 p q (a j)) := by
-    apply Submodule.span_le.mpr
-    rintro _ ⟨i, rfl⟩
-    change ∃ v, products T C p q hz v = T.base.prodE2 p q (a j) (edgeBasis T C q hz i)
-    exact ⟨Finsupp.single i (a j), by rw [products, Finsupp.lsum_single]; rfl⟩
-  exact hs (edge_span T C q hz (b j))
-
-private theorem proj_lift (p q : ℕ) (hz : RowZero T.base q) (v : Idx C q →₀ gA.deg p) :
-    T.grProj p q (liftRow C p q v) =
-      page T.base p q (q + p + 2) (by omega) hz (products T C p q hz v) := by
-  unfold liftRow products
-  simp only [Finsupp.lsum_apply, Finsupp.sum, map_sum]
-  apply Finset.sum_congr rfl
-  intro i _
-  apply T.grProj_prod p q (v i) (basisLift C q i) (edgeBasis T C q hz i)
-    (fun s hs _ hq => hz s 0 hs hq) (fun s hs _ hq => hz s p hs hq)
-  exact ((edgeEquiv T q hz).apply_symm_apply (T.grProj 0 q (basisLift C q i))).symm
-
-private theorem lift_level (p q : ℕ) (v : Idx C q →₀ gA.deg p) :
-    (liftRow C p q v).1 ∈ level C q := by
-  change (gH.F p (q + p)).subtype (liftRow C p q v) ∈ level C q
-  simp only [liftRow, Finsupp.lsum_apply, Finsupp.sum, map_sum]
-  apply Submodule.sum_mem
-  intro i _
-  exact Submodule.smul_mem _ (v i : A) (Submodule.subset_span ⟨i.1, i.2, rfl⟩)
-
-private theorem level_le_lower {q m : ℕ} (h : q < m) : level C q ≤ lower C m := by
-  apply Submodule.span_mono
-  rintro _ ⟨i, hi, rfl⟩
-  exact ⟨i, show C.bdeg i < m from hi.trans_lt h, rfl⟩
-
-private theorem filt_lower (m : ℕ) (hz : ∀ q < m, RowZero T.base q) :
-    ∀ q < m, ∀ p (h : gH.F p (q + p)), h.1 ∈ lower C m := by
-  intro q
-  induction q with
-  | zero =>
-    intro hq p h
-    obtain ⟨z, he⟩ := page_surj T.base p 0 (0 + p + 2) (by omega) (hz 0 hq)
-      (T.grProj p 0 h)
-    obtain ⟨v, rfl⟩ := products_surj T C p 0 (hz 0 hq) z
-    have hh := (T.grProj_ker p 0 (h - liftRow C p 0 v)).mp
-      (by rw [map_sub, proj_lift T C p 0 (hz 0 hq), he, sub_self])
-    have hd := gH.F_top_bot (0 + p) (h - liftRow C p 0 v).1
-      (by simpa only [Nat.zero_add] using hh)
-    have heq : h = liftRow C p 0 v := sub_eq_zero.mp (Subtype.ext hd)
-    rw [heq]
-    exact level_le_lower C hq (lift_level C p 0 v)
-  | succ q ih =>
-    intro hq p h
-    obtain ⟨z, he⟩ := page_surj T.base p (q + 1) (q + 1 + p + 2) (by omega) (hz _ hq)
-      (T.grProj p (q + 1) h)
-    obtain ⟨v, rfl⟩ := products_surj T C p (q + 1) (hz _ hq) z
-    have hh := (T.grProj_ker p (q + 1) (h - liftRow C p (q + 1) v)).mp
-      (by rw [map_sub, proj_lift T C p (q + 1) (hz _ hq), he, sub_self])
-    have hd : (h - liftRow C p (q + 1) v).1 ∈ lower C m :=
-      ih (by omega) (p + 1) ⟨_, by rwa [show q + (p + 1) = q + 1 + p by omega]⟩
-    have hs := (lower C m).add_mem hd (level_le_lower C hq (lift_level C p (q + 1) v))
-    simpa only [Submodule.coe_sub, sub_add_cancel] using hs
-
-private theorem next_lower (p q : ℕ) (hz : ∀ j < q, RowZero T.base j)
-    (x : H) (hx : x ∈ gH.F (p + 1) (q + p)) : x ∈ lower C q := by
-  cases q with
-  | zero =>
-    rw [gH.F_top_bot (0 + p) x (by simpa only [Nat.zero_add] using hx)]
-    exact Submodule.zero_mem _
-  | succ q =>
-    exact filt_lower T C (q + 1) hz q (by omega) (p + 1)
-      ⟨x, by rwa [show q + (p + 1) = q + 1 + p by omega]⟩
-
-include C in
-private theorem final_page_inj (p q : ℕ) (hz : RowZero T.base q)
-    (hprev : ∀ j < q, RowZero T.base j) :
-    Function.Injective (page T.base p q (q + p + 2) (by omega) hz) := by
-  apply (injective_iff_map_eq_zero _).2
-  intro z h
-  obtain ⟨v, rfl⟩ := products_surj T C p q hz z
-  have hh : T.grProj p q (liftRow C p q v) = 0 := (proj_lift T C p q hz v).trans h
-  have hl := next_lower T C p q hprev _ ((T.grProj_ker p q _).mp hh)
-  have he := (Submodule.disjoint_def.mp (level_disjoint C q)) _ (lift_level C p q v) hl
-  have hlin := (basis_li C).comp (fun i : Idx C q => i.1) Subtype.val_injective
-  have hsum : ∑ i ∈ v.support, (v i : A) • C.elem i.1 = 0 := by
-    change (gH.F p (q + p)).subtype (liftRow C p q v) = 0 at he
-    simp only [liftRow, Finsupp.lsum_apply, Finsupp.sum, map_sum] at he
-    exact he
-  have hv' : v = 0 := by
-    apply Finsupp.ext
-    intro i
-    by_cases hi : i ∈ v.support
-    · exact Subtype.ext (by
-        have hh := (linearIndependent_iff'ₛ.mp hlin) v.support (fun j => (v j : A))
-          (fun _ => 0) (by simpa using hsum) i hi
-        exact hh)
-    · exact Finsupp.notMem_support_iff.mp hi
-  rw [hv', map_zero]
-
-private theorem edge_indep (q : ℕ) (hz : RowZero T.base q)
-    (hprev : ∀ j < q, RowZero T.base j) (s : Finset (Idx C q)) (c : Idx C q → k)
-    (h : (∑ i ∈ s, c i • edgeBasis T C q hz i) = 0) : ∀ i ∈ s, c i = 0 := by
-  let v : gH.F 0 q := ∑ i ∈ s, c i • basisLift C q i
-  have hv : edge T q hz v = 0 := by
-    simpa only [v, map_sum, map_smul, edgeBasis] using h
-  have hl := next_lower T C 0 q hprev v.1 ((edge_ker T q hz v).mp hv)
-  have he : v.1 = ∑ i ∈ s, algebraMap k A (c i) • C.elem i.1 := by
-    change (gH.F 0 q).subtype (∑ i ∈ s, c i • basisLift C q i) = _
-    simp only [map_sum, map_smul, IsScalarTower.algebraMap_smul A]
+    refine ⟨{⟨j,e⟩}, fun _ => c, ?_⟩
+    rw [Finset.sum_singleton, ev, map_smul]
     rfl
-  have hm : v.1 ∈ level C q := by
-    rw [he]
-    exact Submodule.sum_mem _ (fun i _ =>
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨i.1, i.2, rfl⟩))
-  have hzero := (Submodule.disjoint_def.mp (level_disjoint C q)) _ hm hl
-  have hlin := (basis_li C).comp (fun i : Idx C q => i.1) Subtype.val_injective
+  · have lt := (ha j hj).1
+    have ez := (S.grProj_ker 0 q (v j)).mpr (by
+      rw [hv j hj]; exact anti (show 1 ≤ q - D.bdeg j by omega) (hm j hj))
+    refine ⟨∅, fun _ => 0, ?_⟩
+    simp [L, ez]
+
+theorem prodSpan (p q : ℕ) (h : Row S q) (z : E 2 p q) :
+    ∃ (s : Finset (Idx D q)) (a : Idx D q → G.deg p),
+      z = ∑ i ∈ s, S.base.prodE2 p q (a i) (edge D S q h i) := by
+  obtain ⟨n,a,b,rfl⟩ := S.base.prodE2_span p q z
+  apply combine (fun i => ((S.base.prodE2 p q).flip (edge D S q h i)).toAddMonoidHom)
+    Finset.univ (fun j => S.base.prodE2 p q (a j) (b j))
+  intro j _
+  obtain ⟨s,c,e⟩ := edgeSpan D S q h (b j)
+  refine ⟨s, fun i => c i • a j, ?_⟩
+  rw [e, map_sum]
+  exact Finset.sum_congr rfl fun i _ => by
+    change _ = S.base.prodE2 p q (c i • a j) _
+    rw [map_smul, map_smul]; rfl
+
+def term (p q : ℕ) (a : G.deg p) (i : Idx D q) : M.F p (q+p) :=
+  ⟨a.val • D.elem i.val, M.F_smul a.property (liftElem D q i).property⟩
+
+theorem project (p q : ℕ) (h : Row S q) (s : Finset (Idx D q)) (a : Idx D q → G.deg p) :
+    S.grProj p q (∑ i ∈ s, term D p q (a i) i) =
+    toPage S.base p q (q+p+2) (by omega) (h.z p _)
+      (∑ i ∈ s, S.base.prodE2 p q (a i) (edge D S q h i)) := by
+  rw [map_sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  apply S.grProj_prod p q (a i) (liftElem D q i) _ (h.z 0 _) (h.z p _)
+  exact ((edgeIso S q h).apply_symm_apply _).symm
+
+theorem deeper (p q : ℕ) (rows : ∀ t < q, Row S t) (x : H)
+    (hx : x ∈ M.F (p+1) (q+p)) : x ∈ low D q := by
+  induction q generalizing p x with
+  | zero =>
+    rw [Nat.zero_add] at hx
+    rw [M.F_top_bot p x hx]
+    exact Submodule.zero_mem _
+  | succ q ih =>
+    rw [Nat.succ_add] at hx
+    let u : M.F (p+1) (q+(p+1)) := ⟨x,hx⟩
+    have h := rows q (by omega)
+    obtain ⟨z,hz⟩ := pageSurj S (p+1) q (q+(p+1)+2) (by omega) (h.z _ _) (S.grProj _ _ u)
+    obtain ⟨s,a,rfl⟩ := prodSpan D S (p+1) q h z
+    let v := ∑ i ∈ s, term D (p+1) q (a i) i
+    have hk := (S.grProj_ker (p+1) q (u-v)).mp (by
+      rw [map_sub, sub_eq_zero, ← hz]; exact (project D S _ _ h s a).symm)
+    have hl := ih (p+1) (fun t ht => rows t (by omega)) (x-v.val) hk
+    have inc : low D q ≤ low D (q+1) :=
+      Submodule.span_mono (Set.image_mono fun i (hi : D.bdeg i < q) => Nat.lt_succ_of_lt hi)
+    have hv : v.val ∈ low D (q+1) := by
+      unfold v
+      rw [Submodule.coe_sum]
+      exact Submodule.sum_mem _ fun i _ => (low D (q+1)).smul_mem (a i).val
+        (Submodule.subset_span ⟨i.val, Nat.lt_succ_of_le i.property.le, rfl⟩)
+    exact (sub_add_cancel x v.val) ▸ (low D (q+1)).add_mem (inc hl) hv
+
+include D in
+theorem stable (p q : ℕ) (rows : ∀ t ≤ q, Row S t) (z : E 2 p q)
+    (hz : toPage S.base p q (q+p+2) (by omega) ((rows q le_rfl).z p _) z = 0) : z = 0 := by
+  have h := rows q le_rfl
+  obtain ⟨s,a,rfl⟩ := prodSpan D S p q h z
+  rw [← project D S p q h s a] at hz
+  have hl := deeper D S p q (fun t ht => rows t ht.le) _ ((S.grProj_ker p q _).mp hz)
+  rw [Submodule.coe_sum] at hl
+  have ha := independent D q s (fun i => (a i).val) hl
+  apply Finset.sum_eq_zero
   intro i hi
-  have ha := (linearIndependent_iff'ₛ.mp hlin) s (fun j => algebraMap k A (c j))
-    (fun _ => 0) (by simpa only [zero_smul, Finset.sum_const_zero, Function.comp_apply] using he.symm.trans hzero) i hi
-  by_contra hn
-  apply gA.one_ne_zero
-  have hh := congrArg (algebraMap k A) (inv_mul_cancel₀ hn)
-  rwa [map_mul, ha, mul_zero, map_one, eq_comm] at hh
+  rw [show a i = 0 from Subtype.ext (ha i hi), map_zero]
+  rfl
 
-include C in
-private theorem collapse (q : ℕ) : RowZero T.base q := by
+theorem persistZero (p q : ℕ) (h : Row S q) (z : E 2 p q) (r : ℕ) (hr : 2 ≤ r)
+    (hz : toPage S.base p q r hr (h.z p _) z = 0) (n : ℕ) (hn : r ≤ n) :
+    toPage S.base p q n (by omega) (h.z p _) z = 0 := by
+  induction n, hn using Nat.le_induction with
+  | base => exact hz
+  | succ n hn ih =>
+    obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' (hr.trans hn)
+    simp only [toPage]
+    split <;> simp only [LinearMap.comp_apply, ih, map_zero]
+
+include D in
+theorem column (q : ℕ) (rows : ∀ t < q, Row S t) (r : ℕ) (hr : 2 ≤ r) (ht : r ≤ q+1)
+    (y : E r 0 q) : S.base.d r 0 q hr ht y = 0 := by
+  let t := q+1-r
+  have h := rows t (by unfold t; omega)
+  obtain ⟨z,hz⟩ := pageSurj S r t r hr (h.z r _) (S.base.d r 0 q hr ht y)
+  have hk : toPage S.base r t (r+1) (by omega) (h.z r _) z = 0 := by
+    obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' hr
+    simp only [toPage]
+    split
+    · rename_i hn
+      have hy : S.base.d (m+2) 0 q hr ht y ∈ LinearMap.ker (S.base.d (m+2) (m+2) t hr hn) := by
+        rw [h _ _ hr hn]; simp
+      exact (congrArg (S.base.step _ _ _ hr hn) (Subtype.ext hz)).trans
+        (S.base.step_kill_im _ q hr ht y hn hy)
+    · rename_i hn
+      exact (congrArg (S.base.step_hi _ _ _ hr (lt_of_not_ge hn)) hz).trans
+        (S.base.step_hi_kill_im _ q hr ht y (lt_of_not_ge hn))
+  have ez := stable D S r t (fun i hi => rows i (by unfold t at hi; omega)) z
+    (persistZero S r t h z (r+1) (by omega) hk (t+r+2) (by omega))
+  rw [← hz, ez, map_zero]
+
+include D in
+theorem collapse (q : ℕ) : Row S q := by
   induction q using Nat.strong_induction_on with
-  | h q ih =>
-    apply row_zero T.base q
-    intro r hr hq
-    ext y
-    let j := q + 1 - r
-    have hj : j < q := by dsimp [j]; omega
-    have hz := ih j hj
-    have hinj := final_page_inj T C r j hz (fun l hl => ih l (hl.trans hj))
-    have ha := advance_inj_of_page T.base r j r (j + r + 2) hr (by omega) hz hinj
-    apply ha
-    rw [LinearMap.zero_apply, map_zero]
-    exact boundary_advance T.base r q hr hq hz y
+  | h q rows =>
+    intro p r hr ht
+    induction r using Nat.strong_induction_on generalizing p with
+    | h r ih =>
+      have hz (j : ℕ) : ZeroTo S j q r := by
+        intro s hs lt hs'
+        exact ih s lt j hs hs'
+      apply LinearMap.ext
+      intro x
+      obtain ⟨z,rfl⟩ := pageSurj S p q r hr (hz p) x
+      obtain ⟨n,a,b,rfl⟩ := S.base.prodE2_span p q z
+      rw [map_sum, map_sum]
+      apply Finset.sum_eq_zero
+      intro i _
+      rw [pageAct S p q r hr (hz p) (hz 0)]
+      exact S.base.d_actE_eq_zero r p q hr ht _ _ (column D S q rows r hr ht _)
 
-end OMA.Mo293911
+theorem edgeIndependent (q : ℕ) (rows : ∀ t, Row S t) (s : Finset (Idx D q))
+    (c : Idx D q → k) (hc : ∑ i ∈ s, c i • edge D S q (rows q) i = 0) :
+    ∀ i ∈ s, c i = 0 := by
+  have he : S.grProj 0 q (∑ i ∈ s, c i • liftElem D q i) = 0 := by
+    apply (edgeIso S q (rows q)).symm.injective
+    simp only [map_sum, map_smul, map_zero]
+    exact hc
+  have hl := deeper D S 0 q (fun t _ => rows t) _ ((S.grProj_ker 0 q _).mp he)
+  rw [Submodule.coe_sum] at hl
+  have ha : ∑ i ∈ s, algebraMap k A (c i) • D.elem i.val ∈ low D q := by
+    simp only [algebraMap_smul]
+    exact hl
+  intro i hi
+  have : Nontrivial A := ⟨⟨1,0,G.one_ne_zero⟩⟩
+  exact (algebraMap k A).injective ((independent D q s _ ha i hi).trans (map_zero _).symm)
 
-open OMA.Mo293911 in
+end OMA.Aux_mo_293911
+
+open OMA.Aux_mo_293911 in
 theorem OMA.solution : type_of% @OMA.S_mo_293911.main := by
-  intro k A H _ _ _ _ _ _ _ B _ _ E _ _ gA gH C T
-  have hz : ∀ q, RowZero T.base q := collapse T C
-  refine ⟨fun r p q hr hq => hz q r p hr hq, fun q => edgeBasis T C q (hz q), ?_, ?_⟩
-  · intro q y
-    obtain ⟨v, hv⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp (edge_span T C q (hz q) y)
-    exact ⟨v.support, v, by simpa only [Finsupp.linearCombination_apply, Finsupp.sum] using hv.symm⟩
-  · exact fun q => edge_indep T C q (hz q) (fun j _ => hz j)
+  intro k A H _ _ _ _ _ _ _ B _ _ E _ _ G M D S
+  exact ⟨fun r p q hr ht => collapse D S q p r hr ht,
+    fun q => edge D S q (collapse D S q),
+    fun q => edgeSpan D S q (collapse D S q),
+    fun q => edgeIndependent D S q (collapse D S)⟩

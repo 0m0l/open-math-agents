@@ -1,139 +1,85 @@
 import OMAStatements.S_mo_152248
+import Mathlib
+
+-- Problem: mo-152248
+-- Upstream: https://mathoverflow.net/questions/152248
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 open OMA.S_mo_152248
 
-private lemma iter_preserves {α : Type*} {f : α → α} {g : α → ℤ}
-    (hf : ∀ x, g (f x) = g x) : ∀ n x, g (f^[n] x) = g x
-  | 0, _ => rfl
-  | n + 1, x => by
-    rw [Function.iterate_succ_apply, iter_preserves hf n (f x), hf x]
+namespace OMA.Aux_mo_152248
 
-private lemma iter_inv {α : Type*} {f g : α → α}
-    (hfg : ∀ x, g (f x) = x) : ∀ n x, g^[n] (f^[n] x) = x
-  | 0, _ => rfl
-  | n + 1, x => by
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply, iter_inv hfg n (f x), hfg x]
+variable {k : ℕ}
 
-private lemma evalPair_preserves {k : ℕ} (i : Fin k) :
-    ∀ (P : SRL k), modifies i P = false →
-      (∀ r : Fin k → ℤ, (evalPair P).1 r i = r i) ∧
-      (∀ r : Fin k → ℤ, (evalPair P).2 r i = r i)
-  | .inc j, h => by
-    have hne : i ≠ j := by
-      intro heq; subst heq; simp [modifies] at h
-    exact ⟨fun r => if_neg hne, fun r => if_neg hne⟩
-  | .dec j, h => by
-    have hne : i ≠ j := by
-      intro heq; subst heq; simp [modifies] at h
-    exact ⟨fun r => if_neg hne, fun r => if_neg hne⟩
-  | .seq P Q, h => by
-    simp only [modifies, Bool.or_eq_false_iff] at h
-    have ⟨hp1, hp2⟩ := evalPair_preserves i P h.1
-    have ⟨hq1, hq2⟩ := evalPair_preserves i Q h.2
-    exact ⟨fun r => by simp [evalPair, hq1, hp1], fun r => by simp [evalPair, hp2, hq2]⟩
-  | .loop j P, h => by
-    simp only [modifies] at h
-    have ⟨hp1, hp2⟩ := evalPair_preserves i P h
-    constructor
-    · intro r
-      dsimp only [evalPair]
-      split_ifs
-      · exact iter_preserves (g := fun s => s i) hp1 _ r
-      · exact iter_preserves (g := fun s => s i) hp2 _ r
-    · intro r
-      dsimp only [evalPair]
-      split_ifs
-      · exact iter_preserves (g := fun s => s i) hp2 _ r
-      · exact iter_preserves (g := fun s => s i) hp1 _ r
-
-private lemma evalPair_inv {k : ℕ} :
-    ∀ (P : SRL k), WellFormed P →
-      (∀ r : Fin k → ℤ, (evalPair P).2 ((evalPair P).1 r) = r) ∧
-      (∀ r : Fin k → ℤ, (evalPair P).1 ((evalPair P).2 r) = r)
-  | .inc i, _ => by
-    constructor <;> intro r <;> funext j <;> dsimp [evalPair] <;> split_ifs <;> omega
-  | .dec i, _ => by
-    constructor <;> intro r <;> funext j <;> dsimp [evalPair] <;> split_ifs <;> omega
-  | .seq P Q, ⟨hP, hQ⟩ => by
-    have ⟨hp1, hp2⟩ := evalPair_inv P hP
-    have ⟨hq1, hq2⟩ := evalPair_inv Q hQ
-    exact ⟨fun r => by simp [evalPair, hq1, hp1], fun r => by simp [evalPair, hp2, hq2]⟩
-  | .loop i P, ⟨hP, hmod⟩ => by
-    have ⟨hp1, hp2⟩ := evalPair_inv P hP
-    have ⟨hpres1, hpres2⟩ := evalPair_preserves i P hmod
-    constructor
-    · intro r
-      dsimp only [evalPair]
-      by_cases h0 : 0 ≤ r i
-      · rw [if_pos h0]
-        have hri : ((evalPair P).1^[(r i).toNat] r) i = r i :=
-          iter_preserves (g := fun s => s i) hpres1 _ r
-        rw [if_pos (hri.symm ▸ h0), hri]
-        exact iter_inv hp1 _ r
-      · rw [if_neg h0]
-        have hri : ((evalPair P).2^[(-r i).toNat] r) i = r i :=
-          iter_preserves (g := fun s => s i) hpres2 _ r
-        rw [if_neg (hri.symm ▸ h0), hri]
-        exact iter_inv hp2 _ r
-    · intro r
-      dsimp only [evalPair]
-      by_cases h0 : 0 ≤ r i
-      · rw [if_pos h0]
-        have hri : ((evalPair P).2^[(r i).toNat] r) i = r i :=
-          iter_preserves (g := fun s => s i) hpres2 _ r
-        rw [if_pos (hri.symm ▸ h0), hri]
-        exact iter_inv hp2 _ r
-      · rw [if_neg h0]
-        have hri : ((evalPair P).1^[(-r i).toNat] r) i = r i :=
-          iter_preserves (g := fun s => s i) hpres1 _ r
-        rw [if_neg (hri.symm ▸ h0), hri]
-        exact iter_inv hp1 _ r
-
-private lemma iter_inc1 (n : ℕ) (r : Fin 2 → ℤ) :
-    ((evalPair (SRL.inc (1 : Fin 2))).1^[n] r) 0 = r 0 ∧
-    ((evalPair (SRL.inc (1 : Fin 2))).1^[n] r) 1 = r 1 + (n : ℤ) := by
-  induction n generalizing r with
+lemma shift (i : Fin k) (f : (Fin k → ℤ) → Fin k → ℤ) (d : ℤ)
+    (h : ∀ r, f r i = r i + d) (n : ℕ) (r : Fin k → ℤ) :
+    f^[n] r i = r i + n * d := by
+  induction n with
   | zero => simp
   | succ n ih =>
-    rw [Function.iterate_succ_apply]
-    obtain ⟨h1, h2⟩ := ih ((evalPair (SRL.inc (1 : Fin 2))).1 r)
-    change _ = (if (0 : Fin 2) = 1 then r 0 + 1 else r 0) at h1
-    change _ = (if (1 : Fin 2) = 1 then r 1 + 1 else r 1) + (n : ℤ) at h2
-    simp only [↓reduceIte, if_neg (by decide : (0 : Fin 2) ≠ 1)] at h1 h2
-    exact ⟨h1, by omega⟩
+    rw [Function.iterate_succ_apply', h, ih, Nat.cast_succ]
+    ring
 
-private lemma iter_dec1 (n : ℕ) (r : Fin 2 → ℤ) :
-    ((evalPair (SRL.inc (1 : Fin 2))).2^[n] r) 0 = r 0 ∧
-    ((evalPair (SRL.inc (1 : Fin 2))).2^[n] r) 1 = r 1 - (n : ℤ) := by
-  induction n generalizing r with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply]
-    obtain ⟨h1, h2⟩ := ih ((evalPair (SRL.inc (1 : Fin 2))).2 r)
-    change _ = (if (0 : Fin 2) = 1 then r 0 - 1 else r 0) at h1
-    change _ = (if (1 : Fin 2) = 1 then r 1 - 1 else r 1) - (n : ℤ) at h2
-    simp only [↓reduceIte, if_neg (by decide : (0 : Fin 2) ≠ 1)] at h1 h2
-    exact ⟨h1, by omega⟩
+lemma fixed (i : Fin k) (P : SRL k) (h : modifies i P = false) :
+    (∀ r, (evalPair P).1 r i = r i) ∧ (∀ r, (evalPair P).2 r i = r i) := by
+  induction P with
+  | inc j | dec j =>
+    simp [modifies] at h
+    simp [evalPair, h]
+  | seq P Q hp hq =>
+    simp [modifies] at h
+    simp [evalPair, (hp h.1).1, (hp h.1).2, (hq h.2).1, (hq h.2).2]
+  | loop j P ih =>
+    obtain ⟨a,b⟩ := ih (by simpa [modifies] using h)
+    have u := shift i (evalPair P).1 0 (by simpa using a)
+    have v := shift i (evalPair P).2 0 (by simpa using b)
+    constructor <;> intro r <;> simp only [evalPair] <;> split <;> simp [u,v]
+
+lemma undo (i : Fin k) (f g : (Fin k → ℤ) → Fin k → ℤ)
+    (a : Function.LeftInverse g f) (b : Function.LeftInverse f g)
+    (u : ∀ r, f r i = r i) (v : ∀ r, g r i = r i) (r : Fin k → ℤ) :
+    (fun s : Fin k → ℤ => if 0 ≤ s i then g^[(s i).toNat] s else f^[(-s i).toNat] s)
+      (if 0 ≤ r i then f^[(r i).toNat] r else g^[(-r i).toNat] r) = r := by
+  have U := shift i f 0 (by simpa using u)
+  have V := shift i g 0 (by simpa using v)
+  by_cases h : 0 ≤ r i
+  · simp only [if_pos h, U, mul_zero, add_zero]
+    exact a.iterate _ r
+  · simp only [if_neg h, V, mul_zero, add_zero]
+    exact b.iterate _ r
+
+end OMA.Aux_mo_152248
+
+open OMA.Aux_mo_152248
 
 theorem OMA.solution : type_of% @OMA.S_mo_152248.main := by
-  refine ⟨fun k P hP => evalPair_inv P hP, ⟨⟨⟨trivial, rfl⟩, trivial⟩, fun r => ?_⟩⟩
-  let r' : Fin 2 → ℤ := (evalPair (SRL.loop (0 : Fin 2) (SRL.inc 1))).1 r
-  have hr0 : (evalPair (SRL.seq (SRL.loop (0 : Fin 2) (SRL.inc 1)) (SRL.inc 0))).1 r 0 = r' 0 + 1 := by
-    change (if (0 : Fin 2) = 0 then r' 0 + 1 else r' 0) = r' 0 + 1
-    exact if_pos rfl
-  have hr1 : (evalPair (SRL.seq (SRL.loop (0 : Fin 2) (SRL.inc 1)) (SRL.inc 0))).1 r 1 = r' 1 := by
-    change (if (1 : Fin 2) = 0 then r' 1 + 1 else r' 1) = r' 1
-    exact if_neg (by decide : (1 : Fin 2) ≠ 0)
-  rw [hr0, hr1]
-  have hr' : r' 0 = r 0 ∧ r' 1 = r 1 + r 0 := by
-    dsimp only [r', evalPair]
-    by_cases h0 : 0 ≤ r 0
-    · rw [if_pos h0]
-      obtain ⟨h1, h2⟩ := iter_inc1 (r 0).toNat r
-      dsimp only [evalPair] at h1 h2
-      exact ⟨h1, by omega⟩
-    · rw [if_neg h0]
-      obtain ⟨h1, h2⟩ := iter_dec1 (-r 0).toNat r
-      dsimp only [evalPair] at h1 h2
-      exact ⟨h1, by omega⟩
-  exact ⟨by omega, hr'.2⟩
+  constructor
+  · intro k P h
+    induction P with
+    | inc i | dec i =>
+      constructor <;> intro r <;> funext j <;> by_cases e : j = i <;> simp [evalPair,e]
+    | seq P Q hp hq =>
+      rw [WellFormed] at h
+      simp [evalPair, (hp h.1).1, (hp h.1).2, (hq h.2).1, (hq h.2).2]
+    | loop i P ih =>
+      rw [WellFormed] at h
+      obtain ⟨a,b⟩ := ih h.1
+      obtain ⟨u,v⟩ := fixed i P h.2
+      rw [evalPair]
+      exact ⟨undo i _ _ a b u v, undo i _ _ b a v u⟩
+  · constructor
+    · simp [WellFormed, modifies]
+    · intro r
+      let p := evalPair (SRL.inc (1 : Fin 2))
+      have u := shift 1 p.1 1 (by simp [p, evalPair])
+      have v := shift 1 p.2 (-1) (by simp [p, evalPair, sub_eq_add_neg])
+      have z := fixed (0 : Fin 2) (.inc 1) (by decide)
+      have s := shift 0 p.1 0 (by simpa [p] using z.1)
+      have t := shift 0 p.2 0 (by simpa [p] using z.2)
+      simp only [p, evalPair] at u v s t
+      by_cases h : 0 ≤ r 0
+      · simp [evalPair, h, u, s]
+      · simp [evalPair, h, v, t]
+        omega

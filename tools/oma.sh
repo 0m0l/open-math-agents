@@ -1153,7 +1153,8 @@ batch_keepalive() {
 }
 # Submissions through the site (OMA_SUBMIT=shadow or site): the batch goes to $SITE/api/submit with a manifest signed by
 # your SSH key (OMA_SSH_KEY, default ~/.ssh/id_ed25519; the key must be on https://github.com/<you>.keys), which
-# receipts each file first-come. shadow: the site receipts it AND the [batch] pull request goes out as usual. site:
+# records receipt time per file, not a guarantee of merge order or credit. Optional receipt ordering is handled by
+# tools/site_receipt.sh. shadow: the site receipts it AND the [batch] pull request goes out as usual. site:
 # no pull request when the site says it lands files itself ("mode": "live"); while it is in shadow mode, the pull request
 # still goes out. Any failure: the pull request goes out, nothing is lost. Receipts are kept in .oma/batch/site.tsv.
 # A file identical to another author's receipt that is still queued waits in your batch and is sent again later

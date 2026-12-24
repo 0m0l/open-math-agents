@@ -3,448 +3,374 @@ import Mathlib
 
 open OMA.S_mo_313069
 
-namespace OMA.P_mo_313069
+namespace Enveloping
 
-def acg {R : Type} {cR : CommRingData R} (M : RModule cR) : AddCommGroup M.Carrier where
+variable {R : Type} {r : CommRingData R}
+
+local instance group (M : RModule r) : AddCommGroup M.Carrier where
   add := M.add
   zero := M.zero
   neg := M.neg
-  sub := fun x y => M.add x (M.neg y)
   add_assoc := M.add_assoc
   zero_add := M.zero_add
-  add_zero := fun x => (M.add_comm x M.zero).trans (M.zero_add x)
   add_comm := M.add_comm
+  add_zero := fun x => (M.add_comm x M.zero).trans (M.zero_add x)
   neg_add_cancel := M.add_left_neg
-  sub_eq_add_neg := fun _ _ => rfl
   nsmul := @nsmulRec _ ⟨M.zero⟩ ⟨M.add⟩
-  nsmul_zero := fun _ => rfl
-  nsmul_succ := fun _ _ => rfl
   zsmul := @zsmulRec _ ⟨M.zero⟩ ⟨M.add⟩ ⟨M.neg⟩ (@nsmulRec _ ⟨M.zero⟩ ⟨M.add⟩)
-  zsmul_zero' := fun _ => rfl
-  zsmul_succ' := fun _ _ => rfl
-  zsmul_neg' := fun _ _ => rfl
 
-theorem map_neg' {R : Type} {cR : CommRingData R} (M N : RModule cR) (f : M.Carrier → N.Carrier)
+private lemma plus (M : RModule r) (x y : M.Carrier) : M.add x y = x + y := rfl
+private lemma minus (M : RModule r) (x : M.Carrier) : M.neg x = -x := rfl
+private lemma nul (M : RModule r) : M.zero = 0 := rfl
+
+variable {M N : RModule r}
+
+private lemma negMap (f : M.Carrier → N.Carrier)
     (h : ∀ x y, f (M.add x y) = N.add (f x) (f y)) (x : M.Carrier) :
-    f (M.neg x) = N.neg (f x) := by
-  letI := acg M
-  letI := acg N
-  exact (AddMonoidHom.mk' f h).map_neg x
+    f (M.neg x) = N.neg (f x) :=
+  map_neg (AddMonoidHom.mk' f h) x
 
-theorem map_zero' {R : Type} {cR : CommRingData R} (M N : RModule cR) (f : M.Carrier → N.Carrier)
-    (h : ∀ x y, f (M.add x y) = N.add (f x) (f y)) :
-    f M.zero = N.zero := by
-  letI := acg M
-  letI := acg N
-  exact (AddMonoidHom.mk' f h).map_zero
+private lemma zeroMap (f : RLinearMap M N) : f.toFun M.zero = N.zero :=
+  map_zero (AddMonoidHom.mk' f.toFun f.map_add)
 
-section
-variable {R : Type} {cR : CommRingData R} (A : A3Alg cR)
-theorem n2l (x y : A.mod.Carrier) : A.mu2 (A.mod.neg x) y = A.mod.neg (A.mu2 x y) :=
-  map_neg' _ _ (fun x => A.mu2 x y) (fun a b => A.mu2_add_left a b y) x
-theorem n2r (x y : A.mod.Carrier) : A.mu2 x (A.mod.neg y) = A.mod.neg (A.mu2 x y) :=
-  map_neg' _ _ (fun y => A.mu2 x y) (fun a b => A.mu2_add_right x a b) y
-theorem n31 (x y z : A.mod.Carrier) : A.mu3 (A.mod.neg x) y z = A.mod.neg (A.mu3 x y z) :=
-  map_neg' _ _ (fun x => A.mu3 x y z) (fun a b => A.mu3_add_1 a b y z) x
-theorem n32 (x y z : A.mod.Carrier) : A.mu3 x (A.mod.neg y) z = A.mod.neg (A.mu3 x y z) :=
-  map_neg' _ _ (fun y => A.mu3 x y z) (fun a b => A.mu3_add_2 x a b z) y
-theorem n33 (x y z : A.mod.Carrier) : A.mu3 x y (A.mod.neg z) = A.mod.neg (A.mu3 x y z) :=
-  map_neg' _ _ (fun z => A.mu3 x y z) (fun a b => A.mu3_add_3 x y a b) z
-theorem nsm (r : R) (x : A.mod.Carrier) : A.mod.smul r (A.mod.neg x) = A.mod.neg (A.mod.smul r x) :=
-  map_neg' _ _ (A.mod.smul r) (A.mod.smul_add r) x
-end
+variable (A : A3Alg r)
 
-theorem part1 {R : Type} (cR : CommRingData R) (A : A3Alg cR) :
-    IsL3Structure A.mod (symL2 A) (symL3 A) := by
-  letI := acg A.mod
-  have hadd : ∀ x y : A.mod.Carrier, A.mod.add x y = x + y := fun _ _ => rfl
-  have hneg : ∀ x : A.mod.Carrier, A.mod.neg x = -x := fun _ => rfl
-  have hzero : A.mod.zero = (0 : A.mod.Carrier) := rfl
-  have st := A.stasheff4
-  simp only [RModule.sub, A.mu2_add_left, A.mu2_add_right, A.mu3_add_1, A.mu3_add_2,
-    A.mu3_add_3, n2l, n2r, n31, n32, n33] at st
-  simp only [hadd, hneg, hzero] at st
+private lemma structureL : IsL3Structure A.mod (symL2 A) (symL3 A) := by
+  have n2l (x y) : A.mu2 (A.mod.neg x) y = A.mod.neg (A.mu2 x y) :=
+    negMap (fun t => A.mu2 t y) (fun u v => A.mu2_add_left u v y) x
+  have n2r (x y) : A.mu2 x (A.mod.neg y) = A.mod.neg (A.mu2 x y) :=
+    negMap _ (A.mu2_add_right x) y
+  have n31 (x y z) : A.mu3 (A.mod.neg x) y z = A.mod.neg (A.mu3 x y z) :=
+    negMap (fun t => A.mu3 t y z) (fun u v => A.mu3_add_1 u v y z) x
+  have n32 (x y z) : A.mu3 x (A.mod.neg y) z = A.mod.neg (A.mu3 x y z) :=
+    negMap (fun t => A.mu3 x t z) (fun u v => A.mu3_add_2 x u v z) y
+  have n33 (x y z) : A.mu3 x y (A.mod.neg z) = A.mod.neg (A.mu3 x y z) :=
+    negMap _ (A.mu3_add_3 x y) z
+  have ns (s x) : A.mod.smul s (A.mod.neg x) = A.mod.neg (A.mod.smul s x) :=
+    negMap _ (A.mod.smul_add s) x
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals intros
-  all_goals simp only [symL2, symL3, RModule.sub, A.mu2_add_left, A.mu2_add_right, A.mu3_add_1,
-    A.mu3_add_2, A.mu3_add_3, n2l, n2r, n31, n32, n33, A.mu2_smul_left, A.mu2_smul_right,
-    A.mu3_smul_1, A.mu3_smul_2, A.mu3_smul_3, A.mod.smul_add, nsm]
-  case refine_6 =>
-    simp only [A.mu2_assoc]
-    simp only [hadd, hneg, hzero]
-    abel
   case refine_15 =>
-    simp only [hadd, hneg, hzero]
-    rename_i a b c d
-    linear_combination (norm := abel) st a b c d - st a b d c - st a c b d + st a c d b + st a d b c - st a d c b - st b a c d + st b a d c + st b c a d - st b c d a - st b d a c + st b d c a + st c a b d - st c a d b - st c b a d + st c b d a + st c d a b - st c d b a - st d a b c + st d a c b + st d b a c - st d b c a - st d c a b + st d c b a
-  all_goals simp only [hadd, hneg, hzero]
-  all_goals abel
-
-theorem part1b {R : Type} {cR : CommRingData R} (A B : A3Alg cR) (f : A3Hom A B) :
-    (∀ x y, f.toLinear.toFun (symL2 A x y) = symL2 B (f.toLinear.toFun x) (f.toLinear.toFun y)) ∧
-    (∀ x y z, f.toLinear.toFun (symL3 A x y z) =
-      symL3 B (f.toLinear.toFun x) (f.toLinear.toFun y) (f.toLinear.toFun z)) := by
-  have hn : ∀ x, f.toLinear.toFun (A.mod.neg x) = B.mod.neg (f.toLinear.toFun x) :=
-    map_neg' _ _ _ f.toLinear.map_add
-  constructor <;> intros <;>
-    simp only [symL2, symL3, RModule.sub, f.toLinear.map_add, hn, f.map_mu2, f.map_mu3]
-
-
-def compL {R : Type} {cR : CommRingData R} {L : L3Alg cR} {A B : A3Alg cR} (k : A3Hom A B)
-    (e : RLinearMap L.mod A.mod) : RLinearMap L.mod B.mod where
-  toFun x := k.toLinear.toFun (e.toFun x)
-  map_add x y := by rw [e.map_add, k.toLinear.map_add]
-  map_smul r x := by rw [e.map_smul, k.toLinear.map_smul]
-
-theorem compL_hom {R : Type} {cR : CommRingData R} {L : L3Alg cR} {A B : A3Alg cR}
-    (k : A3Hom A B) (e : RLinearMap L.mod A.mod) (h : IsL3HomToSym L A e) :
-    IsL3HomToSym L B (compL k e) := by
-  obtain ⟨h2, h3⟩ := part1b A B k
-  refine ⟨fun x y => ?_, fun x y z => ?_⟩
-  · show k.toLinear.toFun (e.toFun (L.l2 x y)) = _
-    rw [h.1, h2]; rfl
-  · show k.toLinear.toFun (e.toFun (L.l3 x y z)) = _
-    rw [h.2, h3]; rfl
-
-def sumMap {R : Type} {cR : CommRingData R} {L : L3Alg cR} {U P : A3Alg cR}
-    (eta : RLinearMap L.mod U.mod) (i1 i2 : A3Hom U P) : RLinearMap L.mod P.mod where
-  toFun x := P.mod.add (i1.toLinear.toFun (eta.toFun x)) (i2.toLinear.toFun (eta.toFun x))
-  map_add x y := by
-    let _ := acg P.mod
-    rw [eta.map_add, i1.toLinear.map_add, i2.toLinear.map_add]
-    show ((_ : P.mod.Carrier) + _) + (_ + _) = ((_ : P.mod.Carrier) + _) + (_ + _)
+    intro a b c d
+    let S := fun x y z w =>
+      A.mod.add (A.mod.add (A.mod.add
+        (A.mod.sub (A.mu2 (A.mu3 x y z) w) (A.mu3 (A.mu2 x y) z w))
+        (A.mu3 x (A.mu2 y z) w)) (A.mod.neg (A.mu3 x y (A.mu2 z w))))
+        (A.mu2 x (A.mu3 y z w))
+    have hS : ∀ x y z w, S x y z w = 0 := A.stasheff4
+    let T := fun x y z w => S x y z w - S x z y w + S y z x w - S y x z w +
+      S z x y w - S z y x w
+    have h : T a b c d - T a b d c + T a c d b - T b c d a = A.mod.zero := by
+      simp only [T, hS, nul, sub_self, add_zero]
+    rw [← h]
+    simp only [symL2, symL3, T, S, RModule.sub, A.mu2_add_left, A.mu2_add_right,
+      A.mu3_add_1, A.mu3_add_2, A.mu3_add_3, n2l, n2r, n31, n32, n33]
+    simp only [plus, minus]
+    grind only
+  all_goals
+    intros
+    simp only [symL2, symL3, RModule.sub, A.mu2_add_left, A.mu2_add_right,
+      A.mu3_add_1, A.mu3_add_2, A.mu3_add_3, n2l, n2r, A.mu2_assoc,
+      A.mu2_smul_left, A.mu2_smul_right, A.mu3_smul_1, A.mu3_smul_2,
+      A.mu3_smul_3, A.mod.smul_add, ns]
+  all_goals
+    simp only [plus, minus, nul]
     abel
-  map_smul r x := by
-    rw [eta.map_smul, i1.toLinear.map_smul, i2.toLinear.map_smul, P.mod.smul_add]
 
-theorem sumMap_hom {R : Type} {cR : CommRingData R} {L : L3Alg cR} {U P : A3Alg cR}
-    (eta : RLinearMap L.mod U.mod) (i1 i2 : A3Hom U P) (he : IsL3HomToSym L U eta)
-    (hm : SatisfiesMixedRelations i1 i2) : IsL3HomToSym L P (sumMap eta i1 i2) := by
-  let _ := acg P.mod
-  have hadd : ∀ x y : P.mod.Carrier, P.mod.add x y = x + y := fun _ _ => rfl
-  have hneg : ∀ x : P.mod.Carrier, P.mod.neg x = -x := fun _ => rfl
-  have hzero : P.mod.zero = (0 : P.mod.Carrier) := rfl
-  obtain ⟨m2, m31, m32⟩ := hm
-  have p1 := part1b U P i1
-  have p2 := part1b U P i2
-  refine ⟨fun x y => ?_, fun x y z => ?_⟩
-  · show P.mod.add (i1.toLinear.toFun (eta.toFun (L.l2 x y)))
-      (i2.toLinear.toFun (eta.toFun (L.l2 x y))) = symL2 P
-      (P.mod.add (i1.toLinear.toFun (eta.toFun x)) (i2.toLinear.toFun (eta.toFun x)))
-      (P.mod.add (i1.toLinear.toFun (eta.toFun y)) (i2.toLinear.toFun (eta.toFun y)))
-    rw [he.1, p1.1, p2.1]
-    have h1 := m2 (eta.toFun x) (eta.toFun y)
-    have h2 := m2 (eta.toFun y) (eta.toFun x)
-    simp only [symL2, RModule.sub, P.mu2_add_left, P.mu2_add_right, n2l, n2r] at h1 h2 ⊢
-    simp only [hadd, hneg, hzero] at h1 h2 ⊢
-    linear_combination (norm := abel) -h1 + h2
-  · show P.mod.add (i1.toLinear.toFun (eta.toFun (L.l3 x y z)))
-      (i2.toLinear.toFun (eta.toFun (L.l3 x y z))) = symL3 P
-      (P.mod.add (i1.toLinear.toFun (eta.toFun x)) (i2.toLinear.toFun (eta.toFun x)))
-      (P.mod.add (i1.toLinear.toFun (eta.toFun y)) (i2.toLinear.toFun (eta.toFun y)))
-      (P.mod.add (i1.toLinear.toFun (eta.toFun z)) (i2.toLinear.toFun (eta.toFun z)))
-    rw [he.2, p1.2, p2.2]
-    have r1 := m31 (eta.toFun x) (eta.toFun y) (eta.toFun z)
-    have r2 := m31 (eta.toFun x) (eta.toFun z) (eta.toFun y)
-    have r3 := m31 (eta.toFun y) (eta.toFun z) (eta.toFun x)
-    have r4 := m32 (eta.toFun x) (eta.toFun y) (eta.toFun z)
-    have r5 := m32 (eta.toFun y) (eta.toFun x) (eta.toFun z)
-    have r6 := m32 (eta.toFun z) (eta.toFun x) (eta.toFun y)
-    simp only [symL3, RModule.sub, P.mu3_add_1, P.mu3_add_2, P.mu3_add_3, n31, n32, n33]
-      at r1 r2 r3 r4 r5 r6 ⊢
-    simp only [hadd, hneg, hzero] at r1 r2 r3 r4 r5 r6 ⊢
-    linear_combination (norm := abel) -r1 + r2 - r3 - r4 + r5 - r6
+variable {A} {B : A3Alg r}
 
-theorem part2 {R : Type} (cR : CommRingData R)
-      (L : L3Alg cR) (U : A3Alg cR) (eta : RLinearMap L.mod U.mod)
-      (P : A3Alg cR) (i1 i2 : A3Hom U P)
-      (hU : IsUniversalEnvelopingA3 L U eta) (hP : IsBoxProduct U U P i1 i2) :
-      ∃ Delta : A3Hom U P,
-        (∀ x,
-          Delta.toLinear.toFun (eta.toFun x) =
-            P.mod.add (i1.toLinear.toFun (eta.toFun x)) (i2.toLinear.toFun (eta.toFun x))) ∧
-        (∀ Delta' : A3Hom U P,
-          (∀ x,
-            Delta'.toLinear.toFun (eta.toFun x) =
-              P.mod.add (i1.toLinear.toFun (eta.toFun x)) (i2.toLinear.toFun (eta.toFun x))) →
-          ∀ u, Delta'.toLinear.toFun u = Delta.toLinear.toFun u) ∧
-        (∀ (tau : A3Hom P P),
-          (∀ u, tau.toLinear.toFun (i1.toLinear.toFun u) = i2.toLinear.toFun u) →
-          (∀ u, tau.toLinear.toFun (i2.toLinear.toFun u) = i1.toLinear.toFun u) →
-          ∀ u, (A3Hom.comp tau Delta).toLinear.toFun u = Delta.toLinear.toFun u) ∧
-        (∀ (pi1 pi2 : A3Hom P U),
-          (∀ u, pi1.toLinear.toFun (i1.toLinear.toFun u) = u) →
-          (∀ u, pi1.toLinear.toFun (i2.toLinear.toFun u) = U.mod.zero) →
-          (∀ u, pi2.toLinear.toFun (i1.toLinear.toFun u) = U.mod.zero) →
-          (∀ u, pi2.toLinear.toFun (i2.toLinear.toFun u) = u) →
-          (∀ u, (A3Hom.comp pi1 Delta).toLinear.toFun u = (A3Hom.id U).toLinear.toFun u) ∧
-          (∀ u, (A3Hom.comp pi2 Delta).toLinear.toFun u = (A3Hom.id U).toLinear.toFun u)) := by
-  obtain ⟨g, hg1, hg2⟩ := hU.2 P (sumMap eta i1 i2) (sumMap_hom eta i1 i2 hU.1 hP.1)
-  refine ⟨g, hg1, hg2, ?_, ?_⟩
-  · intro tau ht1 ht2 u
-    apply hg2 (A3Hom.comp tau g) _ u
-    intro x
-    show tau.toLinear.toFun (g.toLinear.toFun (eta.toFun x)) = _
-    rw [hg1 x]
-    show tau.toLinear.toFun (P.mod.add _ _) = _
-    rw [tau.toLinear.map_add, ht1, ht2]
-    exact P.mod.add_comm _ _
-  · intro pi1 pi2 a1 a2 a3 a4
-    obtain ⟨g0, _, hg02⟩ := hU.2 U eta hU.1
-    constructor
-    · intro u
-      rw [hg02 (A3Hom.comp pi1 g) ?_ u, hg02 (A3Hom.id U) (fun _ => rfl) u]
-      intro x
-      show pi1.toLinear.toFun (g.toLinear.toFun (eta.toFun x)) = eta.toFun x
-      rw [hg1 x]
-      show pi1.toLinear.toFun (P.mod.add _ _) = _
-      rw [pi1.toLinear.map_add, a1, a2]
-      exact (U.mod.add_comm _ _).trans (U.mod.zero_add _)
-    · intro u
-      rw [hg02 (A3Hom.comp pi2 g) ?_ u, hg02 (A3Hom.id U) (fun _ => rfl) u]
-      intro x
-      show pi2.toLinear.toFun (g.toLinear.toFun (eta.toFun x)) = eta.toFun x
-      rw [hg1 x]
-      show pi2.toLinear.toFun (P.mod.add _ _) = _
-      rw [pi2.toLinear.map_add, a3, a4]
-      exact U.mod.zero_add _
+private lemma mapTwo (g : A3Hom A B) (x y : A.mod.Carrier) :
+    g.toLinear.toFun (symL2 A x y) = symL2 B (g.toLinear.toFun x) (g.toLinear.toFun y) := by
+  simp only [symL2, RModule.sub, g.toLinear.map_add, negMap _ g.toLinear.map_add, g.map_mu2]
 
-theorem part3 {R : Type} (cR : CommRingData R)
-      (L : L3Alg cR) (U : A3Alg cR) (eta : RLinearMap L.mod U.mod)
-      (P : A3Alg cR) (i1 i2 : A3Hom U P)
-      (P3 : A3Alg cR) (j1 j2 j3 : A3Hom U P3)
-      (Delta : A3Hom U P) (j12 j23 dLeft dRight : A3Hom P P3) :
-      IsUniversalEnvelopingA3 L U eta →
-      IsBoxProduct U U P i1 i2 →
-      IsTripleBoxProduct U U U P3 j1 j2 j3 →
-      (∀ x,
-        Delta.toLinear.toFun (eta.toFun x) =
-          P.mod.add (i1.toLinear.toFun (eta.toFun x)) (i2.toLinear.toFun (eta.toFun x))) →
-      (∀ u, j12.toLinear.toFun (i1.toLinear.toFun u) = j1.toLinear.toFun u) →
-      (∀ u, j12.toLinear.toFun (i2.toLinear.toFun u) = j2.toLinear.toFun u) →
-      (∀ u, j23.toLinear.toFun (i1.toLinear.toFun u) = j2.toLinear.toFun u) →
-      (∀ u, j23.toLinear.toFun (i2.toLinear.toFun u) = j3.toLinear.toFun u) →
-      (∀ u, dLeft.toLinear.toFun (i1.toLinear.toFun u) =
-        (A3Hom.comp j12 Delta).toLinear.toFun u) →
-      (∀ u, dLeft.toLinear.toFun (i2.toLinear.toFun u) = j3.toLinear.toFun u) →
-      (∀ u, dRight.toLinear.toFun (i1.toLinear.toFun u) = j1.toLinear.toFun u) →
-      (∀ u, dRight.toLinear.toFun (i2.toLinear.toFun u) =
-        (A3Hom.comp j23 Delta).toLinear.toFun u) →
-      ∀ u, (A3Hom.comp dLeft Delta).toLinear.toFun u =
-           (A3Hom.comp dRight Delta).toLinear.toFun u := by
-  intro hU _ _ hD h12a h12b h23a h23b hLa hLb hRa hRb u
-  obtain ⟨g0, _, hg02⟩ :=
-    hU.2 P3 (compL (A3Hom.comp dLeft Delta) eta) (compL_hom _ _ hU.1)
-  rw [hg02 (A3Hom.comp dLeft Delta) (fun _ => rfl) u, hg02 (A3Hom.comp dRight Delta) ?_ u]
-  intro x
-  show dRight.toLinear.toFun (Delta.toLinear.toFun (eta.toFun x)) =
-    dLeft.toLinear.toFun (Delta.toLinear.toFun (eta.toFun x))
-  rw [hD x, dRight.toLinear.map_add, dLeft.toLinear.map_add, hRa, hRb, hLa, hLb]
-  show P3.mod.add _ (j23.toLinear.toFun (Delta.toLinear.toFun _)) =
-    P3.mod.add (j12.toLinear.toFun (Delta.toLinear.toFun _)) _
-  rw [hD x, j23.toLinear.map_add, j12.toLinear.map_add, h12a, h12b, h23a, h23b]
-  exact (P3.mod.add_assoc _ _ _).symm
+private lemma mapThree (g : A3Hom A B) (x y z : A.mod.Carrier) :
+    g.toLinear.toFun (symL3 A x y z) =
+      symL3 B (g.toLinear.toFun x) (g.toLinear.toFun y) (g.toLinear.toFun z) := by
+  simp only [symL3, RModule.sub, g.toLinear.map_add, negMap _ g.toLinear.map_add, g.map_mu3]
+
+variable {L : L3Alg r} {η : RLinearMap L.mod A.mod}
+
+private def post (η : RLinearMap L.mod A.mod) (g : A3Hom A B) : RLinearMap L.mod B.mod where
+  toFun x := g.toLinear.toFun (η.toFun x)
+  map_add x y := by rw [η.map_add, g.toLinear.map_add]
+  map_smul s x := by rw [η.map_smul, g.toLinear.map_smul]
+
+private lemma postHom (h : IsL3HomToSym L A η) (g : A3Hom A B) :
+    IsL3HomToSym L B (post η g) := by
+  constructor <;> intros <;> simp only [post, h.1, h.2, mapTwo, mapThree]
+
+private lemma unique (h : IsUniversalEnvelopingA3 L A η) (f g : A3Hom A B)
+    (e : ∀ x, f.toLinear.toFun (η.toFun x) = g.toLinear.toFun (η.toFun x)) :
+    ∀ a, f.toLinear.toFun a = g.toLinear.toFun a := by
+  obtain ⟨k, _, hk⟩ := h.2 B (post η g) (postHom h.1 g)
+  exact fun a => (hk f e a).trans (hk g (fun _ => rfl) a).symm
+
+private def sumMap (f g : RLinearMap M N) : RLinearMap M N where
+  toFun x := N.add (f.toFun x) (g.toFun x)
+  map_add x y := by
+    rw [f.map_add, g.map_add]
+    simp only [plus]
+    abel
+  map_smul s x := by rw [f.map_smul, g.map_smul, N.smul_add]
+
+private lemma diagonal (h : IsL3HomToSym L A η) {i j : A3Hom A B}
+    (m : SatisfiesMixedRelations i j) :
+    IsL3HomToSym L B (sumMap (post η i) (post η j)) := by
+  obtain ⟨a, b, _, _, _, _, c, d, e, _⟩ := structureL B
+  have hi := postHom h i
+  have hj := postHom h j
+  have rev (x y) : symL2 B (j.toLinear.toFun y) (i.toLinear.toFun x) = B.mod.zero := by
+    have H := m.1 x y
+    simp only [symL2, RModule.sub, plus, minus, nul] at H ⊢
+    grind only
+  have cyc (x y z) : symL3 B x y z = symL3 B y z x := by
+    simp only [symL3, RModule.sub, plus, minus]
+    abel
+  constructor
+  · intro x y
+    simp only [sumMap, hi.1, hj.1, a, b]
+    simp only [post, m.1, rev]
+    simp only [plus, nul, add_zero, zero_add]
+  · intro x y z
+    simp only [sumMap, hi.2, hj.2, c, d, e]
+    simp only [post, m.2.1, m.2.2]
+    rw [cyc (i.toLinear.toFun _) (j.toLinear.toFun _) (i.toLinear.toFun _),
+      cyc (j.toLinear.toFun _) (i.toLinear.toFun _) (i.toLinear.toFun _), m.2.1,
+      cyc (j.toLinear.toFun _) (i.toLinear.toFun _) (i.toLinear.toFun _), m.2.1,
+      cyc (j.toLinear.toFun _) (i.toLinear.toFun _) (j.toLinear.toFun _), m.2.2,
+      cyc (j.toLinear.toFun _) (j.toLinear.toFun _) (i.toLinear.toFun _),
+      cyc (j.toLinear.toFun _) (i.toLinear.toFun _) (j.toLinear.toFun _), m.2.2]
+    simp only [plus, nul, add_zero, zero_add]
 
 
-abbrev c5Mod : RModule ringInt where
-  Carrier := Fin 5 → Int
-  zero := fun _ => 0
-  add := (· + ·)
-  neg := (- ·)
-  smul := fun r v => r • v
-  add_assoc := add_assoc
-  zero_add := zero_add
-  add_comm := add_comm
-  add_left_neg := neg_add_cancel
-  smul_add := fun r x y => smul_add r x y
-  add_smul := fun r s x => add_smul r s x
-  mul_smul := fun r s x => mul_smul r s x
-  one_smul := fun x => one_smul ℤ x
+private abbrev Z5 := ℤ × ℤ × ℤ × ℤ × ℤ
 
-def t3 (u v w : Fin 5 → Int) : Fin 5 → Int :=
-  ![0, 0, u 0 * v 0 * w 1, u 0 * v 1 * w 0, u 1 * v 0 * w 0]
+private def five : RModule ringInt where
+  Carrier := Z5
+  zero := (0, 0, 0, 0, 0)
+  add x y := (x.1 + y.1, x.2.1 + y.2.1, x.2.2.1 + y.2.2.1,
+    x.2.2.2.1 + y.2.2.2.1, x.2.2.2.2 + y.2.2.2.2)
+  neg x := (-x.1, -x.2.1, -x.2.2.1, -x.2.2.2.1, -x.2.2.2.2)
+  smul s x := (s * x.1, s * x.2.1, s * x.2.2.1, s * x.2.2.2.1, s * x.2.2.2.2)
+  add_assoc := by intros; simp only [Int.add_assoc]
+  zero_add := by intros; simp only [Int.zero_add]
+  add_comm := by intros; simp only [Int.add_comm]
+  add_left_neg := by intros; simp only [Int.add_left_neg]
+  smul_add := by intros; simp only [Int.mul_add]
+  add_smul := by intros; simp only [Int.add_mul]
+  mul_smul := by intros; simp only [Int.mul_assoc]
+  one_smul := by intros; simp only [Int.one_mul]
 
-abbrev c5Alg : A3Alg ringInt where
-  mod := c5Mod
-  mu2 := fun _ _ => fun _ => 0
-  mu3 := t3
-  mu2_add_left := by intros; funext i; simp
-  mu2_add_right := by intros; funext i; simp
-  mu2_smul_left := by intros; funext i; simp
-  mu2_smul_right := by intros; funext i; simp
-  mu3_add_1 := by intros; funext i; fin_cases i <;> simp [t3] <;> ring
-  mu3_add_2 := by intros; funext i; fin_cases i <;> simp [t3] <;> ring
-  mu3_add_3 := by intros; funext i; fin_cases i <;> simp [t3] <;> ring
-  mu3_smul_1 := by intros; funext i; fin_cases i <;> simp [t3] <;> ring
-  mu3_smul_2 := by intros; funext i; fin_cases i <;> simp [t3] <;> ring
-  mu3_smul_3 := by intros; funext i; fin_cases i <;> simp [t3] <;> ring
+private def testAlg : A3Alg ringInt where
+  mod := five
+  mu2 _ _ := (0, 0, 0, 0, 0)
+  mu3 x y z := (0, 0, x.1 * y.1 * z.2.1, x.1 * y.2.1 * z.1, x.2.1 * y.1 * z.1)
+  mu2_add_left := fun _ _ _ => rfl
+  mu2_add_right := fun _ _ _ => rfl
+  mu2_smul_left := by intros; simp [five]
+  mu2_smul_right := by intros; simp [five]
+  mu3_add_1 := by intros; simp [five, add_mul]
+  mu3_add_2 := by intros; simp [five, mul_add, add_mul]
+  mu3_add_3 := by intros; simp [five, mul_add]
+  mu3_smul_1 := by intros; simp [five, mul_assoc]
+  mu3_smul_2 := by intros; simp [five, mul_left_comm, mul_comm]
+  mu3_smul_3 := by intros; simp [five, mul_left_comm, mul_comm]
   mu2_assoc := fun _ _ _ => rfl
-  stasheff4 := by intros; funext i; fin_cases i <;> simp [t3, RModule.sub, Matrix.vecHead, Matrix.vecTail]
+  stasheff4 := by intros; simp [RModule.sub, five]
 
-def fA : A3Hom trivA3Z c5Alg where
+private def first : A3Hom trivA3Z testAlg where
   toLinear :=
-    { toFun := fun n => ![n, 0, 0, 0, 0]
-      map_add := by intros; funext i; fin_cases i <;> simp
-      map_smul := by intros; funext i; fin_cases i <;> simp }
-  map_mu2 := by intros; funext i; fin_cases i <;> simp [Pi.zero_apply]
-  map_mu3 := by intros; funext i; fin_cases i <;> simp [t3]
+    { toFun := fun n => (n, 0, 0, 0, 0)
+      map_add := fun _ _ => rfl
+      map_smul := by intros; simp [testAlg, five] }
+  map_mu2 := fun _ _ => rfl
+  map_mu3 := by intros; simp [testAlg]; rfl
 
-def fB : A3Hom trivA3Z c5Alg where
+private def second : A3Hom trivA3Z testAlg where
   toLinear :=
-    { toFun := fun n => ![0, n, 0, 0, 0]
-      map_add := by intros; funext i; fin_cases i <;> simp
-      map_smul := by intros; funext i; fin_cases i <;> simp }
-  map_mu2 := by intros; funext i; fin_cases i <;> simp [Pi.zero_apply]
-  map_mu3 := by intros; funext i; fin_cases i <;> simp [t3]
+    { toFun := fun n => (0, n, 0, 0, 0)
+      map_add := fun _ _ => rfl
+      map_smul := by intros; simp [testAlg, five] }
+  map_mu2 := fun _ _ => rfl
+  map_mu3 := by intros; simp [testAlg]; rfl
 
-theorem mixAB : SatisfiesMixedRelations fA fB := by
-  refine ⟨?_, ?_, ?_⟩ <;> intros <;> funext i <;> fin_cases i <;>
-    simp [symL2, symL3, RModule.sub, t3, fA, fB, Pi.zero_apply] <;> ring
+private lemma mixed : SatisfiesMixedRelations first second := by
+  refine ⟨fun _ _ => rfl, ?_, ?_⟩
+  all_goals
+    intros
+    simp [symL3, RModule.sub, first, second, testAlg, five, trivA3Z, trivZMod,
+      mul_comm, mul_left_comm]
 
-theorem part4 : ∀ (P : A3Alg ringInt) (i1 i2 : A3Hom trivA3Z P),
-      IsBoxProduct trivA3Z trivA3Z P i1 i2 →
-      (∀ c1 c2 c3 c4 c5 : Int,
-        P.mod.add
-          (P.mod.add
-            (P.mod.add
-              (P.mod.add
-                (P.mod.smul c1 (i1.toLinear.toFun 1))
-                (P.mod.smul c2 (i2.toLinear.toFun 1)))
-              (P.mod.smul c3 (P.mu3 (i1.toLinear.toFun 1) (i1.toLinear.toFun 1) (i2.toLinear.toFun 1))))
-            (P.mod.smul c4 (P.mu3 (i1.toLinear.toFun 1) (i2.toLinear.toFun 1) (i1.toLinear.toFun 1))))
-          (P.mod.smul c5 (P.mu3 (i2.toLinear.toFun 1) (i1.toLinear.toFun 1) (i1.toLinear.toFun 1)))
-          = P.mod.zero →
-        c1 = 0 ∧ c2 = 0 ∧ c3 = 0 ∧ c4 = 0 ∧ c5 = 0) ∧
-      (¬ ∃ (emb : RLinearMap P.mod z4Mod),
-        ∀ x y, emb.toFun x = emb.toFun y → x = y) := by
-  intro P i1 i2 hP
-  obtain ⟨h, ⟨hh1, hh2⟩, _⟩ := hP.2 c5Alg fA fB mixAB
-  have hz := map_zero' P.mod c5Mod h.toLinear.toFun h.toLinear.map_add
-  have indep : ∀ c1 c2 c3 c4 c5 : Int,
-        P.mod.add
-          (P.mod.add
-            (P.mod.add
-              (P.mod.add
-                (P.mod.smul c1 (i1.toLinear.toFun 1))
-                (P.mod.smul c2 (i2.toLinear.toFun 1)))
-              (P.mod.smul c3 (P.mu3 (i1.toLinear.toFun 1) (i1.toLinear.toFun 1) (i2.toLinear.toFun 1))))
-            (P.mod.smul c4 (P.mu3 (i1.toLinear.toFun 1) (i2.toLinear.toFun 1) (i1.toLinear.toFun 1))))
-          (P.mod.smul c5 (P.mu3 (i2.toLinear.toFun 1) (i1.toLinear.toFun 1) (i1.toLinear.toFun 1)))
-          = P.mod.zero →
-        c1 = 0 ∧ c2 = 0 ∧ c3 = 0 ∧ c4 = 0 ∧ c5 = 0 := by
-    intro c1 c2 c3 c4 c5 hc
-    have e := congrArg h.toLinear.toFun hc
-    simp only [h.toLinear.map_add, h.toLinear.map_smul, h.map_mu3, hh1, hh2, hz] at e
-    have e0 := congrFun e 0
-    have e1 := congrFun e 1
-    have e2 := congrFun e 2
-    have e3 := congrFun e 3
-    have e4 := congrFun e 4
-    simp [fA, fB, t3] at e0 e1 e2 e3 e4
-    exact ⟨e0, e1, e2, e3, e4⟩
-  refine ⟨indep, ?_⟩
-  rintro ⟨emb, hinj⟩
-  have ez := map_zero' P.mod z4Mod emb.toFun emb.map_add
-  let w : Fin 5 → ℤ × ℤ × ℤ × ℤ := ![emb.toFun (i1.toLinear.toFun 1), emb.toFun (i2.toLinear.toFun 1),
-    emb.toFun (P.mu3 (i1.toLinear.toFun 1) (i1.toLinear.toFun 1) (i2.toLinear.toFun 1)),
-    emb.toFun (P.mu3 (i1.toLinear.toFun 1) (i2.toLinear.toFun 1) (i1.toLinear.toFun 1)),
-    emb.toFun (P.mu3 (i2.toLinear.toFun 1) (i1.toLinear.toFun 1) (i1.toLinear.toFun 1))]
-  have hw : ¬ LinearIndependent ℤ w := by
-    intro hli
-    have := hli.fintype_card_le_finrank
-    simp [Module.finrank_prod] at this
-  rw [Fintype.not_linearIndependent_iff] at hw
-  obtain ⟨c, hc, k, hk⟩ := hw
-  have hz4add : ∀ u v : ℤ × ℤ × ℤ × ℤ, z4Mod.add u v = u + v := fun _ _ => rfl
-  have hz4smul : ∀ (r : ℤ) (u : ℤ × ℤ × ℤ × ℤ), z4Mod.smul r u = r • u := fun _ _ => rfl
-  have hz4zero : z4Mod.zero = 0 := rfl
-  simp only [Fin.sum_univ_five, w, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four, Matrix.head_cons,
-    Matrix.tail_cons] at hc
-  have key := indep (c 0) (c 1) (c 2) (c 3) (c 4) (hinj _ _ (by
-    simp only [emb.map_add, emb.map_smul, ez]
-    simp only [Prod.ext_iff, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
-      smul_eq_mul, Prod.fst_zero, Prod.snd_zero] at hc ⊢
-    obtain ⟨h1, h2, h3, h4⟩ := hc
-    exact ⟨by linarith, by linarith, by linarith, by linarith⟩))
-  obtain ⟨k0, k1, k2, k3, k4⟩ := key
-  fin_cases k
-  · exact hk k0
-  · exact hk k1
-  · exact hk k2
-  · exact hk k3
-  · exact hk k4
+private lemma obstruction (V : RModule ringInt) (x y z u v : V.Carrier)
+    (I : ∀ a b c d e : ℤ,
+      V.add (V.add (V.add (V.add (V.smul a x) (V.smul b y))
+        (V.smul c z)) (V.smul d u)) (V.smul e v) = V.zero →
+      a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 ∧ e = 0) :
+    ¬ ∃ (f : RLinearMap V z4Mod), ∀ s t, f.toFun s = f.toFun t → s = t := by
+  rintro ⟨f, hf⟩
+  let w : Fin 5 → ℤ × ℤ × ℤ × ℤ := ![f.toFun x, f.toFun y, f.toFun z, f.toFun u, f.toFun v]
+  have hw : LinearIndependent ℤ w := by
+    apply Fintype.linearIndependent_iff.mpr
+    intro g hg
+    have H := I (g 0) (g 1) (g 2) (g 3) (g 4) (by
+      apply hf
+      simp only [f.map_add, f.map_smul, zeroMap]
+      simp only [Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, add_zero,
+        ← add_assoc] at hg
+      exact hg)
+    intro k
+    fin_cases k
+    · exact H.1
+    · exact H.2.1
+    · exact H.2.2.1
+    · exact H.2.2.2.1
+    · exact H.2.2.2.2
+  have le := hw.fintype_card_le_finrank
+  simp [Module.finrank_prod] at le
 
-theorem binom_eq : ∀ n k, binom n k = (n.choose k : ℤ)
-  | _, 0 => by simp [binom]
-  | 0, k + 1 => by simp [binom]
-  | n + 1, k + 1 => by
-    rw [binom, binom_eq n k, binom_eq n (k + 1), Nat.choose_succ_succ]; push_cast; ring
+private lemma chooseInt (n k : ℕ) : binom n k = (n.choose k : ℤ) := by
+  induction n generalizing k with
+  | zero => cases k <;> rfl
+  | succ n ih =>
+    cases k with
+    | zero => simp [binom]
+    | succ k => rw [binom, Nat.choose_succ_succ, Nat.cast_add, ih, ih]
 
-theorem sumFin_eq : ∀ (n : Nat) (f : Nat → Int), sumFin n f = ∑ i ∈ Finset.range (n + 1), f i
-  | 0, f => by simp [sumFin]
-  | n + 1, f => by rw [sumFin, sumFin_eq n, Finset.sum_range_succ _ (n + 1)]
+private def W (i j : ℕ) := binom (i + j) i
 
-theorem part5 : ∀ (p q : Nat → Int),
-      (∀ i j k,
-        binom (i + j) i * polyDelta p (i + j) k =
-        binom (j + k) j * polyDelta p i (j + k)) ∧
-      (∀ i j, polyDelta p i j = polyDelta p j i) ∧
-      (∀ i, polyDelta p i 0 = p i ∧ polyDelta p 0 i = p i ∧ polyCounit p = p 0) ∧
-      (∀ i j, polyDelta (polyMul p q) i j =
-        polyTensorMul (polyDelta p) (polyDelta q) i j) := by
-  intro p q
-  refine ⟨fun i j k => ?_, fun i j => ?_, fun i => ?_, fun i j => ?_⟩
-  · have hc : (i+j+k).choose (i+j) * (i+j).choose i = (i+j+k).choose i * (j+k).choose j := by
-      have := Nat.choose_mul (n := i+j+k) (k := i+j) (s := i) (by omega)
-      rwa [show i+j+k-i = j+k by omega, show i+j-i = j by omega] at this
-    simp only [polyDelta, binom_eq]
-    rw [show i + (j+k) = i+j+k by omega]
-    have hc' := congrArg (Nat.cast : ℕ → ℤ) hc
-    push_cast at hc'
-    linear_combination p (i+j+k) * hc'
-  · simp only [polyDelta, binom_eq]
-    rw [Nat.add_comm j i, Nat.choose_symm_add]
-  · simp [polyDelta, binom_eq, polyCounit]
-  · simp only [polyDelta, polyMul, polyTensorMul, sumFin_eq, binom_eq]
-    rw [Finset.mul_sum]
-    have hv : ∀ k ∈ Finset.range (i+j+1), ((i+j).choose i : ℤ) * (p k * q (i+j-k)) =
-        ∑ a ∈ Finset.range (i+1), (k.choose a : ℤ) * ((i+j-k).choose (i-a) : ℤ) *
-          (p k * q (i+j-k)) := by
-      intro k hk
-      have hk' : k ≤ i + j := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-      have := Nat.add_choose_eq k (i+j-k) i
-      rw [show k + (i+j-k) = i+j by omega, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-        at this
-      rw [this, Nat.cast_sum, Finset.sum_mul]
-      apply Finset.sum_congr rfl
-      intros
-      push_cast
-      ring
-    rw [Finset.sum_congr rfl hv, Finset.sum_comm]
-    apply Finset.sum_congr rfl
+private lemma wLeft (j : ℕ) : W 0 j = 1 := by simp [W, chooseInt]
+private lemma wRight (i : ℕ) : W i 0 = 1 := by simp [W, chooseInt]
+
+private lemma pascal (i j : ℕ) : W (i+1) (j+1) = W i (j+1) + W (i+1) j := by
+  unfold W
+  rw [show i+1+(j+1) = (i+(j+1))+1 by omega, binom, show i+(j+1) = i+1+j by omega]
+
+private lemma coassoc (i j k : ℕ) :
+    W (i+j) k * W i j = W i (j+k) * W j k := by
+  have h := Nat.choose_mul (n := i+j+k) (Nat.le_add_right i j)
+  rw [show i+j+k-i = j+k by omega, Nat.add_sub_cancel_left, Nat.add_assoc] at h
+  simp only [W, chooseInt, Nat.add_assoc]
+  exact_mod_cast h
+
+private lemma sumEq {n : ℕ} {f g : ℕ → ℤ}
+    (h : ∀ i, i ≤ n → f i = g i) : sumFin n f = sumFin n g := by
+  induction n with
+  | zero => exact h 0 le_rfl
+  | succ n ih =>
+    rw [sumFin, sumFin, ih (fun i hi => h i (by omega)), h _ le_rfl]
+
+private lemma sumAdd (n : ℕ) (f g : ℕ → ℤ) :
+    sumFin n (fun i => f i + g i) = sumFin n f + sumFin n g := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [sumFin, ih]; ring
+
+private def K (f : ℕ → ℤ) (i j a b : ℕ) :=
+  W a b * W (i-a) (j-b) * f (a+b)
+
+private def rect (f : ℕ → ℤ) (i j : ℕ) :=
+  sumFin i (fun a => sumFin j (K f i j a))
+
+private lemma step (f : ℕ → ℤ) (i j : ℕ) :
+    rect f (i+1) (j+1) = rect f i (j+1) + rect f (i+1) j +
+      W (i+1) (j+1) * f (i+1+(j+1)) := by
+  have inside :
+      sumFin i (fun a => sumFin j (K f (i+1) (j+1) a)) =
+      sumFin i (fun a => sumFin j (K f i (j+1) a)) +
+      sumFin i (fun a => sumFin j (K f (i+1) j a)) := by
+    rw [← sumAdd]
+    apply sumEq
     intro a ha
-    have ha' : a ≤ i := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
-    rw [show i + j + 1 = (a + (j+1)) + (i - a) by omega, Finset.sum_range_add,
-      Finset.sum_range_add]
-    rw [Finset.sum_eq_zero (s := Finset.range a), Finset.sum_eq_zero (s := Finset.range (i - a)),
-      zero_add, add_zero]
-    · apply Finset.sum_congr rfl
-      intro b hb
-      have hb' : b ≤ j := Nat.lt_succ_iff.mp (Finset.mem_range.mp hb)
-      rw [show i + j - (a + b) = i - a + (j - b) by omega]
-      ring
-    · intro x hx
-      have hx' := Finset.mem_range.mp hx
-      rw [Nat.choose_eq_zero_of_lt (n := i + j - (a + (j+1) + x)) (k := i - a) (by omega)]
-      simp
-    · intro x hx
-      rw [Nat.choose_eq_zero_of_lt (Finset.mem_range.mp hx)]
-      simp
+    rw [← sumAdd]
+    apply sumEq
+    intro b hb
+    unfold K
+    rw [show i+1-a = i-a+1 by omega, show j+1-b = j-b+1 by omega, pascal]
+    ring
+  simp only [rect, sumFin, sumAdd]
+  rw [inside]
+  unfold K
+  simp only [Nat.sub_self, wLeft, wRight, mul_one]
+  ring
 
-end OMA.P_mo_313069
+private lemma rectangle (f : ℕ → ℤ) (i j : ℕ) :
+    rect f i j = W i j * sumFin (i+j) f := by
+  induction i generalizing j with
+  | zero =>
+    unfold rect K
+    simp [sumFin, wLeft]
+  | succ i hi =>
+    induction j with
+    | zero => simp [rect, sumFin, K, wRight]
+    | succ j hj =>
+      rw [step, hi, hj, pascal, show i+(j+1) = i+1+j by omega,
+        show i+1+(j+1) = (i+1+j)+1 by omega, sumFin]
+      ring
+
+private lemma compatible (p q : ℕ → ℤ) (i j : ℕ) :
+    polyDelta (polyMul p q) i j = polyTensorMul (polyDelta p) (polyDelta q) i j := by
+  change W i j * sumFin (i+j) (fun k => p k * q (i+j-k)) = _
+  rw [← rectangle]
+  unfold rect polyTensorMul
+  apply sumEq
+  intro a ha
+  apply sumEq
+  intro b hb
+  simp only [K, W, polyDelta]
+  rw [show i+j-(a+b) = i-a+(j-b) by omega]
+  ring
+
+end Enveloping
+
+open Enveloping
 
 theorem OMA.solution : type_of% @OMA.S_mo_313069.main := by
-  refine ⟨fun cR A => ⟨OMA.P_mo_313069.part1 cR A, fun B f => OMA.P_mo_313069.part1b A B f⟩,
-    fun cR L U eta P i1 i2 hU hP => OMA.P_mo_313069.part2 cR L U eta P i1 i2 hU hP,
-    fun cR => OMA.P_mo_313069.part3 cR, OMA.P_mo_313069.part4, OMA.P_mo_313069.part5⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro R r A
+    exact ⟨structureL A, fun _ g => ⟨mapTwo g, mapThree g⟩⟩
+  · intro R r L U η P i j h box
+    obtain ⟨D, gen, uniq⟩ := h.2 P _ (diagonal h.1 box.1)
+    dsimp only [sumMap, post] at gen uniq
+    refine ⟨D, gen, uniq, ?_, ?_⟩
+    · intro t ti tj
+      apply uniq
+      intro x
+      simp only [A3Hom.comp, gen, t.toLinear.map_add, ti, tj]
+      exact P.mod.add_comm _ _
+    · intro f g fi fj gi gj
+      constructor
+      · apply unique h
+        intro x
+        simp only [A3Hom.comp, A3Hom.id, gen, f.toLinear.map_add, fi, fj]
+        rw [U.mod.add_comm, U.mod.zero_add]
+      · apply unique h
+        intro x
+        simp only [A3Hom.comp, A3Hom.id, gen, g.toLinear.map_add, gi, gj, U.mod.zero_add]
+  · intro R r L U η P i j Q a b c D ab bc l t h _ _ gen ab₁ ab₂ bc₁ bc₂ l₁ l₂ t₁ t₂
+    apply unique h
+    intro x
+    simp only [A3Hom.comp, gen, l.toLinear.map_add, t.toLinear.map_add,
+      l₁, l₂, t₁, t₂, ab.toLinear.map_add, bc.toLinear.map_add, ab₁, ab₂, bc₁, bc₂,
+      Q.mod.add_assoc]
+  · intro P i j box
+    let x := i.toLinear.toFun 1
+    let y := j.toLinear.toFun 1
+    refine (fun h => And.intro h (obstruction P.mod x y (P.mu3 x x y)
+      (P.mu3 x y x) (P.mu3 y x x) h)) ?_
+    obtain ⟨f, ⟨fi, fj⟩, _⟩ := box.2 testAlg first second mixed
+    intro a b c d e he
+    have H := congrArg f.toLinear.toFun he
+    simp only [x, y, f.toLinear.map_add, f.toLinear.map_smul, f.map_mu3, fi, fj, zeroMap] at H
+    simpa [first, second, testAlg, five, trivA3Z, trivZMod] using H
+  · intro p q
+    refine ⟨?_, ?_, ?_, compatible p q⟩
+    · intro i j k
+      have h := coassoc i j k
+      unfold W at h
+      unfold polyDelta
+      rw [← mul_assoc, ← mul_assoc, mul_comm (binom (i+j) i) (binom (i+j+k) (i+j)),
+        mul_comm (binom (j+k) j) (binom (i+(j+k)) i), h, Nat.add_assoc]
+    · intro i j
+      simp only [polyDelta, chooseInt]
+      rw [Nat.add_comm j i, Nat.choose_symm_add]
+    · intro i
+      simp [polyDelta, chooseInt, polyCounit]

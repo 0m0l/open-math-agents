@@ -1,353 +1,167 @@
 import OMAStatements.S_mo_414391
 
-namespace OMA_mo_414391
-
 open OMA.S_mo_414391
 
-/-! ### `F2Vec` algebraic helpers -/
+namespace OMA.P_mo_414391
 
-private theorem f2_add_zero (V : F2Vec) (a : V.Carrier) : V.add a V.zero = a := by
-  rw [V.add_comm, V.zero_add]
+theorem vadd_comm' (V : F2Vec) (a b : V.Carrier) : V.add a b = V.add b a := V.add_comm a b
 
-private theorem f2_eq_of_add_eq_zero (V : F2Vec) {a b : V.Carrier} (h : V.add a b = V.zero) : a = b := by
-  calc a = V.add a V.zero := (f2_add_zero V a).symm
-    _ = V.add a (V.add b b) := by rw [V.add_self]
-    _ = V.add (V.add a b) b := (V.add_assoc a b b).symm
-    _ = b := by rw [h, V.zero_add]
+theorem vadd_assoc' (V : F2Vec) (a b c : V.Carrier) :
+    V.add (V.add a b) c = V.add a (V.add b c) := V.add_assoc a b c
 
-private theorem f2_add_eq_iff (V : F2Vec) (a b c : V.Carrier) :
-    V.add a b = c ↔ a = V.add b c := by
-  constructor
-  · intro h
-    calc a = V.add a V.zero := (f2_add_zero V a).symm
-      _ = V.add a (V.add b b) := by rw [V.add_self]
-      _ = V.add (V.add a b) b := (V.add_assoc a b b).symm
-      _ = V.add b c := by rw [h, V.add_comm]
-  · intro h
-    rw [h, V.add_comm b c, V.add_assoc, V.add_self, f2_add_zero]
-
-private theorem f2_add_cancel_left (V : F2Vec) (a b : V.Carrier) :
-    V.add a (V.add a b) = b := by
-  rw [← V.add_assoc, V.add_self, V.zero_add]
-
-private theorem f2_add_left_comm (V : F2Vec) (a b c : V.Carrier) :
+theorem vadd_left_comm' (V : F2Vec) (a b c : V.Carrier) :
     V.add a (V.add b c) = V.add b (V.add a c) := by
   rw [← V.add_assoc, V.add_comm a b, V.add_assoc]
 
-private theorem f2_add4_rearrange (V : F2Vec) (a b c d : V.Carrier) :
-    V.add (V.add a b) (V.add c d) = V.add (V.add a c) (V.add b d) := by
-  rw [V.add_assoc, f2_add_left_comm V b c d, ← V.add_assoc]
+theorem vzero_add' (V : F2Vec) (a : V.Carrier) : V.add V.zero a = a := V.zero_add a
 
-/-! ### Part 1: Kadeishvili `A_∞` Homotopy Transfer -/
+theorem vadd_zero' (V : F2Vec) (a : V.Carrier) : V.add a V.zero = a := by
+  rw [V.add_comm]; exact V.zero_add a
 
-private theorem part1 (A : DGAlg) (H : DGMod) (S : SDR H A.M) :
-    (∀ x y, H.d.toFun (transM2 S x y) =
-      H.V.add (transM2 S (H.d.toFun x) y) (transM2 S x (H.d.toFun y))) ∧
-    (∀ x y z,
-      H.V.add (H.d.toFun (transM3 S x y z))
-        (H.V.add (transM3 S (H.d.toFun x) y z)
-          (H.V.add (transM3 S x (H.d.toFun y) z) (transM3 S x y (H.d.toFun z)))) =
-      H.V.add (transM2 S (transM2 S x y) z) (transM2 S x (transM2 S y z))) ∧
-    ((∀ u, H.d.toFun u = H.V.zero) →
-      ∀ x y z, transM2 S (transM2 S x y) z = transM2 S x (transM2 S y z)) := by
-  have hLeib : ∀ x y, H.d.toFun (transM2 S x y) =
-      H.V.add (transM2 S (H.d.toFun x) y) (transM2 S x (H.d.toFun y)) := by
-    intro x y
-    dsimp only [transM2]
-    rw [S.p.comm, A.leibniz, S.p.f.map_add, S.i.comm, S.i.comm]
-  have hM3 : ∀ x y z,
-      H.V.add (H.d.toFun (transM3 S x y z))
-        (H.V.add (transM3 S (H.d.toFun x) y z)
-          (H.V.add (transM3 S x (H.d.toFun y) z) (transM3 S x y (H.d.toFun z)))) =
-      H.V.add (transM2 S (transM2 S x y) z) (transM2 S x (transM2 S y z)) := by
-    intro x y z
-    dsimp only [transM3, transM2]
-    rw [S.p.comm]
-    simp only [← S.p.f.map_add]
-    congr 1
-    let ix := S.i.f.toFun x
-    let iy := S.i.f.toFun y
-    let iz := S.i.f.toFun z
-    let dix := A.M.d.toFun ix
-    let diy := A.M.d.toFun iy
-    let diz := A.M.d.toFun iz
-    have hix : S.i.f.toFun (H.d.toFun x) = dix := (S.i.comm x).symm
-    have hiy : S.i.f.toFun (H.d.toFun y) = diy := (S.i.comm y).symm
-    have hiz : S.i.f.toFun (H.d.toFun z) = diz := (S.i.comm z).symm
-    change A.M.V.add
-      (A.M.d.toFun (A.M.V.add (A.mul (S.h.toFun (A.mul ix iy)) iz) (A.mul ix (S.h.toFun (A.mul iy iz)))))
-      (A.M.V.add
-        (A.M.V.add (A.mul (S.h.toFun (A.mul (S.i.f.toFun (H.d.toFun x)) iy)) iz)
-                   (A.mul (S.i.f.toFun (H.d.toFun x)) (S.h.toFun (A.mul iy iz))))
-        (A.M.V.add
-          (A.M.V.add (A.mul (S.h.toFun (A.mul ix (S.i.f.toFun (H.d.toFun y)))) iz)
-                     (A.mul ix (S.h.toFun (A.mul (S.i.f.toFun (H.d.toFun y)) iz))))
-          (A.M.V.add (A.mul (S.h.toFun (A.mul ix iy)) (S.i.f.toFun (H.d.toFun z)))
-                     (A.mul ix (S.h.toFun (A.mul iy (S.i.f.toFun (H.d.toFun z)))))))) =
-      A.M.V.add
-        (A.mul (S.i.f.toFun (S.p.f.toFun (A.mul ix iy))) iz)
-        (A.mul ix (S.i.f.toFun (S.p.f.toFun (A.mul iy iz))))
-    rw [hix, hiy, hiz]
-    -- Split into left part (h(ix*iy)*iz terms) and right part (ix*h(iy*iz) terms)
-    have hLeft : A.M.V.add (A.M.d.toFun (A.mul (S.h.toFun (A.mul ix iy)) iz))
-        (A.M.V.add (A.mul (S.h.toFun (A.mul dix iy)) iz)
-          (A.M.V.add (A.mul (S.h.toFun (A.mul ix diy)) iz)
-                     (A.mul (S.h.toFun (A.mul ix iy)) diz))) =
-        A.M.V.add (A.mul (A.mul ix iy) iz) (A.mul (S.i.f.toFun (S.p.f.toFun (A.mul ix iy))) iz) := by
-      rw [A.leibniz]
-      have hhom := S.homotopy (A.mul ix iy)
-      rw [A.leibniz, S.h.map_add] at hhom
-      calc A.M.V.add
-            (A.M.V.add (A.mul (A.M.d.toFun (S.h.toFun (A.mul ix iy))) iz) (A.mul (S.h.toFun (A.mul ix iy)) diz))
-            (A.M.V.add (A.mul (S.h.toFun (A.mul dix iy)) iz)
-              (A.M.V.add (A.mul (S.h.toFun (A.mul ix diy)) iz) (A.mul (S.h.toFun (A.mul ix iy)) diz)))
-          = A.M.V.add (A.mul (A.M.d.toFun (S.h.toFun (A.mul ix iy))) iz)
-              (A.M.V.add (A.mul (S.h.toFun (A.mul dix iy)) iz)
-                (A.M.V.add (A.mul (S.h.toFun (A.mul ix diy)) iz)
-                  (A.M.V.add (A.mul (S.h.toFun (A.mul ix iy)) diz) (A.mul (S.h.toFun (A.mul ix iy)) diz)))) := by
-            rw [A.M.V.add_assoc, f2_add_left_comm A.M.V (A.mul (S.h.toFun (A.mul ix iy)) diz),
-                f2_add_left_comm A.M.V (A.mul (S.h.toFun (A.mul ix iy)) diz)]
-        _ = A.M.V.add (A.mul (A.M.d.toFun (S.h.toFun (A.mul ix iy))) iz)
-              (A.M.V.add (A.mul (S.h.toFun (A.mul dix iy)) iz) (A.mul (S.h.toFun (A.mul ix diy)) iz)) := by
-            rw [A.M.V.add_self, f2_add_zero]
-        _ = A.mul (A.M.V.add (A.M.d.toFun (S.h.toFun (A.mul ix iy)))
-              (A.M.V.add (S.h.toFun (A.mul dix iy)) (S.h.toFun (A.mul ix diy)))) iz := by
-            rw [A.mul_add_left, A.mul_add_left]
-        _ = A.mul (A.M.V.add (A.mul ix iy) (S.i.f.toFun (S.p.f.toFun (A.mul ix iy)))) iz := by
-            rw [← hhom]
-        _ = A.M.V.add (A.mul (A.mul ix iy) iz) (A.mul (S.i.f.toFun (S.p.f.toFun (A.mul ix iy))) iz) :=
-            A.mul_add_left _ _ _
-    have hRight : A.M.V.add (A.M.d.toFun (A.mul ix (S.h.toFun (A.mul iy iz))))
-        (A.M.V.add (A.mul dix (S.h.toFun (A.mul iy iz)))
-          (A.M.V.add (A.mul ix (S.h.toFun (A.mul diy iz)))
-                     (A.mul ix (S.h.toFun (A.mul iy diz))))) =
-        A.M.V.add (A.mul ix (A.mul iy iz)) (A.mul ix (S.i.f.toFun (S.p.f.toFun (A.mul iy iz)))) := by
-      rw [A.leibniz]
-      have hhom := S.homotopy (A.mul iy iz)
-      rw [A.leibniz, S.h.map_add] at hhom
-      calc A.M.V.add
-            (A.M.V.add (A.mul dix (S.h.toFun (A.mul iy iz))) (A.mul ix (A.M.d.toFun (S.h.toFun (A.mul iy iz)))))
-            (A.M.V.add (A.mul dix (S.h.toFun (A.mul iy iz)))
-              (A.M.V.add (A.mul ix (S.h.toFun (A.mul diy iz))) (A.mul ix (S.h.toFun (A.mul iy diz)))))
-          = A.M.V.add (A.mul ix (A.M.d.toFun (S.h.toFun (A.mul iy iz))))
-              (A.M.V.add (A.mul ix (S.h.toFun (A.mul diy iz))) (A.mul ix (S.h.toFun (A.mul iy diz)))) := by
-            rw [A.M.V.add_comm (A.mul dix _), A.M.V.add_assoc, f2_add_cancel_left]
-        _ = A.mul ix (A.M.V.add (A.M.d.toFun (S.h.toFun (A.mul iy iz)))
-              (A.M.V.add (S.h.toFun (A.mul diy iz)) (S.h.toFun (A.mul iy diz)))) := by
-            rw [A.mul_add_right, A.mul_add_right]
-        _ = A.mul ix (A.M.V.add (A.mul iy iz) (S.i.f.toFun (S.p.f.toFun (A.mul iy iz)))) := by
-            rw [← hhom]
-        _ = A.M.V.add (A.mul ix (A.mul iy iz)) (A.mul ix (S.i.f.toFun (S.p.f.toFun (A.mul iy iz)))) :=
-            A.mul_add_right _ _ _
-    rw [A.M.d.map_add]
-    calc A.M.V.add (A.M.V.add (A.M.d.toFun (A.mul (S.h.toFun (A.mul ix iy)) iz))
-            (A.M.d.toFun (A.mul ix (S.h.toFun (A.mul iy iz)))))
-          (A.M.V.add
-            (A.M.V.add (A.mul (S.h.toFun (A.mul dix iy)) iz) (A.mul dix (S.h.toFun (A.mul iy iz))))
-            (A.M.V.add
-              (A.M.V.add (A.mul (S.h.toFun (A.mul ix diy)) iz) (A.mul ix (S.h.toFun (A.mul diy iz))))
-              (A.M.V.add (A.mul (S.h.toFun (A.mul ix iy)) diz) (A.mul ix (S.h.toFun (A.mul iy diz))))))
-        = A.M.V.add
-            (A.M.V.add (A.M.d.toFun (A.mul (S.h.toFun (A.mul ix iy)) iz))
-              (A.M.V.add (A.mul (S.h.toFun (A.mul dix iy)) iz)
-                (A.M.V.add (A.mul (S.h.toFun (A.mul ix diy)) iz) (A.mul (S.h.toFun (A.mul ix iy)) diz))))
-            (A.M.V.add (A.M.d.toFun (A.mul ix (S.h.toFun (A.mul iy iz))))
-              (A.M.V.add (A.mul dix (S.h.toFun (A.mul iy iz)))
-                (A.M.V.add (A.mul ix (S.h.toFun (A.mul diy iz))) (A.mul ix (S.h.toFun (A.mul iy diz)))))) := by
-          rw [f2_add4_rearrange A.M.V (A.mul (S.h.toFun (A.mul ix diy)) iz),
-              f2_add4_rearrange A.M.V (A.mul (S.h.toFun (A.mul dix iy)) iz),
-              f2_add4_rearrange A.M.V (A.M.d.toFun (A.mul (S.h.toFun (A.mul ix iy)) iz))]
-      _ = A.M.V.add
-            (A.M.V.add (A.mul (A.mul ix iy) iz) (A.mul (S.i.f.toFun (S.p.f.toFun (A.mul ix iy))) iz))
-            (A.M.V.add (A.mul ix (A.mul iy iz)) (A.mul ix (S.i.f.toFun (S.p.f.toFun (A.mul iy iz))))) := by
-          rw [hLeft, hRight]
-      _ = A.M.V.add
-            (A.M.V.add (A.mul (A.mul ix iy) iz) (A.mul ix (A.mul iy iz)))
-            (A.M.V.add (A.mul (S.i.f.toFun (S.p.f.toFun (A.mul ix iy))) iz)
-                       (A.mul ix (S.i.f.toFun (S.p.f.toFun (A.mul iy iz))))) :=
-          f2_add4_rearrange A.M.V _ _ _ _
-      _ = A.M.V.add (A.mul (S.i.f.toFun (S.p.f.toFun (A.mul ix iy))) iz)
-            (A.mul ix (S.i.f.toFun (S.p.f.toFun (A.mul iy iz)))) := by
-          rw [A.mul_assoc, A.M.V.add_self, A.M.V.zero_add]
-  refine ⟨hLeib, hM3, fun hd x y z => ?_⟩
-  have h := hM3 x y z
-  have hzero : transM3 S H.V.zero y z = H.V.zero := by
-    dsimp only [transM3]
-    rw [S.i.f.map_zero, A.mul_zero_left, S.h.map_zero, A.mul_zero_left, A.mul_zero_left,
-        A.M.V.zero_add, S.p.f.map_zero]
-  have hzero2 : transM3 S x H.V.zero z = H.V.zero := by
-    dsimp only [transM3]
-    rw [S.i.f.map_zero, A.mul_zero_right, A.mul_zero_left, S.h.map_zero, A.mul_zero_left,
-        A.mul_zero_right, A.M.V.zero_add, S.p.f.map_zero]
-  have hzero3 : transM3 S x y H.V.zero = H.V.zero := by
-    dsimp only [transM3]
-    rw [S.i.f.map_zero, A.mul_zero_right, A.mul_zero_right, S.h.map_zero, A.mul_zero_right,
-        A.M.V.zero_add, S.p.f.map_zero]
-  rw [hd, hd, hd, hd, hzero, hzero2, hzero3, H.V.zero_add, H.V.zero_add, H.V.zero_add] at h
-  exact f2_eq_of_add_eq_zero H.V h.symm
+theorem vadd_self' (V : F2Vec) (a : V.Carrier) : V.add a a = V.zero := V.add_self a
 
-/-! ### Part 2: `E_∞`-level-1 (`∪₁`) Homotopy Transfer & Steenrod Square Invariance -/
+theorem vadd_self_left' (V : F2Vec) (a b : V.Carrier) : V.add a (V.add a b) = b := by
+  rw [← V.add_assoc, V.add_self, V.zero_add]
 
-private theorem part2 (C : Cup1Alg) (H : DGMod) (S : SDR H C.A.M) :
-    (∀ x y,
-      H.V.add (H.d.toFun (transCup1 S x y))
-        (H.V.add (transCup1 S (H.d.toFun x) y) (transCup1 S x (H.d.toFun y))) =
-      H.V.add (transM2 S x y) (transM2 S y x)) ∧
-    (∀ x, IsCocycle H x →
-      IsCocycle H (transCup1 S x x) ∧
-      Cohomologous C.A.M (S.i.f.toFun (transCup1 S x x))
-        (C.cup1 (S.i.f.toFun x) (S.i.f.toFun x))) := by
-  have hBound : ∀ x y,
-      H.V.add (H.d.toFun (transCup1 S x y))
-        (H.V.add (transCup1 S (H.d.toFun x) y) (transCup1 S x (H.d.toFun y))) =
-      H.V.add (transM2 S x y) (transM2 S y x) := by
-    intro x y
-    dsimp only [transCup1, transM2]
-    rw [S.p.comm]
-    simp only [← S.p.f.map_add]
-    let ix := S.i.f.toFun x
-    let iy := S.i.f.toFun y
-    let dix := C.A.M.d.toFun ix
-    let diy := C.A.M.d.toFun iy
-    have hix : S.i.f.toFun (H.d.toFun x) = dix := (S.i.comm x).symm
-    have hiy : S.i.f.toFun (H.d.toFun y) = diy := (S.i.comm y).symm
-    change S.p.f.toFun (C.A.M.V.add
-      (C.A.M.d.toFun (C.A.M.V.add (C.cup1 ix iy) (S.h.toFun (C.A.M.V.add (C.A.mul ix iy) (C.A.mul iy ix)))))
-      (C.A.M.V.add
-        (C.A.M.V.add (C.cup1 (S.i.f.toFun (H.d.toFun x)) iy)
-          (S.h.toFun (C.A.M.V.add (C.A.mul (S.i.f.toFun (H.d.toFun x)) iy) (C.A.mul iy (S.i.f.toFun (H.d.toFun x))))))
-        (C.A.M.V.add (C.cup1 ix (S.i.f.toFun (H.d.toFun y)))
-          (S.h.toFun (C.A.M.V.add (C.A.mul ix (S.i.f.toFun (H.d.toFun y))) (C.A.mul (S.i.f.toFun (H.d.toFun y)) ix)))))) =
-      S.p.f.toFun (C.A.M.V.add (C.A.mul ix iy) (C.A.mul iy ix))
-    rw [hix, hiy]
-    let comm := C.A.M.V.add (C.A.mul ix iy) (C.A.mul iy ix)
-    have hdcomm : C.A.M.d.toFun comm =
-        C.A.M.V.add
-          (C.A.M.V.add (C.A.mul dix iy) (C.A.mul iy dix))
-          (C.A.M.V.add (C.A.mul ix diy) (C.A.mul diy ix)) := by
-      dsimp only [comm]
-      rw [C.A.M.d.map_add, C.A.leibniz, C.A.leibniz]
-      rw [C.A.M.V.add_comm (C.A.mul diy ix), f2_add4_rearrange C.A.M.V]
-    have hhom := S.homotopy comm
-    rw [hdcomm] at hhom
-    have hInner : C.A.M.V.add
-        (C.A.M.d.toFun (C.A.M.V.add (C.cup1 ix iy) (S.h.toFun comm)))
-        (C.A.M.V.add
-          (C.A.M.V.add (C.cup1 dix iy) (S.h.toFun (C.A.M.V.add (C.A.mul dix iy) (C.A.mul iy dix))))
-          (C.A.M.V.add (C.cup1 ix diy) (S.h.toFun (C.A.M.V.add (C.A.mul ix diy) (C.A.mul diy ix))))) =
-        S.i.f.toFun (S.p.f.toFun comm) := by
-      rw [C.A.M.d.map_add]
-      calc C.A.M.V.add (C.A.M.V.add (C.A.M.d.toFun (C.cup1 ix iy)) (C.A.M.d.toFun (S.h.toFun comm)))
-            (C.A.M.V.add
-              (C.A.M.V.add (C.cup1 dix iy) (S.h.toFun (C.A.M.V.add (C.A.mul dix iy) (C.A.mul iy dix))))
-              (C.A.M.V.add (C.cup1 ix diy) (S.h.toFun (C.A.M.V.add (C.A.mul ix diy) (C.A.mul diy ix)))))
-          = C.A.M.V.add
-              (C.A.M.V.add (C.A.M.d.toFun (C.cup1 ix iy)) (C.A.M.V.add (C.cup1 dix iy) (C.cup1 ix diy)))
-              (C.A.M.V.add (C.A.M.d.toFun (S.h.toFun comm))
-                (C.A.M.V.add (S.h.toFun (C.A.M.V.add (C.A.mul dix iy) (C.A.mul iy dix)))
-                             (S.h.toFun (C.A.M.V.add (C.A.mul ix diy) (C.A.mul diy ix))))) := by
-            rw [f2_add4_rearrange C.A.M.V (C.cup1 dix iy),
-                f2_add4_rearrange C.A.M.V (C.A.M.d.toFun (C.cup1 ix iy))]
-        _ = C.A.M.V.add comm (C.A.M.V.add comm (S.i.f.toFun (S.p.f.toFun comm))) := by
-            rw [C.cup1_boundary ix iy, ← S.h.map_add, ← hhom]
-        _ = S.i.f.toFun (S.p.f.toFun comm) := f2_add_cancel_left C.A.M.V _ _
-    rw [hInner, S.pi_id]
-  refine ⟨hBound, fun x hx => ?_⟩
-  have htsq : transCup1 S x x = S.p.f.toFun (C.cup1 (S.i.f.toFun x) (S.i.f.toFun x)) := by
-    dsimp only [transCup1]
-    rw [C.A.M.V.add_self, S.h.map_zero, f2_add_zero]
-  constructor
-  · have hb := hBound x x
-    have hzero1 : transCup1 S H.V.zero x = H.V.zero := by
-      dsimp only [transCup1]
-      rw [S.i.f.map_zero, C.cup1_zero_left, C.A.mul_zero_left, C.A.mul_zero_right,
-          C.A.M.V.zero_add, C.A.M.V.zero_add, S.h.map_zero, S.p.f.map_zero]
-    have hzero2 : transCup1 S x H.V.zero = H.V.zero := by
-      dsimp only [transCup1]
-      rw [S.i.f.map_zero, C.cup1_zero_right, C.A.mul_zero_right, C.A.mul_zero_left,
-          C.A.M.V.zero_add, C.A.M.V.zero_add, S.h.map_zero, S.p.f.map_zero]
-    rw [hx, hzero1, hzero2, H.V.zero_add, f2_add_zero, H.V.add_self] at hb
-    exact hb
-  · rw [htsq]
-    refine ⟨S.h.toFun (C.cup1 (S.i.f.toFun x) (S.i.f.toFun x)), ?_⟩
-    have hcoc : C.A.M.d.toFun (C.cup1 (S.i.f.toFun x) (S.i.f.toFun x)) = C.A.M.V.zero := by
-      have hb := C.cup1_boundary (S.i.f.toFun x) (S.i.f.toFun x)
-      rw [S.i.comm, hx, S.i.f.map_zero, C.cup1_zero_left, C.cup1_zero_right,
-          C.A.M.V.zero_add, f2_add_zero, C.A.M.V.add_self] at hb
-      exact hb
-    have hhom := S.homotopy (C.cup1 (S.i.f.toFun x) (S.i.f.toFun x))
-    rw [hcoc, S.h.map_zero, f2_add_zero, C.A.M.V.add_comm] at hhom
-    exact hhom.symm
+theorem eq_add_of_add_eq' (V : F2Vec) {x y z : V.Carrier} (h : V.add x y = z) :
+    x = V.add z y := by
+  rw [← h, V.add_assoc x y y, V.add_self, vadd_zero']
 
-/-! ### Part 3: Obstruction to Strict Commutative Formality -/
+theorem dh_eq {H A : DGMod} (S : SDR H A) (u : A.V.Carrier) :
+    A.d.toFun (S.h.toFun u) =
+      A.V.add (A.V.add u (S.i.f.toFun (S.p.f.toFun u))) (S.h.toFun (A.d.toFun u)) :=
+  eq_add_of_add_eq' A.V (S.homotopy u).symm
 
-private theorem part3 (C D : Cup1Alg) (hD : IsStrictComm D) (hq : Nonempty (Cup1QuasiIso C D))
-    (x : C.A.M.V.Carrier) (hx : IsCocycle C.A.M x) :
-    IsCoboundary C.A.M (C.cup1 x x) := by
-  rcases hq with ⟨q⟩
-  have hcoc : IsCocycle C.A.M (C.cup1 x x) := by
-    have hb := C.cup1_boundary x x
-    rw [hx, C.cup1_zero_left, C.cup1_zero_right, C.A.M.V.zero_add, f2_add_zero, C.A.M.V.add_self] at hb
-    exact hb
-  have hsq := q.preserves_sq1 x hx
-  dsimp only [Cohomologous] at hsq
-  rw [hD, f2_add_zero] at hsq
-  exact q.qiso.1 (C.cup1 x x) hcoc hsq
+theorem dcup1 (C : Cup1Alg) (a b : C.A.M.V.Carrier) :
+    C.A.M.d.toFun (C.cup1 a b) =
+      C.A.M.V.add (C.A.M.V.add (C.A.mul a b) (C.A.mul b a))
+        (C.A.M.V.add (C.cup1 (C.A.M.d.toFun a) b) (C.cup1 a (C.A.M.d.toFun b))) :=
+  eq_add_of_add_eq' C.A.M.V (C.cup1_boundary a b)
 
-/-! ### Part 4: Concrete Witness over `𝔽₂` -/
+theorem acS (V : F2Vec) (t1 t2 t3 t4 t5 t6 t7 t8 t9 : V.Carrier) :
+    V.add (V.add (V.add (V.add (V.add t1 t2) (V.add t3 t4)) t5)
+      (V.add t6 (V.add (V.add t1 t7) (V.add t8 t9))))
+      (V.add (V.add t3 t6) (V.add (V.add t4 t8) (V.add t5 t9))) = V.add t2 t7 := by
+  simp only [vadd_comm', vadd_assoc', vadd_left_comm', vadd_self', vadd_self_left',
+    vzero_add', vadd_zero']
 
-private def boolF2Vec : F2Vec where
+theorem acC (V : F2Vec) (a1 a2 c1 c2 h1 h2 h3 h4 : V.Carrier) :
+    V.add (V.add (V.add (V.add a1 a2) (V.add c1 c2))
+      (V.add (V.add (V.add a1 a1) (V.add h1 h2)) (V.add (V.add a2 a2) (V.add h3 h4))))
+      (V.add (V.add c1 (V.add h1 h4)) (V.add c2 (V.add h2 h3))) = V.add a1 a2 := by
+  simp only [vadd_comm', vadd_assoc', vadd_left_comm', vadd_self', vadd_self_left',
+    vzero_add', vadd_zero']
+
+theorem stasheff (A : DGAlg) (H : DGMod) (S : SDR H A.M) (x y z : H.V.Carrier) :
+    H.V.add (H.d.toFun (transM3 S x y z))
+      (H.V.add (transM3 S (H.d.toFun x) y z)
+        (H.V.add (transM3 S x (H.d.toFun y) z) (transM3 S x y (H.d.toFun z)))) =
+    H.V.add (transM2 S (transM2 S x y) z) (transM2 S x (transM2 S y z)) := by
+  simp only [transM3, transM2, H.d.map_add, S.p.comm, S.i.comm, dh_eq, A.leibniz, A.mul_add_left,
+    A.mul_add_right, A.mul_assoc, S.p.f.map_add, S.h.map_add, S.i.f.map_add, A.M.d.map_add,
+    S.pi_id]
+  exact acS _ _ _ _ _ _ _ _ _ _
+
+theorem obstruction (C D : Cup1Alg) (hD : IsStrictComm D) (hQ : Nonempty (Cup1QuasiIso C D))
+    (x : C.A.M.V.Carrier) (hx : IsCocycle C.A.M x) : IsCoboundary C.A.M (C.cup1 x x) := by
+  obtain ⟨Q⟩ := hQ
+  have h1 := Q.preserves_sq1 x hx
+  have hz := hD (Q.φ.f.toFun x) (Q.φ.f.toFun x)
+  simp only [Cohomologous, hz, vadd_zero'] at h1
+  have hc : IsCocycle C.A.M (C.cup1 x x) := by
+    unfold IsCocycle at hx ⊢
+    simp only [dcup1, hx, C.cup1_zero_left, C.cup1_zero_right, vadd_self', vadd_zero']
+  exact Q.qiso.1 _ hc h1
+
+def B2 : F2Vec where
   Carrier := Bool
   zero := false
-  add := xor
-  add_assoc a b c := by cases a <;> cases b <;> cases c <;> rfl
-  add_comm a b := by cases a <;> cases b <;> rfl
-  zero_add a := by cases a <;> rfl
-  add_self a := by cases a <;> rfl
+  add := Bool.xor
+  add_assoc := fun (a b c : Bool) => by cases a <;> cases b <;> cases c <;> rfl
+  add_comm := fun (a b : Bool) => by cases a <;> cases b <;> rfl
+  zero_add := fun (a : Bool) => by cases a <;> rfl
+  add_self := fun (a : Bool) => by cases a <;> rfl
 
-private def boolZeroDGMod : DGMod where
-  V := boolF2Vec
-  d := { toFun := fun _ => false, map_zero := rfl, map_add := fun _ _ => rfl }
-  d_sq _ := rfl
+def Z2 : F2Lin B2 B2 where
+  toFun := fun _ => false
+  map_zero := rfl
+  map_add := fun _ _ => rfl
 
-private def witnessCup1Alg : Cup1Alg where
-  A := {
-    M := boolZeroDGMod
-    mul := fun _ _ => false
-    mul_zero_left := fun _ => rfl
-    mul_zero_right := fun _ => rfl
-    mul_add_left := fun _ _ _ => rfl
-    mul_add_right := fun _ _ _ => rfl
-    mul_assoc := fun _ _ _ => rfl
-    leibniz := fun _ _ => rfl
-  }
-  cup1 := fun a b => a && b
-  cup1_zero_left _ := rfl
-  cup1_zero_right a := by cases a <;> rfl
-  cup1_add_left a1 a2 b := by cases a1 <;> cases a2 <;> cases b <;> rfl
-  cup1_add_right a b1 b2 := by cases a <;> cases b1 <;> cases b2 <;> rfl
-  cup1_boundary a _ := by cases a <;> rfl
+def Id2 : F2Lin B2 B2 where
+  toFun := fun a => a
+  map_zero := rfl
+  map_add := fun _ _ => rfl
 
-private def witnessSDR : SDR boolZeroDGMod witnessCup1Alg.A.M where
-  i := { f := { toFun := fun x => x, map_zero := rfl, map_add := fun _ _ => rfl }, comm := fun _ => rfl }
-  p := { f := { toFun := fun x => x, map_zero := rfl, map_add := fun _ _ => rfl }, comm := fun _ => rfl }
-  h := { toFun := fun _ => false, map_zero := rfl, map_add := fun _ _ => rfl }
-  pi_id _ := rfl
-  homotopy a := by cases a <;> rfl
+def M2 : DGMod where
+  V := B2
+  d := Z2
+  d_sq := fun _ => rfl
 
-private theorem part4 :
-    ∃ (C : Cup1Alg) (H : DGMod) (S : SDR H C.A.M) (x : H.V.Carrier),
-      (∀ u, H.d.toFun u = H.V.zero) ∧
-      IsCocycle H x ∧
-      transCup1 S x x ≠ H.V.zero ∧
-      ∀ D : Cup1Alg, IsStrictComm D → ¬ Nonempty (Cup1QuasiIso C D) := by
-  refine ⟨witnessCup1Alg, boolZeroDGMod, witnessSDR, true, fun _ => rfl, rfl, ?_, ?_⟩
-  · intro h; exact Bool.noConfusion h
-  · intro D hD hq
-    rcases part3 witnessCup1Alg D hD hq true rfl with ⟨y, hy⟩
-    exact Bool.noConfusion hy
+def A2 : DGAlg where
+  M := M2
+  mul := fun _ _ => false
+  mul_zero_left := fun _ => rfl
+  mul_zero_right := fun _ => rfl
+  mul_add_left := fun _ _ _ => rfl
+  mul_add_right := fun _ _ _ => rfl
+  mul_assoc := fun _ _ _ => rfl
+  leibniz := fun _ _ => rfl
 
-end OMA_mo_414391
+def C2 : Cup1Alg where
+  A := A2
+  cup1 := fun (a b : Bool) => a && b
+  cup1_zero_left := fun (b : Bool) => by cases b <;> rfl
+  cup1_zero_right := fun (a : Bool) => by cases a <;> rfl
+  cup1_add_left := fun (a1 a2 b : Bool) => by cases a1 <;> cases a2 <;> cases b <;> rfl
+  cup1_add_right := fun (a b1 b2 : Bool) => by cases a <;> cases b1 <;> cases b2 <;> rfl
+  cup1_boundary := fun (a b : Bool) => by cases a <;> cases b <;> rfl
 
-theorem OMA.solution : type_of% @OMA.S_mo_414391.main :=
-  ⟨OMA_mo_414391.part1, OMA_mo_414391.part2, OMA_mo_414391.part3, OMA_mo_414391.part4⟩
+def S2 : SDR M2 C2.A.M where
+  i := ⟨Id2, fun _ => rfl⟩
+  p := ⟨Id2, fun _ => rfl⟩
+  h := Z2
+  pi_id := fun _ => rfl
+  homotopy := fun (a : Bool) => by cases a <;> rfl
+
+end OMA.P_mo_414391
+
+open OMA.P_mo_414391
+
+theorem OMA.solution : type_of% @OMA.S_mo_414391.main := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro A H S
+    refine ⟨fun x y => ?_, stasheff A H S, fun hd x y z => ?_⟩
+    · simp only [transM2, H.d.map_add, S.p.comm, S.i.comm, A.leibniz, S.p.f.map_add]
+    · have e := stasheff A H S x y z
+      simp only [hd, transM3, S.i.f.map_zero, A.mul_zero_left, A.mul_zero_right,
+        S.h.map_zero, S.p.f.map_zero, vadd_zero', vzero_add'] at e
+      have e2 := eq_add_of_add_eq' H.V e.symm
+      rw [vzero_add'] at e2
+      exact e2
+  · intro C H S
+    refine ⟨fun x y => ?_, fun x hx => ⟨?_, ?_⟩⟩
+    · simp only [transCup1, transM2, H.d.map_add, S.p.comm, S.i.comm, dh_eq, dcup1, C.A.leibniz,
+        C.A.mul_add_left, C.A.mul_add_right, C.cup1_add_left, C.cup1_add_right,
+        S.p.f.map_add, S.h.map_add, S.i.f.map_add, C.A.M.d.map_add, S.pi_id]
+      exact acC _ _ _ _ _ _ _ _ _
+    · unfold IsCocycle at hx ⊢
+      simp only [transCup1, H.d.map_add, S.p.comm, S.i.comm, dh_eq, dcup1, C.A.leibniz, hx,
+        S.i.f.map_zero, C.cup1_zero_left, C.cup1_zero_right, C.A.mul_zero_left,
+        C.A.mul_zero_right, S.h.map_zero, S.p.f.map_zero, C.A.M.d.map_zero,
+        vadd_self', vzero_add', vadd_zero']
+    · unfold IsCocycle at hx
+      unfold Cohomologous IsCoboundary
+      refine ⟨S.h.toFun (C.cup1 (S.i.f.toFun x) (S.i.f.toFun x)), ?_⟩
+      simp only [transCup1, dh_eq, dcup1, S.i.comm, hx, S.i.f.map_zero, C.cup1_zero_left,
+        C.cup1_zero_right, S.h.map_zero, S.p.f.map_zero, C.A.M.d.map_zero,
+        S.p.f.map_add, S.i.f.map_add, S.h.map_add, vadd_self', vzero_add', vadd_zero']
+      exact vadd_comm' _ _ _
+  · exact obstruction
+  · refine ⟨C2, M2, S2, true, fun _ => rfl, rfl, ?_, ?_⟩
+    · intro h
+      change true = false at h
+      exact Bool.noConfusion h
+    · intro D hD hQ
+      obtain ⟨y, hy⟩ := obstruction C2 D hD hQ true rfl
+      change false = true at hy
+      exact Bool.noConfusion hy

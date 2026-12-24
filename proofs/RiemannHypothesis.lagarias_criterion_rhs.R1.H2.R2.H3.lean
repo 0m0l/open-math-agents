@@ -1,7 +1,10 @@
 import OMAReductions.R_RiemannHypothesis_lagarias_criterion_rhs_R1_H2_R2
 
 -- Credit: @damred
-open Finset ArithmeticFunction Real
+-- Source: adapted from https://github.com/kimihiro64/Robin1984 (Apache-2.0)
+-- (Source line carried over from the longer proof this file replaces.)
+open Finset Real
+open ArithmeticFunction hiding log
 open scoped ArithmeticFunction.sigma
 
 -- A divisor of p*m either divides m or is p times a divisor of m.

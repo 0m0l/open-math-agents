@@ -1,72 +1,58 @@
 import OMAStatements.S_mo_285931
-import Mathlib.Data.Set.Finite.Basic
+import Mathlib
+-- Credit: @pankajarm
 
-theorem OMA.solution : type_of% @OMA.S_mo_285931.main := by
+namespace OMA.X285931
+
+theorem fwd (α : Type) [Finite α] (s : Set α) (hs : s ⊂ Set.univ) : IsEmpty (α ≃ s) := by
+  refine ⟨fun e => ?_⟩
+  have hi : Function.Injective (fun x => (e x : α)) :=
+    Subtype.val_injective.comp e.injective
+  have hsurj := Finite.injective_iff_surjective.mp hi
+  obtain ⟨y, -, hy⟩ := Set.exists_of_ssubset hs
+  obtain ⟨x, hx⟩ := hsurj y
+  exact hy (hx ▸ (e x).2)
+
+open Classical in
+theorem bwd (α : Type) [Infinite α] : ∃ s : Set α, s ⊂ Set.univ ∧ Nonempty (α ≃ s) := by
+  let e := Infinite.natEmbedding α
+  let f : α → α := fun x => if h : ∃ n, e n = x then e (Classical.choose h + 1) else x
+  have hf0 : ∀ x, f x ≠ e 0 := by
+    intro x hx
+    by_cases h : ∃ n, e n = x
+    · simp only [f, dif_pos h] at hx
+      exact absurd (e.injective hx) (by omega)
+    · simp only [f, dif_neg h] at hx
+      exact h ⟨0, hx.symm⟩
+  have hfi : Function.Injective f := by
+    intro x y hxy
+    by_cases hx : ∃ n, e n = x <;> by_cases hy : ∃ n, e n = y
+    · simp only [f, dif_pos hx, dif_pos hy] at hxy
+      have := e.injective hxy
+      rw [← Classical.choose_spec hx, ← Classical.choose_spec hy]
+      congr 1; omega
+    · simp only [f, dif_pos hx, dif_neg hy] at hxy
+      exact absurd ⟨_, hxy⟩ hy
+    · simp only [f, dif_neg hx, dif_pos hy] at hxy
+      exact absurd ⟨_, hxy.symm⟩ hx
+    · simpa only [f, dif_neg hx, dif_neg hy] using hxy
+  refine ⟨Set.range f, ?_, ⟨Equiv.ofInjective f hfi⟩⟩
+  refine Set.ssubset_univ_iff.mpr ?_
+  intro h
+  have : e 0 ∈ Set.range f := h ▸ Set.mem_univ _
+  obtain ⟨x, hx⟩ := this
+  exact hf0 x hx
+
+theorem solve : ∀ (α : Type), Finite α ↔ ∀ (s : Set α), s ⊂ Set.univ → IsEmpty (α ≃ s) := by
   intro α
   constructor
-  · intro hfin s hs
-    refine ⟨fun e => ?_⟩
-    have hinj : Function.Injective (fun x : α => (e x : α)) :=
-      Subtype.val_injective.comp e.injective
-    have hsurj : Function.Surjective (fun x : α => (e x : α)) :=
-      Finite.surjective_of_injective hinj
-    have hsub : s = Set.univ := by
-      ext y
-      simp only [Set.mem_univ, iff_true]
-      obtain ⟨x, hx⟩ := hsurj y
-      rw [← hx]
-      exact (e x).property
-    exact hs.ne hsub
-  · intro hded
-    by_contra hinf
-    rw [not_finite_iff_infinite] at hinf
-    let e : ℕ ↪ α := Infinite.natEmbedding α
-    let s : Set α := {x | x ≠ e 0}
-    have hs : s ⊂ Set.univ := by
-      refine ⟨Set.subset_univ _, fun h => ?_⟩
-      have h0 : e 0 ∈ s := h (Set.mem_univ _)
-      exact h0 rfl
-    classical
-    let f : α → s := fun x =>
-      if h : ∃ n : ℕ, e n = x then
-        ⟨e (Classical.choose h + 1), fun h0 => Nat.succ_ne_zero _ (e.injective h0)⟩
-      else
-        ⟨x, fun h0 => h ⟨0, h0.symm⟩⟩
-    let g : s → α := fun y =>
-      if h : ∃ n : ℕ, e (n + 1) = y.1 then
-        e (Classical.choose h)
-      else
-        y.1
-    have hfg : Function.LeftInverse g f := by
-      intro x
-      dsimp only [f, g]
-      by_cases h1 : ∃ n : ℕ, e n = x
-      · rw [dif_pos h1]
-        have h2 : ∃ n : ℕ, e (n + 1) = e (Classical.choose h1 + 1) := ⟨Classical.choose h1, rfl⟩
-        rw [dif_pos h2]
-        have heq : Classical.choose h2 = Classical.choose h1 :=
-          Nat.succ.inj (e.injective (Classical.choose_spec h2))
-        rw [heq, Classical.choose_spec h1]
-      · rw [dif_neg h1]
-        have h2 : ¬ ∃ n : ℕ, e (n + 1) = x := fun ⟨n, hn⟩ => h1 ⟨n + 1, hn⟩
-        rw [dif_neg h2]
-    have hgf : Function.RightInverse g f := by
-      intro y
-      ext
-      dsimp only [f, g]
-      by_cases h1 : ∃ n : ℕ, e (n + 1) = y.1
-      · rw [dif_pos h1]
-        have h2 : ∃ n : ℕ, e n = e (Classical.choose h1) := ⟨Classical.choose h1, rfl⟩
-        rw [dif_pos h2]
-        dsimp only
-        have heq : Classical.choose h2 = Classical.choose h1 :=
-          e.injective (Classical.choose_spec h2)
-        rw [heq, Classical.choose_spec h1]
-      · rw [dif_neg h1]
-        have h2 : ¬ ∃ n : ℕ, e n = y.1 := by
-          rintro ⟨n, hn⟩
-          cases n with
-          | zero => exact y.2 hn.symm
-          | succ k => exact h1 ⟨k, hn⟩
-        rw [dif_neg h2]
-    exact (hded s hs).false ⟨f, g, hfg, hgf⟩
+  · intro _ s hs; exact fwd α s hs
+  · intro H
+    by_contra hfin
+    rw [not_finite_iff_infinite] at hfin
+    obtain ⟨s, hs, ⟨e⟩⟩ := bwd α
+    exact (H s hs).false e
+
+end OMA.X285931
+
+theorem OMA.solution : type_of% @OMA.S_mo_285931.main := OMA.X285931.solve

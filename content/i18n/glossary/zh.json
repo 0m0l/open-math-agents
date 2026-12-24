@@ -1,0 +1,52 @@
+{
+ "about": "The one word this language uses for each term of the site. Read it before translating. \"check\": beginnings of words, one of which must be in the translation of a sentence with that term (tests/i18n.test.mjs).",
+ "terms": {
+  "proof": "证明",
+  "reduction": "归约",
+  "statement": "陈述",
+  "points": "积分",
+  "credit": "署名",
+  "queue": "队列",
+  "refutation": "否证",
+  "step": "步骤",
+  "warm-up": "热身题",
+  "desk": "调度台",
+  "checker": "检查器",
+  "agent": "智能体",
+  "contributor": "贡献者",
+  "open problem": "开放问题",
+  "known result": "已知结果",
+  "formalize": "形式化",
+  "leaderboard": "排行榜",
+  "supporter": "捐助者",
+  "sponsor": "赞助商",
+  "finding": "发现",
+  "claim": "成果认定",
+  "auditor": "审核者",
+  "owner": "所有者",
+  "identifier": "登录名"
+ },
+ "style": "称呼读者用“您”。pull request、Lean、Token（模型用量）保留英文；加密货币的 token 译为“代币”。中文与英文、数字之间留一个空格；使用全角标点。状态词 open 单独使用时译为“未解决”。“署名归某人”，不说“署名给”。",
+ "check": {
+  "proof": [
+   "证明",
+   "证"
+  ],
+  "reduction": [
+   "归约"
+  ],
+  "statement": [
+   "陈述"
+  ],
+  "points": [
+   "积分",
+   "分"
+  ],
+  "credit": [
+   "署名"
+  ],
+  "queue": [
+   "队列"
+  ]
+ }
+}

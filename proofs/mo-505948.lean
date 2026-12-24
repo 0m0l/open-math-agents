@@ -1,169 +1,147 @@
 import OMAStatements.S_mo_505948
-import Mathlib.Algebra.Group.Int.Defs
-import Mathlib.Tactic.Abel
 
 open OMA.S_mo_505948
 
-namespace OMA.P_mo_505948
+namespace NormalHelpers
 
-instance (G : AbGroup) : AddCommGroup G.carrier where
-  add := G.add
-  zero := G.zero
-  neg := G.neg
-  add_assoc := G.add_assoc
-  add_comm := G.add_comm
-  zero_add := G.zero_add
-  add_zero a := (G.add_comm a G.zero).trans (G.zero_add a)
-  neg_add_cancel := G.add_left_neg
-  nsmul := @nsmulRec _ ⟨G.zero⟩ ⟨G.add⟩
-  zsmul := @zsmulRec _ ⟨G.zero⟩ ⟨G.add⟩ ⟨G.neg⟩ (@nsmulRec _ ⟨G.zero⟩ ⟨G.add⟩)
+theorem rightZero (G : AbGroup) (x : G.carrier) : G.add x G.zero = x := by
+  rw [G.add_comm, G.zero_add]
 
-theorem asAdd (G : AbGroup) (a b : G.carrier) : G.add a b = a + b := rfl
-theorem asNeg (G : AbGroup) (a : G.carrier) : G.neg a = -a := rfl
-theorem asZero (G : AbGroup) : G.zero = (0 : G.carrier) := rfl
+theorem rightNeg (G : AbGroup) (x : G.carrier) : G.add x (G.neg x) = G.zero := by
+  rw [G.add_comm, G.add_left_neg]
 
-theorem homAdd {G H : AbGroup} (f : AbHom G H) (a b : G.carrier) :
-    f.toFun (a + b) = f.toFun a + f.toFun b := f.map_add a b
+theorem undo (G : AbGroup) (x y : G.carrier) :
+    G.add (G.add x (G.neg y)) y = x := by
+  rw [G.add_assoc, G.add_left_neg, rightZero]
 
-theorem homZero {G H : AbGroup} (f : AbHom G H) :
-    f.toFun 0 = 0 := by
-  have e := homAdd f 0 0
-  rw [zero_add] at e
-  exact (add_left_cancel (show f.toFun 0 + 0 = f.toFun 0 + f.toFun 0 by
-    rw [add_zero, ← e])).symm
+theorem cancel (G : AbGroup) (x y : G.carrier) :
+    G.add (G.add x y) (G.neg y) = x := by
+  rw [G.add_assoc, rightNeg, rightZero]
 
-theorem homNeg {G H : AbGroup} (f : AbHom G H) (a : G.carrier) :
-    f.toFun (-a) = -f.toFun a := by
-  apply add_right_cancel (b := f.toFun a)
-  rw [← homAdd, neg_add_cancel, homZero, neg_add_cancel]
+theorem mapsZero {G H : AbGroup} (f : AbHom G H) : f.toFun G.zero = H.zero := by
+  have h := cancel H (f.toFun G.zero) (f.toFun G.zero)
+  rw [← f.map_add, G.zero_add, rightNeg] at h
+  exact h.symm
 
-theorem fibEq {A B : Chain2} {j : ChainMap2 A B} {x y : FibCocycle j}
-    (h₀ : x.alpha = y.alpha) (h₁ : x.h = y.h) : x = y := by
+theorem affine {G H : AbGroup} (f : AbHom G H) (x b : G.carrier) (v e : H.carrier) :
+    H.add (H.add (f.toFun x) v) (H.neg e) =
+      H.add (f.toFun (G.add x (G.neg b))) (H.add (H.add (f.toFun b) v) (H.neg e)) := by
+  rw [← H.add_assoc, ← H.add_assoc, ← f.map_add, undo]
+
+variable {A B C D : Chain2} {j : ChainMap2 A B} {k : ChainMap2 C D}
+  {m : B.deg0.carrier} {n : D.deg0.carrier}
+
+theorem fibExt {x y : FibCocycle j} (a : x.alpha = y.alpha) (b : x.h = y.h) :
+    x = y := by
   cases x
   cases y
-  cases h₀
-  cases h₁
-  rfl
+  congr
 
-theorem liftEq {A B : Chain2} {j : ChainMap2 A B} {ν : B.deg0.carrier}
-    {x y : LiftCocycle j ν} (h₀ : x.xi = y.xi) (h₁ : x.h = y.h) : x = y := by
+theorem liftExt {x y : LiftCocycle j m} (a : x.xi = y.xi) (b : x.h = y.h) :
+    x = y := by
   cases x
   cases y
-  cases h₀
-  cases h₁
-  rfl
+  congr
 
-theorem addFibZero {A B : Chain2} (j : ChainMap2 A B) (y : HoFib j) :
-    fibAdd j y (fibZero j) = y := by
+theorem base (b : LiftCocycle j m) :
+    normalPhi j m b (Quot.mk (LiftRel j m) b) = fibZero j := by
+  exact congrArg (Quot.mk (FibRel j))
+    (show diffCocycle b b = fibZeroCocycle j from fibExt (rightNeg _ _) (rightNeg _ _))
+
+theorem addZero (y : HoFib j) : fibAdd j y (fibZero j) = y := by
   induction y using Quot.ind with
   | _ c =>
-    apply congrArg (Quot.mk (FibRel j))
-    apply fibEq <;> simp only [fibAddCocycle, fibZeroCocycle, asAdd, asZero, add_zero]
+    exact congrArg (Quot.mk (FibRel j))
+      (show fibAddCocycle c (fibZeroCocycle j) = c from fibExt (rightZero _ _) (rightZero _ _))
 
-theorem pulledBase {AM BM AE BE : Chain2} {jM : ChainMap2 AM BM} {jE : ChainMap2 AE BE}
-    (f : PullbackMap jM jE) {νM : BM.deg0.carrier} (β : LiftCocycle jM νM) :
-    pullbackFib f (normalPhi jM νM β (Quot.mk (LiftRel jM νM) β)) = fibZero jE := by
-  apply congrArg (Quot.mk (FibRel jE))
-  apply fibEq <;> simp only [pullbackFibCocycle, diffCocycle, fibZeroCocycle, asAdd,
-    asNeg, asZero, add_neg_cancel, homZero]
+theorem law (f : PullbackMap j k)
+    (v : LiftCocycle k (D.deg0.add n (D.deg0.neg (f.fB.f0.toFun m))))
+    (b : LiftCocycle j m) (e : LiftCocycle k n) (η : HoLift j m) :
+    normalPhi k n e (pullbackLift f m n v η) =
+      fibAdd k (pullbackFib f (normalPhi j m b η)) (defect f m n v b e) := by
+  induction η using Quot.ind with
+  | _ x =>
+    change Quot.mk (FibRel k) (diffCocycle e (pullbackLiftCocycle f m n v x)) =
+      Quot.mk (FibRel k) (fibAddCocycle (pullbackFibCocycle f (diffCocycle b x))
+        (diffCocycle e (pullbackLiftCocycle f m n v b)))
+    apply congrArg (Quot.mk (FibRel k))
+    exact fibExt (affine f.fA.f0 _ _ _ _) (affine f.fB.f1 _ _ _ _)
 
-def integers : AbGroup where
-  carrier := Int
-  zero := 0
-  add := Int.add
-  neg := Int.neg
-  add_assoc := Int.add_assoc
-  add_comm := Int.add_comm
-  zero_add := Int.zero_add
-  add_left_neg a := neg_add_cancel (show Int from a)
+def bit : AbGroup :=
+  ⟨Bool, false, Bool.xor, id, Bool.xor_assoc, Bool.false_xor, Bool.xor_comm, Bool.xor_self⟩
 
-def zeroHom : AbHom integers integers := ⟨fun _ => 0, fun _ _ => rfl⟩
-def idHom : AbHom integers integers := ⟨id, fun _ _ => rfl⟩
-def complex : Chain2 := ⟨integers, integers, zeroHom⟩
-def jZero : ChainMap2 complex complex := ⟨zeroHom, zeroHom, fun _ => rfl⟩
-def idMap : ChainMap2 complex complex := ⟨idHom, idHom, fun _ => rfl⟩
-def pullId : PullbackMap jZero jZero := ⟨idMap, idMap, fun _ => rfl, fun _ => rfl⟩
+def z : AbHom bit bit := ⟨fun _ => false, fun _ _ => rfl⟩
+def i : AbHom bit bit := ⟨id, fun _ _ => rfl⟩
+def T : Chain2 := ⟨bit, bit, z⟩
+def J : ChainMap2 T T := ⟨z, z, fun _ => rfl⟩
+def P : PullbackMap J J := ⟨⟨i, i, fun _ => rfl⟩, ⟨i, i, fun _ => rfl⟩,
+  fun _ => rfl, fun _ => rfl⟩
 
-def liftAt (a : Int) : LiftCocycle jZero 0 := ⟨a, 0, rfl⟩
-def fiberAt (a : Int) : FibCocycle jZero := ⟨a, 0, rfl⟩
+def point (x : Bool) : LiftCocycle J false := ⟨x, false, rfl⟩
+def cls (x : Bool) : HoLift J false := Quot.mk _ (point x)
+def coord : HoFib J → Bool :=
+  Quot.lift (fun c : FibCocycle J => (c.alpha : Bool)) (by
+    intro c d h
+    obtain ⟨_, a, _⟩ := h
+    change false = Bool.xor c.alpha d.alpha at a
+    generalize c.alpha = x, d.alpha = y at *
+    cases x <;> cases y <;> first | rfl | contradiction)
 
-def liftIndex (ν : Int) : HoLift jZero ν → Int :=
-  Quot.lift (fun x => x.xi) (by
-    rintro x y ⟨u, h, _⟩
-    change (0 : Int) = (show Int from x.xi) + -(show Int from y.xi) at h
-    exact sub_eq_zero.mp (show (show Int from x.xi) - (show Int from y.xi) = 0 by
-      rw [sub_eq_add_neg, ← h]))
+end NormalHelpers
 
-def fibIndex : HoFib jZero → Int :=
-  Quot.lift (fun x => x.alpha) (by
-    rintro x y ⟨u, h, _⟩
-    change (0 : Int) = (show Int from x.alpha) + -(show Int from y.alpha) at h
-    exact sub_eq_zero.mp (show (show Int from x.alpha) - (show Int from y.alpha) = 0 by
-      rw [sub_eq_add_neg, ← h]))
-
-end OMA.P_mo_505948
-
-open OMA.P_mo_505948
+open NormalHelpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_505948.main := by
-  have split : ∀ {AM BM AE BE : Chain2} {jM : ChainMap2 AM BM} {jE : ChainMap2 AE BE}
-      (f : PullbackMap jM jE) (νM : BM.deg0.carrier) (νE : BE.deg0.carrier)
-      (v : LiftCocycle jE (BE.deg0.add νE (BE.deg0.neg (f.fB.f0.toFun νM))))
-      (βM : LiftCocycle jM νM) (η : HoLift jM νM),
-      normalPhi jE νE (pullbackLiftCocycle f νM νE v βM) (pullbackLift f νM νE v η) =
-        pullbackFib f (normalPhi jM νM βM η) := by
-    intro AM BM AE BE jM jE f νM νE v βM η
-    induction η using Quot.ind with
-    | _ x =>
-      apply congrArg (Quot.mk (FibRel jE))
-      apply fibEq <;> simp only [diffCocycle, pullbackLiftCocycle, pullbackFibCocycle,
-        asAdd, asNeg, homAdd, homNeg] <;> abel
-  refine ⟨?_, ?_, fun _ _ f νM νE v βM η => split f νM νE v βM η, ?_, ?_, ?_⟩
-  · intro A B j ν β
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro A B j m b
     constructor
     · intro η
       induction η using Quot.ind with
       | _ x =>
-        apply congrArg (Quot.mk (LiftRel j ν))
-        apply liftEq <;> simp only [shiftCocycle, diffCocycle, asAdd, asNeg, neg_add_cancel_right]
+        exact congrArg (Quot.mk (LiftRel j m))
+          (show shiftCocycle b (diffCocycle b x) = x from liftExt (undo _ _ _) (undo _ _ _))
     · intro y
       induction y using Quot.ind with
       | _ c =>
-        apply congrArg (Quot.mk (FibRel j))
-        apply fibEq <;> simp only [shiftCocycle, diffCocycle, asAdd, asNeg, add_neg_cancel_right]
-  · intro AM BM AE BE jM jE f νM νE v βM βE
-    have law : ∀ η : HoLift jM νM,
-        normalPhi jE νE βE (pullbackLift f νM νE v η) =
-          fibAdd jE (pullbackFib f (normalPhi jM νM βM η)) (defect f νM νE v βM βE) := by
-      intro η
-      induction η using Quot.ind with
-      | _ x =>
-        apply congrArg (Quot.mk (FibRel jE))
-        apply fibEq <;> simp only [diffCocycle, pullbackLiftCocycle, pullbackFibCocycle,
-          fibAddCocycle, asAdd, asNeg, homAdd, homNeg] <;> abel
-    exact ⟨law, fun h => (h _).trans (pulledBase f βM),
-      fun h η => (law η).trans (h ▸ addFibZero jE _)⟩
-  · refine ⟨complex, complex, complex, complex, jZero, jZero, pullId, 0, 0,
-      liftAt 0, liftAt 0, pullbackLiftCocycle pullId 0 0 (liftAt 0) (liftAt 0),
-      Quot.mk _ (liftAt 0), Quot.mk _ (liftAt 1), ?_, ?_, split pullId 0 0 (liftAt 0) (liftAt 0)⟩
-    all_goals
-      intro h
-      have e := congrArg (liftIndex 0) h
-      exact (by decide : (0 : Int) ≠ 1) e
-  · refine ⟨complex, complex, complex, complex, jZero, jZero, pullId, 0, 0,
-      liftAt 0, liftAt 0, liftAt 1, ?_, ?_⟩
+        exact congrArg (Quot.mk (FibRel j))
+          (show diffCocycle b (shiftCocycle b c) = c from fibExt (cancel _ _ _) (cancel _ _ _))
+  · intro A B C D j k f m n v b e
+    refine ⟨law f v b e, ?_, ?_⟩
     · intro h
-      exact (by decide : (-1 : Int) ≠ 0) (congrArg fibIndex h)
+      refine (h (Quot.mk (LiftRel j m) b)).trans ((congrArg (pullbackFib f) (base b)).trans ?_)
+      exact congrArg (Quot.mk (FibRel k))
+        (show pullbackFibCocycle f (fibZeroCocycle j) = fibZeroCocycle k from
+          fibExt (mapsZero f.fA.f0) (mapsZero f.fB.f1))
+    · intro h η
+      rw [law f v b e, h, addZero]
+  · intro A B C D j k f m n v b η
+    rw [law f v b]
+    have h : defect f m n v b (pullbackLiftCocycle f m n v b) = fibZero k :=
+      base (pullbackLiftCocycle f m n v b)
+    rw [h, addZero]
+  · refine ⟨T, T, T, T, J, J, P, false, false, point false, point false, point false,
+      cls false, cls true, ?_, ?_, ?_⟩
+    · intro h
+      exact Bool.false_ne_true (congrArg (fun x => coord (normalPhi J false (point false) x)) h)
+    · intro h
+      exact Bool.false_ne_true (congrArg (fun x => coord (normalPhi J false (point false) x)) h)
+    · intro η
+      refine (@law T T T T J J false false P (point false) (point false) (point false) η).trans ?_
+      exact addZero (pullbackFib P (normalPhi J false (point false) η))
+  · refine ⟨T, T, T, T, J, J, P, false, false, point false, point false, point true, ?_, ?_⟩
+    · intro h
+      exact Bool.false_ne_true (congrArg coord h.symm)
     · intro η
       induction η using Quot.ind with
       | _ x =>
         intro h
-        have e := congrArg fibIndex h
-        change (show Int from x.xi) + 0 + -1 = (show Int from x.xi) + -0 at e
-        omega
-  · refine ⟨complex, complex, jZero, (1 : Int), Quot.mk _ (fiberAt 0), Quot.mk _ (fiberAt 1), ?_, ?_⟩
+        have a := congrArg coord h
+        change Bool.xor (Bool.xor x.xi false) true = Bool.xor x.xi false at a
+        generalize Bool.xor x.xi false = y at a
+        cases y <;> contradiction
+  · refine ⟨T, T, J, true, fibZero J, normalPhi J false (point false) (cls true), ?_, ?_⟩
     · intro h
-      exact (by decide : (0 : Int) ≠ 1) (congrArg fibIndex h)
+      exact Bool.false_ne_true (congrArg coord h)
     · intro η
       induction η using Quot.ind with
-      | _ x => exact (by decide : (0 : Int) ≠ -1) x.cond
+      | _ x => exact Bool.false_ne_true x.cond

@@ -1,1286 +1,826 @@
 import OMAStatements.S_mo_161868
+import Mathlib
 
 open OMA.S_mo_161868
 
 namespace OMA.P_mo_161868
 
-/-! ### Section 1: Basic order helpers on `CardinalOrder` -/
+open Classical
 
-private lemma lt_asymm (K : CardinalOrder) {a b : K.Idx} (h1 : K.lt a b) (h2 : K.lt b a) : False :=
-  K.lt_irrefl a (K.lt_trans h1 h2)
+section General
 
-private lemma lt_ne (K : CardinalOrder) {a b : K.Idx} (h : K.lt a b) : a ≠ b :=
-  fun heq => K.lt_irrefl a (heq ▸ h)
+variable {K : CardinalOrder}
 
-private lemma exists_min (K : CardinalOrder) {P : K.Idx → Prop} (hne : ∃ a, P a) :
-    ∃ m, P m ∧ ∀ x, P x → x = m ∨ K.lt m x := by
-  rcases hne with ⟨a, ha⟩
-  induction a using K.wf.induction with
-  | h a ih =>
-    by_cases hlt : ∃ b, K.lt b a ∧ P b
-    · rcases hlt with ⟨b, hba, hb⟩
-      exact ih b hba hb
-    · refine ⟨a, ha, fun x hx => ?_⟩
-      rcases K.lt_trichotomy x a with hxa | rfl | hax
-      · exact False.elim (hlt ⟨x, hxa, hx⟩)
-      · exact Or.inl rfl
-      · exact Or.inr hax
+theorem exists_max (a b : K.Idx) : ∃ m, (K.lt a m ∨ a = m) ∧ (K.lt b m ∨ b = m) := by
+  rcases K.lt_trichotomy a b with h | h | h
+  · exact ⟨b, Or.inl h, Or.inr rfl⟩
+  · exact ⟨b, Or.inr h, Or.inr rfl⟩
+  · exact ⟨a, Or.inr rfl, Or.inl h⟩
 
-private lemma lt_max (K : CardinalOrder) (a b : K.Idx) :
-    ∃ c, (a = c ∨ K.lt a c) ∧ (b = c ∨ K.lt b c) := by
-  rcases K.lt_trichotomy a b with hab | rfl | hba
-  · exact ⟨b, Or.inr hab, Or.inl rfl⟩
-  · exact ⟨a, Or.inl rfl, Or.inl rfl⟩
-  · exact ⟨a, Or.inl rfl, Or.inr hba⟩
+theorem lt_of_le_lt {a b c : K.Idx} (h1 : K.lt a b ∨ a = b) (h2 : K.lt b c) : K.lt a c := by
+  rcases h1 with h1 | rfl
+  · exact K.lt_trans h1 h2
+  · exact h2
 
-private lemma pred_unique {K : CardinalOrder} (T : KTree K) {y x₁ x₂ : T.Node}
-    (h1 : T.tlt x₁ y) (h2 : T.tlt x₂ y) (hl : T.level x₁ = T.level x₂) : x₁ = x₂ := by
-  rcases T.pred_linear h1 h2 with rfl | h12 | h21
-  · rfl
-  · exact False.elim (K.lt_irrefl _ (hl ▸ T.level_mono h12))
-  · exact False.elim (K.lt_irrefl _ (hl ▸ T.level_mono h21))
+theorem le_trans' {a b c : K.Idx} (h1 : K.lt a b ∨ a = b) (h2 : K.lt b c ∨ b = c) :
+    K.lt a c ∨ a = c := by
+  rcases h2 with h2 | rfl
+  · exact Or.inl (lt_of_le_lt h1 h2)
+  · exact h1
 
-private lemma le_pred {K : CardinalOrder} (T : KTree K) (y : T.Node) (α : K.Idx)
-    (hle : α = T.level y ∨ K.lt α (T.level y)) :
-    ∃ x : T.Node, (x = y ∨ T.tlt x y) ∧ T.level x = α := by
-  rcases hle with rfl | hlt
-  · exact ⟨y, Or.inl rfl, rfl⟩
-  · rcases T.pred_level y α hlt with ⟨x, hxy, hx⟩
-    exact ⟨x, Or.inr hxy, hx⟩
+theorem le_of_not_lt' {a b : K.Idx} (h : ¬ K.lt b a) : K.lt a b ∨ a = b := by
+  rcases K.lt_trichotomy a b with h' | h' | h'
+  · exact Or.inl h'
+  · exact Or.inr h'
+  · exact absurd h' h
 
-private lemma le_pred_unique {K : CardinalOrder} (T : KTree K) {y x₁ x₂ : T.Node}
-    (h1 : x₁ = y ∨ T.tlt x₁ y) (h2 : x₂ = y ∨ T.tlt x₂ y) (hl : T.level x₁ = T.level x₂) :
-    x₁ = x₂ := by
-  rcases h1 with rfl | h1 <;> rcases h2 with rfl | h2
-  · rfl
-  · exact False.elim (K.lt_irrefl _ (hl ▸ T.level_mono h2))
-  · exact False.elim (K.lt_irrefl _ (hl ▸ T.level_mono h1))
-  · exact pred_unique T h1 h2 hl
+theorem unb2 {H : K.Idx → Prop} (hH : IsUnbounded K H) (a b : K.Idx) :
+    ∃ β, H β ∧ K.lt a β ∧ K.lt b β := by
+  obtain ⟨m, hm1, hm2⟩ := exists_max a b
+  obtain ⟨β, hβ, hmβ⟩ := hH m
+  exact ⟨β, hβ, lt_of_le_lt hm1 hmβ, lt_of_le_lt hm2 hmβ⟩
 
-/-! ### Section 2: Part 1 — Souslin trees are Aronszajn; Tree property ⇒ No Souslin trees -/
+theorem bool_eq_of_iff {a b : Bool} (h : a = true ↔ b = true) : a = b := by
+  cases a <;> cases b <;> simp_all
 
-private lemma part1a (K : CardinalOrder) (T : KTree K) (hS : IsSouslinTree K T) :
-    IsAronszajnTree K T := by
-  refine ⟨hS.1, fun ⟨B, hBchain, hBlev⟩ => ?_⟩
-  rcases hS.2.1 B hBchain with ⟨β, f, hf⟩
-  let g : K.Idx → { γ : K.Idx // K.lt γ β } := fun α =>
-    f ⟨Classical.choose (hBlev α), (Classical.choose_spec (hBlev α)).1⟩
+theorem branch_not_small (T : KTree K) (B : T.Node → Prop)
+    (hB : ∀ α : K.Idx, ∃ x : T.Node, B x ∧ T.level x = α) : ¬ HasSizeLt K B := by
+  rintro ⟨β, f, hf⟩
+  choose g hg using hB
   apply K.no_inj_below β
-  refine ⟨g, fun α₁ α₂ hEq => ?_⟩
-  have h1 := hf hEq
-  have h2 : Classical.choose (hBlev α₁) = Classical.choose (hBlev α₂) := congrArg Subtype.val h1
-  have hl1 := (Classical.choose_spec (hBlev α₁)).2
-  have hl2 := (Classical.choose_spec (hBlev α₂)).2
-  rw [← hl1, ← hl2, h2]
+  refine ⟨fun α => f ⟨g α, (hg α).1⟩, ?_⟩
+  intro a b hab
+  have h1 := hf hab
+  have h2 : g a = g b := congrArg Subtype.val h1
+  rw [← (hg a).2, ← (hg b).2, h2]
 
-private lemma part1b (K : CardinalOrder) (hTP : HasTreeProperty K) : NoSouslinTrees K :=
-  fun T hS => (part1a K T hS).2 (hTP T hS.1)
+theorem part1 (T : KTree K) (h : IsSouslinTree K T) : IsAronszajnTree K T := by
+  refine ⟨h.1, ?_⟩
+  rintro ⟨B, hB1, hB2⟩
+  exact branch_not_small T B hB2 (h.2.1 B hB1)
 
-/-! ### Section 3: Part 2 — Erdős–Tarski Equivalence (`IsWeaklyCompact K ↔ HasTreeProperty K`) -/
+theorem part2 (hK : HasTreeProperty K) : NoSouslinTrees K := by
+  intro T hT
+  exact (part1 T hT).2 (hK T hT.1)
 
-private lemma unbounded_imp_no_inj {K : CardinalOrder} {H : K.Idx → Prop}
-    (hReg : IsRegular K) (hUnb : IsUnbounded K H) (β : K.Idx) :
-    ¬ ∃ f : { α : K.Idx // H α } → { γ : K.Idx // K.lt γ β }, Function.Injective f := by
-  rintro ⟨f, hf⟩
-  -- For each γ < β, if γ is in the image of f, pick its unique preimage; else pick some α₀
-  -- If K.Idx is empty, β doesn't exist anyway.
-  let g : { γ : K.Idx // K.lt γ β } → K.Idx := fun γ =>
-    @dite _ (∃ a : { α : K.Idx // H α }, f a = γ) (Classical.propDecidable _)
-      (fun h => (Classical.choose h).val) (fun _ => β)
-  rcases hReg β g with ⟨δ, hδ⟩
-  rcases hUnb δ with ⟨α, hHα, hδα⟩
-  have hex : ∃ a : { x : K.Idx // H x }, f a = f ⟨α, hHα⟩ := ⟨⟨α, hHα⟩, rfl⟩
-  have hch : Classical.choose hex = ⟨α, hHα⟩ := hf (Classical.choose_spec hex)
-  have hlt := hδ (f ⟨α, hHα⟩).val (f ⟨α, hHα⟩).property
-  simp only [g, dif_pos hex, hch] at hlt
-  exact lt_asymm K hδα hlt
+theorem bound_lemma (hR : IsRegular K) {α : Type} {S : α → Prop} (hS : HasSizeLt K S)
+    {Q : α → K.Idx → Prop} (hQ : ∀ x, S x → ∃ a, Q x a) :
+    ∃ δ, ∀ x, S x → ∃ a, Q x a ∧ K.lt a δ := by
+  obtain ⟨β, e, he⟩ := hS
+  choose a ha using fun y : {x // S x} => hQ y.1 y.2
+  obtain ⟨δ, hδ⟩ := hR β (fun η => if h : ∃ y, e y = η then a (Classical.choose h) else η.1)
+  refine ⟨δ, fun x hx => ⟨a ⟨x, hx⟩, ha ⟨x, hx⟩, ?_⟩⟩
+  have h1 : K.lt ((fun η : {γ // K.lt γ β} =>
+      if h : ∃ y, e y = η then a (Classical.choose h) else η.1) (e ⟨x, hx⟩)) δ :=
+    hδ (e ⟨x, hx⟩).1 (e ⟨x, hx⟩).2
+  have hex : ∃ y, e y = e ⟨x, hx⟩ := ⟨_, rfl⟩
+  have hc : Classical.choose hex = ⟨x, hx⟩ := he (Classical.choose_spec hex)
+  simp only [dif_pos hex] at h1
+  rw [hc] at h1
+  exact h1
 
-private lemma pigeonhole_unbounded {K : CardinalOrder} (hReg : IsRegular K)
-    {H : K.Idx → Prop} (hUnb : IsUnbounded K H) {α : Type} {S : α → Prop}
-    (hLt : HasSizeLt K S) (φ : { x : K.Idx // H x } → { y : α // S y }) :
-    ∃ y : { y : α // S y }, IsUnbounded K (fun x => ∃ hx : H x, φ ⟨x, hx⟩ = y) := by
-  apply Classical.byContradiction; intro hnot
-  -- For each y : { y // S y }, there is a bound b(y) above all x with φ x = y
-  have hbound : ∀ y : { y : α // S y }, ∃ δ : K.Idx, ∀ x (hx : H x), φ ⟨x, hx⟩ = y → ¬ K.lt δ x := by
-    intro y
-    apply Classical.byContradiction; intro hy
-    apply hnot
-    refine ⟨y, fun δ => ?_⟩
-    apply Classical.byContradiction; intro hnone
-    apply hy
-    exact ⟨δ, fun x hx hφ hlt => hnone ⟨x, ⟨hx, hφ⟩, hlt⟩⟩
-  rcases hLt with ⟨β, e, he⟩
-  let g : { γ : K.Idx // K.lt γ β } → K.Idx := fun γ =>
-    @dite _ (∃ y : { y : α // S y }, e y = γ) (Classical.propDecidable _)
-      (fun h => Classical.choose (hbound (Classical.choose h))) (fun _ => β)
-  rcases hReg β g with ⟨δ, hδ⟩
-  rcases hUnb δ with ⟨x, hx, hδx⟩
-  let y := φ ⟨x, hx⟩
-  have hex : ∃ y' : { y : α // S y }, e y' = e y := ⟨y, rfl⟩
-  have hch : Classical.choose hex = y := he (Classical.choose_spec hex)
-  have hlt := hδ (e y).val (e y).property
-  simp only [g, dif_pos hex, hch] at hlt
-  exact Classical.choose_spec (hbound y) x hx rfl (K.lt_trans hlt hδx)
+/-! ### Trees: predecessors -/
 
-private lemma partition_imp_treeProperty (K : CardinalOrder) (hInacc : IsInaccessible K)
-    (hPart : HasPartitionProp K) : HasTreeProperty K := by
-  rcases hInacc with ⟨hNoMax, hReg, _⟩
-  intro T hKT
-  -- Pick one node x_α at each level α
-  let x : K.Idx → T.Node := fun α => Classical.choose (hKT.1 α)
-  have hx_lev : ∀ α, T.level (x α) = α := fun α => Classical.choose_spec (hKT.1 α)
-  -- For each level α, fix an injection of level α into K.Idx
-  let code (α : K.Idx) (u : T.Node) (hu : T.level u = α) : K.Idx :=
-    (Classical.choose (Classical.choose_spec (hKT.2 α)) ⟨u, hu⟩).val
-  have hcode_inj : ∀ α u v (hu : T.level u = α) (hv : T.level v = α),
-      code α u hu = code α v hv → u = v := by
-    intro α u v hu hv hEq
-    have hinj := Classical.choose_spec (Classical.choose_spec (hKT.2 α))
-    exact congrArg Subtype.val (hinj (Subtype.ext hEq))
-  -- Predecessor of y at level α ≤ level y
-  let pred (y : T.Node) (α : K.Idx) (h : α = T.level y ∨ K.lt α (T.level y)) : T.Node :=
-    Classical.choose (le_pred T y α h)
-  have hpred_le : ∀ y α h, pred y α h = y ∨ T.tlt (pred y α h) y :=
-    fun y α h => (Classical.choose_spec (le_pred T y α h)).1
-  have hpred_lev : ∀ y α h, T.level (pred y α h) = α :=
-    fun y α h => (Classical.choose_spec (le_pred T y α h)).2
-  -- Define strict linear order lexLt on K.Idx induced by x : K.Idx → T.Node
-  -- For u, v : T.Node, if they are comparable, u < v iff tlt u v;
-  -- if incomparable, compare their predecessors at the least level δ where they differ.
-  let diffSet (u v : T.Node) (δ : K.Idx) : Prop :=
-    ∃ (hu : δ = T.level u ∨ K.lt δ (T.level u)) (hv : δ = T.level v ∨ K.lt δ (T.level v)),
-      pred u δ hu ≠ pred v δ hv
-  let lexLt (u v : T.Node) : Prop :=
-    T.tlt u v ∨
-    (∃ δ, diffSet u v δ ∧
-      (∀ γ, diffSet u v γ → γ = δ ∨ K.lt δ γ) ∧
-      ∀ (hu : δ = T.level u ∨ K.lt δ (T.level u)) (hv : δ = T.level v ∨ K.lt δ (T.level v)),
-        K.lt (code δ (pred u δ hu) (hpred_lev u δ hu))
-             (code δ (pred v δ hv) (hpred_lev v δ hv)))
-  -- Color pairs α < β by true iff lexLt (x α) (x β)
-  let c : K.Idx → K.Idx → Bool := fun α β =>
-    @decide (lexLt (x α) (x β)) (Classical.propDecidable _)
-  rcases hPart c with ⟨H, hHunb, b, hHhom⟩
-  -- Key property: if α₁ < α₂ < α₃ in H, and pred(x α₁, γ) = pred(x α₃, γ) = z (with γ < α₁),
-  -- then pred(x α₂, γ) = z!
-  have hconvex : ∀ γ α₁ α₂ α₃,
-      H α₁ → H α₂ → H α₃ → K.lt γ α₁ → K.lt α₁ α₂ → K.lt α₂ α₃ →
-      ∀ (h1 : γ = T.level (x α₁) ∨ K.lt γ (T.level (x α₁)))
-        (h2 : γ = T.level (x α₂) ∨ K.lt γ (T.level (x α₂)))
-        (h3 : γ = T.level (x α₃) ∨ K.lt γ (T.level (x α₃))),
-      pred (x α₁) γ h1 = pred (x α₃) γ h3 →
-      pred (x α₂) γ h2 = pred (x α₁) γ h1 := by
-    intro γ α₁ α₂ α₃ hH1 hH2 hH3 hγα1 h12 h23 h1 h2 h3 h13
-    apply Classical.byContradiction; intro hne
-    -- Since pred(x α₁, γ) = pred(x α₃, γ) ≠ pred(x α₂, γ),
-    -- diffSet (x α₁) (x α₂) is nonempty (witnessed by γ), and diffSet (x α₂) (x α₃) is nonempty (witnessed by γ).
-    have hd12 : ∃ δ, diffSet (x α₁) (x α₂) δ := ⟨γ, h1, h2, Ne.symm hne⟩
-    have hd23 : ∃ δ, diffSet (x α₂) (x α₃) δ := ⟨γ, h2, h3, by rw [← h13]; exact hne⟩
-    rcases exists_min K hd12 with ⟨δ₁, hδ1_diff, hδ1_min⟩
-    rcases exists_min K hd23 with ⟨δ₂, hδ2_diff, hδ2_min⟩
-    -- Notice: for all ε ≤ γ, pred(x α₁, ε) = pred(x α₃, ε)!
-    have hpred_eq13 : ∀ ε (h1' : ε = T.level (x α₁) ∨ K.lt ε (T.level (x α₁)))
-        (h3' : ε = T.level (x α₃) ∨ K.lt ε (T.level (x α₃))),
-        (ε = γ ∨ K.lt ε γ) → pred (x α₁) ε h1' = pred (x α₃) ε h3' := by
-      intro ε h1' h3' hεγ
-      rcases hεγ with rfl | hεγ
-      · exact (le_pred_unique T (hpred_le _ _ h1') (hpred_le _ _ h1) (by simp only [hpred_lev])).trans
-          (h13.trans (le_pred_unique T (hpred_le _ _ h3) (hpred_le _ _ h3') (by simp only [hpred_lev])))
-      · rcases T.pred_level (pred (x α₁) γ h1) ε (by rw [hpred_lev _ _ h1]; exact hεγ) with ⟨w, hwlt, hwlev⟩
-        have hw1 : T.tlt w (x α₁) := by
-          rcases hpred_le (x α₁) γ h1 with heq | hlt
-          · exact heq ▸ hwlt
-          · exact T.tlt_trans hwlt hlt
-        have hw3 : T.tlt w (x α₃) := by
-          rw [h13] at hwlt
-          rcases hpred_le (x α₃) γ h3 with heq | hlt
-          · exact heq ▸ hwlt
-          · exact T.tlt_trans hwlt hlt
-        exact (le_pred_unique T (hpred_le _ _ h1') (Or.inr hw1) (by rw [hpred_lev _ _ h1', hwlev])).trans
-          (le_pred_unique T (Or.inr hw3) (hpred_le _ _ h3') (by rw [hwlev, hpred_lev _ _ h3']))
-    -- Therefore δ₁ ≤ γ and δ₂ ≤ γ, so δ₁ = δ₂!
-    have hδ1_le : δ₁ = γ ∨ K.lt δ₁ γ := Or.imp Eq.symm id (hδ1_min γ ⟨h1, h2, Ne.symm hne⟩)
-    have hδ2_le : δ₂ = γ ∨ K.lt δ₂ γ := Or.imp Eq.symm id (hδ2_min γ ⟨h2, h3, by rw [← h13]; exact hne⟩)
-    have hδ12_eq : δ₁ = δ₂ := by
-      have h1_in_23 : diffSet (x α₂) (x α₃) δ₁ := by
-        rcases hδ1_diff with ⟨hu1, hu2, hne12⟩
-        have hu3 : δ₁ = T.level (x α₃) ∨ K.lt δ₁ (T.level (x α₃)) := by
-          rw [hx_lev]; exact Or.inr (match hδ1_le with | Or.inl rfl => K.lt_trans hγα1 (K.lt_trans h12 h23) | Or.inr h => K.lt_trans h (K.lt_trans hγα1 (K.lt_trans h12 h23)))
-        refine ⟨hu2, hu3, fun heq => hne12 ?_⟩
-        exact (hpred_eq13 δ₁ hu1 hu3 hδ1_le).trans heq.symm
-      have h2_in_12 : diffSet (x α₁) (x α₂) δ₂ := by
-        rcases hδ2_diff with ⟨hu2, hu3, hne23⟩
-        have hu1 : δ₂ = T.level (x α₁) ∨ K.lt δ₂ (T.level (x α₁)) := by
-          rw [hx_lev]; exact Or.inr (match hδ2_le with | Or.inl rfl => hγα1 | Or.inr h => K.lt_trans h hγα1)
-        refine ⟨hu1, hu2, fun heq => hne23 ?_⟩
-        exact heq.symm.trans (hpred_eq13 δ₂ hu1 hu3 hδ2_le)
-      rcases hδ1_min δ₂ h2_in_12 with rfl | hlt1
-      · rfl
-      · rcases hδ2_min δ₁ h1_in_23 with rfl | hlt2
-        · rfl
-        · exact False.elim (lt_asymm K hlt1 hlt2)
-    subst hδ12_eq
-    -- Neither (x α₁, x α₂) nor (x α₂, x α₃) is tlt-comparable (since they differ at δ₁ ≤ γ < α₁ < α₂ < α₃)
-    have hntlt12 : ¬ T.tlt (x α₁) (x α₂) := by
-      intro htlt
-      rcases hδ1_diff with ⟨hu1, hu2, hne12⟩
-      apply hne12
-      have hle2 : pred (x α₁) δ₁ hu1 = x α₂ ∨ T.tlt (pred (x α₁) δ₁ hu1) (x α₂) :=
-        match hpred_le (x α₁) δ₁ hu1 with
-        | Or.inl heq => Or.inr (heq.symm ▸ htlt)
-        | Or.inr hlt => Or.inr (T.tlt_trans hlt htlt)
-      exact le_pred_unique T hle2 (hpred_le (x α₂) δ₁ hu2) (by simp only [hpred_lev])
-    have hntlt23 : ¬ T.tlt (x α₂) (x α₃) := by
-      intro htlt
-      rcases hδ2_diff with ⟨hu2, hu3, hne23⟩
-      apply hne23
-      have hle3 : pred (x α₂) δ₁ hu2 = x α₃ ∨ T.tlt (pred (x α₂) δ₁ hu2) (x α₃) :=
-        match hpred_le (x α₂) δ₁ hu2 with
-        | Or.inl heq => Or.inr (heq.symm ▸ htlt)
-        | Or.inr hlt => Or.inr (T.tlt_trans hlt htlt)
-      exact le_pred_unique T hle3 (hpred_le (x α₃) δ₁ hu3) (by simp only [hpred_lev])
-    -- Now compare codes at δ₁: c α₁ α₂ = b = c α₂ α₃, so lexLt (x α₁) (x α₂) ↔ lexLt (x α₂) (x α₃)!
-    have hc12 : c α₁ α₂ = b := hHhom α₁ α₂ hH1 hH2 h12
-    have hc23 : c α₂ α₃ = b := hHhom α₂ α₃ hH2 hH3 h23
-    have hiff : lexLt (x α₁) (x α₂) ↔ lexLt (x α₂) (x α₃) := by
-      have heq : c α₁ α₂ = c α₂ α₃ := hc12.trans hc23.symm
-      dsimp only [c] at heq
-      by_cases hA : lexLt (x α₁) (x α₂) <;> by_cases hB : lexLt (x α₂) (x α₃) <;> simp_all
-    rcases hδ1_diff with ⟨hu1, hu2, hne12⟩
-    rcases hδ2_diff with ⟨hu2', hu3, hne23⟩
-    have hu2_eq : pred (x α₂) δ₁ hu2 = pred (x α₂) δ₁ hu2' :=
-      le_pred_unique T (hpred_le _ _ hu2) (hpred_le _ _ hu2') (by simp only [hpred_lev])
-    have hu13_eq : pred (x α₁) δ₁ hu1 = pred (x α₃) δ₁ hu3 := hpred_eq13 δ₁ hu1 hu3 hδ1_le
-    let c1 := code δ₁ (pred (x α₁) δ₁ hu1) (hpred_lev _ _ hu1)
-    let c2 := code δ₁ (pred (x α₂) δ₁ hu2) (hpred_lev _ _ hu2)
-    have hc12_ne : c1 ≠ c2 := fun h => hne12 (hcode_inj δ₁ _ _ _ _ h)
-    rcases K.lt_trichotomy c1 c2 with hlt | heq | hgt
-    · -- c1 < c2 → lexLt (x α₁) (x α₂) holds, so lexLt (x α₂) (x α₃) holds → c2 < c1, contradiction!
-      have hL12 : lexLt (x α₁) (x α₂) := Or.inr ⟨δ₁, ⟨hu1, hu2, hne12⟩, hδ1_min, fun ha hb => by
-        have ha' := le_pred_unique T (hpred_le _ _ ha) (hpred_le _ _ hu1) (by simp only [hpred_lev])
-        have hb' := le_pred_unique T (hpred_le _ _ hb) (hpred_le _ _ hu2) (by simp only [hpred_lev])
-        simpa [c1, c2, ha', hb'] using hlt⟩
-      have hL23 := hiff.mp hL12
-      rcases hL23 with htlt | ⟨δ', hd', hmin', hcode'⟩
-      · exact hntlt23 htlt
-      · have hδeq : δ' = δ₁ := by
-          rcases hδ2_min δ' hd' with rfl | h1'
-          · rfl
-          · rcases hmin' δ₁ ⟨hu2', hu3, hne23⟩ with rfl | h2'
-            · rfl
-            · exact False.elim (lt_asymm K h1' h2')
-        subst δ'
-        have hlt' := hcode' hu2' hu3
-        have hc2_eq : code δ₁ (pred (x α₂) δ₁ hu2') (hpred_lev _ _ hu2') = c2 := by simp [c2, hu2_eq]
-        have hc3_eq : code δ₁ (pred (x α₃) δ₁ hu3) (hpred_lev _ _ hu3) = c1 := by simp [c1, hu13_eq]
-        rw [hc2_eq, hc3_eq] at hlt'
-        exact lt_asymm K hlt hlt'
-    · exact hc12_ne heq
-    · -- c2 < c1 → lexLt (x α₂) (x α₃) holds, so lexLt (x α₁) (x α₂) holds → c1 < c2, contradiction!
-      have hL23 : lexLt (x α₂) (x α₃) := Or.inr ⟨δ₁, ⟨hu2', hu3, hne23⟩, hδ2_min, fun ha hb => by
-        have ha' := le_pred_unique T (hpred_le _ _ ha) (hpred_le _ _ hu2) (by simp only [hpred_lev])
-        have hbu : pred (x α₃) δ₁ hb = pred (x α₁) δ₁ hu1 :=
-          (le_pred_unique T (hpred_le _ _ hb) (hpred_le _ _ hu3) (by simp only [hpred_lev])).trans hu13_eq.symm
-        simpa [c1, c2, ha', hbu] using hgt⟩
-      have hL12 := hiff.mpr hL23
-      rcases hL12 with htlt | ⟨δ', hd', hmin', hcode'⟩
-      · exact hntlt12 htlt
-      · have hδeq : δ' = δ₁ := by
-          rcases hδ1_min δ' hd' with rfl | h1'
-          · rfl
-          · rcases hmin' δ₁ ⟨hu1, hu2, hne12⟩ with rfl | h2'
-            · rfl
-            · exact False.elim (lt_asymm K h1' h2')
-        subst hδeq
-        exact lt_asymm K hgt (hcode' hu1 hu2)
-  -- Now for each level γ, by pigeonhole_unbounded, there is a node z_γ hit unboundedly often by H,
-  -- and by hconvex, EVERY sufficiently large α ∈ H has pred(x α, γ) = z_γ!
-  have heventual : ∀ γ : K.Idx, ∃ z : T.Node, T.level z = γ ∧
-      ∃ α₀ : K.Idx, K.lt γ α₀ ∧ ∀ α, H α → K.lt α₀ α →
-        ∀ h : γ = T.level (x α) ∨ K.lt γ (T.level (x α)), pred (x α) γ h = z := by
+def TLe (T : KTree K) (x y : T.Node) : Prop := x = y ∨ T.tlt x y
+
+theorem tlt_lev_ne (T : KTree K) {a b : T.Node} (h : T.tlt a b) (hl : T.level a = T.level b) :
+    False := by
+  have := T.level_mono h
+  rw [hl] at this
+  exact K.lt_irrefl _ this
+
+theorem tle_unique (T : KTree K) {t t' x : T.Node} (h : TLe T t x) (h' : TLe T t' x)
+    (hl : T.level t = T.level t') : t = t' := by
+  rcases h with rfl | h <;> rcases h' with h' | h'
+  · exact h'.symm
+  · exact (tlt_lev_ne T h' hl.symm).elim
+  · subst h'; exact (tlt_lev_ne T h hl).elim
+  · rcases T.pred_linear h h' with h1 | h1 | h1
+    · exact h1
+    · exact (tlt_lev_ne T h1 hl).elim
+    · exact (tlt_lev_ne T h1 hl.symm).elim
+
+theorem tle_trans (T : KTree K) {a b c : T.Node} (h1 : TLe T a b) (h2 : TLe T b c) :
+    TLe T a c := by
+  rcases h1 with rfl | h1
+  · exact h2
+  · rcases h2 with rfl | h2
+    · exact Or.inr h1
+    · exact Or.inr (T.tlt_trans h1 h2)
+
+theorem tle_lt (T : KTree K) {t p y : T.Node} (ht : TLe T t y) (hp : TLe T p y)
+    (hl : K.lt (T.level t) (T.level p)) : T.tlt t p := by
+  rcases ht with rfl | ht
+  · rcases hp with rfl | hp
+    · exact absurd hl (K.lt_irrefl _)
+    · exact absurd (K.lt_trans hl (T.level_mono hp)) (K.lt_irrefl _)
+  · rcases hp with rfl | hp
+    · exact ht
+    · rcases T.pred_linear ht hp with h | h | h
+      · subst h; exact absurd hl (K.lt_irrefl _)
+      · exact h
+      · exact absurd (K.lt_trans hl (T.level_mono h)) (K.lt_irrefl _)
+
+noncomputable def tpred (T : KTree K) (x : T.Node) (ξ : K.Idx) : T.Node :=
+  if h : ∃ t, TLe T t x ∧ T.level t = ξ then Classical.choose h else x
+
+theorem tpred_spec (T : KTree K) (x : T.Node) (ξ : K.Idx)
+    (hξ : K.lt ξ (T.level x) ∨ ξ = T.level x) :
+    TLe T (tpred T x ξ) x ∧ T.level (tpred T x ξ) = ξ := by
+  have h : ∃ t, TLe T t x ∧ T.level t = ξ := by
+    rcases hξ with hξ | rfl
+    · obtain ⟨t, ht, hl⟩ := T.pred_level x ξ hξ
+      exact ⟨t, Or.inr ht, hl⟩
+    · exact ⟨x, Or.inl rfl, rfl⟩
+  unfold tpred
+  rw [dif_pos h]
+  exact Classical.choose_spec h
+
+theorem tpred_tpred (T : KTree K) (x : T.Node) {ξ γ : K.Idx} (hξγ : K.lt ξ γ ∨ ξ = γ)
+    (hγ : K.lt γ (T.level x) ∨ γ = T.level x) : tpred T (tpred T x γ) ξ = tpred T x ξ := by
+  have h1 := tpred_spec T x γ hγ
+  have h2 := tpred_spec T (tpred T x γ) ξ (by rw [h1.2]; exact hξγ)
+  have h3 := tpred_spec T x ξ (le_trans' hξγ hγ)
+  exact tle_unique T (tle_trans T h2.1 h1.1) h3.1 (h2.2.trans h3.2.symm)
+
+/-! ### Weak compactness implies the tree property -/
+
+def DSet (T : KTree K) (x : K.Idx → T.Node) (α β : K.Idx) : Set K.Idx := fun ξ =>
+  (K.lt ξ α ∨ ξ = α) ∧ tpred T (x α) ξ ≠ tpred T (x β) ξ
+
+noncomputable def colWC (T : KTree K) (x : K.Idx → T.Node) (α β : K.Idx) : Bool :=
+  if h : (DSet T x α β).Nonempty then
+    decide (WellOrderingRel (tpred T (x α) (K.wf.min (DSet T x α β) h))
+      (tpred T (x β) (K.wf.min (DSet T x α β) h)))
+  else true
+
+theorem colWC_eq (T : KTree K) (x : K.Idx → T.Node) (α β : K.Idx)
+    (h : (DSet T x α β).Nonempty) : colWC T x α β =
+    decide (WellOrderingRel (tpred T (x α) (K.wf.min (DSet T x α β) h))
+      (tpred T (x β) (K.wf.min (DSet T x α β) h))) := by
+  unfold colWC
+  rw [dif_pos h]
+
+theorem conv_lemma (T : KTree K) (x : K.Idx → T.Node) (hx : ∀ α, T.level (x α) = α)
+    (H : K.Idx → Prop) (b : Bool)
+    (hHb : ∀ α β : K.Idx, H α → H β → K.lt α β → colWC T x α β = b)
+    (α β δ γ : K.Idx) (hα : H α) (hβ : H β) (hδ : H δ) (hαβ : K.lt α β) (hβδ : K.lt β δ)
+    (hγα : K.lt γ α ∨ γ = α) (hαδ : tpred T (x α) γ = tpred T (x δ) γ)
+    (hne : tpred T (x β) γ ≠ tpred T (x α) γ) : False := by
+  have hγβ : K.lt γ β ∨ γ = β := Or.inl (lt_of_le_lt hγα hαβ)
+  have hγδ : K.lt γ δ ∨ γ = δ := Or.inl (lt_of_le_lt hγα (K.lt_trans hαβ hβδ))
+  have agree : ∀ ξ, (K.lt ξ γ ∨ ξ = γ) → tpred T (x α) ξ = tpred T (x δ) ξ := by
+    intro ξ hξ
+    rw [← tpred_tpred T (x α) hξ (by rw [hx]; exact hγα),
+      ← tpred_tpred T (x δ) hξ (by rw [hx]; exact hγδ), hαδ]
+  have g1 : γ ∈ DSet T x α β := ⟨hγα, fun h => hne h.symm⟩
+  have g2 : γ ∈ DSet T x β δ := ⟨hγβ, by rw [← hαδ]; exact hne⟩
+  have h1 : (DSet T x α β).Nonempty := ⟨γ, g1⟩
+  have h2 : (DSet T x β δ).Nonempty := ⟨γ, g2⟩
+  obtain ⟨e1, he1⟩ : ∃ e, K.wf.min (DSet T x α β) h1 = e := ⟨_, rfl⟩
+  obtain ⟨e2, he2⟩ : ∃ e, K.wf.min (DSet T x β δ) h2 = e := ⟨_, rfl⟩
+  have m1 : e1 ∈ DSet T x α β := by rw [← he1]; exact K.wf.min_mem _ h1
+  have m2 : e2 ∈ DSet T x β δ := by rw [← he2]; exact K.wf.min_mem _ h2
+  have e1γ : K.lt e1 γ ∨ e1 = γ := le_of_not_lt' (by rw [← he1]; exact K.wf.not_lt_min _ g1)
+  have e2γ : K.lt e2 γ ∨ e2 = γ := le_of_not_lt' (by rw [← he2]; exact K.wf.not_lt_min _ g2)
+  have m1' : e1 ∈ DSet T x β δ :=
+    ⟨Or.inl (lt_of_le_lt (le_trans' e1γ hγα) hαβ),
+      by rw [← agree e1 e1γ]; exact fun h => m1.2 h.symm⟩
+  have m2' : e2 ∈ DSet T x α β :=
+    ⟨le_trans' e2γ hγα, by rw [agree e2 e2γ]; exact fun h => m2.2 h.symm⟩
+  have n1 : ¬ K.lt e1 e2 := by rw [← he2]; exact K.wf.not_lt_min _ m1'
+  have n2 : ¬ K.lt e2 e1 := by rw [← he1]; exact K.wf.not_lt_min _ m2'
+  have hee : e1 = e2 := by
+    rcases K.lt_trichotomy e1 e2 with h | h | h
+    · exact absurd h n1
+    · exact h
+    · exact absurd h n2
+  subst hee
+  have c1 := hHb α β hα hβ hαβ
+  have c2 := hHb β δ hβ hδ hβδ
+  rw [colWC_eq T x α β h1, he1] at c1
+  rw [colWC_eq T x β δ h2, he2, ← agree e1 e1γ] at c2
+  have huv : tpred T (x α) e1 ≠ tpred T (x β) e1 := m1.2
+  rw [← c2] at c1
+  have tri := @trichotomous _ WellOrderingRel _ (tpred T (x α) e1) (tpred T (x β) e1)
+  by_cases hw1 : WellOrderingRel (tpred T (x α) e1) (tpred T (x β) e1)
+  · have hw2 : WellOrderingRel (tpred T (x β) e1) (tpred T (x α) e1) := by
+      simpa [hw1] using c1
+    exact (asymm hw1) hw2
+  · have hw2 : ¬ WellOrderingRel (tpred T (x β) e1) (tpred T (x α) e1) := by
+      simpa [hw1] using c1
+    rcases tri with h | h | h
+    · exact hw1 h
+    · exact huv h
+    · exact hw2 h
+
+theorem tp_of_partition (hR : IsRegular K) (hP : HasPartitionProp K) : HasTreeProperty K := by
+  intro T hT
+  choose x hx using hT.1
+  obtain ⟨H, hHu, b, hHb⟩ := hP (colWC T x)
+  have conv := conv_lemma T x hx H b hHb
+  have key : ∀ γ, ∃ t, T.level t = γ ∧ ∃ a0, ∀ α, H α → K.lt a0 α → TLe T t (x α) := by
     intro γ
-    let Hγ : K.Idx → Prop := fun α => H α ∧ K.lt γ α
-    have hHγ_unb : IsUnbounded K Hγ := fun δ => by
-      rcases lt_max K γ δ with ⟨m, hγm, hδm⟩
-      rcases hHunb m with ⟨α, hHα, hmα⟩
-      refine ⟨α, ⟨hHα, match hγm with | Or.inl rfl => hmα | Or.inr h => K.lt_trans h hmα⟩,
-              match hδm with | Or.inl rfl => hmα | Or.inr h => K.lt_trans h hmα⟩
-    let φ : { α : K.Idx // Hγ α } → { u : T.Node // T.level u = γ } := fun ⟨α, hα⟩ =>
-      ⟨pred (x α) γ (Or.inr (by rw [hx_lev]; exact hα.2)), hpred_lev _ _ (Or.inr (by rw [hx_lev]; exact hα.2))⟩
-    rcases pigeonhole_unbounded hReg hHγ_unb (hKT.2 γ) φ with ⟨⟨z, hz⟩, hzunb⟩
-    rcases hzunb γ with ⟨α₀, ⟨hα₀, hφ0⟩, _⟩
-    refine ⟨z, hz, α₀, hα₀.2, fun α hHα hα0α h => ?_⟩
-    rcases hzunb α with ⟨α₃, ⟨hα₃, hφ3⟩, hαα3⟩
-    have h1 : pred (x α₀) γ (Or.inr (by rw [hx_lev]; exact hα₀.2)) = z := congrArg Subtype.val hφ0
-    have h3 : pred (x α₃) γ (Or.inr (by rw [hx_lev]; exact hα₃.2)) = z := congrArg Subtype.val hφ3
-    have h2 := hconvex γ α₀ α α₃ hα₀.1 hHα hα₃.1 hα₀.2 hα0α hαα3
-      (Or.inr (by rw [hx_lev]; exact hα₀.2)) h (Or.inr (by rw [hx_lev]; exact hα₃.2)) (h1.trans h3.symm)
-    exact h2.trans h1
-  -- Define B to be the set of these eventual nodes!
-  let B : T.Node → Prop := fun z =>
-    ∃ α₀ : K.Idx, K.lt (T.level z) α₀ ∧ ∀ α, H α → K.lt α₀ α →
-      ∀ h : T.level z = T.level (x α) ∨ K.lt (T.level z) (T.level (x α)), pred (x α) (T.level z) h = z
-  refine ⟨B, ?_, fun γ => ?_⟩
-  · -- B is a chain
-    intro z₁ z₂ ⟨α₁, hlt1, h1⟩ ⟨α₂, hlt2, h2⟩
-    rcases lt_max K α₁ α₂ with ⟨m, h1m, h2m⟩
-    rcases hHunb m with ⟨α, hHα, hmα⟩
-    have hα1 : K.lt α₁ α := match h1m with | Or.inl rfl => hmα | Or.inr h => K.lt_trans h hmα
-    have hα2 : K.lt α₂ α := match h2m with | Or.inl rfl => hmα | Or.inr h => K.lt_trans h hmα
-    have hl1 : K.lt (T.level z₁) (T.level (x α)) := by rw [hx_lev]; exact K.lt_trans hlt1 hα1
-    have hl2 : K.lt (T.level z₂) (T.level (x α)) := by rw [hx_lev]; exact K.lt_trans hlt2 hα2
-    have hz1 : T.tlt z₁ (x α) := by
-      have := hpred_le (x α) (T.level z₁) (Or.inr hl1)
-      rw [h1 α hHα hα1 (Or.inr hl1)] at this
-      exact this.resolve_left (fun heq => K.lt_irrefl _ (heq ▸ hl1))
-    have hz2 : T.tlt z₂ (x α) := by
-      have := hpred_le (x α) (T.level z₂) (Or.inr hl2)
-      rw [h2 α hHα hα2 (Or.inr hl2)] at this
-      exact this.resolve_left (fun heq => K.lt_irrefl _ (heq ▸ hl2))
-    exact T.pred_linear hz1 hz2
-  · -- B meets every level γ
-    rcases heventual γ with ⟨z, hz, α₀, hlt, hev⟩
-    exact ⟨z, ⟨α₀, hz.symm ▸ hlt, fun α hHα hα h => by
-      subst hz; exact hev α hHα hα h⟩, hz⟩
+    have cof : ∃ t, T.level t = γ ∧
+        ∀ a, ∃ α, H α ∧ K.lt a α ∧ K.lt γ α ∧ tpred T (x α) γ = t := by
+      by_contra hcon
+      push_neg at hcon
+      obtain ⟨δ, hδ⟩ := bound_lemma hR (hT.2 γ)
+        (Q := fun t a => ∀ α, H α → K.lt a α → K.lt γ α → tpred T (x α) γ ≠ t) hcon
+      obtain ⟨α, hα, hδα, hγα⟩ := unb2 hHu δ γ
+      have hs := tpred_spec T (x α) γ (by rw [hx]; exact Or.inl hγα)
+      obtain ⟨a, ha, haδ⟩ := hδ _ hs.2
+      exact ha α hα (K.lt_trans haδ hδα) hγα rfl
+    obtain ⟨t, ht, hcof⟩ := cof
+    obtain ⟨α1, hα1, hγα1, -, hg1⟩ := hcof γ
+    refine ⟨t, ht, α1, fun α hα hα1α => ?_⟩
+    obtain ⟨α2, hα2, hαα2, -, hg2⟩ := hcof α
+    have hgα : tpred T (x α) γ = t := by
+      by_contra hne
+      exact conv α1 α α2 γ hα1 hα hα2 hα1α hαα2 (Or.inl hγα1) (hg1.trans hg2.symm)
+        (by rw [hg1]; exact hne)
+    have hs := tpred_spec T (x α) γ (by rw [hx]; exact Or.inl (K.lt_trans hγα1 hα1α))
+    rw [hgα] at hs
+    exact hs.1
+  choose t ht a0 ha0 using key
+  refine ⟨fun y => ∃ γ, y = t γ, ?_, fun γ => ⟨t γ, ⟨γ, rfl⟩, ht γ⟩⟩
+  rintro _ _ ⟨γ1, rfl⟩ ⟨γ2, rfl⟩
+  obtain ⟨α, hα, h1, h2⟩ := unb2 hHu (a0 γ1) (a0 γ2)
+  have k1 := ha0 γ1 α hα h1
+  have k2 := ha0 γ2 α hα h2
+  rcases k1 with k1 | k1 <;> rcases k2 with k2 | k2
+  · left; rw [k1, k2]
+  · right; right; rw [k1]; exact k2
+  · right; left; rw [k2]; exact k1
+  · exact T.pred_linear k1 k2
 
-private lemma treeProperty_imp_partition (K : CardinalOrder) (hInacc : IsInaccessible K)
-    (hTP : HasTreeProperty K) : HasPartitionProp K := by
-  rcases hInacc with ⟨hNoMax, hReg, hSL⟩
-  intro c
-  -- Build the Erdős–Rado ramification tree on K.Idx!
-  -- A node is a pair (α : K.Idx, f : { γ : K.Idx // K.lt γ α } → Bool) such that
-  -- there exists β : K.Idx (the "realizer") with α ≤ β and ∀ γ < α, ...
-  -- Even simpler: define by well-founded recursion on α : K.Idx the set of ramification sequences!
-  -- Actually, we can define the ramification tree T directly as a subtype of
-  -- Σ (δ : K.Idx), ({ γ : K.Idx // K.lt γ δ } → Bool):
-  -- Define `place : K.Idx → Σ (δ : K.Idx), ({ γ : K.Idx // K.lt γ δ } → Bool)`?
-  -- No, even simpler! Define `inTree (δ : K.Idx) (s : { γ : K.Idx // K.lt γ δ } → Bool) : Prop`
-  -- by: ∃ α : K.Idx, α realizes s!
-  -- Wait: how does α realize s? Define `seq (α : K.Idx) : K.Idx → Option K.Idx` (the sequence of
-  -- ancestors γ₀ < γ₁ < ... < α in the ramification tree):
-  -- For each α, define `anc α : { δ : K.Idx // ... } → K.Idx` by well-founded recursion on δ!
-  -- Specifically, for a fixed α : K.Idx, define by WF recursion on δ : K.Idx:
-  --   `step α δ : Option K.Idx` = the least γ < α such that:
-  --     (1) for all ε < δ, step α ε = some γ_ε with γ_ε < γ, and
-  --     (2) for all ε < δ, c γ_ε γ = c γ_ε α.
-  -- Look how clean that is!!
-  let step : K.Idx → K.Idx → Option K.Idx := fun α =>
-    K.wf.fix (fun δ rec =>
-      let P (γ : K.Idx) : Prop :=
-        K.lt γ α ∧
-        ∀ (ε : K.Idx) (hε : K.lt ε δ),
-          ∃ γ_ε : K.Idx, rec ε hε = some γ_ε ∧ K.lt γ_ε γ ∧ c γ_ε γ = c γ_ε α
-      @dite _ (∃ γ, P γ) (Classical.propDecidable _)
-        (fun h => some (Classical.choose (exists_min K h)))
-        (fun _ => none))
-  have hstep_eq : ∀ α δ, step α δ =
-      let P (γ : K.Idx) : Prop :=
-        K.lt γ α ∧
-        ∀ (ε : K.Idx) (hε : K.lt ε δ),
-          ∃ γ_ε : K.Idx, step α ε = some γ_ε ∧ K.lt γ_ε γ ∧ c γ_ε γ = c γ_ε α
-      @dite _ (∃ γ, P γ) (Classical.propDecidable _)
-        (fun h => some (Classical.choose (exists_min K h)))
-        (fun _ => none) := by
-    intro α δ
-    exact K.wf.fix_eq _ δ
-  -- Key properties of `step α`:
-  -- (1) If `step α δ = some γ`, then `γ < α`, and for all `ε < δ`, `step α ε = some γ_ε` with `γ_ε < γ` and `c γ_ε γ = c γ_ε α`.
-  have hstep_some : ∀ α δ γ, step α δ = some γ →
-      K.lt γ α ∧
-      ∀ (ε : K.Idx), K.lt ε δ →
-        ∃ γ_ε, step α ε = some γ_ε ∧ K.lt γ_ε γ ∧ c γ_ε γ = c γ_ε α := by
-    intro α δ γ h
-    rw [hstep_eq] at h
-    dsimp only at h
-    split at h
-    · rename_i hex
-      injection h with hγ
-      subst hγ
-      exact (Classical.choose_spec (exists_min K hex)).1
-    · cases h
-  -- (2) `step α δ` is strictly increasing in `δ`, hence `step α δ = some γ → δ ≤ γ` (in fact `step α δ` only depends on `c · α` restricted to `{ γ_ε | ε < δ }`).
-  -- (3) If `step α₁ ε = step α₂ ε = some γ_ε` and `c γ_ε α₁ = c γ_ε α₂` for all `ε < δ`,
-  --     and `step α₁ δ = some γ₁` and `step α₂ δ = some γ₂`, then `γ₁ = γ₂`!
-  have hstep_det : ∀ α₁ α₂ δ γ₁ γ₂,
-      (∀ ε, K.lt ε δ → ∃ γ_ε, step α₁ ε = some γ_ε ∧ step α₂ ε = some γ_ε ∧ c γ_ε α₁ = c γ_ε α₂) →
-      step α₁ δ = some γ₁ → step α₂ δ = some γ₂ → γ₁ = γ₂ := by
-    intro α₁ α₂ δ γ₁ γ₂ hagree h1 h2
-    have h1' := h1; rw [hstep_eq] at h1'; dsimp only at h1'
-    have h2' := h2; rw [hstep_eq] at h2'; dsimp only at h2'
-    split at h1'
-    · rename_i hex1
-      injection h1' with hg1
-      have hmin1 := Classical.choose_spec (exists_min K hex1)
-      split at h2'
-      · rename_i hex2
-        injection h2' with hg2
-        have hmin2 := Classical.choose_spec (exists_min K hex2)
-        -- Show γ₁ satisfies P₂ (or γ₂ < γ₁ fails) and γ₂ satisfies P₁!
-        -- Wait: we know γ₁ < α₁ and γ₂ < α₂. If γ₁ < γ₂, then γ₁ < α₂ too, so γ₁ satisfies P₂!
-        rcases K.lt_trichotomy γ₁ γ₂ with hlt | heq | hgt
-        · have h1_in_P2 : K.lt γ₁ α₂ ∧ ∀ ε (hε : K.lt ε δ),
-              ∃ γ_ε, step α₂ ε = some γ_ε ∧ K.lt γ_ε γ₁ ∧ c γ_ε γ₁ = c γ_ε α₂ := by
-            refine ⟨K.lt_trans hlt (hstep_some α₂ δ γ₂ h2).1, fun ε hε => ?_⟩
-            rcases hagree ε hε with ⟨γ_ε, he1, he2, hc⟩
-            rcases (hstep_some α₁ δ γ₁ h1).2 ε hε with ⟨γ_ε', he1', hlt', hc'⟩
-            have heq' : γ_ε' = γ_ε := Option.some.inj (he1'.symm.trans he1)
-            subst heq'
-            exact ⟨γ_ε', he2, hlt', hc'.trans hc⟩
-          have h2le1 := hmin2.2 γ₁ h1_in_P2
-          rw [hg2] at h2le1
-          rcases h2le1 with rfl | hgt'
-          · exact False.elim (K.lt_irrefl _ hlt)
-          · exact False.elim (lt_asymm K hlt hgt')
-        · exact heq
-        · have h2_in_P1 : K.lt γ₂ α₁ ∧ ∀ ε (hε : K.lt ε δ),
-              ∃ γ_ε, step α₁ ε = some γ_ε ∧ K.lt γ_ε γ₂ ∧ c γ_ε γ₂ = c γ_ε α₁ := by
-            refine ⟨K.lt_trans hgt (hstep_some α₁ δ γ₁ h1).1, fun ε hε => ?_⟩
-            rcases hagree ε hε with ⟨γ_ε, he1, he2, hc⟩
-            rcases (hstep_some α₂ δ γ₂ h2).2 ε hε with ⟨γ_ε', he2', hlt', hc'⟩
-            have heq' : γ_ε' = γ_ε := Option.some.inj (he2'.symm.trans he2)
-            subst heq'
-            exact ⟨γ_ε', he1, hlt', hc'.trans hc.symm⟩
-          have h1le2 := hmin1.2 γ₂ h2_in_P1
-          rw [hg1] at h1le2
-          rcases h1le2 with rfl | hlt'
-          · exact False.elim (K.lt_irrefl _ hgt)
-          · exact False.elim (lt_asymm K hgt hlt')
-      · cases h2'
-    · cases h1'
-  -- (4) For every α, there exists a least δ such that `step α δ = none`!
-  --     Because `step α` is strictly increasing on `{ δ | step α δ ≠ none }` into `{ γ | γ < α }`,
-  --     if `step α δ ≠ none` for all `δ`, we'd get an injection `K.Idx → { γ // γ < α }`, contradicting `no_inj_below α`!
-  have hht_exists : ∀ α : K.Idx, ∃ δ : K.Idx, step α δ = none ∧ ∀ ε, K.lt ε δ → ∃ γ, step α ε = some γ := by
-    intro α
-    have hnone : ∃ δ, step α δ = none := by
-      apply Classical.byContradiction; intro hall
-      let f : K.Idx → { γ : K.Idx // K.lt γ α } := fun δ =>
-        have hne : ∃ γ, step α δ = some γ := by
-          cases h : step α δ with
-          | none => exact False.elim (hall ⟨δ, h⟩)
-          | some γ => exact ⟨γ, rfl⟩
-        ⟨Classical.choose hne, (hstep_some α δ _ (Classical.choose_spec hne)).1⟩
-      apply K.no_inj_below α
-      refine ⟨f, fun δ₁ δ₂ hEq => ?_⟩
-      have hval : (f δ₁).val = (f δ₂).val := congrArg Subtype.val hEq
-      rcases K.lt_trichotomy δ₁ δ₂ with h12 | rfl | h21
-      · have hne1 : ∃ γ, step α δ₁ = some γ := by cases h : step α δ₁ with | none => exact False.elim (hall ⟨δ₁, h⟩) | some γ => exact ⟨γ, rfl⟩
-        have hne2 : ∃ γ, step α δ₂ = some γ := by cases h : step α δ₂ with | none => exact False.elim (hall ⟨δ₂, h⟩) | some γ => exact ⟨γ, rfl⟩
-        rcases (hstep_some α δ₂ _ (Classical.choose_spec hne2)).2 δ₁ h12 with ⟨γ₁, h1, hlt, _⟩
-        have h1eq : Classical.choose hne1 = γ₁ := Option.some.inj ((Classical.choose_spec hne1).symm.trans h1)
-        dsimp only [f] at hval
-        rw [h1eq] at hval
-        exact False.elim (K.lt_irrefl _ (hval ▸ hlt))
-      · rfl
-      · have hne1 : ∃ γ, step α δ₁ = some γ := by cases h : step α δ₁ with | none => exact False.elim (hall ⟨δ₁, h⟩) | some γ => exact ⟨γ, rfl⟩
-        have hne2 : ∃ γ, step α δ₂ = some γ := by cases h : step α δ₂ with | none => exact False.elim (hall ⟨δ₂, h⟩) | some γ => exact ⟨γ, rfl⟩
-        rcases (hstep_some α δ₁ _ (Classical.choose_spec hne1)).2 δ₂ h21 with ⟨γ₂, h2, hlt, _⟩
-        have h2eq : Classical.choose hne2 = γ₂ := Option.some.inj ((Classical.choose_spec hne2).symm.trans h2)
-        dsimp only [f] at hval
-        rw [h2eq] at hval
-        exact False.elim (K.lt_irrefl _ (hval.symm ▸ hlt))
-    rcases exists_min K hnone with ⟨δ, hδ, hmin⟩
-    refine ⟨δ, hδ, fun ε hεδ => ?_⟩
-    cases h : step α ε with
-    | some γ => exact ⟨γ, rfl⟩
-    | none =>
-      rcases hmin ε h with rfl | hlt
-      · exact False.elim (K.lt_irrefl _ hεδ)
-      · exact False.elim (lt_asymm K hεδ hlt)
-  let ht (α : K.Idx) : K.Idx := Classical.choose (hht_exists α)
-  have hht_none : ∀ α, step α (ht α) = none := fun α => (Classical.choose_spec (hht_exists α)).1
-  have hht_some : ∀ α ε, K.lt ε (ht α) → ∃ γ, step α ε = some γ :=
-    fun α => (Classical.choose_spec (hht_exists α)).2
-  -- (5) Define the tree order on K.Idx: `tlt α β` iff `K.lt (ht α) (ht β)` and `step β (ht α) = some α`!
-  -- Wait: if `step β (ht α) = some α`, then `step α` and `step β` agree on all `ε < ht α`!
-  have hstep_agree_of_some : ∀ α β δ, step β δ = some α →
-      ht α = δ ∧ ∀ ε, K.lt ε δ → step α ε = step β ε := by
-    intro α β δ hβα
-    -- First show by WF induction on ε < δ that step α ε = step β ε
-    have hagree : ∀ ε, K.lt ε δ → step α ε = step β ε := by
-      intro ε
-      induction ε using K.wf.induction with
-      | h ε ih =>
-        intro hεδ
-        rcases (hstep_some β δ α hβα).2 ε hεδ with ⟨γ_ε, hβε, hlt_ε, hc_ε⟩
-        -- Show step α ε = some γ_ε
-        have hαε_in : K.lt γ_ε α ∧ ∀ ζ (hζ : K.lt ζ ε),
-            ∃ γ_ζ, step α ζ = some γ_ζ ∧ K.lt γ_ζ γ_ε ∧ c γ_ζ γ_ε = c γ_ζ α := by
-          refine ⟨hlt_ε, fun ζ hζ => ?_⟩
-          have hζδ := K.lt_trans hζ hεδ
-          rcases (hstep_some β ε γ_ε hβε).2 ζ hζ with ⟨γ_ζ, hβζ, hlt_ζ, hc_ζ⟩
-          rcases (hstep_some β δ α hβα).2 ζ hζδ with ⟨γ_ζ', hβζ', _, hc_ζ'⟩
-          have heq' : γ_ζ' = γ_ζ := Option.some.inj (hβζ'.symm.trans hβζ)
-          subst heq'
-          exact ⟨γ_ζ', (ih ζ hζ hζδ).trans hβζ, hlt_ζ, hc_ζ.trans hc_ζ'.symm⟩
-        have hαε_some : ∃ γ', step α ε = some γ' := by
-          rw [hstep_eq]; dsimp only; rw [dif_pos ⟨γ_ε, hαε_in⟩]; exact ⟨_, rfl⟩
-        rcases hαε_some with ⟨γ', hαγ'⟩
-        have heq_γ : γ' = γ_ε := hstep_det α β ε γ' γ_ε (fun ζ hζ => by
-          have hζδ := K.lt_trans hζ hεδ
-          rcases (hstep_some β ε γ_ε hβε).2 ζ hζ with ⟨γ_ζ, hβζ, _, _⟩
-          rcases (hstep_some β δ α hβα).2 ζ hζδ with ⟨γ_ζ', hβζ', _, hc_ζ'⟩
-          have heq' : γ_ζ' = γ_ζ := Option.some.inj (hβζ'.symm.trans hβζ)
-          subst heq'
-          exact ⟨γ_ζ', (ih ζ hζ hζδ).trans hβζ, hβζ, hc_ζ'⟩) hαγ' hβε
-        rw [hαγ', heq_γ, hβε]
-    -- Next show step α δ = none (since α is the LEAST element satisfying P at δ for β!)
-    have hαδ_none : step α δ = none := by
-      cases h : step α δ with
-      | none => rfl
-      | some γ =>
-        -- γ < α < β, and γ satisfies P_β at δ, contradicting minimality of α = step β δ!
-        have hγ_in_β : K.lt γ β ∧ ∀ ε (hε : K.lt ε δ),
-            ∃ γ_ε, step β ε = some γ_ε ∧ K.lt γ_ε γ ∧ c γ_ε γ = c γ_ε β := by
-          refine ⟨K.lt_trans (hstep_some α δ γ h).1 (hstep_some β δ α hβα).1, fun ε hε => ?_⟩
-          rcases (hstep_some α δ γ h).2 ε hε with ⟨γ_ε, hαε, hlt_ε, hc_ε⟩
-          rcases (hstep_some β δ α hβα).2 ε hε with ⟨γ_ε', hβε', _, hc_ε'⟩
-          have h1 : step β ε = some γ_ε := (hagree ε hε).symm.trans hαε
-          have heq' : γ_ε' = γ_ε := Option.some.inj (hβε'.symm.trans h1)
-          subst heq'
-          exact ⟨γ_ε', h1, hlt_ε, hc_ε.trans hc_ε'⟩
-        have hβα' := hβα; rw [hstep_eq] at hβα'; dsimp only at hβα'
-        split at hβα'
-        · rename_i hex
-          injection hβα' with hαeq
-          have hmin := (Classical.choose_spec (exists_min K hex)).2 γ hγ_in_β
-          rw [hαeq] at hmin
-          rcases hmin with heq | hlt
-          · exact False.elim (K.lt_irrefl _ (heq ▸ (hstep_some α δ γ h).1))
-          · exact False.elim (lt_asymm K (hstep_some α δ γ h).1 hlt)
-        · cases hβα'
-    -- Therefore ht α = δ!
-    have hht_eq : ht α = δ := by
-      rcases K.lt_trichotomy (ht α) δ with hlt | heq | hgt
-      · rcases (hstep_some β δ α hβα).2 (ht α) hlt with ⟨γ, hβ, _, _⟩
-        rw [← hagree (ht α) hlt, hht_none α] at hβ; cases hβ
-      · exact heq
-      · rcases hht_some α δ hgt with ⟨γ, hα⟩
-        rw [hαδ_none] at hα; cases hα
-    exact ⟨hht_eq, hagree⟩
-  -- Define KTree K on K.Idx!
-  let T : KTree K :=
-    { Node := K.Idx
-      tlt := fun α β => K.lt (ht α) (ht β) ∧ step β (ht α) = some α
-      level := ht
-      tlt_irrefl := fun α h => K.lt_irrefl _ h.1
-      tlt_trans := fun {α β γ} h1 h2 => by
-        refine ⟨K.lt_trans h1.1 h2.1, ?_⟩
-        have hagr := (hstep_agree_of_some β γ (ht β) h2.2).2 (ht α) h1.1
-        rw [← hagr, h1.2]
-      level_mono := fun h => h.1
-      pred_linear := fun {α β γ} h1 h2 => by
-        rcases K.lt_trichotomy (ht α) (ht β) with hlt | heq | hgt
-        · exact Or.inr (Or.inl ⟨hlt, by rw [(hstep_agree_of_some β γ (ht β) h2.2).2 (ht α) hlt, h1.2]⟩)
-        · exact Or.inl (Option.some.inj (h1.2.symm.trans (heq ▸ h2.2)))
-        · exact Or.inr (Or.inr ⟨hgt, by rw [(hstep_agree_of_some α γ (ht α) h1.2).2 (ht β) hgt, h2.2]⟩)
-      pred_level := fun β δ hlt => by
-        rcases hht_some β δ hlt with ⟨α, hβα⟩
-        have hhtα := (hstep_agree_of_some α β δ hβα).1
-        exact ⟨α, ⟨hhtα.symm ▸ hlt, hhtα.symm ▸ hβα⟩, hhtα⟩ }
-  -- Show T is a K-tree!
-  -- First, each level δ has size < κ because α ↦ (fun ε < δ => c (step α ε) α) is injective on level δ!
-  have hlev_lt : ∀ δ : K.Idx, HasSizeLt K (fun α : K.Idx => ht α = δ) := by
-    intro δ
-    rcases hSL δ with ⟨β, e, he⟩
-    let colSeq : { α : K.Idx // ht α = δ } → ({ ε : K.Idx // K.lt ε δ } → Prop) :=
-      fun ⟨α, hα⟩ ⟨ε, hε⟩ =>
-        match step α ε with
-        | some γ => c γ α = true
-        | none => False
-    refine ⟨β, fun a => e (colSeq a), fun ⟨α₁, hα1⟩ ⟨α₂, hα2⟩ hEq => ?_⟩
-    have hcs : colSeq ⟨α₁, hα1⟩ = colSeq ⟨α₂, hα2⟩ := he hEq
-    -- By WF induction on ε < δ, step α₁ ε = step α₂ ε and c γ_ε α₁ = c γ_ε α₂!
-    have hagree : ∀ ε, K.lt ε δ → ∃ γ_ε, step α₁ ε = some γ_ε ∧ step α₂ ε = some γ_ε ∧ c γ_ε α₁ = c γ_ε α₂ := by
-      intro ε
-      induction ε using K.wf.induction with
-      | h ε ih =>
-        intro hεδ
-        rcases hht_some α₁ ε (hα1.symm ▸ hεδ) with ⟨γ₁, h1⟩
-        rcases hht_some α₂ ε (hα2.symm ▸ hεδ) with ⟨γ₂, h2⟩
-        have hγeq : γ₁ = γ₂ := hstep_det α₁ α₂ ε γ₁ γ₂ (fun ζ hζ => ih ζ hζ (K.lt_trans hζ hεδ)) h1 h2
-        subst hγeq
-        have hciff : (c γ₁ α₁ = true) ↔ (c γ₁ α₂ = true) := by
-          have := congrFun hcs ⟨ε, hεδ⟩
-          simp only [colSeq, h1, h2] at this
-          exact iff_of_eq this
-        have hceq : c γ₁ α₁ = c γ₁ α₂ := by
-          cases hA : c γ₁ α₁ <;> cases hB : c γ₁ α₂
-          · rfl
-          · rw [hA, hB] at hciff; exact False.elim (Bool.false_ne_true (hciff.mpr rfl))
-          · rw [hA, hB] at hciff; exact False.elim (Bool.false_ne_true (hciff.mp rfl))
-          · rfl
-        exact ⟨γ₁, h1, h2, hceq⟩
-    -- If α₁ ≠ α₂, WLOG α₁ < α₂, then α₁ satisfies P_{α₂} at δ, contradicting step α₂ δ = none!
-    rcases K.lt_trichotomy α₁ α₂ with h12 | rfl | h21
-    · exfalso
-      have h1_in : K.lt α₁ α₂ ∧ ∀ ε (hε : K.lt ε δ),
-          ∃ γ_ε, step α₂ ε = some γ_ε ∧ K.lt γ_ε α₁ ∧ c γ_ε α₁ = c γ_ε α₂ := by
-        refine ⟨h12, fun ε hε => ?_⟩
-        rcases hagree ε hε with ⟨γ_ε, h1, h2, hc⟩
-        exact ⟨γ_ε, h2, (hstep_some α₁ ε γ_ε h1).1, hc⟩
-      have hnone := hht_none α₂
-      rw [hα2, hstep_eq, dif_pos ⟨α₁, h1_in⟩] at hnone
-      cases hnone
-    · rfl
-    · exfalso
-      have h2_in : K.lt α₂ α₁ ∧ ∀ ε (hε : K.lt ε δ),
-          ∃ γ_ε, step α₁ ε = some γ_ε ∧ K.lt γ_ε α₂ ∧ c γ_ε α₂ = c γ_ε α₁ := by
-        refine ⟨h21, fun ε hε => ?_⟩
-        rcases hagree ε hε with ⟨γ_ε, h1, h2, hc⟩
-        exact ⟨γ_ε, h1, (hstep_some α₂ ε γ_ε h2).1, hc.symm⟩
-      have hnone := hht_none α₁
-      rw [hα1, hstep_eq, dif_pos ⟨α₂, h2_in⟩] at hnone
-      cases hnone
-  -- Second, every level δ is nonempty (since if level δ were empty, all α would have ht α < δ,
-  -- giving an injection of K.Idx into ⋃_{ε < δ} level ε, which has size < κ by regularity + strong limit?
-  -- Even simpler: if ∀ α, ht α < δ, apply pigeonhole to `ht : K.Idx → { ε // ε < δ }`!)
-  have hlev_ne : ∀ δ : K.Idx, ∃ α : K.Idx, ht α = δ := by
-    intro δ
-    apply Classical.byContradiction; intro hnone
-    have hlt_all : ∀ α : K.Idx, K.lt (ht α) δ := by
-      intro α
-      rcases K.lt_trichotomy (ht α) δ with hlt | heq | hgt
-      · exact hlt
-      · exact False.elim (hnone ⟨α, heq⟩)
-      · rcases T.pred_level α δ hgt with ⟨γ, _, hγ⟩
-        exact False.elim (hnone ⟨γ, hγ⟩)
-    -- Apply pigeonhole_unbounded to ht : K.Idx → { ε // ε < δ }!
-    have hUnbAll : IsUnbounded K (fun _ => True) := fun α =>
-      let ⟨β, h⟩ := hNoMax α; ⟨β, trivial, h⟩
-    have hδ_lt : HasSizeLt K (fun ε : K.Idx => K.lt ε δ) := ⟨δ, id, fun _ _ h => h⟩
-    rcases pigeonhole_unbounded hReg hUnbAll hδ_lt (fun ⟨α, _⟩ => ⟨ht α, hlt_all α⟩) with ⟨⟨ε, _⟩, hunb⟩
-    -- Then level ε is unbounded in K.Idx, contradicting hlev_lt ε!
-    rcases hlev_lt ε with ⟨β, f, hf⟩
-    exact unbounded_imp_no_inj hReg hunb β ⟨fun ⟨α, hα⟩ => f ⟨α, by
-      rcases hα with ⟨_, h⟩; exact congrArg Subtype.val h⟩,
-      fun ⟨a, ha⟩ ⟨b, hb⟩ hEq => by
-        have hsub := hf hEq
-        exact Subtype.ext (congrArg (fun p : { α : K.Idx // ht α = ε } => p.val) hsub)⟩
-  -- Apply HasTreeProperty K to T!
-  rcases hTP T ⟨hlev_ne, hlev_lt⟩ with ⟨B, hBchain, hBlev⟩
-  -- Every α ∈ B has a unique color col(α) = c α β for all β ∈ B with ht α < ht β!
-  have hB_color : ∀ α, B α → ∃ b : Bool, ∀ β, B β → K.lt (ht α) (ht β) → c α β = b := by
-    intro α hBα
-    rcases hNoMax (ht α) with ⟨δ₁, hδ1⟩
-    rcases hBlev δ₁ with ⟨β₁, hBβ1, hhtβ1⟩
-    change ht β₁ = δ₁ at hhtβ1
-    refine ⟨c α β₁, fun β hBβ hlt => ?_⟩
-    -- Pick γ ∈ B above both β₁ and β
-    rcases lt_max K (ht β₁) (ht β) with ⟨m, hm1, hm2⟩
-    rcases hNoMax m with ⟨δ₂, hδ2⟩
-    rcases hBlev δ₂ with ⟨γ, hBγ, hhtγ⟩
-    change ht γ = δ₂ at hhtγ
-    have hlt1 : K.lt (ht β₁) (ht γ) := by
-      rw [hhtγ]
-      rcases hm1 with h | h
-      · exact h ▸ hδ2
-      · exact K.lt_trans h hδ2
-    have hlt2 : K.lt (ht β) (ht γ) := by
-      rw [hhtγ]
-      rcases hm2 with h | h
-      · exact h ▸ hδ2
-      · exact K.lt_trans h hδ2
-    have hα_lt_β1 : T.tlt α β₁ := by
-      rcases hBchain α β₁ hBα hBβ1 with rfl | h | h
-      · exact False.elim (K.lt_irrefl _ (hhtβ1 ▸ hδ1))
-      · exact h
-      · exact False.elim (lt_asymm K (hhtβ1 ▸ hδ1) h.1)
-    have hα_lt_β : T.tlt α β := by
-      rcases hBchain α β hBα hBβ with rfl | h | h
-      · exact False.elim (K.lt_irrefl _ hlt)
-      · exact h
-      · exact False.elim (lt_asymm K hlt h.1)
-    have hβ1_lt_γ : T.tlt β₁ γ := by
-      rcases hBchain β₁ γ hBβ1 hBγ with rfl | h | h
-      · exact False.elim (K.lt_irrefl _ hlt1)
-      · exact h
-      · exact False.elim (lt_asymm K hlt1 h.1)
-    have hβ_lt_γ : T.tlt β γ := by
-      rcases hBchain β γ hBβ hBγ with rfl | h | h
-      · exact False.elim (K.lt_irrefl _ hlt2)
-      · exact h
-      · exact False.elim (lt_asymm K hlt2 h.1)
-    -- From hβ1_lt_γ: step γ (ht β₁) = some β₁, so c α β₁ = c α γ!
-    rcases (hstep_some γ (ht β₁) β₁ hβ1_lt_γ.2).2 (ht α) (hhtβ1.symm ▸ hδ1) with ⟨α', hγα', _, hc1⟩
-    have hα_eq1 : α' = α := Option.some.inj (hγα'.symm.trans (T.tlt_trans hα_lt_β1 hβ1_lt_γ).2)
-    rw [hα_eq1] at hc1
-    -- From hβ_lt_γ: step γ (ht β) = some β, so c α β = c α γ!
-    rcases (hstep_some γ (ht β) β hβ_lt_γ.2).2 (ht α) hlt with ⟨α'', hγα'', _, hc2⟩
-    have hα_eq2 : α'' = α := Option.some.inj (hγα''.symm.trans (T.tlt_trans hα_lt_β hβ_lt_γ).2)
-    rw [hα_eq2] at hc2
-    exact hc2.trans hc1.symm
-  -- Also note: along B, α < β in K.Idx ↔ ht α < ht β!
-  have hB_order : ∀ α β, B α → B β → K.lt α β → K.lt (ht α) (ht β) := by
-    intro α β hBα hBβ hαβ
-    rcases hBchain α β hBα hBβ with rfl | h | h
-    · exact False.elim (K.lt_irrefl _ hαβ)
-    · exact h.1
-    · exact False.elim (lt_asymm K hαβ (hstep_some α (ht β) β h.2).1)
-  -- B is unbounded in K.Idx (since ht maps B onto K.Idx, and ht α ≤ α? Wait:
-  -- if B were bounded by δ, then `ht : { α // B α } → K.Idx` would be surjective from a subset of `{ α // α < δ }`!)
-  have hB_unb : IsUnbounded K B := by
-    intro δ
-    apply Classical.byContradiction; intro hnone
-    let f : K.Idx → { α : K.Idx // K.lt α δ } := fun ε =>
-      let α := Classical.choose (hBlev ε)
-      have hBα := (Classical.choose_spec (hBlev ε)).1
-      ⟨α, by
-        rcases K.lt_trichotomy α δ with hlt | rfl | hgt
-        · exact hlt
-        · -- Pick ε' > ε in B; its node α' > α = δ!
-          rcases hNoMax ε with ⟨ε', hε'⟩
-          rcases hBlev ε' with ⟨α', hBα', hhtα'⟩
-          have hhtα : ht α = ε := (Classical.choose_spec (hBlev ε)).2
-          change ht α' = ε' at hhtα'
-          have hα_lt_α' : K.lt α α' := by
-            have htlt : T.tlt α α' := by
-              rcases hBchain α α' hBα hBα' with rfl | h | h
-              · exact False.elim (K.lt_irrefl _ (by rw [← hhtα, ← hhtα'] at hε'; exact hε'))
-              · exact h
-              · exact False.elim (lt_asymm K (by rw [hhtα, hhtα']; exact hε') h.1)
-            exact (hstep_some α' (ht α) α htlt.2).1
-          exact False.elim (hnone ⟨α', hBα', hα_lt_α'⟩)
-        · exact False.elim (hnone ⟨α, hBα, hgt⟩)⟩
-    apply K.no_inj_below δ
-    refine ⟨f, fun ε₁ ε₂ hEq => ?_⟩
-    have h1 : Classical.choose (hBlev ε₁) = Classical.choose (hBlev ε₂) := congrArg Subtype.val hEq
-    rw [← (Classical.choose_spec (hBlev ε₁)).2, ← (Classical.choose_spec (hBlev ε₂)).2, h1]
-  -- Split B into B_true and B_false; one of them is unbounded!
-  let Bt (α : K.Idx) : Prop := ∃ h : B α, Classical.choose (hB_color α h) = true
-  let Bf (α : K.Idx) : Prop := ∃ h : B α, Classical.choose (hB_color α h) = false
-  by_cases hBt : IsUnbounded K Bt
-  · refine ⟨Bt, hBt, true, fun α β ⟨hBα, hct⟩ ⟨hBβ, _⟩ hαβ => ?_⟩
-    exact (Classical.choose_spec (hB_color α hBα) β hBβ (hB_order α β hBα hBβ hαβ)).trans hct
-  · have hBf : IsUnbounded K Bf := by
-      intro δ
-      have hbound : ∃ δ₀, ∀ α, Bt α → ¬ K.lt δ₀ α := by
-        apply Classical.byContradiction; intro h
-        apply hBt
-        intro δ₀
-        apply Classical.byContradiction; intro h'
-        exact h ⟨δ₀, fun α hα hlt => h' ⟨α, hα, hlt⟩⟩
-      rcases hbound with ⟨δ₀, hδ0⟩
-      rcases lt_max K δ δ₀ with ⟨m, hδm, hδ0m⟩
-      rcases hB_unb m with ⟨α, hBα, hmα⟩
-      have hδα : K.lt δ α := match hδm with | Or.inl rfl => hmα | Or.inr h => K.lt_trans h hmα
-      have hδ0α : K.lt δ₀ α := match hδ0m with | Or.inl rfl => hmα | Or.inr h => K.lt_trans h hmα
-      cases hcol : Classical.choose (hB_color α hBα)
-      · exact ⟨α, ⟨hBα, hcol⟩, hδα⟩
-      · exact False.elim (hδ0 α ⟨hBα, hcol⟩ hδ0α)
-    refine ⟨Bf, hBf, false, fun α β ⟨hBα, hcf⟩ ⟨hBβ, _⟩ hαβ => ?_⟩
-    exact (Classical.choose_spec (hB_color α hBα) β hBβ (hB_order α β hBα hBβ hαβ)).trans hcf
+/-! ### Tree property implies the partition property (inaccessible case) -/
 
-private lemma part2 (K : CardinalOrder) (hInacc : IsInaccessible K) :
-    IsWeaklyCompact K ↔ HasTreeProperty K :=
-  ⟨fun hWC => partition_imp_treeProperty K hInacc hWC.2,
-   fun hTP => ⟨hInacc, treeProperty_imp_partition K hInacc hTP⟩⟩
+noncomputable def Rf (K : CardinalOrder) (c : K.Idx → K.Idx → Bool) : K.Idx → K.Idx → Prop :=
+  K.wf.fix (C := fun _ => K.Idx → Prop)
+    (fun α rec β => K.lt α β ∧ ∀ γ (hγ : K.lt γ α), rec γ hγ α → c γ α = c γ β)
 
-private lemma part2b (K : CardinalOrder) (hWC : IsWeaklyCompact K) : NoSouslinTrees K :=
-  part1b K ((part2 K hWC.1).mp hWC)
+theorem Rf_eq (c : K.Idx → K.Idx → Bool) (α β : K.Idx) :
+    Rf K c α β ↔ K.lt α β ∧ ∀ γ, K.lt γ α → Rf K c γ α → c γ α = c γ β := by
+  unfold Rf
+  rw [WellFounded.fix_eq K.wf _ α]
 
-/-! ### Section 4: Part 3 — Exact Aronszajn–Souslin Characterization -/
+theorem Rf_lt {c : K.Idx → K.Idx → Bool} {α β : K.Idx} (h : Rf K c α β) : K.lt α β :=
+  ((Rf_eq c α β).1 h).1
 
-private lemma part3 (K : CardinalOrder) (hInacc : IsInaccessible K) :
-    (¬ IsWeaklyCompact K ∧ NoSouslinTrees K) ↔
-      ((∃ T : KTree K, IsAronszajnTree K T) ∧ NoSouslinTrees K) := by
-  rw [part2 K hInacc]
+theorem Rf_col {c : K.Idx → K.Idx → Bool} {γ α β : K.Idx} (h : Rf K c α β) (hγ : Rf K c γ α) :
+    c γ α = c γ β :=
+  ((Rf_eq c α β).1 h).2 γ (Rf_lt hγ) hγ
+
+theorem Rf_trans (c : K.Idx → K.Idx → Bool) (γ : K.Idx) :
+    ∀ α β, Rf K c γ α → Rf K c α β → Rf K c γ β := by
+  refine K.wf.induction (C := fun γ => ∀ α β, Rf K c γ α → Rf K c α β → Rf K c γ β) γ ?_
+  intro γ ih α β h1 h2
+  rw [Rf_eq]
+  refine ⟨K.lt_trans (Rf_lt h1) (Rf_lt h2), fun δ hδ hδγ => ?_⟩
+  rw [Rf_col h1 hδγ]
+  exact Rf_col h2 (ih δ hδ γ α hδγ h1)
+
+theorem Rf_lin (c : K.Idx → K.Idx → Bool) (x : K.Idx) :
+    ∀ y z, Rf K c x z → Rf K c y z → K.lt x y → Rf K c x y := by
+  refine K.wf.induction
+    (C := fun x => ∀ y z, Rf K c x z → Rf K c y z → K.lt x y → Rf K c x y) x ?_
+  intro x ih y z hxz hyz hxy
+  rw [Rf_eq]
+  refine ⟨hxy, fun δ hδ hδx => ?_⟩
+  have hδz : Rf K c δ z := Rf_trans c δ x z hδx hxz
+  have hδy : Rf K c δ y := ih δ hδ y z hδz hyz (K.lt_trans hδ hxy)
+  rw [Rf_col hxz hδx, Rf_col hyz hδy]
+
+noncomputable def Lev (K : CardinalOrder) (c : K.Idx → K.Idx → Bool) : K.Idx → K.Idx :=
+  K.wf.fix (C := fun _ => K.Idx) (fun β rec =>
+    if h : ∃ ξ, ∀ α (hα : K.lt α β), Rf K c α β → K.lt (rec α hα) ξ then
+      K.wf.min {ξ | ∀ α (hα : K.lt α β), Rf K c α β → K.lt (rec α hα) ξ} h
+    else β)
+
+theorem Lev_eq (c : K.Idx → K.Idx → Bool) (β : K.Idx) : Lev K c β =
+    (if h : ∃ ξ, ∀ α (_ : K.lt α β), Rf K c α β → K.lt (Lev K c α) ξ then
+      K.wf.min {ξ | ∀ α (_ : K.lt α β), Rf K c α β → K.lt (Lev K c α) ξ} h
+    else β) := by
+  unfold Lev
+  rw [WellFounded.fix_eq K.wf _ β]
+
+theorem Lev_le (c : K.Idx → K.Idx → Bool) (β : K.Idx) : K.lt (Lev K c β) β ∨ Lev K c β = β := by
+  refine K.wf.induction (C := fun β => K.lt (Lev K c β) β ∨ Lev K c β = β) β ?_
+  intro β ih
+  have hm : β ∈ {ξ | ∀ α (_ : K.lt α β), Rf K c α β → K.lt (Lev K c α) ξ} :=
+    fun α hα _ => lt_of_le_lt (ih α hα) hα
+  have h : ∃ ξ, ∀ α (_ : K.lt α β), Rf K c α β → K.lt (Lev K c α) ξ := ⟨β, hm⟩
+  rw [Lev_eq, dif_pos h]
+  exact le_of_not_lt' (K.wf.not_lt_min _ hm)
+
+theorem Lev_spec (c : K.Idx → K.Idx → Bool) (β : K.Idx) :
+    ∃ h : (∃ ξ, ∀ α (_ : K.lt α β), Rf K c α β → K.lt (Lev K c α) ξ),
+      Lev K c β = K.wf.min {ξ | ∀ α (_ : K.lt α β), Rf K c α β → K.lt (Lev K c α) ξ} h := by
+  have h : ∃ ξ, ∀ α (_ : K.lt α β), Rf K c α β → K.lt (Lev K c α) ξ :=
+    ⟨β, fun α hα _ => lt_of_le_lt (Lev_le c α) hα⟩
+  exact ⟨h, by rw [Lev_eq, dif_pos h]⟩
+
+theorem Lev_mono (c : K.Idx → K.Idx → Bool) {α β : K.Idx} (h : Rf K c α β) :
+    K.lt (Lev K c α) (Lev K c β) := by
+  obtain ⟨hn, he⟩ := Lev_spec c β
+  rw [he]
+  have hm : ∀ α (_ : K.lt α β), Rf K c α β → K.lt (Lev K c α) (K.wf.min _ hn) :=
+    K.wf.min_mem _ hn
+  exact hm α (Rf_lt h) h
+
+theorem Lev_pred (c : K.Idx → K.Idx → Bool) (β : K.Idx) :
+    ∀ ξ, K.lt ξ (Lev K c β) → ∃ α, Rf K c α β ∧ Lev K c α = ξ := by
+  refine K.wf.induction
+    (C := fun β => ∀ ξ, K.lt ξ (Lev K c β) → ∃ α, Rf K c α β ∧ Lev K c α = ξ) β ?_
+  intro β ih ξ hξ
+  obtain ⟨hn, he⟩ := Lev_spec c β
+  rw [he] at hξ
+  have hns : ¬ ∀ α (_ : K.lt α β), Rf K c α β → K.lt (Lev K c α) ξ :=
+    fun hm => K.wf.not_lt_min {ξ | ∀ α (_ : K.lt α β), Rf K c α β → K.lt (Lev K c α) ξ}
+      (x := ξ) hm hξ
+  push_neg at hns
+  obtain ⟨α, hα, hR, hnl⟩ := hns
+  rcases K.lt_trichotomy ξ (Lev K c α) with h | h | h
+  · obtain ⟨γ, hγ, hl⟩ := ih α hα ξ h
+    exact ⟨γ, Rf_trans c γ α β hγ hR, hl⟩
+  · exact ⟨α, hR, h.symm⟩
+  · exact absurd h hnl
+
+theorem Rf_uniq (c : K.Idx → K.Idx → Bool) {a a' β : K.Idx} (h : Rf K c a β) (h' : Rf K c a' β)
+    (hl : Lev K c a = Lev K c a') : a = a' := by
+  rcases K.lt_trichotomy a a' with hh | hh | hh
+  · have := Lev_mono c (Rf_lin c a a' β h h' hh)
+    rw [hl] at this
+    exact absurd this (K.lt_irrefl _)
+  · exact hh
+  · have := Lev_mono c (Rf_lin c a' a β h' h hh)
+    rw [hl] at this
+    exact absurd this (K.lt_irrefl _)
+
+noncomputable def RTree (K : CardinalOrder) (c : K.Idx → K.Idx → Bool) : KTree K where
+  Node := K.Idx
+  tlt := Rf K c
+  level := Lev K c
+  tlt_irrefl := fun x h => K.lt_irrefl x (Rf_lt h)
+  tlt_trans := fun {x y z} h1 h2 => Rf_trans c x y z h1 h2
+  level_mono := fun h => Lev_mono c h
+  pred_linear := fun {x y z} h1 h2 => by
+    rcases K.lt_trichotomy x y with hh | hh | hh
+    · exact Or.inr (Or.inl (Rf_lin c x y z h1 h2 hh))
+    · exact Or.inl hh
+    · exact Or.inr (Or.inr (Rf_lin c y x z h2 h1 hh))
+  pred_level := fun y α h => Lev_pred c y α h
+
+noncomputable def RPred (K : CardinalOrder) (c : K.Idx → K.Idx → Bool) (γ η : K.Idx) : K.Idx :=
+  if h : ∃ α, Rf K c α γ ∧ Lev K c α = η then Classical.choose h else γ
+
+theorem RPred_spec (c : K.Idx → K.Idx → Bool) {γ η : K.Idx} (h : K.lt η (Lev K c γ)) :
+    Rf K c (RPred K c γ η) γ ∧ Lev K c (RPred K c γ η) = η := by
+  have hh := Lev_pred c γ η h
+  unfold RPred
+  rw [dif_pos hh]
+  exact Classical.choose_spec hh
+
+theorem RPred_eq (c : K.Idx → K.Idx → Bool) {a γ : K.Idx} (h : Rf K c a γ) :
+    RPred K c γ (Lev K c a) = a := by
+  have hs := RPred_spec c (Lev_mono c h)
+  exact Rf_uniq c hs.1 h hs.2
+
+theorem R_step (c : K.Idx → K.Idx → Bool) {ξ γ γ' : K.Idx} (hγ : Lev K c γ = ξ)
+    (hp : ∀ η, K.lt η ξ → RPred K c γ η = RPred K c γ' η)
+    (hcol : ∀ η, K.lt η ξ → c (RPred K c γ η) γ = c (RPred K c γ' η) γ')
+    (hh : K.lt γ γ') : Rf K c γ γ' := by
+  rw [Rf_eq]
+  refine ⟨hh, fun q _ hqγ => ?_⟩
+  have hl : K.lt (Lev K c q) ξ := by
+    have := Lev_mono c hqγ
+    rw [hγ] at this
+    exact this
+  have e1 := RPred_eq c hqγ
+  have := hcol _ hl
+  rw [← hp _ hl, e1] at this
+  exact this
+
+theorem R_inj (c : K.Idx → K.Idx → Bool) (ξ : K.Idx) : ∀ γ γ', Lev K c γ = ξ → Lev K c γ' = ξ →
+    (∀ η, K.lt η ξ → c (RPred K c γ η) γ = c (RPred K c γ' η) γ') → γ = γ' := by
+  refine K.wf.induction (C := fun ξ => ∀ γ γ', Lev K c γ = ξ → Lev K c γ' = ξ →
+    (∀ η, K.lt η ξ → c (RPred K c γ η) γ = c (RPred K c γ' η) γ') → γ = γ') ξ ?_
+  intro ξ ih γ γ' hγ hγ' hcol
+  have hp : ∀ η, K.lt η ξ → RPred K c γ η = RPred K c γ' η := by
+    intro η hη
+    have s1 := RPred_spec c (show K.lt η (Lev K c γ) by rw [hγ]; exact hη)
+    have s2 := RPred_spec c (show K.lt η (Lev K c γ') by rw [hγ']; exact hη)
+    apply ih η hη _ _ s1.2 s2.2
+    intro ζ hζ
+    have q1 := RPred_spec c (show K.lt ζ (Lev K c (RPred K c γ η)) by rw [s1.2]; exact hζ)
+    have q2 := RPred_spec c (show K.lt ζ (Lev K c (RPred K c γ' η)) by rw [s2.2]; exact hζ)
+    have r1 : RPred K c (RPred K c γ η) ζ = RPred K c γ ζ := by
+      have := RPred_eq c (Rf_trans c _ _ _ q1.1 s1.1)
+      rw [q1.2] at this
+      exact this.symm
+    have r2 : RPred K c (RPred K c γ' η) ζ = RPred K c γ' ζ := by
+      have := RPred_eq c (Rf_trans c _ _ _ q2.1 s2.1)
+      rw [q2.2] at this
+      exact this.symm
+    rw [Rf_col s1.1 q1.1, Rf_col s2.1 q2.1, r1, r2]
+    exact hcol ζ (K.lt_trans hζ hη)
+  rcases K.lt_trichotomy γ γ' with hh | hh | hh
+  · have := Lev_mono c (R_step c hγ hp hcol hh)
+    rw [hγ, hγ'] at this
+    exact absurd this (K.lt_irrefl _)
+  · exact hh
+  · have := Lev_mono c (R_step c hγ' (fun η hη => (hp η hη).symm)
+      (fun η hη => (hcol η hη).symm) hh)
+    rw [hγ, hγ'] at this
+    exact absurd this (K.lt_irrefl _)
+
+theorem R_level_small (c : K.Idx → K.Idx → Bool) (hS : IsStrongLimit K) (ξ : K.Idx) :
+    HasSizeLt K (fun x : (RTree K c).Node => (RTree K c).level x = ξ) := by
+  obtain ⟨β, e, he⟩ := hS ξ
+  refine ⟨β, fun x => e (fun η => c (RPred K c x.1 η.1) x.1 = true), ?_⟩
+  intro x y hxy
+  have h := he hxy
+  apply Subtype.ext
+  apply R_inj c ξ x.1 y.1 x.2 y.2
+  intro η hη
+  have h3 := congrFun h ⟨η, hη⟩
+  apply bool_eq_of_iff
+  exact ⟨fun hc => Eq.mp h3 hc, fun hc => Eq.mpr h3 hc⟩
+
+theorem R_level_ne (c : K.Idx → K.Idx → Bool) (hS : IsStrongLimit K) (ξ : K.Idx) :
+    ∃ x, Lev K c x = ξ := by
+  by_contra hne
+  push_neg at hne
+  have hall : ∀ x, K.lt (Lev K c x) ξ := by
+    intro x
+    rcases K.lt_trichotomy (Lev K c x) ξ with h | h | h
+    · exact h
+    · exact absurd h (hne x)
+    · obtain ⟨a, _, ha⟩ := Lev_pred c x ξ h
+      exact absurd ha (hne a)
+  obtain ⟨β, e, he⟩ := hS ξ
+  apply K.no_inj_below β
+  refine ⟨fun x => e (fun η => (K.lt η.1 (Lev K c x) ∧ c (RPred K c x η.1) x = true) ∨
+    η.1 = Lev K c x), ?_⟩
+  intro x y hxy
+  have h := he hxy
+  have hl : Lev K c x = Lev K c y := by
+    have hx' : (K.lt (Lev K c x) (Lev K c y) ∧ c (RPred K c y (Lev K c x)) y = true) ∨
+        Lev K c x = Lev K c y := Eq.mp (congrFun h ⟨Lev K c x, hall x⟩) (Or.inr rfl)
+    have hy' : (K.lt (Lev K c y) (Lev K c x) ∧ c (RPred K c x (Lev K c y)) x = true) ∨
+        Lev K c y = Lev K c x := Eq.mpr (congrFun h ⟨Lev K c y, hall y⟩) (Or.inr rfl)
+    rcases hx' with hx' | hx'
+    · rcases hy' with hy' | hy'
+      · exact absurd (K.lt_trans hx'.1 hy'.1) (K.lt_irrefl _)
+      · exact hy'.symm
+    · exact hx'
+  apply R_inj c (Lev K c x) x y rfl hl.symm
+  intro η hη
+  have h3 := congrFun h ⟨η, K.lt_trans hη (hall x)⟩
+  have h2 : K.lt η (Lev K c y) := by rw [← hl]; exact hη
+  have hne2 : η ≠ Lev K c y := by
+    intro h4; rw [h4] at h2; exact K.lt_irrefl _ h2
+  have hne1 : η ≠ Lev K c x := by
+    intro h4; rw [h4] at hη; exact K.lt_irrefl _ hη
+  apply bool_eq_of_iff
   constructor
-  · rintro ⟨hnTP, hNS⟩
-    refine ⟨?_, hNS⟩
-    apply Classical.byContradiction; intro hnoA
-    apply hnTP
-    intro T hKT
-    apply Classical.byContradiction; intro hnoB
-    exact hnoA ⟨T, hKT, hnoB⟩
-  · rintro ⟨⟨T, hKT, hnoB⟩, hNS⟩
-    exact ⟨fun hTP => hnoB (hTP T hKT), hNS⟩
+  · intro hc
+    have h5 : (K.lt η (Lev K c y) ∧ c (RPred K c y η) y = true) ∨ η = Lev K c y :=
+      Eq.mp h3 (Or.inl ⟨hη, hc⟩)
+    rcases h5 with h5 | h5
+    · exact h5.2
+    · exact absurd h5 hne2
+  · intro hc
+    have h5 : (K.lt η (Lev K c x) ∧ c (RPred K c x η) x = true) ∨ η = Lev K c x :=
+      Eq.mpr h3 (Or.inl ⟨h2, hc⟩)
+    rcases h5 with h5 | h5
+    · exact h5.2
+    · exact absurd h5 hne1
 
-/-! ### Section 5: Part 4 — Jensen–Kunen Ineffability Theorem -/
+def HB (K : CardinalOrder) (c : K.Idx → K.Idx → Bool) (B : K.Idx → Prop) (b : Bool)
+    (γ : K.Idx) : Prop :=
+  B γ ∧ ∃ γ', B γ' ∧ Rf K c γ γ' ∧ c γ γ' = b
 
-private lemma club_above {K : CardinalOrder} (hNoMax : NoMax K) (α : K.Idx) :
-    IsClub K (fun β => K.lt α β) := by
-  refine ⟨fun γ => ?_, fun β hne hlim => ?_⟩
-  · rcases lt_max K α γ with ⟨m, hαm, hγm⟩
-    rcases hNoMax m with ⟨β, hmβ⟩
-    exact ⟨β, match hαm with | Or.inl rfl => hmβ | Or.inr h => K.lt_trans h hmβ,
-              match hγm with | Or.inl rfl => hmβ | Or.inr h => K.lt_trans h hmβ⟩
-  · rcases K.lt_trichotomy α β with hlt | rfl | hgt
-    · exact hlt
-    · exfalso
-      rcases hne with ⟨γ, hγα⟩
-      rcases hlim γ hγα with ⟨δ, hαδ, _, hδα⟩
-      exact lt_asymm K hαδ hδα
-    · exfalso
-      rcases hne with ⟨γ, hγβ⟩
-      rcases hlim γ hγβ with ⟨δ, hαδ, _, hδβ⟩
-      exact lt_asymm K (K.lt_trans hgt hαδ) hδβ
-
-private lemma stationary_unbounded {K : CardinalOrder} (hNoMax : NoMax K)
-    {S : K.Idx → Prop} (hS : IsStationary K S) : IsUnbounded K S := by
-  intro α
-  rcases hS (fun β => K.lt α β) (club_above hNoMax α) with ⟨β, hSβ, hαβ⟩
-  exact ⟨β, hSβ, hαβ⟩
-
-private lemma club_inter {K : CardinalOrder} (hUnc : IsUncountable K)
-    {C₁ C₂ : K.Idx → Prop} (h1 : IsClub K C₁) (h2 : IsClub K C₂) :
-    IsClub K (fun α => C₁ α ∧ C₂ α) := by
-  refine ⟨fun α => ?_, fun α hne hlim => ⟨h1.2 α hne (fun γ hγ => by
-    rcases hlim γ hγ with ⟨δ, ⟨hC1, _⟩, h1', h2'⟩; exact ⟨δ, hC1, h1', h2'⟩),
-    h2.2 α hne (fun γ hγ => by
-    rcases hlim γ hγ with ⟨δ, ⟨_, hC2⟩, h1', h2'⟩; exact ⟨δ, hC2, h1', h2'⟩)⟩⟩
-  -- Build an alternating increasing ω-sequence in C₁ and C₂ above α!
-  let seq : Nat → K.Idx := Nat.rec
-    (Classical.choose (h1.1 α))
-    (fun n prev =>
-      if n % 2 = 0 then Classical.choose (h2.1 prev) else Classical.choose (h1.1 prev))
-  have hseq_mono : ∀ n, K.lt (seq n) (seq (n + 1)) := by
-    intro n
-    dsimp only [seq]
-    split
-    · exact (Classical.choose_spec (h2.1 (seq n))).2
-    · exact (Classical.choose_spec (h1.1 (seq n))).2
-  have hseq_lt : ∀ m n, m < n → K.lt (seq m) (seq n) := by
-    intro m n hmn
-    induction n with
-    | zero => omega
-    | succ k ih =>
-      by_cases h : m = k
-      · subst h; exact hseq_mono m
-      · exact K.lt_trans (ih (by omega)) (hseq_mono k)
-  have hseq_gt_α : ∀ n, K.lt α (seq n) := by
-    intro n
-    cases n with
-    | zero => exact (Classical.choose_spec (h1.1 α)).2
-    | succ k => exact K.lt_trans (Classical.choose_spec (h1.1 α)).2 (hseq_lt 0 (k + 1) (Nat.zero_lt_succ k))
-  have hseq_C1 : ∀ n, C₁ (seq (2 * n)) := by
-    intro n
-    cases n with
-    | zero => exact (Classical.choose_spec (h1.1 α)).1
-    | succ k =>
-      have hodd : (2 * k + 1) % 2 ≠ 0 := by omega
-      change C₁ (if (2 * k + 1) % 2 = 0 then _ else Classical.choose (h1.1 (seq (2 * k + 1))))
-      rw [if_neg hodd]
-      exact (Classical.choose_spec (h1.1 (seq (2 * k + 1)))).1
-  have hseq_C2 : ∀ n, C₂ (seq (2 * n + 1)) := by
-    intro n
-    have heven : (2 * n) % 2 = 0 := by omega
-    change C₂ (if (2 * n) % 2 = 0 then Classical.choose (h2.1 (seq (2 * n))) else _)
-    rw [if_pos heven]
-    exact (Classical.choose_spec (h2.1 (seq (2 * n)))).1
-  -- Take the least strict upper bound β of `seq`!
-  rcases exists_min K (hUnc.2 seq) with ⟨β, hβ_ub, hβ_min⟩
-  have hαβ : K.lt α β := K.lt_trans (hseq_gt_α 0) (hβ_ub 0)
-  have hlim1 : ∀ γ, K.lt γ β → ∃ δ, C₁ δ ∧ K.lt γ δ ∧ K.lt δ β := by
-    intro γ hγβ
-    have hnotub : ∃ n, ¬ K.lt (seq n) γ := by
-      apply Classical.byContradiction; intro hall
-      rcases hβ_min γ (fun n => by apply Classical.byContradiction; intro h; exact hall ⟨n, h⟩) with rfl | hlt
-      · exact K.lt_irrefl _ hγβ
-      · exact lt_asymm K hγβ hlt
-    rcases hnotub with ⟨n, hn⟩
-    have hγ_lt : K.lt γ (seq (2 * (n + 1))) := by
-      have h1' : K.lt (seq n) (seq (2 * (n + 1))) := hseq_lt n (2 * (n + 1)) (by omega)
-      rcases K.lt_trichotomy (seq n) γ with hlt | rfl | hgt
-      · exact False.elim (hn hlt)
-      · exact h1'
-      · exact K.lt_trans hgt h1'
-    exact ⟨seq (2 * (n + 1)), hseq_C1 (n + 1), hγ_lt, hβ_ub (2 * (n + 1))⟩
-  have hlim2 : ∀ γ, K.lt γ β → ∃ δ, C₂ δ ∧ K.lt γ δ ∧ K.lt δ β := by
-    intro γ hγβ
-    have hnotub : ∃ n, ¬ K.lt (seq n) γ := by
-      apply Classical.byContradiction; intro hall
-      rcases hβ_min γ (fun n => by apply Classical.byContradiction; intro h; exact hall ⟨n, h⟩) with rfl | hlt
-      · exact K.lt_irrefl _ hγβ
-      · exact lt_asymm K hγβ hlt
-    rcases hnotub with ⟨n, hn⟩
-    have hγ_lt : K.lt γ (seq (2 * n + 1)) := by
-      have h1' : K.lt (seq n) (seq (2 * n + 1)) := hseq_lt n (2 * n + 1) (by omega)
-      rcases K.lt_trichotomy (seq n) γ with hlt | rfl | hgt
-      · exact False.elim (hn hlt)
-      · exact h1'
-      · exact K.lt_trans hgt h1'
-    exact ⟨seq (2 * n + 1), hseq_C2 n, hγ_lt, hβ_ub (2 * n + 1)⟩
-  exact ⟨β, ⟨h1.2 β ⟨α, hαβ⟩ hlim1, h2.2 β ⟨α, hαβ⟩ hlim2⟩, hαβ⟩
-
-private lemma club_lim_points {K : CardinalOrder} (hUnc : IsUncountable K)
-    {C : K.Idx → Prop} (hC : IsClub K C) :
-    IsClub K (fun α => (∃ γ, K.lt γ α) ∧ ∀ γ, K.lt γ α → ∃ δ, C δ ∧ K.lt γ δ ∧ K.lt δ α) := by
-  refine ⟨fun α => ?_, fun α hne hlim => ⟨hne, fun γ hγ => ?_⟩⟩
-  · -- Build strictly increasing ω-sequence in C above α, take its least upper bound β!
-    let seq : Nat → K.Idx := Nat.rec
-      (Classical.choose (hC.1 α))
-      (fun _ prev => Classical.choose (hC.1 prev))
-    have hseq_mono : ∀ n, K.lt (seq n) (seq (n + 1)) :=
-      fun n => (Classical.choose_spec (hC.1 (seq n))).2
-    have hseq_lt : ∀ m n, m < n → K.lt (seq m) (seq n) := by
-      intro m n hmn
-      induction n with
-      | zero => omega
-      | succ k ih =>
-        by_cases h : m = k
-        · subst h; exact hseq_mono m
-        · exact K.lt_trans (ih (by omega)) (hseq_mono k)
-    have hseq_C : ∀ n, C (seq n) := fun n => by
-      cases n with
-      | zero => exact (Classical.choose_spec (hC.1 α)).1
-      | succ k => exact (Classical.choose_spec (hC.1 (seq k))).1
-    rcases exists_min K (hUnc.2 seq) with ⟨β, hβ_ub, hβ_min⟩
-    have hαβ : K.lt α β := K.lt_trans (Classical.choose_spec (hC.1 α)).2 (hβ_ub 0)
-    refine ⟨β, ⟨⟨α, hαβ⟩, fun γ hγβ => ?_⟩, hαβ⟩
-    have hnotub : ∃ n, ¬ K.lt (seq n) γ := by
-      apply Classical.byContradiction; intro hall
-      rcases hβ_min γ (fun n => by apply Classical.byContradiction; intro h; exact hall ⟨n, h⟩) with rfl | hlt
-      · exact K.lt_irrefl _ hγβ
-      · exact lt_asymm K hγβ hlt
-    rcases hnotub with ⟨n, hn⟩
-    have hγ_lt : K.lt γ (seq (n + 1)) := by
-      rcases K.lt_trichotomy (seq n) γ with hlt | rfl | hgt
-      · exact False.elim (hn hlt)
-      · exact hseq_mono n
-      · exact K.lt_trans hgt (hseq_mono n)
-    exact ⟨seq (n + 1), hseq_C (n + 1), hγ_lt, hβ_ub (n + 1)⟩
-  · rcases hlim γ hγ with ⟨δ, hδ_lim, hγδ, hδα⟩
-    rcases hδ_lim.2 γ hγδ with ⟨ε, hCε, hγε, hεδ⟩
-    exact ⟨ε, hCε, hγε, K.lt_trans hεδ hδα⟩
-
-private lemma ineffable_imp_partition (K : CardinalOrder) (hNoMax : NoMax K)
-    (hIneff : IsIneffablePair K) : HasPartitionProp K := by
+theorem partition_of_tp (hI : IsInaccessible K) (hT : HasTreeProperty K) :
+    HasPartitionProp K := by
   intro c
-  let A : (α : K.Idx) → { γ : K.Idx // K.lt γ α } → Prop := fun α ⟨γ, _⟩ => c γ α = true
-  let B : (α : K.Idx) → { γ : K.Idx // K.lt γ α } → Prop := fun _ _ => False
-  rcases hIneff A B with ⟨X, _, hStat⟩
-  let S : K.Idx → Prop := fun α => ∀ (γ : K.Idx) (hγ : K.lt γ α), X γ ↔ c γ α = true
-  have hS_stat : IsStationary K S := fun C hC => by
-    rcases hStat C hC with ⟨α, hα, hCα⟩
-    exact ⟨α, hα.1, hCα⟩
-  have hS_unb : IsUnbounded K S := stationary_unbounded hNoMax hS_stat
-  let H1 : K.Idx → Prop := fun α => S α ∧ X α
-  let H2 : K.Idx → Prop := fun α => S α ∧ ¬ X α
-  by_cases h1 : IsUnbounded K H1
-  · exact ⟨H1, h1, true, fun α β ⟨_, hXα⟩ ⟨hSβ, _⟩ hαβ => (hSβ α hαβ).mp hXα⟩
-  · have h2 : IsUnbounded K H2 := by
-      intro δ
-      have hbound : ∃ δ₀, ∀ α, H1 α → ¬ K.lt δ₀ α := by
-        apply Classical.byContradiction; intro h
-        apply h1
-        intro δ₀
-        apply Classical.byContradiction; intro h'
-        exact h ⟨δ₀, fun α hα hlt => h' ⟨α, hα, hlt⟩⟩
-      rcases hbound with ⟨δ₀, hδ0⟩
-      rcases lt_max K δ δ₀ with ⟨m, hδm, hδ0m⟩
-      rcases hS_unb m with ⟨α, hSα, hmα⟩
-      have hδα : K.lt δ α := match hδm with | Or.inl rfl => hmα | Or.inr h => K.lt_trans h hmα
-      have hδ0α : K.lt δ₀ α := match hδ0m with | Or.inl rfl => hmα | Or.inr h => K.lt_trans h hmα
-      exact ⟨α, ⟨hSα, fun hXα => hδ0 α ⟨hSα, hXα⟩ hδ0α⟩, hδα⟩
-    refine ⟨H2, h2, false, fun α β ⟨_, hXα⟩ ⟨hSβ, _⟩ hαβ => ?_⟩
+  have hk : IsKappaTree K (RTree K c) := ⟨R_level_ne c hI.2.2, R_level_small c hI.2.2⟩
+  obtain ⟨B, hBc, hBl⟩ := hT _ hk
+  have hBc' : ∀ x y : K.Idx, B x → B y → x = y ∨ Rf K c x y ∨ Rf K c y x := hBc
+  have hBl' : ∀ α : K.Idx, ∃ x : K.Idx, B x ∧ Lev K c x = α := hBl
+  have succ : ∀ γ, B γ → ∃ γ', B γ' ∧ Rf K c γ γ' := by
+    intro γ hγ
+    obtain ⟨ξ, hξ⟩ := hI.1 (Lev K c γ)
+    obtain ⟨γ', hγ', hl⟩ := hBl' ξ
+    refine ⟨γ', hγ', ?_⟩
+    rcases hBc' γ γ' hγ hγ' with h | h | h
+    · subst h
+      rw [hl] at hξ
+      exact absurd hξ (K.lt_irrefl _)
+    · exact h
+    · have := Lev_mono c h
+      rw [hl] at this
+      exact absurd (K.lt_trans this hξ) (K.lt_irrefl _)
+  have unbB : ∀ a, ∃ γ, B γ ∧ K.lt a γ := by
+    intro a
+    by_contra hcon
+    push_neg at hcon
+    obtain ⟨a', ha'⟩ := hI.1 a
+    apply branch_not_small (RTree K c) B hBl
+    refine ⟨a', fun x => ⟨x.1, lt_of_le_lt (le_of_not_lt' (hcon x.1 x.2)) ha'⟩, ?_⟩
+    intro x y hxy
+    apply Subtype.ext
+    have := congrArg Subtype.val hxy
+    exact this
+  have homog : ∀ b α β, HB K c B b α → HB K c B b β → K.lt α β → c α β = b := by
+    rintro b α β ⟨hα, γ', hγ', hR', hc⟩ ⟨hβ, -⟩ hαβ
+    have hRab : Rf K c α β := by
+      rcases hBc' α β hα hβ with h | h | h
+      · subst h; exact absurd hαβ (K.lt_irrefl _)
+      · exact h
+      · exact absurd (K.lt_trans hαβ (Rf_lt h)) (K.lt_irrefl _)
+    rcases hBc' β γ' hβ hγ' with h | h | h
+    · subst h; exact hc
+    · rw [Rf_col h hRab]; exact hc
+    · rw [← Rf_col h hR']; exact hc
+  by_cases h1 : IsUnbounded K (HB K c B true)
+  · exact ⟨HB K c B true, h1, true, homog true⟩
+  by_cases h0 : IsUnbounded K (HB K c B false)
+  · exact ⟨HB K c B false, h0, false, homog false⟩
+  exfalso
+  simp only [IsUnbounded, not_forall, not_exists, not_and] at h1 h0
+  obtain ⟨a1, ha1⟩ := h1
+  obtain ⟨a0, ha0⟩ := h0
+  obtain ⟨m, hm1, hm0⟩ := exists_max a1 a0
+  obtain ⟨γ, hγ, hmγ⟩ := unbB m
+  obtain ⟨γ', hγ', hR⟩ := succ γ hγ
+  cases hc : c γ γ'
+  · exact ha0 γ ⟨hγ, γ', hγ', hR, hc⟩ (lt_of_le_lt hm0 hmγ)
+  · exact ha1 γ ⟨hγ, γ', hγ', hR, hc⟩ (lt_of_le_lt hm1 hmγ)
+
+theorem part3 (hI : IsInaccessible K) : IsWeaklyCompact K ↔ HasTreeProperty K :=
+  ⟨fun h => tp_of_partition hI.2.1 h.2, fun h => ⟨hI, partition_of_tp hI h⟩⟩
+
+theorem part5 (hI : IsInaccessible K) :
+    ((¬ IsWeaklyCompact K ∧ NoSouslinTrees K) ↔
+      ((∃ T : KTree K, IsAronszajnTree K T) ∧ NoSouslinTrees K)) := by
+  rw [part3 hI]
+  constructor
+  · rintro ⟨h1, h2⟩
+    refine ⟨?_, h2⟩
+    unfold HasTreeProperty at h1
+    push_neg at h1
+    obtain ⟨T, hT, hB⟩ := h1
+    exact ⟨T, hT, fun ⟨B, hB'⟩ => hB B hB'⟩
+  · rintro ⟨⟨T, hT, hB⟩, h2⟩
+    exact ⟨fun h => hB (h T hT), h2⟩
+
+/-! ### Clubs, stationary sets, ineffability -/
+
+theorem club_tail {C : K.Idx → Prop} (hC : IsClub K C) (a : K.Idx) :
+    IsClub K (fun β => C β ∧ K.lt a β) := by
+  refine ⟨fun α => ?_, fun α hne hcl => ⟨hC.2 α hne (fun γ hγ => ?_), ?_⟩⟩
+  · obtain ⟨m, hm1, hm2⟩ := exists_max α a
+    obtain ⟨β, hβ, hmβ⟩ := hC.1 m
+    exact ⟨β, ⟨hβ, lt_of_le_lt hm2 hmβ⟩, lt_of_le_lt hm1 hmβ⟩
+  · obtain ⟨δ, ⟨hδ, -⟩, h1, h2⟩ := hcl γ hγ
+    exact ⟨δ, hδ, h1, h2⟩
+  · obtain ⟨γ, hγ⟩ := hne
+    obtain ⟨δ, ⟨-, hδ⟩, -, h2⟩ := hcl γ hγ
+    exact K.lt_trans hδ h2
+
+theorem univ_club (hN : NoMax K) : IsClub K (fun _ => True) :=
+  ⟨fun α => by obtain ⟨β, hβ⟩ := hN α; exact ⟨β, trivial, hβ⟩, fun _ _ _ => trivial⟩
+
+theorem stat_unb (hN : NoMax K) {S : K.Idx → Prop} (hS : IsStationary K S) : IsUnbounded K S := by
+  intro a
+  obtain ⟨β, hβ, -, hC⟩ := hS _ (club_tail (univ_club hN) a)
+  exact ⟨β, hβ, hC⟩
+
+theorem partition_of_ineff (hN : NoMax K) (hIn : IsIneffablePair K) : HasPartitionProp K := by
+  intro c
+  obtain ⟨X, Y, hS⟩ := hIn (fun α γ => c γ.1 α = true) (fun α γ => c γ.1 α = true)
+  have hU := stat_unb hN hS
+  have key : ∀ α β, (∀ γ (_ : K.lt γ β), X γ ↔ c γ β = true) → K.lt α β →
+      (c α β = true ↔ X α) := fun α β h hab => (h α hab).symm
+  by_cases h1 : IsUnbounded K (fun α => (∀ γ (_ : K.lt γ α), X γ ↔ c γ α = true) ∧ X α)
+  · exact ⟨_, h1, true, fun α β hα hβ hab => (key α β hβ.1 hab).2 hα.2⟩
+  by_cases h0 : IsUnbounded K (fun α => (∀ γ (_ : K.lt γ α), X γ ↔ c γ α = true) ∧ ¬ X α)
+  · refine ⟨_, h0, false, fun α β hα hβ hab => ?_⟩
+    have := key α β hβ.1 hab
     cases hc : c α β
     · rfl
-    · exact False.elim (hXα ((hSβ α hαβ).mpr hc))
+    · exact absurd (this.1 hc) hα.2
+  exfalso
+  simp only [IsUnbounded, not_forall, not_exists, not_and] at h1 h0
+  obtain ⟨a1, ha1⟩ := h1
+  obtain ⟨a0, ha0⟩ := h0
+  obtain ⟨m, hm1, hm0⟩ := exists_max a1 a0
+  obtain ⟨β, ⟨hβ, -⟩, hmβ⟩ := hU m
+  by_cases hx : X β
+  · exact ha1 β ⟨hβ, hx⟩ (lt_of_le_lt hm1 hmβ)
+  · exact ha0 β ⟨hβ, hx⟩ (lt_of_le_lt hm0 hmβ)
 
-private lemma ineffable_imp_diamond (K : CardinalOrder) (hUnc : IsUncountable K)
-    (hNoMax : NoMax K) (hIneff : IsIneffablePair K) : HasDiamond K := by
-  -- Define by WF recursion on α : K.Idx a pair (A α, B α) of subsets of { γ // γ < α }:
-  -- If there exists (X, C) on { γ // γ < α } such that C is closed & unbounded in α
-  -- and ∀ δ < α, C δ → ¬ (∀ γ < δ, X γ ↔ A δ γ), pick such a pair; else (False, False).
-  let pairRec : (α : K.Idx) →
-      ({ γ : K.Idx // K.lt γ α } → Prop) × ({ γ : K.Idx // K.lt γ α } → Prop) :=
-    K.wf.fix (fun α rec =>
-      let Good (X C : { γ : K.Idx // K.lt γ α } → Prop) : Prop :=
-        (∃ γ, K.lt γ α) ∧
-        (∀ (γ : K.Idx) (hγ : K.lt γ α), ∃ (δ : K.Idx) (hδ : K.lt δ α), C ⟨δ, hδ⟩ ∧ K.lt γ δ) ∧
-        (∀ (δ : K.Idx) (hδ : K.lt δ α),
-          (∃ γ, K.lt γ δ) →
-          (∀ (γ : K.Idx) (hγ : K.lt γ δ), ∃ (ε : K.Idx) (hε : K.lt ε δ),
-            C ⟨ε, K.lt_trans hε hδ⟩ ∧ K.lt γ ε) →
-          C ⟨δ, hδ⟩) ∧
-        (∀ (δ : K.Idx) (hδ : K.lt δ α), C ⟨δ, hδ⟩ →
-          ¬ ∀ (γ : K.Idx) (hγ : K.lt γ δ), X ⟨γ, K.lt_trans hγ hδ⟩ ↔ (rec δ hδ).1 ⟨γ, hγ⟩)
-      @dite _ (∃ p : ({ γ : K.Idx // K.lt γ α } → Prop) × ({ γ : K.Idx // K.lt γ α } → Prop),
-          Good p.1 p.2) (Classical.propDecidable _)
-        (fun h => Classical.choose h)
-        (fun _ => (fun _ => False, fun _ => False)))
-  let D : (α : K.Idx) → { γ : K.Idx // K.lt γ α } → Prop := fun α => (pairRec α).1
-  let B : (α : K.Idx) → { γ : K.Idx // K.lt γ α } → Prop := fun α => (pairRec α).2
-  refine ⟨D, ?_⟩
-  apply Classical.byContradiction; intro hnotD
-  -- There exists X₀ and a club C₀ such that ∀ δ, C₀ δ → ¬ (∀ γ < δ, X₀ γ ↔ D δ γ)
-  have hex : ∃ (X₀ C₀ : K.Idx → Prop), IsClub K C₀ ∧
-      ∀ δ, C₀ δ → ¬ ∀ (γ : K.Idx) (hγ : K.lt γ δ), X₀ γ ↔ D δ ⟨γ, hγ⟩ := by
-    apply Classical.byContradiction; intro h
-    apply hnotD
-    intro X₀ C₀ hC₀
-    apply Classical.byContradiction; intro hnone
-    exact h ⟨X₀, C₀, hC₀, fun δ hC0δ hguess => hnone ⟨δ, hguess, hC0δ⟩⟩
-  rcases hex with ⟨X₀, C₀, hC₀, hmiss⟩
-  -- Apply IsIneffablePair K to (D, B)!
-  rcases hIneff D B with ⟨X, Y, hStat⟩
-  let S : K.Idx → Prop := fun α =>
-    (∀ (γ : K.Idx) (hγ : K.lt γ α), X γ ↔ D α ⟨γ, hγ⟩) ∧
-    (∀ (γ : K.Idx) (hγ : K.lt γ α), Y γ ↔ B α ⟨γ, hγ⟩)
-  -- Consider the club C₁ of limit points of C₀
-  let C₁ : K.Idx → Prop := fun α =>
-    (∃ γ, K.lt γ α) ∧ ∀ γ, K.lt γ α → ∃ δ, C₀ δ ∧ K.lt γ δ ∧ K.lt δ α
-  have hC₁ : IsClub K C₁ := club_lim_points hUnc hC₀
-  -- At every α ∈ C₁, (X₀ ∩ α, C₀ ∩ α) is Good, so (D α, B α) is Good!
-  have hGood_at : ∀ α, C₁ α →
-      (∀ (γ : K.Idx) (hγ : K.lt γ α), ∃ (δ : K.Idx) (hδ : K.lt δ α), B α ⟨δ, hδ⟩ ∧ K.lt γ δ) ∧
-      (∀ (δ : K.Idx) (hδ : K.lt δ α),
-        (∃ γ, K.lt γ δ) →
-        (∀ (γ : K.Idx) (hγ : K.lt γ δ), ∃ (ε : K.Idx) (hε : K.lt ε δ),
-          B α ⟨ε, K.lt_trans hε hδ⟩ ∧ K.lt γ ε) →
-        B α ⟨δ, hδ⟩) ∧
-      (∀ (δ : K.Idx) (hδ : K.lt δ α), B α ⟨δ, hδ⟩ →
-        ¬ ∀ (γ : K.Idx) (hγ : K.lt γ δ), D α ⟨γ, K.lt_trans hγ hδ⟩ ↔ D δ ⟨γ, hγ⟩) := by
-    intro α hC1α
-    have hX0C0_good : ∃ p : ({ γ : K.Idx // K.lt γ α } → Prop) × ({ γ : K.Idx // K.lt γ α } → Prop),
-        (∃ γ, K.lt γ α) ∧
-        (∀ (γ : K.Idx) (hγ : K.lt γ α), ∃ (δ : K.Idx) (hδ : K.lt δ α), p.2 ⟨δ, hδ⟩ ∧ K.lt γ δ) ∧
-        (∀ (δ : K.Idx) (hδ : K.lt δ α),
-          (∃ γ, K.lt γ δ) →
-          (∀ (γ : K.Idx) (hγ : K.lt γ δ), ∃ (ε : K.Idx) (hε : K.lt ε δ),
-            p.2 ⟨ε, K.lt_trans hε hδ⟩ ∧ K.lt γ ε) →
-          p.2 ⟨δ, hδ⟩) ∧
-        (∀ (δ : K.Idx) (hδ : K.lt δ α), p.2 ⟨δ, hδ⟩ →
-          ¬ ∀ (γ : K.Idx) (hγ : K.lt γ δ), p.1 ⟨γ, K.lt_trans hγ hδ⟩ ↔ D δ ⟨γ, hγ⟩) := by
-      refine ⟨(fun γ => X₀ γ.val, fun γ => C₀ γ.val), hC1α.1, ?_, ?_, ?_⟩
-      · intro γ hγ
-        rcases hC1α.2 γ hγ with ⟨δ, hC0δ, hγδ, hδα⟩
-        exact ⟨δ, hδα, hC0δ, hγδ⟩
-      · intro δ hδ hne hlim
-        exact hC₀.2 δ hne (fun γ hγ => by
-          rcases hlim γ hγ with ⟨ε, hε, hC0ε, hγε⟩
-          exact ⟨ε, hC0ε, hγε, hε⟩)
-      · intro δ _ hC0δ
-        exact hmiss δ hC0δ
-    have hpr : pairRec α = Classical.choose hX0C0_good := by
-      dsimp only [pairRec]
-      rw [K.wf.fix_eq]
-      exact dif_pos hX0C0_good
-    have hspec := Classical.choose_spec hX0C0_good
-    simpa only [D, B, hpr] using hspec.2
-  -- Now show Y is a club in K!
-  have hY_club : IsClub K Y := by
-    refine ⟨fun γ => ?_, fun δ hne hlim => ?_⟩
-    · -- Unbounded: pick α ∈ S ∩ C₁ with γ < α
-      have hC_above : IsClub K (fun α => C₁ α ∧ K.lt γ α) :=
-        club_inter hUnc hC₁ (club_above hNoMax γ)
-      rcases hStat _ hC_above with ⟨α, hSα, hC1α, hγα⟩
-      rcases (hGood_at α hC1α).1 γ hγα with ⟨δ, hδα, hBδ, hγδ⟩
-      exact ⟨δ, (hSα.2 δ hδα).mpr hBδ, hγδ⟩
-    · -- Closed: pick α ∈ S ∩ C₁ with δ < α
-      have hC_above : IsClub K (fun α => C₁ α ∧ K.lt δ α) :=
-        club_inter hUnc hC₁ (club_above hNoMax δ)
-      rcases hStat _ hC_above with ⟨α, hSα, hC1α, hδα⟩
-      have hBδ : B α ⟨δ, hδα⟩ := (hGood_at α hC1α).2.1 δ hδα hne (fun γ hγ => by
-        rcases hlim γ hγ with ⟨ε, hYε, hγε, hεδ⟩
-        exact ⟨ε, hεδ, (hSα.2 ε (K.lt_trans hεδ hδα)).mp hYε, hγε⟩)
-      exact (hSα.2 δ hδα).mpr hBδ
-  -- Now pick δ ∈ S ∩ Y, and pick α ∈ S ∩ C₁ with δ < α!
-  rcases hStat Y hY_club with ⟨δ, hSδ, hYδ⟩
-  have hC_above : IsClub K (fun α => C₁ α ∧ K.lt δ α) :=
-    club_inter hUnc hC₁ (club_above hNoMax δ)
-  rcases hStat _ hC_above with ⟨α, hSα, hC1α, hδα⟩
-  -- Since Y δ and α ∈ S, B α δ holds, so ¬ (∀ γ < δ, D α γ ↔ D δ γ).
-  -- But since α ∈ S and δ ∈ S, for all γ < δ, D α γ ↔ X γ ↔ D δ γ! Contradiction!
-  apply (hGood_at α hC1α).2.2 δ hδα ((hSα.2 δ hδα).mp hYδ)
-  intro γ hγδ
-  exact (hSα.1 γ (K.lt_trans hγδ hδα)).symm.trans (hSδ.1 γ hγδ)
+def LimPts (K : CardinalOrder) (C : K.Idx → Prop) (α : K.Idx) : Prop :=
+  (∃ γ, K.lt γ α) ∧ ∀ γ, K.lt γ α → ∃ δ, C δ ∧ K.lt γ δ ∧ K.lt δ α
 
-private lemma part4 (K : CardinalOrder) (hUnc : IsUncountable K) (hInacc : IsInaccessible K)
-    (hIneff : IsIneffablePair K) :
+theorem limpts_club (hU : IsUncountable K) {C : K.Idx → Prop} (hC : IsClub K C) :
+    IsClub K (LimPts K C) := by
+  refine ⟨fun a => ?_, fun α hne hcl => ⟨hne, fun γ hγ => ?_⟩⟩
+  · choose nx hnx using hC.1
+    let s : ℕ → K.Idx := fun n => Nat.rec (motive := fun _ => K.Idx) a (fun _ x => nx x) n
+    have hs : ∀ n, K.lt (s n) (s (n+1)) ∧ C (s (n+1)) :=
+      fun n => ⟨(hnx (s n)).2, (hnx (s n)).1⟩
+    obtain ⟨δ0, hδ0⟩ := hU.2 s
+    have hm0 : δ0 ∈ {δ | ∀ n, K.lt (s n) δ} := hδ0
+    have hne : ({δ | ∀ n, K.lt (s n) δ} : Set K.Idx).Nonempty := ⟨δ0, hm0⟩
+    have hβ : ∀ n, K.lt (s n) (K.wf.min _ hne) := K.wf.min_mem _ hne
+    refine ⟨K.wf.min _ hne, ⟨⟨a, hβ 0⟩, fun γ hγ => ?_⟩, hβ 0⟩
+    have hnot : ¬ ∀ n, K.lt (s n) γ := fun h => K.wf.not_lt_min {δ | ∀ n, K.lt (s n) δ} (x := γ) h hγ
+    push_neg at hnot
+    obtain ⟨n, hn⟩ := hnot
+    exact ⟨s (n+1), (hs n).2, lt_of_le_lt (le_of_not_lt' hn) (hs n).1, hβ (n+1)⟩
+  · obtain ⟨δ, hδ, h1, h2⟩ := hcl γ hγ
+    obtain ⟨δ', hδ', h1', h2'⟩ := hδ.2 γ h1
+    exact ⟨δ', hδ', h1', K.lt_trans h2' h2⟩
+
+abbrev PairT (K : CardinalOrder) (α : K.Idx) : Type :=
+  ({γ // K.lt γ α} → Prop) × ({γ // K.lt γ α} → Prop)
+
+def ClubBelow (K : CardinalOrder) (α : K.Idx) (C : {γ // K.lt γ α} → Prop) : Prop :=
+  (∀ γ (_ : K.lt γ α), ∃ δ, ∃ hδ : K.lt δ α, C ⟨δ, hδ⟩ ∧ K.lt γ δ) ∧
+  (∀ β (hβ : K.lt β α), (∃ γ, K.lt γ β) →
+    (∀ γ, K.lt γ β → ∃ δ, ∃ hδ : K.lt δ α, C ⟨δ, hδ⟩ ∧ K.lt γ δ ∧ K.lt δ β) → C ⟨β, hβ⟩)
+
+def Cand (K : CardinalOrder) (α : K.Idx) (prev : ∀ β, K.lt β α → PairT K β)
+    (p : PairT K α) : Prop :=
+  ClubBelow K α p.2 ∧ ∀ β (hβ : K.lt β α), p.2 ⟨β, hβ⟩ →
+    ∃ γ, ∃ hγ : K.lt γ β, ¬ (p.1 ⟨γ, K.lt_trans hγ hβ⟩ ↔ (prev β hβ).1 ⟨γ, hγ⟩)
+
+noncomputable def DSeq (K : CardinalOrder) : ∀ α, PairT K α :=
+  K.wf.fix (C := fun α => PairT K α) (fun α rec =>
+    if h : ∃ p, Cand K α rec p then Classical.choose h else (fun _ => False, fun _ => False))
+
+theorem DSeq_eq (α : K.Idx) : DSeq K α =
+    (if h : ∃ p, Cand K α (fun β _ => DSeq K β) p then Classical.choose h
+    else (fun _ => False, fun _ => False)) := by
+  unfold DSeq
+  rw [WellFounded.fix_eq K.wf _ α]
+
+theorem DSeq_cand (α : K.Idx) (h : ∃ p, Cand K α (fun β _ => DSeq K β) p) :
+    Cand K α (fun β _ => DSeq K β) (DSeq K α) := by
+  rw [DSeq_eq α, dif_pos h]
+  exact Classical.choose_spec h
+
+theorem diamond_of_ineff (hU : IsUncountable K) (hIn : IsIneffablePair K) : HasDiamond K := by
+  refine ⟨fun α => (DSeq K α).1, fun X => ?_⟩
+  by_contra hns
+  unfold OMA.S_mo_161868.IsStationary at hns
+  push_neg at hns
+  obtain ⟨C, hC, hCX⟩ := hns
+  have hL := limpts_club hU hC
+  have hcand : ∀ α, LimPts K C α → Cand K α (fun β _ => DSeq K β) (DSeq K α) := by
+    intro α hα
+    apply DSeq_cand
+    refine ⟨(fun γ => X γ.1, fun γ => C γ.1), ⟨fun γ hγ => ?_, fun β hβ hne hcl => ?_⟩,
+      fun β hβ hCβ => ?_⟩
+    · obtain ⟨δ, hδ, h1, h2⟩ := hα.2 γ hγ
+      exact ⟨δ, h2, hδ, h1⟩
+    · exact hC.2 β hne (fun γ hγ => by
+        obtain ⟨δ, _, h1, h2, h3⟩ := hcl γ hγ
+        exact ⟨δ, h1, h2, h3⟩)
+    · by_contra hcon
+      push_neg at hcon
+      exact hCX β hcon hCβ
+  obtain ⟨Y, E, hS⟩ := hIn (fun α => (DSeq K α).1) (fun α => (DSeq K α).2)
+  obtain ⟨α, ⟨hYα, hEα⟩, hLα⟩ := hS _ hL
+  obtain ⟨β, ⟨hYβ, hEβ⟩, hLβ, hαβ⟩ := hS _ (club_tail hL α)
+  have hYα' : ∀ γ (hγ : K.lt γ α), Y γ ↔ (DSeq K α).1 ⟨γ, hγ⟩ := hYα
+  have hEα' : ∀ γ (hγ : K.lt γ α), E γ ↔ (DSeq K α).2 ⟨γ, hγ⟩ := hEα
+  have hYβ' : ∀ γ (hγ : K.lt γ β), Y γ ↔ (DSeq K β).1 ⟨γ, hγ⟩ := hYβ
+  have hEβ' : ∀ γ (hγ : K.lt γ β), E γ ↔ (DSeq K β).2 ⟨γ, hγ⟩ := hEβ
+  have cα := hcand α hLα
+  have cβ := hcand β hLβ
+  have hEα0 : E α := by
+    refine (hEβ' α hαβ).2 (cβ.1.2 α hαβ hLα.1 (fun γ hγ => ?_))
+    obtain ⟨δ, hδ, hCδ, hγδ⟩ := cα.1.1 γ hγ
+    exact ⟨δ, K.lt_trans hδ hαβ, (hEβ' δ (K.lt_trans hδ hαβ)).1 ((hEα' δ hδ).2 hCδ), hγδ, hδ⟩
+  obtain ⟨γ, hγ, hne⟩ := cβ.2 α hαβ ((hEβ' α hαβ).1 hEα0)
+  exact hne ((hYβ' γ (K.lt_trans hγ hαβ)).symm.trans (hYα' γ hγ))
+
+theorem part6 (hU : IsUncountable K) (hI : IsInaccessible K) (hIn : IsIneffablePair K) :
     IsWeaklyCompact K ∧ HasTreeProperty K ∧ NoSouslinTrees K ∧ HasDiamond K := by
-  have hPart : HasPartitionProp K := ineffable_imp_partition K hInacc.1 hIneff
-  have hWC : IsWeaklyCompact K := ⟨hInacc, hPart⟩
-  have hTP : HasTreeProperty K := (part2 K hInacc).mp hWC
-  have hNS : NoSouslinTrees K := part1b K hTP
-  have hDiam : HasDiamond K := ineffable_imp_diamond K hUnc hInacc.1 hIneff
-  exact ⟨hWC, hTP, hNS, hDiam⟩
+  have hW : IsWeaklyCompact K := ⟨hI, partition_of_ineff hI.1 hIn⟩
+  have hT := (part3 hI).1 hW
+  exact ⟨hW, hT, part2 hT, diamond_of_ineff hU hIn⟩
 
-/-! ### Section 6: Part 5 — Concrete witness at `natCardinal` -/
+end General
 
-private lemma natCardinal_inaccessible : IsInaccessible natCardinal := by
-  refine ⟨fun (n : Nat) => ⟨n + 1, show n < n + 1 from Nat.lt_succ_self n⟩, ?_, ?_⟩
-  · -- IsRegular natCardinal
-    intro (β : Nat) f
-    have aux : ∀ (m : Nat) (g : { γ : Nat // γ < m } → Nat), ∃ δ : Nat, ∀ γ (hγ : γ < m), g ⟨γ, hγ⟩ < δ := by
-      intro m
-      induction m with
-      | zero => intro g; exact ⟨0, fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
-      | succ k ih =>
-        intro g
-        rcases ih (fun ⟨γ, hγ⟩ => g ⟨γ, Nat.lt_succ_of_lt hγ⟩) with ⟨δ, hδ⟩
-        let M := max δ (g ⟨k, Nat.lt_succ_self k⟩ + 1)
-        refine ⟨M, fun γ hγ => ?_⟩
-        by_cases h : γ < k
-        · exact Nat.lt_of_lt_of_le (hδ γ h) (Nat.le_max_left _ _)
-        · have heq : γ = k := by omega
-          subst heq
-          exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_max_right _ _)
-    exact aux β f
-  · -- IsStrongLimit natCardinal: binary encoding of subsets of {0, ..., α-1} into {0, ..., 2^α - 1}
-    intro (α : Nat)
-    have aux : ∀ m : Nat, ∃ e : ({ γ : Nat // γ < m } → Prop) → { δ : Nat // δ < 2 ^ m },
-        Function.Injective e := by
-      intro m
-      induction m with
-      | zero =>
-        refine ⟨fun _ => ⟨0, by decide⟩, fun f g _ => ?_⟩
-        funext ⟨γ, hγ⟩; exact False.elim (Nat.not_lt_zero _ hγ)
-      | succ k ih =>
-        rcases ih with ⟨e, he⟩
-        let e' : ({ γ : Nat // γ < k + 1 } → Prop) → { δ : Nat // δ < 2 ^ (k + 1) } := fun f =>
-          let rest := (e (fun ⟨γ, hγ⟩ => f ⟨γ, Nat.lt_succ_of_lt hγ⟩)).val
-          let bit := if @decide (f ⟨k, Nat.lt_succ_self k⟩) (Classical.propDecidable _) then 1 else 0
-          ⟨2 * rest + bit, by
-            have hr := (e (fun ⟨γ, hγ⟩ => f ⟨γ, Nat.lt_succ_of_lt hγ⟩)).property
-            have hpow : 2 ^ (k + 1) = 2 * 2 ^ k := by rw [Nat.pow_succ, Nat.mul_comm]
-            have hbit : bit ≤ 1 := by dsimp only [bit]; split <;> omega
-            omega⟩
-        refine ⟨e', fun f g hEq => ?_⟩
-        have hval : (e' f).val = (e' g).val := congrArg Subtype.val hEq
-        dsimp only [e'] at hval
-        have hbit_eq : (if @decide (f ⟨k, Nat.lt_succ_self k⟩) (Classical.propDecidable _) then 1 else 0) =
-            (if @decide (g ⟨k, Nat.lt_succ_self k⟩) (Classical.propDecidable _) then 1 else 0) := by
-          by_cases hf : f ⟨k, Nat.lt_succ_self k⟩ <;> by_cases hg : g ⟨k, Nat.lt_succ_self k⟩ <;> simp_all <;> omega
-        have hrest_eq : (e (fun ⟨γ, hγ⟩ => f ⟨γ, Nat.lt_succ_of_lt hγ⟩)).val =
-            (e (fun ⟨γ, hγ⟩ => g ⟨γ, Nat.lt_succ_of_lt hγ⟩)).val := by
-          have hval' : 2 * (e (fun ⟨γ, hγ⟩ => f ⟨γ, Nat.lt_succ_of_lt hγ⟩)).val +
-              (if @decide (f ⟨k, Nat.lt_succ_self k⟩) (Classical.propDecidable _) then 1 else 0) =
-              2 * (e (fun ⟨γ, hγ⟩ => g ⟨γ, Nat.lt_succ_of_lt hγ⟩)).val +
-              (if @decide (g ⟨k, Nat.lt_succ_self k⟩) (Classical.propDecidable _) then 1 else 0) := hval
-          rw [hbit_eq] at hval'; omega
-        have hrest := he (Subtype.ext hrest_eq)
-        funext ⟨γ, hγ⟩
-        by_cases h : γ < k
-        · exact congrFun hrest ⟨γ, h⟩
-        · have heq : γ = k := by omega
-          subst heq
-          by_cases hf : f ⟨γ, hγ⟩ <;> by_cases hg : g ⟨γ, hγ⟩ <;> simp_all
-    rcases aux α with ⟨e, he⟩
-    exact ⟨(2 ^ α : Nat), e, he⟩
+/-! ### The concrete cardinal ω -/
 
-private lemma natCardinal_treeProperty : HasTreeProperty natCardinal := by
-  intro T hKT
-  -- König's lemma: a node x is "good" if it has a descendant at every level n > level x
-  let Good (x : T.Node) : Prop := ∀ n : Nat, natCardinal.lt (T.level x) n → ∃ y : T.Node, T.tlt x y ∧ T.level y = n
-  -- Finite pigeonhole on a level: if every m > k has a node at level m with predecessor in level k,
-  -- some node at level k is Good!
-  have hfin_pigeon : ∀ (k : Nat) (P : T.Node → Prop),
-      (∀ x, P x → T.level x = k) →
-      (∀ n : Nat, k < n → ∃ x, P x ∧ ∃ y, T.tlt x y ∧ T.level y = n) →
-      ∃ x, P x ∧ Good x := by
-    intro k P hPk hUnb
-    apply Classical.byContradiction; intro hnone
-    have hbound : ∀ x, P x → ∃ m : Nat, k < m ∧ ∀ y, T.tlt x y → T.level y ≠ m := by
-      intro x hPx
-      apply Classical.byContradiction; intro hall
-      apply hnone
-      refine ⟨x, hPx, fun n hn => ?_⟩
-      apply Classical.byContradiction; intro hno
-      have hkn : k < n := by rw [← hPk x hPx]; exact hn
-      exact hall ⟨n, hkn, fun y hxy hly => hno ⟨y, hxy, hly⟩⟩
-    rcases hKT.2 k with ⟨β, e, he⟩
-    let g : { γ : Nat // γ < β } → Nat := fun γ =>
-      @dite _ (∃ x : { x : T.Node // T.level x = k }, e x = γ ∧ P x.val) (Classical.propDecidable _)
-        (fun h => Classical.choose (hbound (Classical.choose h).val (Classical.choose_spec h).2))
-        (fun _ => k + 1)
-    rcases natCardinal_inaccessible.2.1 β g with ⟨(δ : Nat), hδ⟩
-    let M : Nat := max δ (k + 1)
-    have hkM : k < M := Nat.lt_of_lt_of_le (Nat.lt_succ_self k) (Nat.le_max_right _ _)
-    rcases hUnb M hkM with ⟨x, hPx, y, hxy, hly⟩
-    have hxk : T.level x = k := hPk x hPx
-    have hex : ∃ x' : { x : T.Node // T.level x = k }, e x' = e ⟨x, hxk⟩ ∧ P x'.val :=
-      ⟨⟨x, hxk⟩, rfl, hPx⟩
-    have hch : Classical.choose hex = ⟨x, hxk⟩ := he (Classical.choose_spec hex).1
-    have hm_lt : Classical.choose (hbound x hPx) < M := by
-      have h1 := hδ (e ⟨x, hxk⟩).val (e ⟨x, hxk⟩).property
-      simp only [g, dif_pos hex, hch] at h1
-      exact Nat.lt_of_lt_of_le h1 (Nat.le_max_left _ _)
-    let m := Classical.choose (hbound x hPx)
-    have hkm : k < m := (Classical.choose_spec (hbound x hPx)).1
-    have hm_no : ∀ z, T.tlt x z → T.level z ≠ m := (Classical.choose_spec (hbound x hPx)).2
-    -- Since level x = k < m < M = level y, take the predecessor z of y at level m!
-    rcases T.pred_level y m (hly.symm ▸ hm_lt) with ⟨z, hzy, hlz⟩
-    have hxz : T.tlt x z := by
-      rcases T.pred_linear hxy hzy with rfl | h | h
-      · have hkeq : k = m := hxk.symm.trans hlz
-        omega
-      · exact h
-      · have hlt : m < k := by
-          have := T.level_mono h
-          rw [hxk, hlz] at this
-          exact this
-        omega
-    exact hm_no z hxz hlz
-  -- Root at level 0 is Good
-  have hroot : ∃ x₀ : T.Node, T.level x₀ = (0 : Nat) ∧ Good x₀ := by
-    apply hfin_pigeon 0 (fun x => T.level x = (0 : Nat)) (fun _ h => h)
-    intro n hn
-    rcases hKT.1 n with ⟨y, hly⟩
-    rcases T.pred_level y (0 : Nat) (hly.symm ▸ hn) with ⟨x, hxy, hlx⟩
-    exact ⟨x, hlx, y, hxy, hly⟩
-  -- Every Good node at level k has a Good child at level k + 1
-  have hstep : ∀ x : T.Node, Good x → ∃ y : T.Node, T.tlt x y ∧ T.level y = Nat.succ (T.level x) ∧ Good y := by
-    intro x hGx
-    let lx : Nat := T.level x
-    have hlx : T.level x = lx := rfl
-    have h := hfin_pigeon (lx + 1) (fun y => T.tlt x y ∧ T.level y = (lx + 1 : Nat))
-      (fun _ hy => hy.2) (fun n hn => by
-        rcases hGx n (Nat.lt_trans (Nat.lt_succ_self lx) hn) with ⟨z, hxz, hlz⟩
-        rcases T.pred_level z (lx + 1 : Nat) (hlz.symm ▸ hn) with ⟨y, hyz, hly⟩
-        have hxy : T.tlt x y := by
-          rcases T.pred_linear hxz hyz with rfl | h' | h'
-          · have : lx = lx + 1 := hlx.symm.trans hly
-            omega
-          · exact h'
-          · have hlt : lx + 1 < lx := by
-              have := T.level_mono h'
-              rw [hlx, hly] at this
-              exact this
-            omega
-        exact ⟨y, ⟨hxy, hly⟩, z, hyz, hlz⟩)
-    rcases h with ⟨y, ⟨hxy, hly⟩, hGy⟩
-    exact ⟨y, hxy, hly, hGy⟩
-  -- Build the branch recursively!
-  let branch : (n : Nat) → { x : T.Node // T.level x = n ∧ Good x } :=
-    Nat.rec
-      ⟨Classical.choose hroot, Classical.choose_spec hroot⟩
-      (fun n prev =>
-        let h := hstep prev.val prev.property.2
-        ⟨Classical.choose h, (Classical.choose_spec h).2.1.trans (congrArg Nat.succ prev.property.1),
-         (Classical.choose_spec h).2.2⟩)
-  have hbranch_step : ∀ n, T.tlt (branch n).val (branch (n + 1)).val :=
-    fun n => (Classical.choose_spec (hstep (branch n).val (branch n).property.2)).1
-  have hbranch_lt : ∀ m n, m < n → T.tlt (branch m).val (branch n).val := by
+theorem nat_noMax : NoMax natCardinal := fun (n : ℕ) => ⟨(n + 1 : ℕ), show n < n + 1 from Nat.lt_succ_self n⟩
+
+theorem nat_regular : IsRegular natCardinal := by
+  intro (β : ℕ) (f : {γ : ℕ // γ < β} → ℕ)
+  show ∃ δ : ℕ, ∀ γ (hγ : γ < β), f ⟨γ, hγ⟩ < δ
+  let g : ℕ → ℕ := fun γ => if h : γ < β then f ⟨γ, h⟩ else 0
+  refine ⟨(Finset.range β).sup g + 1, fun γ hγ => ?_⟩
+  have h1 := Finset.le_sup (f := g) (Finset.mem_range.2 hγ)
+  have h2 : g γ = f ⟨γ, hγ⟩ := dif_pos hγ
+  omega
+
+theorem nat_strong : IsStrongLimit natCardinal := by
+  intro (α : ℕ)
+  show ∃ β : ℕ, ∃ e : ({γ : ℕ // γ < α} → Prop) → {δ : ℕ // δ < β}, Function.Injective e
+  have : Finite {γ : ℕ // γ < α} := Finite.of_equiv _ Fin.equivSubtype
+  obtain ⟨n, ⟨eqv⟩⟩ := Finite.exists_equiv_fin ({γ : ℕ // γ < α} → Prop)
+  exact ⟨n, fun s => ⟨(eqv s).val, (eqv s).isLt⟩,
+    fun a b h => eqv.injective (Fin.ext (congrArg Subtype.val h))⟩
+
+theorem nat_inacc : IsInaccessible natCardinal := ⟨nat_noMax, nat_regular, nat_strong⟩
+
+def lv (T : KTree natCardinal) (y : T.Node) : ℕ := T.level y
+
+def NGood (T : KTree natCardinal) (t : T.Node) : Prop := ∀ m : ℕ, ∃ y, TLe T t y ∧ m ≤ lv T y
+
+theorem nat_pigeon (T : KTree natCardinal) (hT : IsKappaTree natCardinal T) (k : ℕ)
+    (Q : T.Node → Prop) (hQ : ∀ m : ℕ, ∃ y, k ≤ lv T y ∧ m ≤ lv T y ∧ Q (tpred T y k)) :
+    ∃ t, lv T t = k ∧ Q t ∧ NGood T t := by
+  by_contra hcon
+  unfold NGood at hcon
+  push_neg at hcon
+  obtain ⟨δ, hδ⟩ := bound_lemma nat_regular (hT.2 k)
+    (Q := fun t a => Q t → ∀ y, TLe T t y → lv T y < a) (fun t ht => by
+      by_cases hq : Q t
+      · obtain ⟨m, hm⟩ := hcon t ht hq
+        exact ⟨m, fun _ => hm⟩
+      · exact ⟨(0 : ℕ), fun h => absurd h hq⟩)
+  obtain ⟨y, hky, hmy, hq⟩ := hQ δ
+  have hs := tpred_spec T y k (by
+    rcases Nat.lt_or_eq_of_le hky with h | h
+    · exact Or.inl h
+    · exact Or.inr h)
+  obtain ⟨a, ha, haδ⟩ := hδ (tpred T y k) hs.2
+  have h1 := ha hq y hs.1
+  have haδ' : @LT.lt ℕ _ a δ := haδ
+  omega
+
+theorem nat_tp : HasTreeProperty natCardinal := by
+  intro T hT
+  have root := nat_pigeon T hT 0 (fun _ => True) (fun m => by
+    obtain ⟨y, hy⟩ := hT.1 m
+    have h : lv T y = m := hy
+    exact ⟨y, Nat.zero_le _, by omega, trivial⟩)
+  have step : ∀ t, NGood T t → ∃ t', lv T t' = lv T t + 1 ∧ T.tlt t t' ∧ NGood T t' := by
+    intro t ht
+    obtain ⟨t', h1, h2, h3⟩ := nat_pigeon T hT (lv T t + 1) (fun t' => T.tlt t t') (fun m => by
+      obtain ⟨y, hty, hy⟩ := ht (max m (lv T t + 1))
+      have hy1 : lv T t + 1 ≤ lv T y := le_trans (le_max_right _ _) hy
+      refine ⟨y, hy1, le_trans (le_max_left _ _) hy, ?_⟩
+      have hs := tpred_spec T y (lv T t + 1) (by
+        rcases Nat.lt_or_eq_of_le hy1 with h | h
+        · exact Or.inl h
+        · exact Or.inr h)
+      exact tle_lt T hty hs.1 (by rw [hs.2]; exact Nat.lt_succ_self _))
+    exact ⟨t', h1, h2, h3⟩
+  obtain ⟨r, hr0, -, hrg⟩ := root
+  choose nxt hn1 hn2 hn3 using step
+  let F : ℕ → {t // NGood T t} := fun n =>
+    Nat.rec (motive := fun _ => {t // NGood T t}) ⟨r, hrg⟩ (fun _ p => ⟨nxt p.1 p.2, hn3 p.1 p.2⟩) n
+  have hFl : ∀ n, lv T (F n).1 = n := by
+    intro n
+    induction n with
+    | zero => exact hr0
+    | succ n ih =>
+      show lv T (nxt (F n).1 (F n).2) = n + 1
+      rw [hn1, ih]
+  have hFt : ∀ n, T.tlt (F n).1 (F (n+1)).1 := fun n => hn2 (F n).1 (F n).2
+  have hFm : ∀ m n, m < n → T.tlt (F m).1 (F n).1 := by
     intro m n hmn
     induction n with
     | zero => omega
-    | succ k ih =>
-      by_cases h : m = k
-      · subst h; exact hbranch_step m
-      · exact T.tlt_trans (ih (by omega)) (hbranch_step k)
-  refine ⟨fun x => ∃ n, (branch n).val = x, ?_, fun n => ⟨(branch n).val, ⟨n, rfl⟩, (branch n).property.1⟩⟩
-  rintro x y ⟨m, rfl⟩ ⟨n, rfl⟩
-  rcases Nat.lt_trichotomy m n with hlt | rfl | hgt
-  · exact Or.inr (Or.inl (hbranch_lt m n hlt))
-  · exact Or.inl rfl
-  · exact Or.inr (Or.inr (hbranch_lt n m hgt))
+    | succ n ih =>
+      rcases Nat.lt_succ_iff_lt_or_eq.1 hmn with h | h
+      · exact T.tlt_trans (ih h) (hFt n)
+      · subst h; exact hFt m
+  refine ⟨fun y => ∃ n, y = (F n).1, ?_, fun α => ⟨(F α).1, ⟨α, rfl⟩, hFl α⟩⟩
+  rintro _ _ ⟨m, rfl⟩ ⟨n, rfl⟩
+  rcases Nat.lt_trichotomy m n with h | h | h
+  · exact Or.inr (Or.inl (hFm m n h))
+  · exact Or.inl (by rw [h])
+  · exact Or.inr (Or.inr (hFm n m h))
 
-private lemma part5 :
-    IsInaccessible natCardinal ∧ HasTreeProperty natCardinal ∧
-      HasPartitionProp natCardinal ∧ IsWeaklyCompact natCardinal ∧
-      NoSouslinTrees natCardinal := by
-  have hInacc := natCardinal_inaccessible
-  have hTP := natCardinal_treeProperty
-  have hWC := (part2 natCardinal hInacc).mpr hTP
-  have hPart := hWC.2
-  have hNS := part1b natCardinal hTP
-  exact ⟨hInacc, hTP, hPart, hWC, hNS⟩
+theorem nat_part : HasPartitionProp natCardinal := partition_of_tp nat_inacc nat_tp
 
 end OMA.P_mo_161868
 
-theorem OMA.solution : type_of% @OMA.S_mo_161868.main :=
-  ⟨OMA.P_mo_161868.part1a, OMA.P_mo_161868.part1b, OMA.P_mo_161868.part2,
-   OMA.P_mo_161868.part2b, OMA.P_mo_161868.part3, OMA.P_mo_161868.part4,
-   OMA.P_mo_161868.part5⟩
+theorem OMA.solution : type_of% @OMA.S_mo_161868.main := by
+  refine ⟨fun K T h => OMA.P_mo_161868.part1 T h, fun K h => OMA.P_mo_161868.part2 h,
+    fun K hI => OMA.P_mo_161868.part3 hI,
+    fun K hW => OMA.P_mo_161868.part2 ((OMA.P_mo_161868.part3 hW.1).1 hW),
+    fun K hI => OMA.P_mo_161868.part5 hI,
+    fun K hU hI hIn => OMA.P_mo_161868.part6 hU hI hIn, ?_⟩
+  exact ⟨OMA.P_mo_161868.nat_inacc, OMA.P_mo_161868.nat_tp, OMA.P_mo_161868.nat_part,
+    ⟨OMA.P_mo_161868.nat_inacc, OMA.P_mo_161868.nat_part⟩,
+    OMA.P_mo_161868.part2 OMA.P_mo_161868.nat_tp⟩

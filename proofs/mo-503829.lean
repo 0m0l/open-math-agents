@@ -1,108 +1,89 @@
 import OMAStatements.S_mo_503829
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Tactic.Linarith
+import Mathlib.Analysis.SpecialFunctions.Exp
+import Mathlib.Topology.Algebra.Order.Field
+import Mathlib.Topology.Order.MonotoneConvergence
 
-open OMA.S_mo_503829 Filter Topology
+open OMA.S_mo_503829
+open Filter
+
+namespace OMA.P_mo_503829
+
+lemma coth_limit (c : ℝ) (hc : 0 < c) :
+    Tendsto (fun r : ℝ => Real.cosh (c * r) / Real.sinh (c * r)) atTop (nhds 1) := by
+  have hexp : Tendsto (fun r : ℝ => Real.exp ((-2 * c) * r)) atTop (nhds 0) :=
+    Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by linarith))
+  have hratio : Tendsto
+      (fun r : ℝ => (1 + Real.exp ((-2 * c) * r)) / (1 - Real.exp ((-2 * c) * r)))
+      atTop (nhds 1) := by
+    change Tendsto
+      ((fun r : ℝ => 1 + Real.exp ((-2 * c) * r)) /
+        (fun r : ℝ => 1 - Real.exp ((-2 * c) * r))) atTop (nhds 1)
+    simpa only [add_zero, sub_zero, div_one] using
+      (hexp.const_add 1).div (hexp.const_sub 1) (by norm_num)
+  refine hratio.congr fun r => ?_
+  have hfactor : Real.exp (c * r) * Real.exp ((-2 * c) * r) = Real.exp (-(c * r)) := by
+    rw [← Real.exp_add]
+    congr 1
+    ring
+  calc
+    _ = (Real.exp (c * r) * (1 + Real.exp ((-2 * c) * r))) /
+          (Real.exp (c * r) * (1 - Real.exp ((-2 * c) * r))) :=
+        (mul_div_mul_left _ _ (Real.exp_ne_zero _)).symm
+    _ = _ := by
+      rw [Real.cosh_eq, Real.sinh_eq, div_div_div_cancel_right₀ (by norm_num : (2 : ℝ) ≠ 0)]
+      simp only [mul_add, mul_sub, mul_one, hfactor]
+
+end OMA.P_mo_503829
+
+open OMA.P_mo_503829
 
 theorem OMA.solution : type_of% @OMA.S_mo_503829.main := by
-  refine ⟨?_, ?_⟩
-  · intro M _ γ hray
-    have hanti : ∀ (x : M) {s t : ℝ}, 0 ≤ s → s ≤ t → dist x (γ t) - t ≤ dist x (γ s) - s := by
-      intro x s t hs hst
-      have htri : dist x (γ t) ≤ dist x (γ s) + dist (γ s) (γ t) := dist_triangle x (γ s) (γ t)
-      have hst' : dist (γ s) (γ t) = t - s := by
-        rw [hray s t hs (le_trans hs hst), abs_of_nonneg (sub_nonneg.mpr hst)]
-      linarith
-    have hbdd : ∀ (x : M) {t : ℝ}, 0 ≤ t → -dist x (γ 0) ≤ dist x (γ t) - t := by
-      intro x t ht
-      have htri : dist (γ 0) (γ t) ≤ dist (γ 0) x + dist x (γ t) := dist_triangle (γ 0) x (γ t)
-      have h0t : dist (γ 0) (γ t) = t := by
-        rw [hray 0 t le_rfl ht, sub_zero, abs_of_nonneg ht]
-      rw [dist_comm (γ 0) x] at htri
-      linarith
-    have htend : ∀ x : M, Tendsto (fun t : ℝ => dist x (γ t) - t) atTop (𝓝 (busemann γ x)) := by
-      intro x
-      have hBddBelow : BddBelow (Set.range fun t : Set.Ici (0 : ℝ) => dist x (γ t) - t) :=
-        ⟨-dist x (γ 0), by rintro _ ⟨t, rfl⟩; exact hbdd x t.2⟩
-      rw [Metric.tendsto_atTop]
-      intro ε hε
-      have hlt : busemann γ x < busemann γ x + ε := by linarith
-      obtain ⟨T, hT⟩ := exists_lt_of_ciInf_lt hlt
-      refine ⟨T.1, fun t ht => ?_⟩
-      have ht0 : 0 ≤ t := le_trans T.2 ht
-      have hle1 : busemann γ x ≤ dist x (γ t) - t :=
-        ciInf_le hBddBelow ⟨t, ht0⟩
-      have hle2 : dist x (γ t) - t ≤ dist x (γ T.1) - T.1 := hanti x T.2 ht
-      rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hle1)]
-      linarith
-    refine ⟨htend, ?_, ?_⟩
+  constructor
+  · intro M inst γ hray
+    have hlower (x : M) (t : ℝ) (ht : 0 ≤ t) :
+        t ≤ dist x (γ 0) + dist x (γ t) := by
+      have hd := dist_triangle_left (γ 0) (γ t) x
+      rw [hray 0 t le_rfl ht, sub_zero, abs_of_nonneg ht] at hd
+      exact hd
+    have hlim (x : M) :
+        Tendsto (fun t : ℝ => dist x (γ t) - t) atTop (nhds (busemann γ x)) := by
+      unfold busemann
+      apply tendsto_comp_val_Ici_atTop.mp
+      apply tendsto_atTop_ciInf
+      · intro s t hst
+        have hst' : (s : ℝ) ≤ (t : ℝ) := hst
+        have hd := dist_triangle x (γ s) (γ t)
+        rw [hray s t s.property t.property, abs_of_nonneg (sub_nonneg.mpr hst')] at hd
+        change dist x (γ t) - t ≤ dist x (γ s) - s
+        linarith
+      · refine ⟨-dist x (γ 0), ?_⟩
+        rintro _ ⟨t, rfl⟩
+        change -dist x (γ 0) ≤ dist x (γ t) - t
+        linarith [hlower x t t.property]
+    refine ⟨hlim, ?_, ?_⟩
     · intro x y
-      have hsub : Tendsto (fun t : ℝ => |(dist x (γ t) - t) - (dist y (γ t) - t)|)
-          atTop (𝓝 |busemann γ x - busemann γ y|) :=
-        ((htend x).sub (htend y)).abs
-      refine le_of_tendsto hsub ?_
-      filter_upwards with t
-      have heq : (dist x (γ t) - t) - (dist y (γ t) - t) = dist x (γ t) - dist y (γ t) := by ring
-      rw [heq]
+      refine le_of_tendsto_of_tendsto' ((hlim x).sub (hlim y)).abs tendsto_const_nhds ?_
+      intro t
+      change |(dist x (γ t) - t) - (dist y (γ t) - t)| ≤ dist x y
+      rw [sub_sub_sub_cancel_right]
       exact abs_dist_sub_le x y (γ t)
     · intro x
-      have h1 : Tendsto (fun t : ℝ => t - dist x (γ 0)) atTop atTop :=
-        tendsto_id.atTop_add tendsto_const_nhds
-      refine tendsto_atTop_mono' atTop ?_ h1
-      filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-      linarith [hbdd x ht]
+      refine tendsto_atTop.2 fun a => ?_
+      filter_upwards [eventually_ge_atTop (max 0 (a + dist x (γ 0)))] with t ht
+      have h₀ : 0 ≤ t := le_trans (le_max_left _ _) ht
+      have ha : a + dist x (γ 0) ≤ t := le_trans (le_max_right _ _) ht
+      linarith [hlower x t h₀]
   · intro n K hK
     dsimp only
-    set c : ℝ := Real.sqrt (-K)
-    have hc_pos : 0 < c := Real.sqrt_pos.mpr (neg_pos.mpr hK)
-    have hcoth : Tendsto
-        (fun r : ℝ => ((n - 1 : ℕ) : ℝ) * c * (Real.cosh (c * r) / Real.sinh (c * r)))
-        atTop (𝓝 (((n - 1 : ℕ) : ℝ) * c)) := by
-      have hexp_zero : Tendsto (fun r : ℝ => Real.exp (-(2 * c * r))) atTop (𝓝 0) := by
-        have hmul : Tendsto (fun r : ℝ => (2 * c) * r) atTop atTop :=
-          Tendsto.const_mul_atTop (by positivity) tendsto_id
-        have hneg : Tendsto (fun r : ℝ => -((2 * c) * r)) atTop atBot :=
-          tendsto_neg_atTop_atBot.comp hmul
-        simpa [Function.comp_def, mul_assoc] using Real.tendsto_exp_atBot.comp hneg
-      have hratio : Tendsto
-          (fun r : ℝ => (1 + Real.exp (-(2 * c * r))) / (1 - Real.exp (-(2 * c * r))))
-          atTop (𝓝 1) := by
-        have hnum : Tendsto (fun r : ℝ => 1 + Real.exp (-(2 * c * r))) atTop (𝓝 (1 + 0)) :=
-          tendsto_const_nhds.add hexp_zero
-        have hden : Tendsto (fun r : ℝ => 1 - Real.exp (-(2 * c * r))) atTop (𝓝 (1 - 0)) :=
-          tendsto_const_nhds.sub hexp_zero
-        have hdiv := hnum.div hden (by norm_num)
-        simpa [add_zero, sub_zero, div_one] using (show Tendsto
-          (fun r : ℝ => (1 + Real.exp (-(2 * c * r))) / (1 - Real.exp (-(2 * c * r))))
-          atTop (𝓝 ((1 + 0) / (1 - 0))) from hdiv)
-      have hconst : Tendsto
-          (fun r : ℝ => ((n - 1 : ℕ) : ℝ) * c *
-            ((1 + Real.exp (-(2 * c * r))) / (1 - Real.exp (-(2 * c * r)))))
-          atTop (𝓝 (((n - 1 : ℕ) : ℝ) * c)) := by
-        simpa using tendsto_const_nhds.mul hratio
-      refine hconst.congr fun r => ?_
-      congr 1
-      rw [Real.cosh_eq, Real.sinh_eq]
-      have hpos : Real.exp (c * r) ≠ 0 := Real.exp_ne_zero _
-      have h1 : Real.exp (c * r) + Real.exp (-(c * r)) =
-          Real.exp (c * r) * (1 + Real.exp (-(2 * c * r))) := by
-        rw [mul_add, mul_one, ← Real.exp_add]
-        congr 2
-        ring
-      have h2 : Real.exp (c * r) - Real.exp (-(c * r)) =
-          Real.exp (c * r) * (1 - Real.exp (-(2 * c * r))) := by
-        rw [mul_sub, mul_one, ← Real.exp_add]
-        congr 2
-        ring
-      rw [div_div_div_cancel_right₀ (by norm_num : (2 : ℝ) ≠ 0), h1, h2,
-        mul_div_mul_left _ _ hpos]
-    refine ⟨hcoth, ?_, ?_⟩
-    · simpa [div_eq_mul_inv] using
-        (tendsto_const_nhds (x := ((n - 1 : ℕ) : ℝ))).mul tendsto_inv_atTop_zero
+    let c := Real.sqrt (-K)
+    let A : ℝ := ((n - 1 : ℕ) : ℝ) * c
+    have hc : 0 < c := Real.sqrt_pos.2 (neg_pos.mpr hK)
+    have hlimit :
+        Tendsto (fun r : ℝ => A * (Real.cosh (c * r) / Real.sinh (c * r)))
+          atTop (nhds A) := by
+      simpa only [mul_one] using (coth_limit c hc).const_mul A
+    refine ⟨hlimit, ?_, ?_⟩
+    · simpa only [div_eq_mul_inv, mul_zero] using
+        (tendsto_inv_atTop_zero.const_mul ((n - 1 : ℕ) : ℝ))
     · intro I r L C hI hr hle
-      have hR : Tendsto
-          (fun t : ℝ =>
-            ((n - 1 : ℕ) : ℝ) * c * (Real.cosh (c * r t) / Real.sinh (c * r t)) * C)
-          atTop (𝓝 (((n - 1 : ℕ) : ℝ) * c * C)) :=
-        (hcoth.comp hr).mul tendsto_const_nhds
-      exact le_of_tendsto_of_tendsto hI hR hle
+      exact le_of_tendsto_of_tendsto hI ((hlimit.comp hr).mul_const C) hle

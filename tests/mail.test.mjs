@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import {
-  acceptedMessage, cleanEmail, confirmLink, confirmMessage, CREDITED_SQL, idOfPath, loginMessage, mailboxOf, mailConfig, mailer, newToken, noticeMessage, outcomeOf, resetLink, resetMessage, roomMessage, sha256Hex, TOKEN,
+  acceptedMessage, cleanEmail, confirmLink, confirmMessage, CREDITED_SQL, idOfPath, loginMessage, mailboxOf, mailConfig, mailer, mergeCredited, newToken, noticeMessage, outcomeOf, resetLink, resetMessage, roomMessage, sha256Hex, TOKEN,
 } from "../lib/mailcore.ts";
 
 const ON = { MAIL_ENABLED: "1", MAIL_ACCEPTED: "1", MAIL_FROM: "notifications@mail.example.org", NEXT_PUBLIC_SITE_URL: "https://lefttosolve.com" };
@@ -36,7 +36,8 @@ test("off unless switched on with a sender address: nothing sent, nothing asked 
   assert.equal(mailConfig({ ...ON, MAIL_ACCEPTED: "0" }).accepted, false);
   assert.deepEqual([mailConfig({}).links, mailConfig({ MAIL_ENABLED: "links" }).links, mailConfig(ON).links], [false, true, true]);
   assert.equal(mailConfig(ON).dailyMax, 500);
-  assert.match(source("cloudflare.config.ts"), /MAIL_ENABLED: bindings\.text\("0"\),\n\s*MAIL_ACCEPTED: bindings\.text\("0"\)/);
+  const [, only, from] = /EMAIL: bindings\.sendEmail\(\{ allowedSenderAddresses: \["([^"]+)"\] \}\),[\s\S]*MAIL_FROM: bindings\.text\("([^"]+)"\)/.exec(source("cloudflare.config.ts"));
+  assert.equal(only, from, "the binding sends from the site's own address, and from no other");
 });
 
 test("one plain address only; spellings of one mailbox count together", () => {
@@ -224,11 +225,38 @@ test("the accepted email: what is known, no number of points, one-click unsubscr
   for (const m of [confirm, reset]) assert.deepEqual(m.headers, {});
 });
 
-test("text from the queue is escaped, and only proofs are named", () => {
+test("the accepted email names a reduction as one, and links to the page of its problem", () => {
+  const say = (items, total = items.length) => acceptedMessage({ base: "https://lefttosolve.com", handle: "octocat", total, items, token: newToken() });
+  const r = { id: "Erdos3.erdos_3.R2", onMain: true, reduction: true }, p = { id: "Erdos3.erdos_3", onMain: true };
+  assert.equal(say([r]).subject, "Your reduction is accepted: Erdos3.erdos_3.R2");
+  assert.ok(say([r]).text.includes("https://lefttosolve.com/p/Erdos3.erdos_3\n") && say([r]).html.includes('href="https://lefttosolve.com/p/Erdos3.erdos_3"'));
+  assert.deepEqual([say([r, r]), say([r, p]), say([p, p]), say([r, r], 30)].map((m) => m.subject), ["2 of your reductions are accepted", "2 of your results are accepted", "2 of your proofs are accepted", "30 of your results are accepted"]);
+});
+
+test("files of the site and pull requests are read together: oldest first, and nothing past what one of them has not given yet", () => {
+  const at = (n) => new Date(Date.parse("2026-12-24T00:00:00Z") + n * 1000).toISOString(), row = (seq, n) => ({ seq, path: `proofs/P${seq}.lean`, on_main: true, at: at(n) });
+  const seqs = (p) => p.items.map((i) => i.seq);
+  const both = mergeCredited({ items: [row(1, 1), row(2, 5)], more: false }, { items: [row(3, 3)], more: false });
+  assert.deepEqual([seqs(both), both.more], [[1, 3, 2], false]);
+  const cut = mergeCredited({ items: [row(1, 1), row(2, 5)], more: true }, { items: [row(3, 3), row(4, 9)], more: false });
+  assert.deepEqual([seqs(cut), cut.more, cut.items.at(-1).at], [[1, 3, 2], true, at(5)], "P4 waits: the next reading starts at 5");
+  assert.deepEqual(mergeCredited({ items: [], more: false }, { items: [], more: false }), { items: [], more: false });
+});
+
+test("the box of the account page: ticked is on, not ticked is off, and it is remembered with a new address", () => {
+  const own = source("app/api/account/mail/route.ts"), box = source("components/AccountMail.tsx");
+  assert.match(box, /type="checkbox" name="accepted" value="1" defaultChecked=\{on\}/);
+  assert.match(box, /name="do" value="prefs"/);
+  assert.match(own, /ticked = form\.get\("accepted"\) === "1"[\s\S]*what === "prefs"[^\n]*setAccepted\(me\.account\.account, ticked\)/);
+  assert.match(own, /await saveEmail\(who[\s\S]*what === "save" && !\("error" in r\) && form\.has\("asked"\)\) await wantAccepted/);
+});
+
+test("text from the queue is escaped, and only proofs and reductions are named", () => {
   const m = acceptedMessage({ base: "https://lefttosolve.com", handle: "a\"><b>", total: 1, items: [{ id: "<i>'\"&", onMain: true }], token: newToken() });
   assert.ok(!/<i>|<b>/.test(m.html));
   assert.equal(idOfPath("proofs/Erdos3.erdos_3.lean"), "Erdos3.erdos_3");
-  for (const p of ["reductions/A.lean", "proofs/<b>.lean", "proofs/a/b.lean"]) assert.equal(idOfPath(p), null);
+  assert.equal(idOfPath("reductions/Erdos3.erdos_3.R2.lean"), "Erdos3.erdos_3.R2");
+  for (const p of ["reductions/A.lean", "statements/A.lean", "proofs/<b>.lean", "proofs/a/b.lean"]) assert.equal(idOfPath(p), null);
 });
 
 test("the queue's query: this handle's credited proofs only, by the submission index, never a scan", () => {

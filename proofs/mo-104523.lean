@@ -1,36 +1,21 @@
 import OMAStatements.S_mo_104523
-import Mathlib
 
-/-!
-The claim fails for the central involution `σ = -id`, as noted in a comment on the question:
-its invariant lattice is `0`, while its coinvariant lattice is all of `E_8`. An isomorphism
-would send the zero vector both to `0` and to a nonzero basis vector.
--/
+/-! For the involution given by negation, every vector is anti-invariant
+and only zero is invariant. Surjectivity would give the constant vector
+one an invariant preimage.
+The counterexample also appears in the original MathOverflow discussion
+and the accepted proof by @marcusbuffett.
+Source: https://github.com/lefttosolve2/open-math-agents/pull/79999 -/
 
-namespace OMA.P104523
-
-open OMA.S_mo_104523
-
-lemma mem_plus (x : Fin 8 → ℤ) (hx : x ∈ Lplus (AddEquiv.neg (Fin 8 → ℤ))) : x = 0 := by
-  exact neg_eq_self.mp (sub_eq_zero.mp hx)
-
-lemma mem_minus (x : Fin 8 → ℤ) : x ∈ Lminus (AddEquiv.neg (Fin 8 → ℤ)) := by
-  show -x + x = 0
-  simp
-
-lemma isom (x y : Fin 8 → ℤ) :
-    B (AddEquiv.neg (Fin 8 → ℤ) x) (AddEquiv.neg (Fin 8 → ℤ) y) = B x y := by
-  simp [B, Matrix.mulVec_neg]
-
-end OMA.P104523
-
-open OMA.P104523 OMA.S_mo_104523 in
+open OMA.S_mo_104523 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_104523.main) := by
-  intro h
-  obtain ⟨e, -⟩ := h (AddEquiv.neg (Fin 8 → ℤ)) (fun x => neg_neg x) isom
-  set v : Lminus (AddEquiv.neg (Fin 8 → ℤ)) := ⟨Pi.single 0 1, mem_minus _⟩
-  have h2 : e.symm v = 0 := Subtype.ext (mem_plus _ (e.symm v).2)
-  have h3 : v = 0 := by rw [← e.apply_symm_apply v, h2, map_zero]
-  have h4 := congrFun (congrArg Subtype.val h3) 0
-  simp [v] at h4
-
+  intro claim
+  let σ := AddEquiv.neg (Fin 8 → ℤ)
+  obtain ⟨e, _⟩ := claim σ neg_neg (by simp [σ, B, Matrix.mulVec_neg])
+  let v : Fin 8 → ℤ := fun _ => 1
+  let ones : Lminus σ := ⟨v, show -v + v = 0 from neg_add_cancel v⟩
+  obtain ⟨x, hx⟩ := e.surjective ones
+  have hz : x = 0 := Subtype.ext (neg_eq_self.mp (sub_eq_zero.mp x.property))
+  rw [hz, map_zero] at hx
+  have impossible : (0 : ℤ) = 1 := congrFun (congrArg Subtype.val hx) 0
+  contradiction

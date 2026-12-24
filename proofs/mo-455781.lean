@@ -1,649 +1,426 @@
 import OMAStatements.S_mo_455781
+import Mathlib.Algebra.Field.Rat
 
 open OMA.S_mo_455781
+namespace Helper
 
-/-! ### Section 1: Basic `QVec` and `QLinMap` helpers -/
+lemma lext {V W : QVec} {a b : QLinMap V W}
+    (h : ∀ x, a.toFun x = b.toFun x) : a = b := by
+  cases a; cases b
+  exact QLinMap.mk.injEq .. |>.mpr (funext h)
 
-private lemma qvec_add_zero (V : QVec) (x : V.Carrier) : V.add x V.zero = x := by
-  rw [V.add_comm, V.zero_add]
+lemma mz {V W : QVec} (f : QLinMap V W) : f.toFun V.zero = W.zero := by
+  have h := f.map_add V.zero V.zero
+  rw [V.zero_add] at h
+  have e := congrArg (fun x => W.add x (W.neg (f.toFun V.zero))) h
+  rw [W.add_assoc, W.add_neg, W.add_comm _ W.zero, W.zero_add] at e
+  exact e.symm
 
-private lemma qvec_neg_add (V : QVec) (x : V.Carrier) : V.add (V.neg x) x = V.zero := by
-  rw [V.add_comm, V.add_neg]
+lemma sz (V : QVec) (x : V.Carrier) : V.smul 0 x = V.zero := by
+  have h := V.add_smul 0 0 x
+  rw [Rat.add_zero] at h
+  have e := congrArg (fun t => V.add t (V.neg (V.smul 0 x))) h
+  rw [V.add_assoc, V.add_neg, V.add_comm _ V.zero, V.zero_add] at e
+  exact e.symm
 
-private lemma qvec_zero_smul (V : QVec) (x : V.Carrier) : V.smul 0 x = V.zero := by
-  have h1 : V.add (V.smul 0 x) (V.smul 0 x) = V.smul 0 x := by
-    rw [← V.add_smul]; exact congrArg (fun c => V.smul c x) (Rat.add_zero 0)
-  have h2 := congrArg (fun t => V.add t (V.neg (V.smul 0 x))) h1
-  rw [V.add_assoc, V.add_neg, qvec_add_zero] at h2
-  exact h2
+lemma cancel (V : QVec) (x y : V.Carrier) (h : V.zero = V.add x (V.neg y)) :
+    x = y := by
+  have e := congrArg (fun t => V.add t y) h
+  rw [V.zero_add, V.add_assoc, V.add_comm (V.neg y), V.add_neg,
+    V.add_comm _ V.zero, V.zero_add] at e
+  exact e.symm
 
-private lemma qvec_smul_zero (V : QVec) (c : Rat) : V.smul c V.zero = V.zero := by
-  have h1 : V.add (V.smul c V.zero) (V.smul c V.zero) = V.smul c V.zero := by
-    rw [← V.smul_add, V.zero_add]
-  have h2 := congrArg (fun t => V.add t (V.neg (V.smul c V.zero))) h1
-  rw [V.add_assoc, V.add_neg, qvec_add_zero] at h2
-  exact h2
+def cls {X : CochainQ} {n : Int} (x : Cocycle X n) : Cohom X n :=
+  Quot.mk (CoboundaryRel X n) x
 
-private lemma qvec_smul_eq_zero_imp (V : QVec) {c : Rat} {x : V.Carrier}
-    (hc : c ≠ 0) (h : V.smul c x = V.zero) : x = V.zero := by
-  have h1 := congrArg (V.smul c⁻¹) h
-  rw [← V.mul_smul, Rat.inv_mul_cancel c hc, V.one_smul, qvec_smul_zero] at h1
-  exact h1
+lemma inj {X : CochainQ} {n : Int}
+    (h : ∀ w, (X.d (n-1)).toFun w = (X.obj (n-1+1)).zero)
+    {x y : Cocycle X n} (e : cls x = cls y) : x = y := by
+  let f : Cohom X n → Cocycle X n := Quot.lift id (by
+    intro a b hab
+    obtain ⟨w, hw⟩ := hab
+    rw [h] at hw
+    have tr : ∀ m (p : m = n) (u : (X.obj n).Carrier),
+        (X.obj m).zero = p.symm ▸ u → (X.obj n).zero = u := by
+      intro m p u; cases p; exact id
+    exact Subtype.ext (cancel _ _ _ (tr _ (Int.sub_add_cancel n 1) _ hw)))
+  exact congrArg f e
 
-private lemma qvec_sub_eq_zero (V : QVec) {x y : V.Carrier}
-    (h : V.add x (V.neg y) = V.zero) : x = y := by
-  have h1 := congrArg (fun t => V.add t y) h
-  rw [V.add_assoc, qvec_neg_add, qvec_add_zero, V.zero_add] at h1
-  exact h1
+def tailP (p : PolyQ) : PolyQ where
+  coeff i := p.coeff (i+1)
+  supportBound := by
+    obtain ⟨N,h⟩ := p.supportBound
+    exact ⟨N, fun i hi => h _ (by omega)⟩
 
-private lemma qlin_map_zero {V W : QVec} (f : QLinMap V W) : f.toFun V.zero = W.zero := by
-  have h1 : W.add (f.toFun V.zero) (f.toFun V.zero) = f.toFun V.zero := by
-    rw [← f.map_add, V.zero_add]
-  have h2 := congrArg (fun t => W.add t (W.neg (f.toFun V.zero))) h1
-  rw [W.add_assoc, W.add_neg, qvec_add_zero] at h2
-  exact h2
-
-private lemma qlin_ext {V W : QVec} {f g : QLinMap V W} (h : ∀ x, f.toFun x = g.toFun x) : f = g := by
-  cases f; cases g
-  simp only [QLinMap.mk.injEq]
-  exact funext h
-
-private lemma polyModHom_ext {M : ModPoly} {f g : PolyModHom M}
-    (h : ∀ p, f.lin.toFun p = g.lin.toFun p) : f = g := by
-  cases f; cases g
-  simp only [PolyModHom.mk.injEq]
-  exact qlin_ext h
-
-private lemma polyQ_ext {p q : PolyQ} (h : ∀ k, p.coeff k = q.coeff k) : p = q := by
+lemma pext {p q : PolyQ} (h : ∀ i, p.coeff i = q.coeff i) : p = q := by
   cases p; cases q
-  simp only [PolyQ.mk.injEq]
-  exact funext h
+  exact PolyQ.mk.injEq .. |>.mpr (funext h)
 
-private lemma qLinearFunctor_ext {A B : QLinearCat} {F G : QLinearFunctor A B}
-    (hobj : F.obj = G.obj)
-    (hmap : ∀ (x y : A.Obj) (f : (A.Hom x y).Carrier),
-      F.map f = hobj ▸ G.map f) : F = G := by
-  cases F; cases G
-  dsimp only at hobj
-  subst hobj
-  congr
-  funext x y f
-  exact hmap x y f
+lemma kos : IsQiso koszulAug := by
+  intro n
+  by_cases hn : n = 0
+  · subst n
+    constructor
+    · intro a b
+      refine Quot.inductionOn a fun x => Quot.inductionOn b fun y => ?_
+      intro e
+      have t := inj (X := unitCochain) (n := 0) (fun _ => rfl)
+        (x := cocycleMap koszulAug 0 x) (y := cocycleMap koszulAug 0 y) e
+      have u : x.val.coeff 0 = y.val.coeff 0 := congrArg Subtype.val t
+      apply Quot.sound
+      refine ⟨tailP (PolyQ.add x.val (PolyQ.neg y.val)), ?_⟩
+      apply pext
+      intro i
+      cases i with
+      | zero =>
+        change (0 : Rat) = x.val.coeff 0 + -y.val.coeff 0
+        rw [u, Rat.add_neg_cancel]
+      | succ => rfl
+    · intro a
+      refine Quot.inductionOn a fun x => ?_
+      exact ⟨cls (X := koszulBase) (n := 0) ⟨PolyQ.const x.val, rfl⟩, rfl⟩
+  have hu : ∀ x : Cohom unitCochain n, x = (cohomQVec unitCochain n).zero := by
+    intro x
+    refine Quot.inductionOn x fun a => congrArg (Quot.mk _) (Subtype.ext ?_)
+    have s : Subsingleton (unitCochain.obj n).Carrier := by
+      simp only [unitCochain, if_neg hn]; exact inferInstanceAs (Subsingleton Unit)
+    exact s.elim _ _
+  refine ⟨?_, fun y => ⟨(cohomQVec koszulBase n).zero, (hu _).trans (hu y).symm⟩⟩
+  intro x y _
+  refine Quot.inductionOn x fun a => Quot.inductionOn y fun b =>
+    congrArg (Quot.mk _) (Subtype.ext ?_)
+  by_cases hm : n = -1
+  · subst n
+    apply pext
+    intro i
+    exact (congrArg (fun p : PolyQ => p.coeff (i+1)) a.property).trans
+      (congrArg (fun p : PolyQ => p.coeff (i+1)) b.property).symm
+  · have s : Subsingleton (koszulBase.obj n).Carrier := by
+      simp only [koszulBase, hm, hn, or_self, if_false]
+      exact inferInstanceAs (Subsingleton Unit)
+    exact s.elim _ _
 
-/-! ### Section 2: Part 1 — 1-Categorical Colimit in `Q`-Linear Categories -/
+abbrev P (V : QVec) := qVecPolyModHom (resMod V)
 
-private lemma part1 (C : QLinearCat)
-    (F0 : QLinearFunctor (spanDiagram .i0) C)
-    (F1 : QLinearFunctor (spanDiagram .i1) C)
-    (F2 : QLinearFunctor (spanDiagram .i2) C)
-    (h1 : F1.comp (spanTransition .i0 .i1 trivial) = F0)
-    (h2 : F2.comp (spanTransition .i0 .i2 trivial) = F0) :
-    ∃ H : QLinearFunctor catRat C,
-      H.comp (QLinearFunctor.id catRat) = F1 ∧
-      H.comp (QLinearFunctor.id catRat) = F2 ∧
-      H.comp evalZeroFunctor = F0 ∧
-      ∀ H' : QLinearFunctor catRat C,
-        H'.comp (QLinearFunctor.id catRat) = F1 → H' = H := by
-  have hcomp_id : ∀ (G : QLinearFunctor catRat C), G.comp (QLinearFunctor.id catRat) = G := by
-    intro G
-    cases G; rfl
-  have h12 : F1 = F2 := by
-    have h12_comp : F1.comp evalZeroFunctor = F2.comp evalZeroFunctor := h1.trans h2.symm
-    have hobj : F1.obj = F2.obj := by
-      funext u
+lemma pmext {V : QVec} {a b : (P V).Carrier}
+    (h : ∀ p : PolyQ, a.lin.toFun p = b.lin.toFun p) : a = b := by
+  cases a; cases b
+  exact PolyModHom.mk.injEq .. |>.mpr (lext h)
+
+lemma pu (a b : (P qVecZero).Carrier) : a = b := pmext fun _ => rfl
+
+lemma valP (a : (P qVecRat).Carrier) (p : PolyQ) :
+    a.lin.toFun p = Rat.mul p.evalZero (a.lin.toFun (PolyQ.const 1)) := by
+  have e : p = qVecPoly.add (qVecPoly.smul p.evalZero (PolyQ.const 1))
+      (PolyQ.mulX (tailP p)) := by
+    apply pext
+    intro i
+    cases i with
+    | zero =>
+      change p.evalZero = p.evalZero * 1 + 0
+      rw [Rat.mul_one, Rat.add_zero]
+    | succ i =>
+      change p.coeff (i+1) = p.evalZero * 0 + p.coeff (i+1)
+      rw [Rat.mul_zero, Rat.zero_add]
+  exact (congrArg a.lin.toFun e).trans (by
+    erw [a.lin.map_add, a.lin.map_smul, a.comm_X]
+    exact Rat.add_zero _)
+
+def ev : (P qVecRat).Carrier := (⟨evalZeroLinMap, fun _ => rfl⟩ : PolyModHom (resMod qVecRat))
+
+lemma spanP (a : (P qVecRat).Carrier) :
+    a = (P qVecRat).smul (a.lin.toFun (PolyQ.const 1)) ev := by
+  apply pmext
+  intro p
+  exact (valP a p).trans (Rat.mul_comm _ _)
+
+def coord (n : Int) (f : QLinMap (rHomPolyQ.obj n) qVecRat) :
+    QLinMap (cohomQVec rHomPolyQ n) qVecRat where
+  toFun := Quot.lift (fun x : Cocycle rHomPolyQ n => f.toFun x.val) (by
+    intro a b h
+    have e : a = b := inj (fun _ => rfl) (Quot.sound h)
+    rw [e])
+  map_add := by
+    intro x y
+    refine Quot.inductionOn x fun a => Quot.inductionOn y fun b => f.map_add a.val b.val
+  map_smul := by
+    intro c x
+    exact Quot.inductionOn x fun a => f.map_smul c a.val
+
+def line (V : QVec) (x : V.Carrier) : QLinMap qVecRat V where
+  toFun c := V.smul c x
+  map_add a b := V.add_smul a b x
+  map_smul a b := V.mul_smul a b x
+
+set_option maxHeartbeats 1000000 in
+lemma rh0 : Nonempty (QLinIso (cohomQVec rHomPolyQ 0) qVecRat) := by
+  let f : QLinMap (rHomPolyQ.obj 0) qVecRat :=
+    ⟨fun x => x.1.lin.toFun (PolyQ.const 1), fun _ _ => rfl, fun _ _ => rfl⟩
+  let a : Cocycle rHomPolyQ 0 := ⟨(ev, (P qVecZero).zero), rfl⟩
+  refine ⟨coord 0 f, line _ (cls a), ?_, fun c => Rat.mul_one c⟩
+  intro x
+  refine Quot.inductionOn x fun b => congrArg (Quot.mk (CoboundaryRel rHomPolyQ 0))
+    (Subtype.ext (Prod.ext (spanP b.val.1).symm (pu _ _)))
+
+set_option maxHeartbeats 1000000 in
+lemma rh1 : Nonempty (QLinIso (cohomQVec rHomPolyQ 1) qVecRat) := by
+  let f : QLinMap (rHomPolyQ.obj 1) qVecRat :=
+    ⟨fun x => x.2.lin.toFun (PolyQ.const 1), fun _ _ => rfl, fun _ _ => rfl⟩
+  let a : Cocycle rHomPolyQ 1 := ⟨((P qVecZero).zero, ev), rfl⟩
+  refine ⟨coord 1 f, line _ (cls a), ?_, fun c => Rat.mul_one c⟩
+  intro x
+  refine Quot.inductionOn x fun b => congrArg (Quot.mk (CoboundaryRel rHomPolyQ 1))
+    (Subtype.ext (Prod.ext (pu _ _) (spanP b.val.2).symm))
+
+lemma ru (n : Int) (h : n ≠ 0) (k : n ≠ 1) (a b : (rHomPolyQ.obj n).Carrier) :
+    a = b := by
+  have e : n - 1 ≠ 0 := by omega
+  have t : rHomPolyQ.obj n = qVecProd (P qVecZero) (P qVecZero) := by
+    simp only [rHomPolyQ, unitCochain, if_neg h, if_neg e]
+  revert a b
+  rw [t]
+  exact fun _ _ => Prod.ext (pu _ _) (pu _ _)
+
+abbrev L := holimRHom
+
+lemma unitEq (n : Int) (h : n ≠ 0) (a b : (unitCochain.obj n).Carrier) :
+    a = b := by
+  have s : Subsingleton (unitCochain.obj n).Carrier := by
+    simp only [unitCochain, if_neg h]; exact inferInstanceAs (Subsingleton Unit)
+  exact s.elim a b
+
+lemma small (n : Int) (h : n ≠ 0) (k : n ≠ 1) (l : n ≠ 2)
+    (a b : (L.obj n).Carrier) : a = b :=
+  Prod.ext (Prod.ext (unitEq n h _ _) (unitEq n h _ _))
+    (ru (n-1) (by omega) (by omega) _ _)
+
+lemma dz (n : Int) (h : n ≠ 0) (w : (L.obj n).Carrier) :
+    (L.d n).toFun w = (L.obj (n+1)).zero := by
+  have t : (diffMap.f n).toFun w.1 =
+      (diffMap.f n).toFun ((L.obj n).zero.1) :=
+    congrArg _ (Prod.ext (unitEq n h _ _) (unitEq n h _ _))
+  apply Eq.trans _ (mz (L.d n))
+  apply Prod.ext
+  · rfl
+  · dsimp only [L, holimRHom, homotopyFiber, rHomPolyQ, QLinMap.zero]
+    rw [t]; rfl
+
+set_option maxHeartbeats 1000000 in
+lemma nz0 : holimIdClass ≠ (cohomQVec L 0).zero := by
+  intro e
+  have h := inj (X := L) (n := 0) (dz _ (by decide))
+    (x := cocycleMap comparisonMap 0 ⟨(1 : Rat), rfl⟩) (y := cocycleZero L 0) e
+  exact one_ne_zero (α := Rat) (congrArg (fun x : Cocycle L 0 => x.val.1.1) h)
+
+set_option maxHeartbeats 1000000 in
+lemma gen0 (x : Cohom L 0) : ∃ c : Rat, x = (cohomQVec L 0).smul c holimIdClass := by
+  refine Quot.inductionOn x fun a => ?_
+  let u : Rat := a.val.1.1
+  let v : Rat := a.val.1.2
+  have e : (u-v)*1 + -0 = 0 :=
+    congrArg (fun y : (L.obj (0+1)).Carrier => y.2.1.lin.toFun (PolyQ.const 1)) a.property
+  have t : u = v := by simpa [sub_eq_zero] using e
+  refine ⟨u, congrArg (Quot.mk (CoboundaryRel L 0)) (Subtype.ext
+    (Prod.ext (Prod.ext ?_ ?_) (ru (-1) (by decide) (by decide) _ _)))⟩
+  · exact (Rat.mul_one u).symm
+  · exact t.symm.trans (Rat.mul_one u).symm
+
+set_option maxHeartbeats 1000000 in
+lemma vanish1 (x : Cohom L 1) : x = (cohomQVec L 1).zero := by
+  refine Quot.inductionOn x fun a => ?_
+  let f : (P qVecRat).Carrier := a.val.2.1
+  let u : Rat := f.lin.toFun (PolyQ.const 1)
+  apply Quot.sound
+  refine ⟨((u, (0 : Rat)), (rHomPolyQ.obj (1-1-1)).zero), ?_⟩
+  apply Prod.ext
+  · rfl
+  · apply Prod.ext
+    · apply pmext
+      intro p
+      let z : Rat := f.lin.toFun p
+      change (u-0)*p.evalZero + -0 = z + -0
+      rw [sub_zero]
+      exact congrArg (fun z : Rat => z + -0) ((Rat.mul_comm _ _).trans (valP f p).symm)
+    · exact pu _ _
+
+set_option maxHeartbeats 1000000 in
+lemma nz2 : holimExt2Class ≠ (cohomQVec L 2).zero := by
+  intro e
+  let a : Cocycle L 2 := ⟨(((),()), ((P qVecZero).zero, ev)), rfl⟩
+  have h := inj (X := L) (n := 2) (dz _ (by decide)) (x := a) (y := cocycleZero L 2) e
+  exact one_ne_zero (α := Rat)
+    (congrArg (fun x : Cocycle L 2 => x.val.2.2.lin.toFun (PolyQ.const 1)) h)
+
+set_option maxHeartbeats 1000000 in
+lemma gen2 (x : Cohom L 2) : ∃ c : Rat, x = (cohomQVec L 2).smul c holimExt2Class := by
+  refine Quot.inductionOn x fun a => ?_
+  exact ⟨a.val.2.2.lin.toFun (PolyQ.const 1), congrArg (Quot.mk (CoboundaryRel L 2))
+    (Subtype.ext (Prod.ext rfl (Prod.ext (pu _ _) (spanP a.val.2.2))))⟩
+
+def sh (Y : CochainQ) (j k : Int) (a : Cocycle Y (j+k)) :
+    Cocycle (shiftCochain Y k) j :=
+  ⟨a.val, by
+    have tr : ∀ m (p : j+k+1 = m), p ▸ (Y.d (j+k)).toFun a.val = (Y.obj m).zero := by
+      intro m p; cases p; exact a.property
+    exact tr _ (by omega)⟩
+
+lemma shrel (Y : CochainQ) (j k : Int) (a b : Cocycle Y (j+k))
+    (h : CoboundaryRel Y (j+k) a b) :
+    CoboundaryRel (shiftCochain Y k) j (sh Y j k a) (sh Y j k b) := by
+  obtain ⟨w, hw⟩ := h
+  have tr : ∀ (i m n : Int) (p : i = m) (q : i+1 = j+k)
+      (r : m+1 = n) (s : j+k = n) (v : (Y.obj i).Carrier) (u : (Y.obj (j+k)).Carrier),
+      (Y.d i).toFun v = q.symm ▸ u →
+      r ▸ (Y.d m).toFun (p ▸ v) = s ▸ u := by
+    intro i m n p q r s v u e
+    subst m; subst n
+    rw [e]
+    have back : ∀ t (h : i+1 = t) (x : (Y.obj t).Carrier),
+        h ▸ (h.symm ▸ x : (Y.obj (i+1)).Carrier) = x := by
+      intro t h x; cases h; rfl
+    exact back _ q u
+  have castEq : ∀ m (p : j = m) (u : (Y.obj (j+k)).Carrier),
+      (p ▸ u : ((shiftCochain Y k).obj m).Carrier) =
+      ((congrArg (fun t => t+k) p) ▸ u : (Y.obj (m+k)).Carrier) := by
+    intro m p u; cases p; rfl
+  have p : j+k-1 = j-1+k := by omega
+  refine ⟨(p ▸ w : (Y.obj (j-1+k)).Carrier), ?_⟩
+  let u := (Y.obj (j+k)).add a.val ((Y.obj (j+k)).neg b.val)
+  exact (tr _ _ _ p (Int.sub_add_cancel (j+k) 1) (by omega)
+    (congrArg (fun t => t+k) (Int.sub_add_cancel j 1).symm) w u hw).trans
+      (castEq _ (Int.sub_add_cancel j 1).symm u).symm
+
+lemma shiftZero (Y : CochainQ) (j k : Int)
+    (h : ∀ x : Cohom Y (j+k), x = (cohomQVec Y (j+k)).zero)
+    (x : Cohom (shiftCochain Y k) j) : x = (cohomQVec (shiftCochain Y k) j).zero := by
+  refine Quot.inductionOn x fun a => ?_
+  have tr : ∀ m (p : j+k+1 = m) (u : (Y.obj (j+k+1)).Carrier),
+      p ▸ u = (Y.obj m).zero → u = (Y.obj (j+k+1)).zero := by
+    intro m p u; cases p; exact id
+  let b : Cocycle Y (j+k) := ⟨a.val, tr (j+1+k) (by omega) _ a.property⟩
+  let f : Cohom Y (j+k) → Cohom (shiftCochain Y k) j :=
+    Quot.lift (fun t => cls (sh Y j k t)) (fun v w e => Quot.sound (shrel Y j k v w e))
+  exact congrArg f (h (cls b))
+
+lemma unscale (V : QVec) (x : V.Carrier) {c : Rat} (hc : c ≠ 0)
+    (u : V.zero = V.smul c x) : x = V.zero := by
+  calc
+    x = V.smul (c⁻¹*c) x := by rw [inv_mul_cancel₀ hc, V.one_smul]
+    _ = V.smul c⁻¹ V.zero := by rw [V.mul_smul, ← u]
+    _ = V.zero := ((QLinMap.zero V V).map_smul c⁻¹ V.zero).symm
+
+lemma rigid (Y : CochainQ) (k : Int) (h : HasScalarEndQ Y) (hk : k ≠ 0)
+    (f : (derivedHomQ Y (shiftCochain Y k)).Carrier) :
+    f = (derivedHomQ Y (shiftCochain Y k)).zero := by
+  funext j
+  apply lext
+  intro x
+  let g : (derivedHomQ Y Y).Carrier := fun i =>
+    if i = j then QLinMap.id _ else QLinMap.zero _ _
+  obtain ⟨c,e⟩ := h g
+  have t (i : Int) (v : (cohomQVec Y i).Carrier) :
+      (g i).toFun v = (cohomQVec Y i).smul c v :=
+    congrArg (fun z : (derivedHomQ Y Y).Carrier => (z i).toFun v) e
+  by_cases hc : c = 0
+  · have u := t j x
+    simp only [g, if_pos rfl, QLinMap.id, hc, sz] at u
+    rw [u]
+    exact mz _
+  · apply shiftZero Y j k
+    intro v
+    have u := t (j+k) v
+    simp only [g, if_neg (show j+k ≠ j by omega), QLinMap.zero] at u
+    exact unscale _ _ hc u
+
+lemma uniq {C : QLinearCat} (F G : QLinearFunctor catRat C)
+    (h : F.comp evalZeroFunctor = G.comp evalZeroFunctor) : F = G := by
+  have e : F.obj = G.obj := by
+    funext x
+    exact congrArg (fun T : QLinearFunctor catPoly C => T.obj ()) h
+  have eqmap (T : QLinearFunctor catRat C) (x y : catRat.Obj)
+      (a : (catRat.Hom x y).Carrier) :
+      T.map a = (C.Hom (T.obj x) (T.obj x)).smul a (C.id (T.obj x)) := by
+    have t := T.map_smul a (catRat.id x)
+    rw [T.map_id] at t
+    exact (congrArg (@T.map x x) (Rat.mul_one a).symm).trans t
+  cases F with
+  | mk f m i c a s =>
+    cases G with
+    | mk g l j d b t =>
+      change f = g at e
+      subst g
+      have u : @m = @l := by
+        funext x y z
+        exact (eqmap ⟨f,m,i,c,a,s⟩ x y z).trans (eqmap ⟨f,l,j,d,b,t⟩ x y z).symm
       cases u
-      exact congrFun (congrArg QLinearFunctor.obj h12_comp) ()
-    refine qLinearFunctor_ext hobj fun x y q => ?_
-    cases x; cases y
-    have hq : (PolyQ.const q).evalZero = q := rfl
-    have hmap_eq : ∀ (F G : QLinearFunctor catRat C) (heq : F.comp evalZeroFunctor = G.comp evalZeroFunctor),
-        ∀ (ho : F.obj = G.obj), F.map q = ho ▸ G.map q := by
-      intro F G heq ho
-      cases F; cases G
-      dsimp only at ho
-      subst ho
-      exact congrFun (congrFun (congrFun (eq_of_heq (QLinearFunctor.mk.inj heq).2) ()) ()) (PolyQ.const q)
-    exact hmap_eq F1 F2 h12_comp hobj
-  refine ⟨F1, hcomp_id F1, (hcomp_id F1).trans h12, h1, fun H' hH' => ?_⟩
-  rw [hcomp_id H'] at hH'
-  exact hH'
+      rfl
 
-/-! ### Section 3: Part 2 — 1-Categorical Module Limit Equivalence -/
+lemma scalar (Y : CochainQ) (E : QLinIso (derivedHomQ Y Y) (cohomQVec L 0)) :
+    HasScalarEndQ Y := by
+  let V := derivedHomQ Y Y
+  let v := E.invMap.toFun holimIdClass
+  have gen (x : V.Carrier) : ∃ c : Rat, x = V.smul c v := by
+    obtain ⟨c,h⟩ := gen0 (E.toMap.toFun x)
+    exact ⟨c, (E.left_inv x).symm.trans
+      ((congrArg E.invMap.toFun h).trans (E.invMap.map_smul c holimIdClass))⟩
+  obtain ⟨a,ha⟩ := gen (derivedId Y)
+  intro f
+  obtain ⟨b,hb⟩ := gen f
+  by_cases h : a = 0
+  · subst a
+    rw [sz] at ha
+    refine ⟨0, ?_⟩
+    rw [sz]
+    funext j
+    apply lext
+    intro x
+    exact congrArg (fun z : V.Carrier => (z j).toFun ((f j).toFun x)) ha
+  · refine ⟨b * a⁻¹, ?_⟩
+    change f = V.smul _ _
+    rw [ha, ← V.mul_smul, mul_assoc, inv_mul_cancel₀ h, mul_one]
+    exact hb
 
-private lemma part2 :
-    (∀ (V W : QVec), IsBijective (@modLimitDiagHom V W)) ∧
-    (∀ X : ModLimitObj,
-      ∃ (V : QVec) (α : ModLimitHom (modLimitDiagObj V) X)
-        (β : ModLimitHom X (modLimitDiagObj V)),
-        (∀ x, β.f1.toFun (α.f1.toFun x) = x) ∧
-        (∀ x, β.f2.toFun (α.f2.toFun x) = x) ∧
-        (∀ y, α.f1.toFun (β.f1.toFun y) = y) ∧
-        (∀ y, α.f2.toFun (β.f2.toFun y) = y)) := by
-  constructor
+end Helper
+
+open Helper
+
+set_option maxHeartbeats 2000000 in
+theorem OMA.solution : type_of% @OMA.S_mo_455781.main := by
+  refine ⟨?_, ⟨?_, ?_⟩, ⟨kos, rh0, rh1, ?_⟩,
+    ⟨⟨nz0, gen0⟩, vanish1, ⟨nz2, gen2⟩, ?_, ?_⟩, rigid, ?_⟩
+  · intro C F0 F1 F2 h k
+    exact ⟨F1, rfl, uniq F1 F2 (h.trans k.symm), h, fun _ e => e⟩
   · intro V W
     constructor
-    · intro f g h
-      exact congrArg ModLimitHom.f1 h
-    · intro h
-      refine ⟨h.f1, ?_⟩
-      cases h with
-      | mk f1 f2 comm =>
-        have hf : f1 = f2 := qlin_ext comm
-        subst hf; rfl
+    · intro f g e
+      exact congrArg ModLimitHom.f1 e
+    · rintro ⟨f,g,h⟩
+      have e : f = g := lext h
+      subst g
+      exact ⟨f, rfl⟩
   · intro X
-    refine ⟨X.M1,
-      { f1 := QLinMap.id X.M1, f2 := X.iso.toMap, comm := fun _ => rfl },
-      { f1 := QLinMap.id X.M1, f2 := X.iso.invMap, comm := fun x => (X.iso.left_inv x).symm },
-      fun _ => rfl,
-      fun x => X.iso.left_inv x,
-      fun _ => rfl,
-      fun y => X.iso.right_inv y⟩
-
-/-! ### Section 4: Part 3 — Koszul Resolution and `rHomPolyQ` -/
-
-private def polyShift (p : PolyQ) : PolyQ where
-  coeff := fun k => p.coeff (k + 1)
-  supportBound := by
-    rcases p.supportBound with ⟨N, hN⟩
-    exact ⟨N, fun k hk => hN (k + 1) (by omega)⟩
-
-private lemma polyQ_decomp (p : PolyQ) :
-    p = PolyQ.add (PolyQ.const p.evalZero) (PolyQ.mulX (polyShift p)) := by
-  apply polyQ_ext
-  intro k
-  cases k with
-  | zero =>
-    show p.coeff 0 = p.coeff 0 + 0
-    exact (Rat.add_zero _).symm
-  | succ k =>
-    show p.coeff (k + 1) = 0 + p.coeff (k + 1)
-    exact (Rat.zero_add _).symm
-
-private lemma polyQ_mulX_inj {p q : PolyQ} (h : PolyQ.mulX p = PolyQ.mulX q) : p = q := by
-  apply polyQ_ext
-  intro k
-  exact congrFun (congrArg PolyQ.coeff h) (k + 1)
-
-private lemma polyModHom_resMod_zero (f : PolyModHom (resMod qVecZero)) :
-    f = (qVecPolyModHom (resMod qVecZero)).zero :=
-  polyModHom_ext fun _ => rfl
-
-private lemma polyModHom_resMod_rat_eq (f : PolyModHom (resMod qVecRat)) (p : PolyQ) :
-    f.lin.toFun p = Rat.mul (f.lin.toFun (PolyQ.const 1)) p.evalZero := by
-  have hd := polyQ_decomp p
-  let fp : Rat := f.lin.toFun p
-  let fc : Rat := f.lin.toFun (PolyQ.const p.evalZero)
-  let fx : Rat := f.lin.toFun (PolyQ.mulX (polyShift p))
-  let f1 : Rat := f.lin.toFun (PolyQ.const 1)
-  have h1 : fp = fc + fx :=
-    (congrArg f.lin.toFun hd).trans (f.lin.map_add _ _)
-  have h2 : fx = 0 := f.comm_X (polyShift p)
-  have h3 : PolyQ.const p.evalZero = PolyQ.smul p.evalZero (PolyQ.const 1) := by
-    apply polyQ_ext; intro k; cases k with
-    | zero => exact (Rat.mul_one _).symm
-    | succ k => exact (Rat.mul_zero _).symm
-  have h4 : fc = p.evalZero * f1 := by
-    change f.lin.toFun (PolyQ.const p.evalZero) = p.evalZero * f1
-    rw [h3]; exact f.lin.map_smul p.evalZero (PolyQ.const 1)
-  change fp = f1 * p.evalZero
-  rw [h1, h2, h4, Rat.add_zero, Rat.mul_comm]
-
-private lemma cohom_zero_of_subsingleton (X : CochainQ) (n : Int)
-    (hsub : ∀ a b : (X.obj n).Carrier, a = b) (x : Cohom X n) :
-    x = (cohomQVec X n).zero := by
-  refine Quot.inductionOn x fun a => ?_
-  show Quot.mk _ a = Quot.mk _ (cocycleZero X n)
-  congr 1
-  exact Subtype.ext (hsub a.1 (cocycleZero X n).1)
-
-private def cohom_zero_diff_iso (X : CochainQ) (n : Int)
-    (hd : ∀ w, (X.d (n - 1)).toFun w = (X.obj (n - 1 + 1)).zero)
-    (hdn : ∀ x, (X.d n).toFun x = (X.obj (n + 1)).zero) :
-    QLinIso (cohomQVec X n) (X.obj n) where
-  toMap :=
-    { toFun := Quot.lift (fun a => a.1) (by
-        intro a b ⟨w, hw⟩
-        rw [hd w] at hw
-        have htz : (Int.sub_add_cancel n 1).symm ▸ (X.obj n).zero = (X.obj (n - 1 + 1)).zero := by
-          have : ∀ (m : Int) (hm : m = n), hm.symm ▸ (X.obj n).zero = (X.obj m).zero := by
-            intro m hm; cases hm; rfl
-          exact this (n - 1 + 1) (Int.sub_add_cancel n 1)
-        rw [← htz] at hw
-        have heq : (X.obj n).add a.1 ((X.obj n).neg b.1) = (X.obj n).zero := by
-          have : ∀ (m : Int) (hm : m = n) (u v : (X.obj n).Carrier),
-              (hm.symm ▸ u : (X.obj m).Carrier) = hm.symm ▸ v → u = v := by
-            intro m hm u v h; cases hm; exact h
-          exact (this (n - 1 + 1) (Int.sub_add_cancel n 1) _ _ hw).symm
-        exact qvec_sub_eq_zero (X.obj n) heq)
-      map_add := fun x y => Quot.inductionOn x fun a => Quot.inductionOn y fun b => rfl
-      map_smul := fun c x => Quot.inductionOn x fun a => rfl }
-  invMap :=
-    { toFun := fun x => Quot.mk (CoboundaryRel X n) ⟨x, hdn x⟩
-      map_add := fun _ _ => rfl
-      map_smul := fun _ _ => rfl }
-  left_inv := fun x => Quot.inductionOn x fun ⟨a, ha⟩ => rfl
-  right_inv := fun _ => rfl
-
-private lemma part3 :
-    IsQiso koszulAug ∧
-    Nonempty (QLinIso (cohomQVec rHomPolyQ 0) qVecRat) ∧
-    Nonempty (QLinIso (cohomQVec rHomPolyQ 1) qVecRat) ∧
-    (∀ n : Int, n ≠ 0 → n ≠ 1 → ∀ x : Cohom rHomPolyQ n, x = (cohomQVec rHomPolyQ n).zero) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · -- IsQiso koszulAug
-    intro n
-    by_cases h0 : n = 0
-    · subst h0
-      constructor
-      · intro x y hxy
-        refine Quot.inductionOn x (fun a => Quot.inductionOn y (fun b => ?_)) hxy
-        intro hab
-        -- Extract a.1.evalZero = b.1.evalZero via Quot.lift on unitCochain 0
-        have heval : a.1.evalZero = b.1.evalZero := by
-          let isoU := cohom_zero_diff_iso unitCochain 0 (fun _ => rfl) (fun _ => rfl)
-          exact congrArg isoU.toMap.toFun hab
-        apply Quot.sound
-        let diff := PolyQ.add a.1 (PolyQ.neg b.1)
-        refine ⟨polyShift diff, ?_⟩
-        show PolyQ.mulX (polyShift diff) = diff
-        have hd0 : diff.evalZero = 0 := by
-          show a.1.evalZero + (-b.1.evalZero) = 0
-          rw [heval]; exact Rat.add_neg_cancel _
-        have hdecomp := polyQ_decomp diff
-        rw [hd0] at hdecomp
-        have hconst0 : PolyQ.const 0 = PolyQ.zero := by
-          apply polyQ_ext; intro k; cases k <;> rfl
-        rw [hconst0] at hdecomp
-        have hza : PolyQ.add PolyQ.zero (PolyQ.mulX (polyShift diff)) = PolyQ.mulX (polyShift diff) :=
-          qVecPoly.zero_add _
-        rw [hza] at hdecomp
-        exact hdecomp.symm
-      · intro y
-        refine Quot.inductionOn y fun ⟨q, _⟩ => ?_
-        refine ⟨Quot.mk (CoboundaryRel koszulBase 0) ⟨PolyQ.const q, rfl⟩, rfl⟩
-    · by_cases hm1 : n = -1
-      · subst hm1
-        have hk : ∀ x : Cohom koszulBase (-1), x = (cohomQVec koszulBase (-1)).zero := by
-          intro x
-          refine Quot.inductionOn x fun ⟨p, hp⟩ => ?_
-          show Quot.mk _ ⟨p, hp⟩ = Quot.mk _ (cocycleZero koszulBase (-1))
-          congr 1; apply Subtype.ext
-          have h0p : PolyQ.mulX PolyQ.zero = PolyQ.zero := by
-            apply polyQ_ext; intro k; cases k <;> rfl
-          exact polyQ_mulX_inj (hp.trans h0p.symm)
-        have hu : ∀ y : Cohom unitCochain (-1), y = (cohomQVec unitCochain (-1)).zero :=
-          cohom_zero_of_subsingleton unitCochain (-1) (fun _ _ => rfl)
-        exact ⟨fun x y _ => (hk x).trans (hk y).symm,
-               fun y => ⟨(cohomQVec koszulBase (-1)).zero, (hu _).trans (hu y).symm⟩⟩
-      · have hk : ∀ x : Cohom koszulBase n, x = (cohomQVec koszulBase n).zero := by
-          apply cohom_zero_of_subsingleton
-          intro a b
-          have hne : ¬ (n = -1 ∨ n = 0) := by omega
-          have hobj : koszulBase.obj n = qVecZero := by
-            dsimp only [koszulBase]; rw [if_neg hne]
-          have : ∀ (V : QVec) (hV : V = qVecZero) (a b : V.Carrier), a = b := by
-            intro V hV a b; subst hV; rfl
-          exact this (koszulBase.obj n) hobj a b
-        have hu : ∀ y : Cohom unitCochain n, y = (cohomQVec unitCochain n).zero := by
-          apply cohom_zero_of_subsingleton
-          intro a b
-          have hobj : unitCochain.obj n = qVecZero := by
-            dsimp only [unitCochain]; rw [if_neg h0]
-          have : ∀ (V : QVec) (hV : V = qVecZero) (a b : V.Carrier), a = b := by
-            intro V hV a b; subst hV; rfl
-          exact this (unitCochain.obj n) hobj a b
-        exact ⟨fun x y _ => (hk x).trans (hk y).symm,
-               fun y => ⟨(cohomQVec koszulBase n).zero, (hu _).trans (hu y).symm⟩⟩
-  · -- H^0(rHomPolyQ) ≅ Q
-    let iso0 := cohom_zero_diff_iso rHomPolyQ 0 (fun _ => rfl) (fun _ => rfl)
-    let mk0 : Rat → (rHomPolyQ.obj 0).Carrier := fun q =>
-      ({ lin := { toFun := fun (p : PolyQ) => q * p.evalZero
-                  map_add := fun p1 p2 => Rat.mul_add q p1.evalZero p2.evalZero
-                  map_smul := fun c p => by
-                    show q * (c * p.evalZero) = c * (q * p.evalZero)
-                    rw [← Rat.mul_assoc, Rat.mul_comm q c, Rat.mul_assoc] }
-         comm_X := fun _ => Rat.mul_zero q },
-       (qVecPolyModHom (resMod (unitCochain.obj (0 - 1)))).zero)
-    refine ⟨{
-      toMap :=
-        { toFun := fun x => (iso0.toMap.toFun x).1.lin.toFun (PolyQ.const 1)
-          map_add := fun x y => by rw [iso0.toMap.map_add]; rfl
-          map_smul := fun c x => by rw [iso0.toMap.map_smul]; rfl }
-      invMap :=
-        { toFun := fun q => iso0.invMap.toFun (mk0 q)
-          map_add := fun q1 q2 => by
-            refine (congrArg iso0.invMap.toFun ?_).trans (iso0.invMap.map_add (mk0 q1) (mk0 q2))
-            apply Prod.ext
-            · apply polyModHom_ext; intro p; exact Rat.add_mul q1 q2 p.evalZero
-            · exact polyModHom_ext fun _ => rfl
-          map_smul := fun c q => by
-            refine (congrArg iso0.invMap.toFun ?_).trans (iso0.invMap.map_smul c (mk0 q))
-            apply Prod.ext
-            · apply polyModHom_ext; intro p; exact Rat.mul_assoc c q p.evalZero
-            · exact polyModHom_ext fun _ => rfl }
-      left_inv := fun x => by
-        let qx : Rat := (iso0.toMap.toFun x).1.lin.toFun (PolyQ.const 1)
-        have h1 : mk0 qx = iso0.toMap.toFun x := by
-          apply Prod.ext
-          · apply polyModHom_ext; intro p
-            exact (polyModHom_resMod_rat_eq (iso0.toMap.toFun x).1 p).symm
-          · exact (polyModHom_resMod_zero (iso0.toMap.toFun x).2).symm
-        exact (congrArg iso0.invMap.toFun h1).trans (iso0.left_inv x)
-      right_inv := fun q => by
-        change (iso0.toMap.toFun (iso0.invMap.toFun (mk0 q))).1.lin.toFun (PolyQ.const 1) = q
-        rw [iso0.right_inv (mk0 q)]
-        exact Rat.mul_one q }⟩
-  · -- H^1(rHomPolyQ) ≅ Q
-    let iso1 := cohom_zero_diff_iso rHomPolyQ 1 (fun _ => rfl) (fun _ => rfl)
-    let mk1 : Rat → (rHomPolyQ.obj 1).Carrier := fun q =>
-      ((qVecPolyModHom (resMod (unitCochain.obj 1))).zero,
-       { lin := { toFun := fun (p : PolyQ) => q * p.evalZero
-                  map_add := fun p1 p2 => Rat.mul_add q p1.evalZero p2.evalZero
-                  map_smul := fun c p => by
-                    show q * (c * p.evalZero) = c * (q * p.evalZero)
-                    rw [← Rat.mul_assoc, Rat.mul_comm q c, Rat.mul_assoc] }
-         comm_X := fun _ => Rat.mul_zero q })
-    refine ⟨{
-      toMap :=
-        { toFun := fun x => (iso1.toMap.toFun x).2.lin.toFun (PolyQ.const 1)
-          map_add := fun x y => by rw [iso1.toMap.map_add]; rfl
-          map_smul := fun c x => by rw [iso1.toMap.map_smul]; rfl }
-      invMap :=
-        { toFun := fun q => iso1.invMap.toFun (mk1 q)
-          map_add := fun q1 q2 => by
-            refine (congrArg iso1.invMap.toFun ?_).trans (iso1.invMap.map_add (mk1 q1) (mk1 q2))
-            apply Prod.ext
-            · exact polyModHom_ext fun _ => rfl
-            · apply polyModHom_ext; intro p; exact Rat.add_mul q1 q2 p.evalZero
-          map_smul := fun c q => by
-            refine (congrArg iso1.invMap.toFun ?_).trans (iso1.invMap.map_smul c (mk1 q))
-            apply Prod.ext
-            · exact polyModHom_ext fun _ => rfl
-            · apply polyModHom_ext; intro p; exact Rat.mul_assoc c q p.evalZero }
-      left_inv := fun x => by
-        let qx : Rat := (iso1.toMap.toFun x).2.lin.toFun (PolyQ.const 1)
-        have h1 : mk1 qx = iso1.toMap.toFun x := by
-          apply Prod.ext
-          · exact (polyModHom_resMod_zero (iso1.toMap.toFun x).1).symm
-          · apply polyModHom_ext; intro p
-            exact (polyModHom_resMod_rat_eq (iso1.toMap.toFun x).2 p).symm
-        exact (congrArg iso1.invMap.toFun h1).trans (iso1.left_inv x)
-      right_inv := fun q => by
-        change (iso1.toMap.toFun (iso1.invMap.toFun (mk1 q))).2.lin.toFun (PolyQ.const 1) = q
-        rw [iso1.right_inv (mk1 q)]
-        exact Rat.mul_one q }⟩
-  · -- H^n(rHomPolyQ) = 0 for n ≠ 0, 1
-    intro n h0 h1 x
-    apply cohom_zero_of_subsingleton
-    intro a b
-    have hobj1 : unitCochain.obj n = qVecZero := by dsimp only [unitCochain]; rw [if_neg h0]
-    have hobj2 : unitCochain.obj (n - 1) = qVecZero := by
-      dsimp only [unitCochain]; rw [if_neg (by omega : n - 1 ≠ 0)]
-    have hsub : ∀ (V : QVec) (hV : V = qVecZero) (u v : PolyModHom (resMod V)), u = v := by
-      intro V hV u v; subst hV; exact (polyModHom_resMod_zero u).trans (polyModHom_resMod_zero v).symm
-    exact Prod.ext (hsub _ hobj1 a.1 b.1) (hsub _ hobj2 a.2 b.2)
-
-/-! ### Section 5: Part 4 — Homotopy Pullback `holimRHom` and `¬ IsQiso comparisonMap` -/
-
-private lemma part4 :
-    (holimIdClass ≠ (cohomQVec holimRHom 0).zero ∧
-      ∀ x : Cohom holimRHom 0, ∃ c : Rat, x = (cohomQVec holimRHom 0).smul c holimIdClass) ∧
-    (∀ x : Cohom holimRHom 1, x = (cohomQVec holimRHom 1).zero) ∧
-    (holimExt2Class ≠ (cohomQVec holimRHom 2).zero ∧
-      ∀ x : Cohom holimRHom 2, ∃ c : Rat, x = (cohomQVec holimRHom 2).smul c holimExt2Class) ∧
-    (∀ n : Int, n ≠ 0 → n ≠ 2 → ∀ x : Cohom holimRHom n, x = (cohomQVec holimRHom n).zero) ∧
-    ¬ IsQiso comparisonMap := by
-  -- H^0(holimRHom)
-  have hH0 : holimIdClass ≠ (cohomQVec holimRHom 0).zero ∧
-      ∀ x : Cohom holimRHom 0, ∃ c : Rat, x = (cohomQVec holimRHom 0).smul c holimIdClass := by
-    have hd_m1 : ∀ w, (holimRHom.d (-1)).toFun w = (holimRHom.obj (-1 + 1)).zero := by
-      intro w
-      apply Prod.ext
-      · rfl
-      · apply Prod.ext <;> exact polyModHom_ext fun _ => rfl
-    let eval0 : Cohom holimRHom 0 → Rat :=
-      Quot.lift (fun a => a.1.1.1) (by
-        intro a b ⟨w, hw⟩
-        have hw' : (holimRHom.obj 0).add a.1 ((holimRHom.obj 0).neg b.1) = (holimRHom.obj 0).zero :=
-          ((hd_m1 w).symm.trans hw).symm
-        exact congrArg (fun t => t.1.1) (qvec_sub_eq_zero (holimRHom.obj 0) hw'))
-    constructor
-    · intro h
-      have h10 : (1 : Rat) = 0 := congrArg eval0 h
-      exact (by decide : (1 : Rat) ≠ 0) h10
-    · intro x
-      refine Quot.inductionOn x fun ⟨⟨⟨q1, q2⟩, ⟨f0, f1⟩⟩, hcoc⟩ => ?_
-      let r1 : Rat := q1
-      let r2 : Rat := q2
-      have hqeq : r1 = r2 := by
-        have hdiff : ((r1 - r2) * (PolyQ.const 1).evalZero) + (-0) = 0 :=
-          congrArg (fun t => t.2.1.lin.toFun (PolyQ.const 1)) hcoc
-        have h1 : (PolyQ.const 1).evalZero = 1 := rfl
-        rw [h1] at hdiff
-        grind
-      have hqeq' : q1 = q2 := hqeq
-      subst hqeq'
-      refine ⟨q1, ?_⟩
-      show Quot.mk _ _ = Quot.mk _ _
-      congr 1; apply Subtype.ext
-      apply Prod.ext
-      · apply Prod.ext <;> exact (Rat.mul_one q1).symm
-      · apply Prod.ext <;> exact polyModHom_ext fun _ => rfl
-  -- H^1(holimRHom) = 0
-  have hH1 : ∀ x : Cohom holimRHom 1, x = (cohomQVec holimRHom 1).zero := by
-    intro x
-    refine Quot.inductionOn x fun ⟨⟨⟨u1, u2⟩, ⟨f0, f1⟩⟩, hcoc⟩ => ?_
-    apply Quot.sound
-    let f0' : PolyModHom (resMod qVecRat) := f0
-    let c : Rat := f0'.lin.toFun (PolyQ.const 1)
-    refine ⟨((c, (0 : Rat)), ((qVecPolyModHom (resMod qVecZero)).zero, (qVecPolyModHom (resMod qVecZero)).zero)), ?_⟩
-    apply Prod.ext
-    · rfl
-    · apply Prod.ext
-      · apply polyModHom_ext; intro p
-        let v : Rat := f0'.lin.toFun p
-        show (c - 0) * p.evalZero + (-0) = v + (-0)
-        have hv : v = c * p.evalZero := polyModHom_resMod_rat_eq f0' p
-        rw [hv]; grind
-      · exact polyModHom_ext fun _ => rfl
-  -- H^2(holimRHom)
-  have hH2 : holimExt2Class ≠ (cohomQVec holimRHom 2).zero ∧
-      ∀ x : Cohom holimRHom 2, ∃ c : Rat, x = (cohomQVec holimRHom 2).smul c holimExt2Class := by
-    have hd_1 : ∀ w, (holimRHom.d 1).toFun w = (holimRHom.obj (1 + 1)).zero := by
-      intro w
-      apply Prod.ext
-      · rfl
-      · apply Prod.ext
-        · exact polyModHom_ext fun _ => rfl
-        · exact polyModHom_ext fun _ => Rat.add_zero 0
-    let eval2 : Cohom holimRHom 2 → Rat :=
-      Quot.lift (fun a => a.1.2.2.lin.toFun (PolyQ.const 1)) (by
-        intro a b ⟨w, hw⟩
-        have hw' : (holimRHom.obj 2).add a.1 ((holimRHom.obj 2).neg b.1) = (holimRHom.obj 2).zero :=
-          ((hd_1 w).symm.trans hw).symm
-        exact congrArg (fun t => t.2.2.lin.toFun (PolyQ.const 1)) (qvec_sub_eq_zero (holimRHom.obj 2) hw'))
-    constructor
-    · intro h
-      have h1 : (1 : Rat) = 0 := congrArg eval2 h
-      exact (by decide : (1 : Rat) ≠ 0) h1
-    · intro x
-      refine Quot.inductionOn x fun ⟨⟨⟨u1, u2⟩, ⟨f0, f1⟩⟩, hcoc⟩ => ?_
-      refine ⟨f1.lin.toFun (PolyQ.const 1), ?_⟩
-      show Quot.mk _ _ = Quot.mk _ _
-      congr 1; apply Subtype.ext
-      apply Prod.ext
-      · rfl
-      · apply Prod.ext
-        · exact polyModHom_ext fun _ => rfl
-        · apply polyModHom_ext; intro p
-          exact polyModHom_resMod_rat_eq f1 p
-  -- H^n(holimRHom) = 0 for n ≠ 0, 2
-  have hHn : ∀ n : Int, n ≠ 0 → n ≠ 2 → ∀ x : Cohom holimRHom n, x = (cohomQVec holimRHom n).zero := by
-    intro n h0 h2 x
-    by_cases h1 : n = 1
-    · subst h1; exact hH1 x
-    · apply cohom_zero_of_subsingleton
-      intro a b
-      have hu0 : unitCochain.obj n = qVecZero := by dsimp only [unitCochain]; rw [if_neg h0]
-      have hu1 : unitCochain.obj (n - 1) = qVecZero := by
-        dsimp only [unitCochain]; rw [if_neg (by omega : n - 1 ≠ 0)]
-      have hu2 : unitCochain.obj (n - 1 - 1) = qVecZero := by
-        dsimp only [unitCochain]; rw [if_neg (by omega : n - 1 - 1 ≠ 0)]
-      have hsubV : ∀ (V : QVec) (hV : V = qVecZero) (u v : V.Carrier), u = v := by
-        intro V hV u v; subst hV; rfl
-      have hsubM : ∀ (V : QVec) (hV : V = qVecZero) (u v : PolyModHom (resMod V)), u = v := by
-        intro V hV u v; subst hV; exact (polyModHom_resMod_zero u).trans (polyModHom_resMod_zero v).symm
-      exact Prod.ext
-        (Prod.ext (hsubV _ hu0 a.1.1 b.1.1) (hsubV _ hu0 a.1.2 b.1.2))
-        (Prod.ext (hsubM _ hu1 a.2.1 b.2.1) (hsubM _ hu2 a.2.2 b.2.2))
-  -- ¬ IsQiso comparisonMap
-  have hnotqiso : ¬ IsQiso comparisonMap := by
-    intro hq
-    rcases (hq 2).2 holimExt2Class with ⟨x, hx⟩
-    have hx0 : x = (cohomQVec unitCochain 2).zero :=
-      cohom_zero_of_subsingleton unitCochain 2 (fun _ _ => rfl) x
-    rw [hx0] at hx
-    have hmap0 : cohomMap comparisonMap 2 (cohomQVec unitCochain 2).zero = (cohomQVec holimRHom 2).zero := rfl
-    rw [hmap0] at hx
-    exact hH2.1 hx.symm
-  exact ⟨hH0, hH1, hH2, hHn, hnotqiso⟩
-
-/-! ### Section 6: Part 5 — Brick Rigidity in `D(Q)` and Non-Equivalence -/
-
-private lemma shiftCohom_zero_of_cohom_zero (Y : CochainQ) (n j : Int)
-    (h : ∀ y : Cohom Y (j + n), y = (cohomQVec Y (j + n)).zero)
-    (y : Cohom (shiftCochain Y n) j) : y = (cohomQVec (shiftCochain Y n) j).zero := by
-  refine Quot.inductionOn y fun ⟨a, ha⟩ => ?_
-  have ha' : (Y.d (j + n)).toFun a = (Y.obj (j + n + 1)).zero := by
-    have htr : ∀ (m : Int) (hm : j + n + 1 = m) (u : (Y.obj (j + n + 1)).Carrier),
-        (hm ▸ u : (Y.obj m).Carrier) = (Y.obj m).zero → u = (Y.obj (j + n + 1)).zero := by
-      intro m hm u hu; cases hm; exact hu
-    exact htr (j + 1 + n) (by omega) _ ha
-  have hq : Quot.mk (CoboundaryRel Y (j + n)) ⟨a, ha'⟩ = (cohomQVec Y (j + n)).zero := h _
-  -- Extract coboundary witness via Quot.lift? No, CoboundaryRel is an equivalence relation!
-  -- Actually we can transport directly via a QLinMap from Cohom Y (j + n) to Cohom (shiftCochain Y n) j!
-  let toShift : Cohom Y (j + n) → Cohom (shiftCochain Y n) j :=
-    Quot.lift (fun c => Quot.mk (CoboundaryRel (shiftCochain Y n) j) ⟨c.1, by
-      dsimp only [shiftCochain]
-      rw [c.2]
-      have htz : ∀ (m : Int) (hm : j + n + 1 = m), hm ▸ (Y.obj (j + n + 1)).zero = (Y.obj m).zero := by
-        intro m hm; cases hm; rfl
-      exact htz (j + 1 + n) (by omega)⟩) (by
-      intro c1 c2 ⟨w, hw⟩
-      apply Quot.sound
-      have heq1 : j + n - 1 = j - 1 + n := by omega
-      refine ⟨(heq1 ▸ w : (Y.obj (j - 1 + n)).Carrier), ?_⟩
-      have hstep : ∀ (a1 a2 b1 b2 : Int) (ha : a1 = a2) (hb1 : a1 + 1 = b1) (hb2 : a2 + 1 = b2)
-          (hb : b1 = b2) (u : (Y.obj a1).Carrier),
-          hb2 ▸ (Y.d a2).toFun (ha ▸ u) = hb ▸ (hb1 ▸ (Y.d a1).toFun u) := by
-        intro a1 a2 b1 b2 ha hb1 hb2 hb u
-        cases ha; cases hb1; cases hb2; rfl
-      dsimp only [shiftCochain]
-      have h1 := hstep (j + n - 1) (j - 1 + n) (j + n - 1 + 1) (j - 1 + 1 + n) heq1 rfl (by omega) (by omega) w
-      rw [h1, hw]
-      have h2 : ∀ (m1 m2 : Int) (h1 : m1 = j + n) (h2 : m2 = j) (h12 : m1 = m2 + n) (v : (Y.obj (j + n)).Carrier),
-          (h12 ▸ (h1.symm ▸ v : (Y.obj m1).Carrier) : (Y.obj (m2 + n)).Carrier) =
-            (h2.symm ▸ v : ((shiftCochain Y n).obj m2).Carrier) := by
-        intro m1 m2 h1 h2 h12 v; cases h2; cases h1; rfl
-      dsimp only
-      exact h2 (j + n - 1 + 1) (j - 1 + 1) (Int.sub_add_cancel (j + n) 1) (Int.sub_add_cancel j 1) (by omega) _)
-  exact congrArg toShift hq
-
-private lemma part5 :
-    (∀ (Y : CochainQ) (n : Int),
-      HasScalarEndQ Y → n ≠ 0 →
-      ∀ f : (derivedHomQ Y (shiftCochain Y n)).Carrier,
-        f = (derivedHomQ Y (shiftCochain Y n)).zero) ∧
-    ¬ ∃ (Y : CochainQ),
-        Nonempty (QLinIso (derivedHomQ Y Y) (cohomQVec holimRHom 0)) ∧
-        Nonempty (QLinIso (derivedHomQ Y (shiftCochain Y 2)) (cohomQVec holimRHom 2)) := by
-  have hrig : ∀ (Y : CochainQ) (n : Int),
-      HasScalarEndQ Y → n ≠ 0 →
-      ∀ f : (derivedHomQ Y (shiftCochain Y n)).Carrier,
-        f = (derivedHomQ Y (shiftCochain Y n)).zero := by
-    intro Y n hsc hn f
-    funext j
-    apply qlin_ext; intro x
-    -- Define projection endomorphism onto degree j
-    let proj : (derivedHomQ Y Y).Carrier := fun k =>
-      if k = j then QLinMap.id (cohomQVec Y k) else QLinMap.zero (cohomQVec Y k) (cohomQVec Y k)
-    rcases hsc proj with ⟨c, hc⟩
-    by_cases hx : x = (cohomQVec Y j).zero
-    · rw [hx]; exact qlin_map_zero (f j)
-    · -- Since x ≠ 0 and proj j x = c • x, we have c = 1
-      have hc1 : c = 1 := by
-        have hpx : (proj j).toFun x = (cohomQVec Y j).smul c x :=
-          congrArg (fun (g : (derivedHomQ Y Y).Carrier) => (g j).toFun x) hc
-        dsimp only [proj, QLinMap.id] at hpx
-        rw [if_pos rfl] at hpx
-        dsimp only [QLinMap.id] at hpx
-        have hsub : (cohomQVec Y j).smul (1 + (-c)) x = (cohomQVec Y j).zero := by
-          rw [(cohomQVec Y j).add_smul, (cohomQVec Y j).one_smul]
-          have hneg : (cohomQVec Y j).smul (-c) x = (cohomQVec Y j).neg ((cohomQVec Y j).smul c x) := by
-            have k1 : (cohomQVec Y j).add ((cohomQVec Y j).smul c x) ((cohomQVec Y j).smul (-c) x) =
-                (cohomQVec Y j).zero := by
-              rw [← (cohomQVec Y j).add_smul, Rat.add_neg_cancel, qvec_zero_smul]
-            have k2 := congrArg (fun t => (cohomQVec Y j).add ((cohomQVec Y j).neg ((cohomQVec Y j).smul c x)) t) k1
-            rw [← (cohomQVec Y j).add_assoc, qvec_neg_add, (cohomQVec Y j).zero_add, qvec_add_zero] at k2
-            exact k2
-          rw [hneg, ← hpx, (cohomQVec Y j).add_neg]
-        by_cases h1c : 1 + (-c) = 0
-        · grind
-        · exact False.elim (hx (qvec_smul_eq_zero_imp (cohomQVec Y j) h1c hsub))
-      -- Therefore for j + n ≠ j, H^{j + n}(Y) = 0!
-      have hjn0 : ∀ y : Cohom Y (j + n), y = (cohomQVec Y (j + n)).zero := by
-        intro (y : (cohomQVec Y (j + n)).Carrier)
-        have hpy : (proj (j + n)).toFun y = (cohomQVec Y (j + n)).smul c y :=
-          congrArg (fun (g : (derivedHomQ Y Y).Carrier) => (g (j + n)).toFun y) hc
-        dsimp only [proj] at hpy
-        rw [if_neg (by omega : j + n ≠ j), hc1, (cohomQVec Y (j + n)).one_smul] at hpy
-        exact hpy.symm
-      exact shiftCohom_zero_of_cohom_zero Y n j hjn0 ((f j).toFun x)
-  refine ⟨hrig, ?_⟩
-  rintro ⟨Y, ⟨e0⟩, ⟨e2⟩⟩
-  have hH0 := part4.1
-  have hH2 := part4.2.2.1
-  -- Show derivedId Y ≠ 0
-  have hid_ne : derivedId Y ≠ (derivedHomQ Y Y).zero := by
-    intro hid0
-    have hall0 : ∀ f : (derivedHomQ Y Y).Carrier, f = (derivedHomQ Y Y).zero := by
-      intro f
-      funext j; apply qlin_ext; intro x
-      have hx0 : x = (cohomQVec Y j).zero :=
-        congrArg (fun (g : (derivedHomQ Y Y).Carrier) => (g j).toFun x) hid0
-      rw [hx0]; exact qlin_map_zero (f j)
-    have h0eq : holimIdClass = (cohomQVec holimRHom 0).zero := by
-      rw [← e0.right_inv holimIdClass, hall0 (e0.invMap.toFun holimIdClass)]
-      exact qlin_map_zero e0.toMap
-    exact hH0.1 h0eq
-  -- Show HasScalarEndQ Y
-  have hsc : HasScalarEndQ Y := by
-    let id0 : (cohomQVec holimRHom 0).Carrier := holimIdClass
-    rcases hH0.2 (e0.toMap.toFun (derivedId Y)) with ⟨c0, hc0⟩
-    have hc0' : e0.toMap.toFun (derivedId Y) = (cohomQVec holimRHom 0).smul c0 id0 := hc0
-    have hc0_ne : c0 ≠ 0 := by
-      intro h0
-      rw [h0, qvec_zero_smul] at hc0'
-      have := congrArg e0.invMap.toFun hc0'
-      rw [e0.left_inv, qlin_map_zero] at this
-      exact hid_ne this
-    intro f
-    rcases hH0.2 (e0.toMap.toFun f) with ⟨cf, hcf⟩
-    have hcf' : e0.toMap.toFun f = (cohomQVec holimRHom 0).smul cf id0 := hcf
-    refine ⟨cf * c0⁻¹, ?_⟩
-    have heq : e0.toMap.toFun f = e0.toMap.toFun ((derivedHomQ Y Y).smul (cf * c0⁻¹) (derivedId Y)) := by
-      rw [e0.toMap.map_smul, hc0', ← (cohomQVec holimRHom 0).mul_smul, Rat.mul_assoc,
-        Rat.inv_mul_cancel c0 hc0_ne, Rat.mul_one, hcf']
-    have h2 := congrArg e0.invMap.toFun heq
-    rw [e0.left_inv, e0.left_inv] at h2
-    exact h2
-  -- By hrig with n = 2 ≠ 0, derivedHomQ Y (shiftCochain Y 2) = 0
-  have h2eq : holimExt2Class = (cohomQVec holimRHom 2).zero := by
-    rw [← e2.right_inv holimExt2Class, hrig Y 2 hsc (by omega) (e2.invMap.toFun holimExt2Class)]
-    exact qlin_map_zero e2.toMap
-  exact hH2.1 h2eq
-
-/-! ### Section 7: Main Theorem -/
-
-theorem OMA.solution : type_of% @OMA.S_mo_455781.main :=
-  ⟨part1, part2, part3, part4, part5⟩
+    exact ⟨X.M1, ⟨QLinMap.id _, X.iso.toMap, fun _ => rfl⟩,
+      ⟨QLinMap.id _, X.iso.invMap, fun x => (X.iso.left_inv x).symm⟩,
+      fun _ => rfl, X.iso.left_inv, fun _ => rfl, X.iso.right_inv⟩
+  · intro n h k x
+    exact Quot.inductionOn x fun a => congrArg (Quot.mk (CoboundaryRel rHomPolyQ n))
+      (Subtype.ext (ru n h k a.val (cocycleZero rHomPolyQ n).val))
+  · intro n h k x
+    by_cases t : n = 1
+    · subst n; exact vanish1 x
+    exact Quot.inductionOn x fun a => congrArg (Quot.mk (CoboundaryRel L n))
+      (Subtype.ext (small n h t k a.val (cocycleZero L n).val))
+  · intro h
+    obtain ⟨x,e⟩ := (h 2).2 holimExt2Class
+    apply nz2
+    rw [← e]
+    refine Quot.inductionOn x fun a => ?_
+    have t : a = cocycleZero unitCochain 2 :=
+      Subtype.ext (unitEq 2 (by decide) _ _)
+    rw [t]
+    rfl
+  · rintro ⟨Y, ⟨E⟩, ⟨F⟩⟩
+    apply nz2
+    exact (F.right_inv holimExt2Class).symm.trans
+      ((congrArg F.toMap.toFun (rigid Y 2 (scalar Y E) (by decide)
+        (F.invMap.toFun holimExt2Class))).trans (mz F.toMap))

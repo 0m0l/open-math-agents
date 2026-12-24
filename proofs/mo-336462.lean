@@ -1,121 +1,108 @@
 import OMAStatements.S_mo_336462
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Int.Interval
-import Mathlib.Data.Finset.Max
-import Mathlib.Logic.Equiv.List
-import Mathlib.Data.Real.Archimedean
+import Mathlib.Data.Finite.Prod
+import Mathlib.Tactic.NormNum
 
 open OMA.S_mo_336462
 
-private lemma doubleTail_iff_finite {A : Type} (x y : ℤ → A) :
+namespace OMA.P_mo_336462
+
+private theorem finiteWindow (N : ℕ) : {k : ℤ | k.natAbs < N}.Finite := by
+  apply (Set.finite_Icc (-(N : ℤ)) (N : ℤ)).subset
+  intro k hk
+  change k.natAbs < N at hk
+  have hu : k ≤ (k.natAbs : ℤ) := Int.le_natAbs
+  have hl : -k ≤ ((-k).natAbs : ℤ) := Int.le_natAbs
+  rw [Int.natAbs_neg] at hl
+  exact ⟨by omega, by omega⟩
+
+private theorem finiteBound {s : Set ℤ} (hs : s.Finite) :
+    ∃ N : ℕ, ∀ k ∈ s, k.natAbs < N := by
+  obtain ⟨B, hB⟩ := (hs.image Int.natAbs).bddAbove
+  exact ⟨B + 1, fun k hk => Nat.lt_succ_of_le (hB ⟨k, hk, rfl⟩)⟩
+
+private theorem finiteDiff {A : Type} (x y : ℤ → A) :
     DoubleTail x y ↔ {k : ℤ | x k ≠ y k}.Finite := by
   classical
   constructor
-  · intro hdt
-    obtain ⟨N, hN⟩ := hdt 1 zero_lt_one
-    have hsub : {k : ℤ | x k ≠ y k} ⊆ ((Finset.Icc (-(N : ℤ)) (N : ℤ) : Finset ℤ) : Set ℤ) := by
-      intro n hn
-      have hlt : n.natAbs < N := by
-        by_contra hge
-        push Not at hge
-        have hd := hN n hge
-        have hex : ∃ k : ℕ, ∃ z : ℤ, z.natAbs = k ∧ shift n x z ≠ shift n y z :=
-          ⟨0, 0, rfl, by simpa [shift] using hn⟩
-        have hfind : Nat.find hex = 0 := by
-          apply Nat.eq_zero_of_le_zero
-          exact Nat.find_le ⟨0, rfl, by simpa [shift] using hn⟩
-        have hd1 : shiftDist (shift n x) (shift n y) = 1 := by
-          simp only [shiftDist, dif_pos hex, hfind, Nat.cast_zero, neg_zero, zpow_zero]
-        linarith
-      simp only [Finset.coe_Icc, Set.mem_Icc]
-      omega
-    exact (Finset.finite_toSet _).subset hsub
-  · intro hfin ε hε
-    let S : Finset ℤ := hfin.toFinset
-    let M : ℕ := S.sup Int.natAbs
-    obtain ⟨R, hR⟩ := exists_nat_gt (1 / ε)
-    have hpow : (2 : ℝ) ^ (-(R : ℤ)) < ε := by
-      have h1 : (R : ℝ) < (2 : ℝ) ^ R := by
-        exact_mod_cast Nat.lt_two_pow_self (n := R)
-      have h2 : 1 / ε < (2 : ℝ) ^ R := hR.trans h1
-      have h2pos : (0 : ℝ) < (2 : ℝ) ^ R := by positivity
-      rw [zpow_neg, zpow_natCast, inv_eq_one_div, div_lt_iff₀ h2pos]
-      rw [div_lt_iff₀ hε] at h2
-      linarith
-    refine ⟨M + R, fun n hn => ?_⟩
-    by_cases hex : ∃ k : ℕ, ∃ z : ℤ, z.natAbs = k ∧ shift n x z ≠ shift n y z
-    · simp only [shiftDist, dif_pos hex]
-      have hfind_ge : R ≤ Nat.find hex := by
-        obtain ⟨z, hz_abs, hz_ne⟩ := Nat.find_spec hex
-        have hmem : z + n ∈ S := hfin.mem_toFinset.mpr hz_ne
-        have hleM : (z + n).natAbs ≤ M := Finset.le_sup (f := Int.natAbs) hmem
-        omega
-      have hle : (2 : ℝ) ^ (-(Nat.find hex : ℤ)) ≤ (2 : ℝ) ^ (-(R : ℤ)) := by
-        apply zpow_le_zpow_right₀ (by norm_num)
-        omega
-      exact hle.trans_lt hpow
-    · simp only [shiftDist, dif_neg hex]
-      exact hε
+  · intro h
+    obtain ⟨N, hN⟩ := h 1 zero_lt_one
+    apply (finiteWindow N).subset
+    intro k hk
+    change x k ≠ y k at hk
+    change k.natAbs < N
+    by_contra! hlarge
+    have hzero : ∃ z : ℤ, z.natAbs = 0 ∧ shift k x z ≠ shift k y z :=
+      ⟨0, rfl, by simpa [shift] using hk⟩
+    have hsome : ∃ j : ℕ, ∃ z : ℤ, z.natAbs = j ∧ shift k x z ≠ shift k y z :=
+      ⟨0, hzero⟩
+    have hfind : Nat.find hsome = 0 := Nat.eq_zero_of_le_zero (Nat.find_min' hsome hzero)
+    have hsmall := hN k hlarge
+    rw [shiftDist, dif_pos hsome, hfind] at hsmall
+    norm_num at hsmall
+  · intro hf ε hε
+    obtain ⟨B, hB⟩ := finiteBound hf
+    obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one hε (show (2 : ℝ)⁻¹ < 1 by norm_num)
+    refine ⟨B + M, fun n hn => ?_⟩
+    unfold shiftDist
+    split
+    next h =>
+      obtain ⟨z, hz, hdiff⟩ := Nat.find_spec h
+      have hb := hB (z + n) hdiff
+      have hsum := Int.natAbs_add_le (z + n) (-z)
+      rw [show z + n + -z = n by omega, Int.natAbs_neg] at hsum
+      have hm : M ≤ Nat.find h := by omega
+      rw [zpow_neg, zpow_natCast]
+      rw [inv_pow] at hM
+      exact (inv_pow_le_inv_pow_of_le (by norm_num) hm).trans_lt hM
+    next => exact hε
+
+end OMA.P_mo_336462
+
+open OMA.P_mo_336462
 
 theorem OMA.solution : type_of% @OMA.S_mo_336462.main := by
-  intro A _
   classical
-  refine ⟨doubleTail_iff_finite, ?_, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_⟩
-    · intro x
-      rw [doubleTail_iff_finite]
-      simp
-    · intro x y h
-      rw [doubleTail_iff_finite] at h ⊢
-      have : {k : ℤ | y k ≠ x k} = {k : ℤ | x k ≠ y k} := by
-        ext k; exact ne_comm
-      rwa [this]
-    · intro x y z hxy hyz
-      rw [doubleTail_iff_finite] at hxy hyz ⊢
-      refine (hxy.union hyz).subset fun k hk => ?_
-      by_cases h1 : x k = y k
-      · exact Or.inr (fun h2 => hk (h1.trans h2))
-      · exact Or.inl h1
-  · intro n x y
-    rw [doubleTail_iff_finite, doubleTail_iff_finite]
-    let e : ℤ ≃ ℤ := Equiv.addRight n
-    have heq : {k : ℤ | shift n x k ≠ shift n y k} = e ⁻¹' {k : ℤ | x k ≠ y k} := by
-      ext k; rfl
-    rw [heq]
-    constructor
-    · exact fun h => h.preimage e.injective.injOn
-    · intro h
-      have himg : {k : ℤ | x k ≠ y k} = e '' (e ⁻¹' {k : ℤ | x k ≠ y k}) :=
-        (e.image_preimage _).symm
-      rw [himg]
-      exact h.image e
+  intro A _
+  refine ⟨finiteDiff, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
   · intro x
-    let S : Set (ℤ → A) := {y : ℤ → A | DoubleTail x y}
-    let f : S → Finset (ℤ × A) := fun y =>
-      have hfin : {k : ℤ | x k ≠ y.1 k}.Finite := (doubleTail_iff_finite x y.1).mp y.2
-      hfin.toFinset.image fun k => (k, y.1 k)
-    have hinj : Function.Injective f := by
-      intro y₁ y₂ heq
-      apply Subtype.ext
-      funext k
-      have h1 : {k : ℤ | x k ≠ y₁.1 k}.Finite := (doubleTail_iff_finite x y₁.1).mp y₁.2
-      have h2 : {k : ℤ | x k ≠ y₂.1 k}.Finite := (doubleTail_iff_finite x y₂.1).mp y₂.2
-      by_cases hxk : x k = y₁.1 k
-      · by_contra hne
-        have hmem2 : (k, y₂.1 k) ∈ f y₂ := by
-          refine Finset.mem_image.mpr ⟨k, h2.mem_toFinset.mpr ?_, rfl⟩
-          intro hEq; exact hne (hxk.symm.trans hEq)
-        rw [← heq] at hmem2
-        rcases Finset.mem_image.mp hmem2 with ⟨k', hk', hpair⟩
-        have hkk' : k' = k := congrArg Prod.fst hpair
-        subst hkk'
-        exact (h1.mem_toFinset.mp hk') hxk
-      · have hmem1 : (k, y₁.1 k) ∈ f y₁ :=
-          Finset.mem_image.mpr ⟨k, h1.mem_toFinset.mpr hxk, rfl⟩
-        rw [heq] at hmem1
-        rcases Finset.mem_image.mp hmem1 with ⟨k', _, hpair⟩
-        have hkk' : k' = k := congrArg Prod.fst hpair
-        subst hkk'
-        exact (congrArg Prod.snd hpair).symm
-    have : Countable S := hinj.countable
-    exact Set.countable_coe_iff.mp this
+    exact (finiteDiff x x).2 (by simp)
+  · intro x y h
+    apply (finiteDiff y x).2
+    exact ((finiteDiff x y).1 h).subset fun k hk => Ne.symm hk
+  · intro x y z hxy hyz
+    apply (finiteDiff x z).2
+    apply (((finiteDiff x y).1 hxy).union ((finiteDiff y z).1 hyz)).subset
+    intro k hk
+    change x k ≠ z k at hk
+    change x k ≠ y k ∨ y k ≠ z k
+    by_cases h : x k = y k
+    · exact Or.inr (fun h' => hk (h.trans h'))
+    · exact Or.inl h
+  · intro n x y
+    rw [finiteDiff x y, finiteDiff (shift n x) (shift n y)]
+    change {k : ℤ | x k ≠ y k}.Finite ↔
+      ((fun k : ℤ => k + n) ⁻¹' {k : ℤ | x k ≠ y k}).Finite
+    exact ⟨fun h => h.preimage (fun a _ b _ hab => by omega),
+      fun h => h.of_preimage (fun k => ⟨k - n, by change k - n + n = k; omega⟩)⟩
+  · intro x
+    let S (N : ℕ) : Set (ℤ → A) := {y | ∀ k : ℤ, N ≤ k.natAbs → x k = y k}
+    have hS (N : ℕ) : (S N).Countable := by
+      letI : Finite {k : ℤ | k.natAbs < N} := (finiteWindow N).to_subtype
+      letI : Finite (S N) := by
+        apply Finite.of_injective (fun (y : S N) (k : {k : ℤ | k.natAbs < N}) => y.val k.val)
+        intro y z hyz
+        apply Subtype.ext
+        funext k
+        by_cases hk : k.natAbs < N
+        · exact congrFun hyz ⟨k, hk⟩
+        · exact (y.property k (Nat.le_of_not_gt hk)).symm.trans
+            (z.property k (Nat.le_of_not_gt hk))
+      exact (Set.toFinite (S N)).countable
+    apply (Set.countable_iUnion hS).mono
+    intro y hy
+    obtain ⟨N, hN⟩ := finiteBound ((finiteDiff x y).1 hy)
+    apply Set.mem_iUnion.2
+    exact ⟨N, fun k hk => not_not.mp (fun h => (Nat.not_lt_of_ge hk) (hN k h))⟩

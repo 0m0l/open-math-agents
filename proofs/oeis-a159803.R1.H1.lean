@@ -1,109 +1,86 @@
 import OMAReductions.R_oeis_a159803_R1
 import Mathlib
 
-/-! For `1 ≤ m ≤ 300` the interval `[(2m+1)^2 - 2m, (2m+1)^2)` contains a prime: the kernel finds
-one for each `m` with a trial-division primality test whose soundness is proved. -/
+/-!
+# oeis-a159803.R1.H1: a prime in [(2m+1)^2 - 2m, (2m+1)^2) for 1 ≤ m ≤ 300
 
-namespace OMA.Helpers.A159803H1
+A Boolean search with a trial-division primality test is evaluated by the kernel.
+-/
 
-/-- Trial division by `d, d + 2, d + 4, ...` with fuel `f`; `true` means no divisor was found
-below the square root. -/
-def td (n f : ℕ) : ℕ → Bool :=
-  Nat.rec (motive := fun _ => ℕ → Bool) (fun _ => false)
-    (fun _ ih d => cond (Nat.blt n (d * d)) true (cond (Nat.beq (n % d) 0) false (ih (d + 2)))) f
+namespace A159803H1
 
-/-- A kernel-friendly primality test. -/
-def isP (n : ℕ) : Bool := Nat.beq n 2 || (Nat.ble 2 n && !Nat.beq (n % 2) 0 && td n n 3)
+def go (n : ℕ) : ℕ → ℕ → Bool
+  | _, 0 => true
+  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
 
-theorem td_zero (n d : ℕ) : td n 0 d = false := rfl
-
-theorem td_succ (n f d : ℕ) : td n (f + 1) d =
-    cond (Nat.blt n (d * d)) true (cond (Nat.beq (n % d) 0) false (td n f (d + 2))) := rfl
-
-theorem beq_false_of_ne {a b : ℕ} (h : a ≠ b) : Nat.beq a b = false := by
-  cases hc : Nat.beq a b
-  · rfl
-  · exact absurd (Nat.eq_of_beq_eq_true hc) h
-
-theorem ne_of_beq_false {a b : ℕ} (h : Nat.beq a b = false) : a ≠ b := by
-  intro e
-  rw [e, Nat.beq_refl] at h
-  exact Bool.noConfusion h
-
-theorem blt_false_of_not {a b : ℕ} (h : ¬ a < b) : Nat.blt a b = false := by
-  cases hc : Nat.blt a b
-  · rfl
-  · exact absurd (Nat.le_of_ble_eq_true hc) h
-
-theorem td_sound (n : ℕ) : ∀ f d, td n f d = true →
-    ∀ m, d ≤ m → m * m ≤ n → m % 2 = d % 2 → ¬ m ∣ n := by
+lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
+    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
   intro f
   induction f with
-  | zero => intro d h; simp [td_zero] at h
+  | zero =>
+    intro d hd h
+    simp only [Nat.add_zero] at h
+    simp only [go, true_iff]
+    intro m hm hmm
+    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
+    omega
   | succ f ih =>
-    intro d h m hdm hmm hpar hdvd
-    rw [td_succ] at h
-    by_cases h1 : n < d * d
-    · have : d * d ≤ m * m := Nat.mul_le_mul hdm hdm
+    intro d hd h
+    simp only [go]
+    by_cases h1 : n < d*d
+    · simp only [h1, if_true, true_iff]
+      intro m hm hmm
+      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
       omega
-    · rw [blt_false_of_not h1] at h
+    · simp only [h1, if_false]
       by_cases h2 : n % d = 0
-      · have hb2 : Nat.beq (n % d) 0 = true := by rw [h2]; rfl
-        rw [hb2] at h
-        exact Bool.noConfusion h
-      · rw [beq_false_of_ne h2] at h
-        simp only [cond_false] at h
-        rcases Nat.eq_or_lt_of_le hdm with rfl | hlt
-        · exact h2 (Nat.mod_eq_zero_of_dvd hdvd)
-        · exact ih (d + 2) h m (by omega) hmm (by omega) hdvd
+      · simp only [h2, if_true]
+        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
+        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
+      · simp only [h2, if_false]
+        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
+        constructor
+        · intro H m hm hmm
+          rcases Nat.eq_or_lt_of_le hm with e | e
+          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
+          · exact H m e hmm
+        · intro H m hm hmm
+          exact H m (by omega) hmm
 
-theorem isP_sound (n : ℕ) (h : isP n = true) : n.Prime := by
-  unfold isP at h
-  simp only [Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true'] at h
-  rcases h with h | ⟨⟨h2, hodd⟩, htd⟩
-  · have : n = 2 := Nat.eq_of_beq_eq_true h
-    subst this
-    exact Nat.prime_two
-  · have h2' : 2 ≤ n := Nat.le_of_ble_eq_true h2
-    have hodd' : n % 2 ≠ 0 := ne_of_beq_false hodd
-    rw [Nat.prime_def_le_sqrt]
-    refine ⟨h2', fun m hm hms hdvd => ?_⟩
-    rw [Nat.le_sqrt] at hms
-    rcases Nat.mod_two_eq_zero_or_one m with he | ho
-    · exact hodd' (Nat.mod_eq_zero_of_dvd ((Nat.dvd_of_mod_eq_zero he).trans hdvd))
-    · have hm3 : 3 ≤ m := by omega
-      exact td_sound n n 3 htd m hm3 hms (by omega) hdvd
+def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
 
+lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
+  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
+    go_spec n n 2 (by norm_num) (by nlinarith)]
+  constructor
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
 
-/-- Some `i < 2 m` makes `(2m+1)^2 - 2m + i` pass the primality test. -/
-def ok (m : ℕ) : Bool := (List.range (2 * m)).any fun i => isP ((2 * m + 1) ^ 2 - 2 * m + i)
+def chk (m : ℕ) : Bool :=
+  (List.range (2 * m)).any fun i => ptest ((2 * m + 1) ^ 2 - 2 * m + i)
 
-/-- All `m` in `[1, 300]` pass. -/
-def allOk : Bool := (List.range 301).all fun m => Nat.beq m 0 || ok m
+def allok : Bool := (List.range 301).all fun m => m == 0 || chk m
 
-theorem allOk_true : allOk = true := by decide +kernel
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+lemma allok_true : allok = true := by decide +kernel
 
-end OMA.Helpers.A159803H1
+end A159803H1
 
-open OMA.Helpers.A159803H1 in
 theorem OMA.solution : OMA.R_oeis_a159803_R1.H1 := by
-  intro m hm h1
-  have h := allOk_true
-  unfold allOk at h
-  rw [List.all_eq_true] at h
-  have hk' := h m (List.mem_range.mpr (by omega))
-  have hc : Nat.beq m 0 = false := by
-    rw [Bool.eq_false_iff]; intro hb; simp only [Nat.beq_eq] at hb; omega
-  rw [hc, Bool.false_or] at hk'
-  unfold ok at hk'
-  rw [List.any_eq_true] at hk'
-  obtain ⟨i, hi, hp⟩ := hk'
-  have hi' := List.mem_range.mp hi
-  have hq := isP_sound _ hp
-  unfold OMA.S_oeis_a159803.a
-  apply Finset.card_pos.mpr
-  refine ⟨(2 * m + 1) ^ 2 - 2 * m + i, ?_⟩
-  rw [Finset.mem_filter, Finset.mem_Ico]
-  refine ⟨⟨by omega, ?_⟩, hq⟩
-  have : 2 * m ≤ (2 * m + 1) ^ 2 := by nlinarith
-  omega
+  intro m h300 h1
+  have h := A159803H1.allok_true
+  simp only [A159803H1.allok, List.all_eq_true, List.mem_range, Bool.or_eq_true,
+    beq_iff_eq] at h
+  rcases h m (by omega) with h0 | h0
+  · omega
+  · simp only [A159803H1.chk, List.any_eq_true, List.mem_range] at h0
+    obtain ⟨i, hi, hp⟩ := h0
+    have hA : 2 * m ≤ (2 * m + 1) ^ 2 := by nlinarith
+    unfold OMA.S_oeis_a159803.a
+    apply Finset.card_pos.mpr
+    refine ⟨(2 * m + 1) ^ 2 - 2 * m + i, ?_⟩
+    rw [Finset.mem_filter, Finset.mem_Ico]
+    refine ⟨⟨by omega, by omega⟩, (A159803H1.ptest_iff _).mp hp⟩

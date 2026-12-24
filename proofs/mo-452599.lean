@@ -1,41 +1,32 @@
 import OMAStatements.S_mo_452599
+import Mathlib.Data.Complex.BigOperators
+
+open OMA.S_mo_452599
+open scoped BigOperators
 
 theorem OMA.solution : type_of% @OMA.S_mo_452599.main := by
   intro n U V
-  refine ⟨?_, ?_, ?_⟩
-  · simp only [Submonoid.coe_mul, Matrix.trace_mul_cycle (V : Matrix (Fin n) (Fin n) ℂ)]
-    have hV : (V⁻¹ : Matrix.unitaryGroup (Fin n) ℂ).1 * V.1 = 1 := V.2.1
-    rw [hV, Matrix.one_mul]
+  constructor
+  · rw [Matrix.UnitaryGroup.mul_val, Matrix.UnitaryGroup.mul_val,
+      Matrix.trace_mul_cycle, ← Matrix.UnitaryGroup.mul_val, inv_mul_cancel,
+      Matrix.UnitaryGroup.one_val, one_mul]
+  constructor
   · change Matrix.trace (star (U : Matrix (Fin n) (Fin n) ℂ)) = _
-    exact Matrix.trace_conjTranspose (U : Matrix (Fin n) (Fin n) ℂ)
-  · rw [Matrix.trace]
-    change ‖∑ i : Fin n, (U : Matrix (Fin n) (Fin n) ℂ) i i‖ ≤ (n : ℝ)
-    calc ‖∑ i : Fin n, (U : Matrix (Fin n) (Fin n) ℂ) i i‖
-        ≤ ∑ i : Fin n, ‖(U : Matrix (Fin n) (Fin n) ℂ) i i‖ := norm_sum_le _ _
-      _ ≤ ∑ _i : Fin n, (1 : ℝ) := by
-          refine Finset.sum_le_sum fun i _ => ?_
-          have hU : star (U : Matrix (Fin n) (Fin n) ℂ) * (U : Matrix (Fin n) (Fin n) ℂ) = 1 :=
-            U.2.1
-          have hdiag := congrArg (fun M : Matrix (Fin n) (Fin n) ℂ => (M i i).re) hU
-          simp only [Matrix.mul_apply, Matrix.star_apply, Matrix.one_apply_eq,
-            Complex.one_re] at hdiag
-          rw [show (∑ x : Fin n, star ((U : Matrix (Fin n) (Fin n) ℂ) x i) *
-              (U : Matrix (Fin n) (Fin n) ℂ) x i).re =
-              ∑ x : Fin n, (star ((U : Matrix (Fin n) (Fin n) ℂ) x i) *
-                (U : Matrix (Fin n) (Fin n) ℂ) x i).re from
-              map_sum Complex.reAddGroupHom _ _] at hdiag
-          have hterm : ∀ j : Fin n,
-              (star ((U : Matrix (Fin n) (Fin n) ℂ) j i) *
-                (U : Matrix (Fin n) (Fin n) ℂ) j i).re =
-              ‖(U : Matrix (Fin n) (Fin n) ℂ) j i‖ ^ 2 := by
-            intro j
-            rw [Complex.norm_def, Real.sq_sqrt (Complex.normSq_nonneg _), Complex.normSq_apply]
-            simp [Complex.star_def, Complex.mul_re]
-          simp_rw [hterm] at hdiag
-          have hle : ‖(U : Matrix (Fin n) (Fin n) ℂ) i i‖ ^ 2 ≤ (1 : ℝ) ^ 2 := by
-            rw [one_pow, ← hdiag]
-            exact Finset.single_le_sum
-              (f := fun j : Fin n => ‖(U : Matrix (Fin n) (Fin n) ℂ) j i‖ ^ 2)
-              (fun j _ => sq_nonneg _) (Finset.mem_univ i)
-          exact (sq_le_sq₀ (norm_nonneg _) zero_le_one).mp hle
-      _ = (n : ℝ) := by simp
+    rw [Matrix.star_eq_conjTranspose, Matrix.trace_conjTranspose]
+  let A : Matrix (Fin n) (Fin n) ℂ := U
+  have diagonal_bound (i : Fin n) : ‖A i i‖ ≤ 1 := by
+    have h := congrArg (fun M : Matrix (Fin n) (Fin n) ℂ => M i i)
+      (Matrix.UnitaryGroup.star_mul_self U)
+    change (star A * A) i i = (1 : Matrix (Fin n) (Fin n) ℂ) i i at h
+    rw [Matrix.mul_apply, Matrix.one_apply_eq] at h
+    simp only [Matrix.star_apply, Complex.star_def, ← Complex.normSq_eq_conj_mul_self] at h
+    have hsum : (∑ j : Fin n, Complex.normSq (A j i)) = 1 := by
+      simpa only [Complex.re_sum, Complex.ofReal_re, Complex.one_re] using congrArg Complex.re h
+    apply (sq_le_one_iff₀ (norm_nonneg _)).mp
+    rw [Complex.sq_norm, ← hsum]
+    exact Finset.single_le_sum (fun j _ => Complex.normSq_nonneg (A j i)) (Finset.mem_univ i)
+  change ‖∑ i : Fin n, A i i‖ ≤ (n : ℝ)
+  calc
+    ‖∑ i : Fin n, A i i‖ ≤ ∑ i : Fin n, ‖A i i‖ := norm_sum_le _ _
+    _ ≤ ∑ _i : Fin n, (1 : ℝ) := Finset.sum_le_sum fun i _ => diagonal_bound i
+    _ = (n : ℝ) := by simp

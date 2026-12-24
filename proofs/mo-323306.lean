@@ -1,68 +1,47 @@
 import OMAStatements.S_mo_323306
-import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 open OMA.S_mo_323306
 
 theorem OMA.solution : type_of% @OMA.S_mo_323306.main := by
   intro X _ w
-  have h1 : ∀ y : X, horofunction w y w = 0 ∧ LipschitzWith 1 (horofunction w y) := by
-    intro y
-    refine ⟨sub_self _, ?_⟩
-    refine LipschitzWith.of_dist_le_mul fun x₁ x₂ => ?_
-    simp only [NNReal.coe_one, one_mul, Real.dist_eq, horofunction, sub_sub_sub_cancel_right]
-    exact abs_dist_sub_le x₁ x₂ y
-  have h2 : ∀ y z : X,
+  have bounds (y z : X) :
       dist y z ≤ sSup (Set.range fun x : X => |horofunction w y x - horofunction w z x|) ∧
       sSup (Set.range fun x : X => |horofunction w y x - horofunction w z x|) ≤ 2 * dist y z := by
-    intro y z
-    have hpt : ∀ x : X, |horofunction w y x - horofunction w z x| ≤ 2 * dist y z := by
-      intro x
-      have heq : horofunction w y x - horofunction w z x =
-          (dist x y - dist x z) + (dist w z - dist w y) := by
-        unfold horofunction
-        ring
-      rw [heq]
-      have ha : |dist x y - dist x z| ≤ dist y z := by
-        rw [dist_comm x y, dist_comm x z]
-        exact abs_dist_sub_le y z x
-      have hb : |dist w z - dist w y| ≤ dist y z := by
-        rw [dist_comm w z, dist_comm w y, dist_comm y z]
-        exact abs_dist_sub_le z y w
-      linarith [abs_add_le (dist x y - dist x z) (dist w z - dist w y)]
-    have hbdd : BddAbove (Set.range fun x : X => |horofunction w y x - horofunction w z x|) :=
-      ⟨2 * dist y z, by rintro _ ⟨x, rfl⟩; exact hpt x⟩
-    have hne : (Set.range fun x : X => |horofunction w y x - horofunction w z x|).Nonempty :=
-      ⟨_, ⟨w, rfl⟩⟩
-    constructor
-    · have hy : |horofunction w y y - horofunction w z y| ≤
-          sSup (Set.range fun x : X => |horofunction w y x - horofunction w z x|) :=
-        le_csSup hbdd ⟨y, rfl⟩
-      have hz : |horofunction w y z - horofunction w z z| ≤
-          sSup (Set.range fun x : X => |horofunction w y x - horofunction w z x|) :=
-        le_csSup hbdd ⟨z, rfl⟩
-      have hdiff : (horofunction w y z - horofunction w z z) -
-          (horofunction w y y - horofunction w z y) = 2 * dist y z := by
-        unfold horofunction
-        rw [dist_self, dist_self, dist_comm z y]
-        ring
-      have hsum : 2 * dist y z ≤
-          |horofunction w y z - horofunction w z z| + |horofunction w y y - horofunction w z y| := by
-        calc 2 * dist y z = |(horofunction w y z - horofunction w z z) -
-              (horofunction w y y - horofunction w z y)| := by
-              rw [hdiff, abs_of_nonneg (by linarith [dist_nonneg (x := y) (y := z)])]
-          _ ≤ |horofunction w y z - horofunction w z z| +
-              |horofunction w y y - horofunction w z y| := abs_sub _ _
-      linarith
-    · exact csSup_le hne (by rintro _ ⟨x, rfl⟩; exact hpt x)
-  refine ⟨h1, h2, ?_⟩
-  intro y z hyz
-  have hle := (h2 y z).1
-  have hzero : sSup (Set.range fun x : X => |horofunction w y x - horofunction w z x|) = 0 := by
-    have hconst : (Set.range fun x : X => |horofunction w y x - horofunction w z x|) = {0} := by
-      ext r
-      simp [hyz]
-      exact ⟨fun ⟨_, h⟩ => h.symm, fun h => ⟨⟨w⟩, h.symm⟩⟩
-    rw [hconst, csSup_singleton]
-  rw [hzero] at hle
-  exact dist_le_zero.mp hle
+    let f : X → ℝ := fun x => |horofunction w y x - horofunction w z x|
+    change dist y z ≤ sSup (Set.range f) ∧ sSup (Set.range f) ≤ 2 * dist y z
+    have upper (x : X) : f x ≤ 2 * dist y z := by
+      have hx : |dist x y - dist x z| ≤ dist y z := by
+        simpa only [dist_comm x y, dist_comm x z] using abs_dist_sub_le y z x
+      have hw : |dist w y - dist w z| ≤ dist y z := by
+        simpa only [dist_comm w y, dist_comm w z] using abs_dist_sub_le y z w
+      change |(dist x y - dist w y) - (dist x z - dist w z)| ≤ 2 * dist y z
+      obtain ⟨hx₁, hx₂⟩ := abs_le.mp hx
+      obtain ⟨hw₁, hw₂⟩ := abs_le.mp hw
+      exact abs_le.mpr ⟨by linarith, by linarith⟩
+    have ub : ∀ a ∈ Set.range f, a ≤ 2 * dist y z := by
+      rintro _ ⟨x, rfl⟩
+      exact upper x
+    have bdd : BddAbove (Set.range f) := ⟨2 * dist y z, ub⟩
+    refine ⟨?_, csSup_le ⟨f y, ⟨y, rfl⟩⟩ ub⟩
+    have hy := (abs_le.mp (le_csSup bdd (show f y ∈ Set.range f from ⟨y, rfl⟩))).1
+    have hz := (abs_le.mp (le_csSup bdd (show f z ∈ Set.range f from ⟨z, rfl⟩))).2
+    change -(sSup (Set.range f)) ≤ (dist y y - dist w y) - (dist y z - dist w z) at hy
+    change (dist z y - dist w y) - (dist z z - dist w z) ≤ sSup (Set.range f) at hz
+    rw [dist_self] at hy
+    rw [dist_comm z y, dist_self] at hz
+    linarith
+  refine ⟨?_, bounds, ?_⟩
+  · intro y
+    refine ⟨by simp [horofunction], lipschitzWith_iff_dist_le_mul.mpr ?_⟩
+    intro a b
+    simp only [Real.dist_eq, horofunction, NNReal.coe_one, one_mul]
+    rw [show (dist a y - dist w y) - (dist b y - dist w y) = dist a y - dist b y by ring]
+    exact abs_dist_sub_le a b y
+  · intro y z h
+    apply dist_le_zero.mp
+    refine (bounds y z).1.trans (csSup_le ⟨_, ⟨w, rfl⟩⟩ ?_)
+    rintro _ ⟨x, rfl⟩
+    change |horofunction w y x - horofunction w z x| ≤ 0
+    rw [congrFun h x, sub_self, abs_zero]

@@ -1,549 +1,416 @@
 import OMAStatements.S_mo_104833
 import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.S_mo_104833.Helper
+namespace OMA.P104833
+open OMA.S_mo_104833
 
-private instance pathDec (k : Nat) (i j : Fin k) : Decidable ((pathGraph k).adj i j) :=
+instance decPath (k : ℕ) : DecidableRel (pathGraph k).adj := fun i j =>
   inferInstanceAs (Decidable (i.val + 1 = j.val ∨ j.val + 1 = i.val))
 
-private instance cycleDec (k : Nat) (i j : Fin k) : Decidable ((cycleGraph k).adj i j) :=
-  inferInstanceAs (Decidable (3 ≤ k ∧
-    (i.val + 1 = j.val ∨ j.val + 1 = i.val ∨
-      (i.val = 0 ∧ j.val + 1 = k) ∨ (j.val = 0 ∧ i.val + 1 = k))))
+instance decCycle (k : ℕ) : DecidableRel (cycleGraph k).adj := fun i j =>
+  inferInstanceAs (Decidable (k ≥ 3 ∧
+      (i.val + 1 = j.val ∨ j.val + 1 = i.val ∨
+        (i.val = 0 ∧ j.val + 1 = k) ∨ (j.val = 0 ∧ i.val + 1 = k))))
 
-private instance antiDec (k : Nat) (i j : Fin k) : Decidable ((antiholeGraph k).adj i j) :=
+instance decAnti (k : ℕ) : DecidableRel (antiholeGraph k).adj := fun i j =>
   inferInstanceAs (Decidable (i ≠ j ∧ ¬ (cycleGraph k).adj i j))
 
-private lemma antiAdj {k : Nat} (i j : Fin k) :
-    (antiholeGraph k).adj i j ↔ i.val ≠ j.val ∧ ¬ (cycleGraph k).adj i j := by
-  change (i ≠ j ∧ ¬ (cycleGraph k).adj i j) ↔ _
-  simp only [ne_eq, Fin.ext_iff]
+lemma path_adj (k : ℕ) (i j : Fin k) :
+    (pathGraph k).adj i j ↔ (i.val + 1 = j.val ∨ j.val + 1 = i.val) := Iff.rfl
 
-private lemma inducedRefl {n : Nat} (G : SimpleGraph n) : HasInduced G G :=
+lemma cycle_adj (k : ℕ) (i j : Fin k) :
+    (cycleGraph k).adj i j ↔ (k ≥ 3 ∧
+      (i.val + 1 = j.val ∨ j.val + 1 = i.val ∨
+        (i.val = 0 ∧ j.val + 1 = k) ∨ (j.val = 0 ∧ i.val + 1 = k))) := Iff.rfl
+
+lemma anti_adj (k : ℕ) (i j : Fin k) :
+    (antiholeGraph k).adj i j ↔ (i.val ≠ j.val ∧ ¬ (k ≥ 3 ∧
+      (i.val + 1 = j.val ∨ j.val + 1 = i.val ∨
+        (i.val = 0 ∧ j.val + 1 = k) ∨ (j.val = 0 ∧ i.val + 1 = k)))) := by
+  change (i ≠ j ∧ _) ↔ _
+  rw [Ne, Fin.ext_iff]; rfl
+
+/-! ### a verified backtracking search for induced copies -/
+
+section search
+variable {n m : ℕ} (G : SimpleGraph n) (H : SimpleGraph m) [DecidableRel G.adj]
+  [DecidableRel H.adj]
+
+def hadj (i j : ℕ) : Bool :=
+  if h : i < m ∧ j < m then decide (H.adj ⟨i, h.1⟩ ⟨j, h.2⟩) else false
+
+def srch : ℕ → (ℕ → Fin n) → Bool
+  | 0, _ => true
+  | r + 1, g => (List.finRange n).any fun v =>
+      ((List.range (m - (r + 1))).all fun i =>
+        (g i != v) && (decide (G.adj v (g i)) == hadj H (m - (r + 1)) i)) &&
+      srch r (fun i => if i = m - (r + 1) then v else g i)
+
+lemma srch_sound (f : Fin m → Fin n) (hf : ∀ i j, f i = f j → i = j)
+    (hadjf : ∀ i j, G.adj (f i) (f j) ↔ H.adj i j) :
+    ∀ r, r ≤ m → ∀ g : ℕ → Fin n, (∀ i (h : i < m - r), g i = f ⟨i, by omega⟩) →
+      srch G H r g = true := by
+  intro r
+  induction r with
+  | zero => intro _ _ _; rfl
+  | succ r ih =>
+    intro hr g hg
+    simp only [srch, List.any_eq_true, Bool.and_eq_true, List.all_eq_true, List.mem_range,
+      List.mem_finRange, true_and]
+    refine ⟨f ⟨m - (r + 1), by omega⟩, ?_, ?_⟩
+    · intro i hi
+      rw [hg i hi]
+      simp only [bne_iff_ne, ne_eq, beq_iff_eq, hadj]
+      refine ⟨fun h => absurd (congrArg Fin.val (hf _ _ h)) (by simp; omega), ?_⟩
+      rw [dif_pos ⟨by omega, by omega⟩]
+      exact decide_eq_decide.2 (hadjf _ _)
+    · apply ih (by omega)
+      intro i hi
+      split_ifs with h
+      · subst h; rfl
+      · exact hg i (by omega)
+
+def srchAll : Bool := if h : 0 < n then srch G H m (fun _ => ⟨0, h⟩) else decide (m = 0)
+
+lemma not_induced_of_srch (h : srchAll G H = false) : ¬ HasInduced G H := by
+  rintro ⟨f, hf, hadjf⟩
+  unfold srchAll at h
+  split_ifs at h with hn
+  · rw [srch_sound G H f hf hadjf m le_rfl _ (fun i hi => by omega)] at h
+    exact Bool.noConfusion h
+  · rcases Nat.eq_zero_or_pos m with hm | hm
+    · simp [hm] at h
+    · exact absurd (f ⟨0, hm⟩).isLt (by omega)
+
+end search
+
+/-! ### generalities -/
+
+lemma ind_refl {n : ℕ} (G : SimpleGraph n) : HasInduced G G :=
   ⟨id, fun _ _ h => h, fun _ _ => Iff.rfl⟩
 
-private lemma inducedTrans {n m k : Nat} {G : SimpleGraph n} {H : SimpleGraph m}
-    {K : SimpleGraph k} (h : HasInduced G H) (h' : HasInduced H K) : HasInduced G K := by
-  obtain ⟨f, hf, he⟩ := h
-  obtain ⟨g, hg, he'⟩ := h'
-  exact ⟨f ∘ g, fun _ _ h => hg _ _ (hf _ _ h), fun i j => (he _ _).trans (he' i j)⟩
+lemma ind_trans {n m k : ℕ} {G : SimpleGraph n} {H : SimpleGraph m} {K : SimpleGraph k}
+    (h1 : HasInduced G H) (h2 : HasInduced H K) : HasInduced G K := by
+  obtain ⟨f, hf, hfa⟩ := h1
+  obtain ⟨g, hg, hga⟩ := h2
+  exact ⟨f ∘ g, fun i j h => hg _ _ (hf _ _ h), fun i j => (hfa _ _).trans (hga _ _)⟩
 
-private lemma inducedCompl {n m : Nat} {G : SimpleGraph n} {H : SimpleGraph m}
-    (h : HasInduced G H) : HasInduced (complGraph G) (complGraph H) := by
-  obtain ⟨f, hf, he⟩ := h
-  refine ⟨f, hf, fun i j => ?_⟩
-  change (f i ≠ f j ∧ ¬ G.adj (f i) (f j)) ↔ (i ≠ j ∧ ¬ H.adj i j)
-  rw [he]
-  exact and_congr (not_congr ⟨hf i j, congrArg f⟩) Iff.rfl
+lemma ind_card {n m : ℕ} {G : SimpleGraph n} {H : SimpleGraph m} (h : HasInduced G H) :
+    m ≤ n := by
+  obtain ⟨f, hf, _⟩ := h
+  simpa using Fintype.card_le_of_injective f (fun i j h => hf i j h)
 
-private lemma inducedOfCompl {n m : Nat} {G : SimpleGraph n} {H : SimpleGraph m}
-    (h : HasInduced (complGraph G) (complGraph H)) : HasInduced G H := by
-  obtain ⟨f, hf, he⟩ := h
-  refine ⟨f, hf, fun i j => ?_⟩
-  by_cases hij : i = j
-  · subst j
-    simp [G.loopless, H.loopless]
-  · have hh := he i j
-    change (f i ≠ f j ∧ ¬ G.adj (f i) (f j)) ↔ (i ≠ j ∧ ¬ H.adj i j) at hh
-    have hne : f i ≠ f j := fun h => hij (hf _ _ h)
-    tauto
+lemma ind_card' {n m : ℕ} {G : SimpleGraph n} {H : SimpleGraph m} (hmn : n < m) :
+    ¬ HasInduced G H := fun h => absurd (ind_card h) (by omega)
 
-private lemma tooSmall {n m : Nat} (G : SimpleGraph n) (H : SimpleGraph m)
-    (hlt : n < m) : ¬ HasInduced G H := by
-  rintro ⟨f, hf, _⟩
-  have h := Fintype.card_le_of_injective f hf
-  simp only [Fintype.card_fin] at h
-  omega
+def Char {n : ℕ} (G : SimpleGraph n) : Prop :=
+  ¬ HasInduced G (pathGraph 6) ∧ ¬ HasInduced G (cycleGraph 5) ∧
+    (∀ k, k ≥ 6 → ¬ HasInduced G (antiholeGraph k))
 
-private lemma initialPath {m k : Nat} (hm : m < k) (hk : 3 ≤ k) :
-    HasInduced (cycleGraph k) (pathGraph m) := by
-  refine ⟨fun i => ⟨i.val, by omega⟩, fun i j e => Fin.ext (congrArg (fun x : Fin k => x.val) e),
-    fun i j => ?_⟩
-  simp only [cycleGraph, pathGraph]
-  omega
+/-! ### explicit embeddings -/
 
-private lemma fiveCompl : HasInduced (cycleGraph 5) (antiholeGraph 5) := by
-  let f : Fin 5 → Fin 5 := fun i => ⟨(2 * i.val) % 5, Nat.mod_lt _ (by omega)⟩
-  have hi : ∀ i j, f i = f j → i = j := by dsimp only [f]; decide
-  have he : ∀ i j, (cycleGraph 5).adj (f i) (f j) ↔ (antiholeGraph 5).adj i j := by
-    dsimp only [f]; decide
-  exact ⟨f, hi, he⟩
+lemma P6_in_C (k : ℕ) (hk : 7 ≤ k) : HasInduced (cycleGraph k) (pathGraph 6) := by
+  refine ⟨fun i => ⟨i.val, by omega⟩, fun i j h => Fin.ext (by simpa using congrArg Fin.val h), ?_⟩
+  intro i j
+  rw [cycle_adj, path_adj]
+  have := i.isLt; have := j.isLt
+  constructor <;> intro h <;> simp only at h ⊢ <;> omega
 
-private lemma complFive : HasInduced (antiholeGraph 5) (cycleGraph 5) := by
-  let f : Fin 5 → Fin 5 := fun i => ⟨(2 * i.val) % 5, Nat.mod_lt _ (by omega)⟩
-  have hi : ∀ i j, f i = f j → i = j := by dsimp only [f]; decide
-  have he : ∀ i j, (antiholeGraph 5).adj (f i) (f j) ↔ (cycleGraph 5).adj i j := by
-    dsimp only [f]; decide
-  exact ⟨f, hi, he⟩
+lemma C5_in_A5 : HasInduced (antiholeGraph 5) (cycleGraph 5) :=
+  ⟨![0, 2, 4, 1, 3], by decide, by decide⟩
 
-private lemma characterization {n : Nat} (G : SimpleGraph n) :
-    IsMO104833 G ↔
-      ¬ HasInduced G (pathGraph 6) ∧
-      ¬ HasInduced G (cycleGraph 5) ∧
-      (∀ k, k ≥ 6 → ¬ HasInduced G (antiholeGraph k)) := by
+lemma P4_in_P6 : HasInduced (pathGraph 6) (pathGraph 4) :=
+  ⟨![0, 1, 2, 3], by decide, by decide⟩
+
+lemma P4_in_C5 : HasInduced (cycleGraph 5) (pathGraph 4) :=
+  ⟨![0, 1, 2, 3], by decide, by decide⟩
+
+lemma P4_in_A (k : ℕ) (hk : 6 ≤ k) : HasInduced (antiholeGraph k) (pathGraph 4) := by
+  refine ⟨fun i => ⟨(![1, 3, 0, 2] : Fin 4 → ℕ) i, by fin_cases i <;> simp <;> omega⟩,
+    ?_, ?_⟩
+  · intro i j h
+    have := congrArg Fin.val h
+    fin_cases i <;> fin_cases j <;> simp_all
+  · intro i j
+    rw [anti_adj, path_adj]
+    fin_cases i <;> fin_cases j <;> simp <;> omega
+
+lemma C4_in_A (k : ℕ) (hk : 6 ≤ k) : HasInduced (antiholeGraph k) (cycleGraph 4) := by
+  refine ⟨fun i => ⟨(![0, 3, 1, 4] : Fin 4 → ℕ) i, by fin_cases i <;> simp <;> omega⟩,
+    ?_, ?_⟩
+  · intro i j h
+    have := congrArg Fin.val h
+    fin_cases i <;> fin_cases j <;> simp_all
+  · intro i j
+    rw [anti_adj, cycle_adj]
+    fin_cases i <;> fin_cases j <;> simp <;> omega
+
+lemma t1 : ¬ HasInduced (cycleGraph 6) (pathGraph 6) := not_induced_of_srch _ _ (by decide)
+lemma t2 : ¬ HasInduced (antiholeGraph 8) (cycleGraph 7) := not_induced_of_srch _ _ (by decide)
+lemma t3 : ¬ HasInduced (antiholeGraph 8) (antiholeGraph 7) := not_induced_of_srch _ _ (by decide)
+lemma t4 : ¬ HasInduced (antiholeGraph 8) (antiholeGraph 6) := not_induced_of_srch _ _ (by decide)
+lemma t5 : ¬ HasInduced (cycleGraph 6) (cycleGraph 5) := not_induced_of_srch _ _ (by decide)
+lemma t6 : ¬ HasInduced (cycleGraph 6) (antiholeGraph 6) := not_induced_of_srch _ _ (by decide)
+lemma t7 : ¬ HasInduced (pathGraph 6) (cycleGraph 5) := not_induced_of_srch _ _ (by decide)
+lemma t8 : ¬ HasInduced (pathGraph 6) (antiholeGraph 5) := not_induced_of_srch _ _ (by decide)
+lemma t9 : ¬ HasInduced (pathGraph 6) (antiholeGraph 6) := not_induced_of_srch _ _ (by decide)
+lemma t10 : ¬ HasInduced (antiholeGraph 6) (cycleGraph 5) := not_induced_of_srch _ _ (by decide)
+lemma t11 : ¬ HasInduced (antiholeGraph 6) (antiholeGraph 5) := not_induced_of_srch _ _ (by decide)
+lemma t12 : ¬ HasInduced (antiholeGraph 6) (pathGraph 6) := not_induced_of_srch _ _ (by decide)
+lemma t13 : ¬ HasInduced (antiholeGraph 8) (cycleGraph 5) := not_induced_of_srch _ _ (by decide)
+lemma t14 : ¬ HasInduced (antiholeGraph 8) (antiholeGraph 5) := not_induced_of_srch _ _ (by decide)
+lemma t15 : ¬ HasInduced (antiholeGraph 8) (pathGraph 6) := not_induced_of_srch _ _ (by decide)
+
+/-! ### the characterization -/
+
+lemma mo_iff {n : ℕ} (G : SimpleGraph n) : IsMO104833 G ↔ Char G := by
   constructor
-  · rintro ⟨hb, h6, he, hp⟩
-    refine ⟨hp, (hb 5 (by omega) (by decide)).1, ?_⟩
-    intro k hk
-    by_cases h : k = 6
-    · subst k
-      exact h6
-    · by_cases ho : k % 2 = 1
-      · exact (hb k (by omega) ho).2
-      · exact (he k (by omega) (by omega)).2
-  · rintro ⟨hp, h5, ha⟩
-    refine ⟨?_, ha 6 (by omega), ?_, hp⟩
-    · intro k hk ho
-      by_cases h : k = 5
-      · subst k
-        exact ⟨h5, fun e => h5 (inducedTrans e complFive)⟩
-      · exact ⟨fun e => hp (inducedTrans e (initialPath (by omega) (by omega))),
-          ha k (by omega)⟩
-    · intro k hk _
-      exact ⟨fun e => hp (inducedTrans e (initialPath (by omega) (by omega))),
-        ha k (by omega)⟩
+  · rintro ⟨hB, h6, hE, hP⟩
+    refine ⟨hP, (hB 5 (by norm_num) (by norm_num)).1, fun k hk => ?_⟩
+    rcases Nat.even_or_odd k with he | ho
+    · by_cases h : k = 6
+      · subst h; exact h6
+      · have := Nat.even_iff.1 he
+        exact (hE k (by omega) this).2
+    · exact (hB k (by omega) (Nat.odd_iff.1 ho)).2
+  · rintro ⟨hP, hC, hA⟩
+    refine ⟨fun k hk hodd => ⟨fun h => ?_, fun h => ?_⟩, hA 6 le_rfl,
+      fun k hk _ => ⟨fun h => hP (ind_trans h (P6_in_C k (by omega))), hA k (by omega)⟩, hP⟩
+    · by_cases h5 : k = 5
+      · subst h5; exact hC h
+      · exact hP (ind_trans h (P6_in_C k (by omega)))
+    · by_cases h5 : k = 5
+      · subst h5; exact hC (ind_trans h C5_in_A5)
+      · exact hA k (by omega) h
 
-private lemma hereditary {n m : Nat} (G : SimpleGraph n) (H : SimpleGraph m)
-    (hg : IsMO104833 G) (e : HasInduced G H) : IsMO104833 H := by
-  rw [characterization] at hg ⊢
-  exact ⟨fun h => hg.1 (inducedTrans e h), fun h => hg.2.1 (inducedTrans e h),
-    fun k hk h => hg.2.2 k hk (inducedTrans e h)⟩
+lemma char_her {n m : ℕ} {G : SimpleGraph n} {H : SimpleGraph m} (hG : Char G)
+    (h : HasInduced G H) : Char H :=
+  ⟨fun h' => hG.1 (ind_trans h h'), fun h' => hG.2.1 (ind_trans h h'),
+    fun k hk h' => hG.2.2 k hk (ind_trans h h')⟩
 
-private def Connected {k : Nat} (K : SimpleGraph k) (root : Fin k) : Prop :=
-  ∀ p : Fin k → Prop, (∀ i j, K.adj i j → (p i ↔ p j)) → ∀ i, p i ↔ p root
+def Conn {m : ℕ} (K : SimpleGraph m) : Prop :=
+  ∀ s : Fin m → Prop, (∀ i j, K.adj i j → s i → s j) → ∀ i j, s i → s j
 
-private lemma chainConnected {k : Nat} {K : SimpleGraph k} (hk : 0 < k)
-    (h : ∀ t (ht : t + 1 < k), K.adj ⟨t, by omega⟩ ⟨t + 1, ht⟩) :
-    Connected K ⟨0, hk⟩ := by
-  intro p hp
-  suffices hh : ∀ t (ht : t < k), p ⟨t, ht⟩ ↔ p ⟨0, hk⟩ from fun i => hh i.val i.isLt
-  intro t
-  induction t with
-  | zero => intro ht; rfl
-  | succ t ih =>
-    intro ht
-    exact (hp _ _ (h t ht)).symm.trans (ih (by omega))
-
-private lemma antiConnected {k : Nat} (hk : 6 ≤ k) :
-    Connected (antiholeGraph k) ⟨0, by omega⟩ := by
-  intro p hp i
-  by_cases hi : i.val = 0
-  · have e : i = ⟨0, by omega⟩ := Fin.ext hi
-    rw [e]
-  · by_cases hn : i.val ≠ 1 ∧ i.val + 1 ≠ k
-    · apply (hp _ _ ?_).symm
-      simp only [antiAdj, cycleGraph]
-      omega
-    · have h03 : (antiholeGraph k).adj ⟨0, by omega⟩ ⟨3, by omega⟩ := by
-        simp only [antiAdj, cycleGraph]
-        omega
-      have h3i : (antiholeGraph k).adj ⟨3, by omega⟩ i := by
-        simp only [antiAdj, cycleGraph]
-        omega
-      exact (hp _ _ h3i).symm.trans (hp _ _ h03).symm
-
-private lemma inducedUnion {n m k : Nat} {G : SimpleGraph n} {H : SimpleGraph m}
-    {K : SimpleGraph k} {root : Fin k} (hc : Connected K root)
-    (e : HasInduced (disjointUnion G H) K) : HasInduced G K ∨ HasInduced H K := by
-  obtain ⟨f, hf, he⟩ := e
-  have side := hc (fun i => (f i).val < n) (by
-    intro i j h
-    have ha := (he i j).mpr h
-    rcases ha with ⟨hi, hj, _⟩ | ⟨hi, hj, _⟩ <;> omega)
-  by_cases hr : (f root).val < n
-  · left
-    have hl i := (side i).mpr hr
-    refine ⟨fun i => ⟨(f i).val, hl i⟩,
-      fun i j e => hf i j (Fin.ext (congrArg (fun x : Fin n => x.val) e)),
-      fun i j => ?_⟩
-    rw [← he i j]
-    change _ ↔ (∃ (hi : (f i).val < n) (hj : (f j).val < n),
-        G.adj ⟨(f i).val, hi⟩ ⟨(f j).val, hj⟩) ∨ _
-    constructor
-    · exact fun h => Or.inl ⟨hl i, hl j, h⟩
-    · rintro (⟨_, _, h⟩ | ⟨hi, _, _⟩)
-      · exact h
-      · exact (Nat.not_lt_of_ge hi (hl i)).elim
-  · right
-    have hl (i : Fin k) : n ≤ (f i).val := Nat.le_of_not_gt fun h => hr ((side i).mp h)
-    let g (i : Fin k) : Fin m := ⟨(f i).val - n, by have := (f i).isLt; omega⟩
-    refine ⟨g, fun i j e => hf i j (Fin.ext ?_), fun i j => ?_⟩
-    · have hh := congrArg Fin.val e
-      change (f i).val - n = (f j).val - n at hh
-      have hi := hl i
-      have hj := hl j
-      omega
-    · rw [← he i j]
+lemma conn_of_chain {m : ℕ} (K : SimpleGraph m)
+    (h : ∀ t (ht : t + 1 < m), K.adj ⟨t, by omega⟩ ⟨t + 1, ht⟩) : Conn K := by
+  intro s hs i j hi
+  have hm : 0 < m := by have := i.isLt; omega
+  have key : ∀ t (ht : t < m), (s ⟨0, hm⟩ ↔ s ⟨t, ht⟩) := by
+    intro t
+    induction t with
+    | zero => intro _; exact Iff.rfl
+    | succ t ih =>
+      intro ht
+      have := ih (by omega)
       constructor
-      · exact fun h => Or.inr ⟨hl i, hl j, h⟩
-      · rintro (⟨hi, _, _⟩ | ⟨_, _, h⟩)
-        · exact (Nat.not_lt_of_ge (hl i) hi).elim
-        · exact h
+      · intro h0; exact hs _ _ (h t ht) (this.1 h0)
+      · intro h1; exact this.2 (hs _ _ (K.symm _ _ (h t ht)) h1)
+  exact (key j.val j.isLt).1 ((key i.val i.isLt).2 hi)
 
-private lemma unionClosed {n m : Nat} (G : SimpleGraph n) (H : SimpleGraph m)
-    (hg : IsMO104833 G) (hh : IsMO104833 H) : IsMO104833 (disjointUnion G H) := by
-  rw [characterization] at hg hh ⊢
-  refine ⟨?_, ?_, ?_⟩
-  · intro e
-    have hc : Connected (pathGraph 6) 0 :=
-      chainConnected (by omega) (fun _ _ => Or.inl rfl)
-    exact (inducedUnion hc e).elim hg.1 hh.1
-  · intro e
-    have hc : Connected (cycleGraph 5) 0 :=
-      chainConnected (by omega) (fun _ _ => ⟨by omega, Or.inl rfl⟩)
-    exact (inducedUnion hc e).elim hg.2.1 hh.2.1
-  · intro k hk e
-    exact (inducedUnion (antiConnected hk) e).elim (hg.2.2 k hk) (hh.2.2 k hk)
+lemma conn_P6 : Conn (pathGraph 6) := conn_of_chain _ (fun t ht => by rw [path_adj]; simp)
+lemma conn_C5 : Conn (cycleGraph 5) := conn_of_chain _ (fun t ht => by rw [cycle_adj]; simp)
 
-private lemma twoNeighbors {k : Nat} (hk : 3 ≤ k) (i : Fin k) :
-    ∃ a b : Fin k, a ≠ b ∧ (cycleGraph k).adj i a ∧ (cycleGraph k).adj i b := by
-  let a : Fin k := ⟨if i.val + 1 < k then i.val + 1 else 0, by split <;> omega⟩
-  let b : Fin k := ⟨if i.val = 0 then k - 1 else i.val - 1, by split <;> omega⟩
-  refine ⟨a, b, ?_, ?_, ?_⟩
-  · simp only [ne_eq, Fin.ext_iff, a, b]
-    split <;> split <;> omega
-  · simp only [cycleGraph, a]
-    split <;> omega
-  · simp only [cycleGraph, b]
-    split <;> omega
-
-private def NoUniversal {k : Nat} (K : SimpleGraph k) : Prop :=
-  ∀ i, ∃ j, i ≠ j ∧ ¬ K.adj i j
-
-private lemma pathNoUniversal : NoUniversal (pathGraph 6) := by
-  unfold NoUniversal
-  decide
-
-private lemma fiveNoUniversal : NoUniversal (cycleGraph 5) := by
-  unfold NoUniversal
-  decide
-
-private lemma antiNoUniversal {k : Nat} (hk : 6 ≤ k) : NoUniversal (antiholeGraph k) := by
-  intro i
-  obtain ⟨j, _, _, h, _⟩ := twoNeighbors (by omega) i
-  have hne : i ≠ j := by
-    rintro rfl
-    exact (cycleGraph k).loopless i h
-  exact ⟨j, hne, fun ha => ha.2 h⟩
-
-private lemma avoidsLast {n k : Nat} {G : SimpleGraph (n + 1)} {K : SimpleGraph k}
-    (hub : ∀ u v, u.val = n → v.val < n → G.adj u v) (hn : NoUniversal K)
-    {f : Fin k → Fin (n + 1)} (hf : Function.Injective f)
-    (he : ∀ i j, G.adj (f i) (f j) ↔ K.adj i j) (i : Fin k) : (f i).val < n := by
-  by_contra! hi
-  obtain ⟨j, hij, hj⟩ := hn i
-  have hne : (f i).val ≠ (f j).val := fun e => hij (hf (Fin.ext e))
-  have hi' := (f i).isLt
-  have hj' := (f j).isLt
-  exact hj ((he i j).mp (hub _ _ (by omega) (by omega)))
-
-private lemma inducedApex {n k : Nat} {G : SimpleGraph n} {K : SimpleGraph k}
-    (hn : NoUniversal K) (e : HasInduced (addUniversal G) K) : HasInduced G K := by
-  obtain ⟨f, hf, he⟩ := e
-  have hl := avoidsLast (G := addUniversal G) (fun _ _ hi hj => Or.inr (Or.inl ⟨hi, hj⟩)) hn hf he
-  refine ⟨fun i => ⟨(f i).val, hl i⟩,
-    fun i j e => hf i j (Fin.ext (congrArg (fun x : Fin n => x.val) e)),
-    fun i j => ?_⟩
-  rw [← he i j]
-  constructor
-  · exact fun h => Or.inl ⟨hl i, hl j, h⟩
-  · rintro (⟨_, _, h⟩ | ⟨hi, _⟩ | ⟨hj, _⟩)
-    · exact h
-    · exact ((Nat.ne_of_lt (hl i)) hi).elim
-    · exact ((Nat.ne_of_lt (hl j)) hj).elim
-
-private lemma apexClosed {n : Nat} (G : SimpleGraph n) (hg : IsMO104833 G) :
-    IsMO104833 (addUniversal G) := by
-  rw [characterization] at hg ⊢
-  exact ⟨fun e => hg.1 (inducedApex pathNoUniversal e),
-    fun e => hg.2.1 (inducedApex fiveNoUniversal e),
-    fun k hk e => hg.2.2 k hk (inducedApex (antiNoUniversal hk) e)⟩
-
-private lemma noFriendship {m k : Nat} {K : SimpleGraph k} (hn : NoUniversal K)
-    (a b c : Fin k) (hbc : b ≠ c) (hab : K.adj a b) (hac : K.adj a c) :
-    ¬ HasInduced (friendshipGraph m) K := by
-  rintro ⟨f, hf, he⟩
-  have hl := avoidsLast (G := friendshipGraph m) (fun _ _ hi hj => Or.inl ⟨hi, hj⟩) hn hf he
-  have ha := hl a
-  have hb := hl b
-  have hc := hl c
-  have e₁ := (he a b).mpr hab
-  have e₂ := (he a c).mpr hac
-  simp only [friendshipGraph] at e₁ e₂
-  exact hbc (hf b c (Fin.ext (by omega)))
-
-private lemma friendship (m : Nat) : IsMO104833 (friendshipGraph m) := by
-  rw [characterization]
-  refine ⟨noFriendship pathNoUniversal 1 0 2 (by decide) (by decide) (by decide),
-    noFriendship fiveNoUniversal 1 0 2 (by decide) (by decide) (by decide), ?_⟩
-  intro k hk
-  apply noFriendship (antiNoUniversal hk) ⟨0, by omega⟩ ⟨2, by omega⟩ ⟨3, by omega⟩
-  · intro e
-    have h := congrArg Fin.val e
-    change 2 = 3 at h
-    omega
-  · simp only [antiAdj, cycleGraph]
-    omega
-  · simp only [antiAdj, cycleGraph]
-    omega
-
-private lemma compPathFour : HasInduced (complGraph (pathGraph 4)) (pathGraph 4) := by
-  let f (i : Fin 4) : Fin 4 := if i.val = 0 then 2 else if i.val = 1 then 0
-    else if i.val = 2 then 3 else 1
-  have hi : ∀ i j, f i = f j → i = j := by dsimp only [f]; decide
-  have he : ∀ i j, (f i ≠ f j ∧ ¬ (pathGraph 4).adj (f i) (f j)) ↔
-      (pathGraph 4).adj i j := by dsimp only [f]; decide
-  exact ⟨f, hi, he⟩
-
-private lemma cograph {n : Nat} (G : SimpleGraph n) (h : ¬ HasInduced G (pathGraph 4)) :
-    IsMO104833 G := by
-  rw [characterization]
-  have hp : HasInduced (pathGraph 6) (pathGraph 4) :=
-    ⟨fun i => ⟨i.val, by omega⟩, fun _ _ e => Fin.ext (congrArg (fun x : Fin 6 => x.val) e),
-      fun _ _ => Iff.rfl⟩
-  exact ⟨fun e => h (inducedTrans e hp),
-    fun e => h (inducedTrans e (initialPath (by omega) (by omega))),
-    fun k hk e => h (inducedTrans e (inducedTrans
-      (inducedCompl (initialPath (by omega) (by omega))) compPathFour))⟩
-
-private lemma splitInduced {n m : Nat} {G : SimpleGraph n} {H : SimpleGraph m}
-    (hs : IsSplit G) (e : HasInduced G H) : IsSplit H := by
-  obtain ⟨p, hc, hi⟩ := hs
-  obtain ⟨f, hf, he⟩ := e
-  exact ⟨p ∘ f, fun i j hn hp hq => (he i j).mp (hc _ _ (fun h => hn (hf _ _ h)) hp hq),
-    fun i j hp hq h => hi _ _ hp hq ((he i j).mpr h)⟩
-
-private lemma splitOfCompl {n : Nat} {G : SimpleGraph n} (hs : IsSplit (complGraph G)) :
-    IsSplit G := by
-  obtain ⟨p, hc, hi⟩ := hs
-  refine ⟨fun i => ¬ p i, ?_, ?_⟩
-  · intro i j hn hp hq
-    by_contra h
-    exact hi i j hp hq ⟨hn, h⟩
-  · intro i j hp hq h
-    have hn : i ≠ j := by
-      rintro rfl
-      exact G.loopless i h
-    exact (hc i j hn (Classical.not_not.mp hp) (Classical.not_not.mp hq)).2 h
-
-private lemma splitEdge {n : Nat} {G : SimpleGraph n} {p : Fin n → Prop}
-    (hi : ∀ i j, ¬ p i → ¬ p j → ¬ G.adj i j)
-    {i j : Fin n} (h : G.adj i j) : p i ∨ p j := by
-  by_contra! hh
-  exact hi i j hh.1 hh.2 h
-
-private lemma splitNonedge {n : Nat} {G : SimpleGraph n} {p : Fin n → Prop}
-    (hc : ∀ i j, i ≠ j → p i → p j → G.adj i j)
-    {i j : Fin n} (hn : i ≠ j) (h : ¬ G.adj i j) : ¬ (p i ∧ p j) :=
-  fun hp => h (hc i j hn hp.1 hp.2)
-
-private lemma noSplitTwoEdges {n : Nat} {G : SimpleGraph n} (a b c d : Fin n)
-    (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c) (hbd : b ≠ d)
-    (eab : G.adj a b) (ecd : G.adj c d)
-    (nac : ¬ G.adj a c) (nad : ¬ G.adj a d) (nbc : ¬ G.adj b c) (nbd : ¬ G.adj b d) :
-    ¬ IsSplit G := by
-  rintro ⟨p, hc, hi⟩
-  have he₁ := splitEdge hi eab
-  have he₂ := splitEdge hi ecd
-  have hn₁ := splitNonedge hc hac nac
-  have hn₂ := splitNonedge hc had nad
-  have hn₃ := splitNonedge hc hbc nbc
-  have hn₄ := splitNonedge hc hbd nbd
-  tauto
-
-private lemma fiveNotSplit : ¬ IsSplit (cycleGraph 5) := by
-  rintro ⟨p, hc, hi⟩
-  have he₁ := splitEdge hi (i := 0) (j := 1) (by decide)
-  have he₂ := splitEdge hi (i := 2) (j := 3) (by decide)
-  have he₃ := splitEdge hi (i := 3) (j := 4) (by decide)
-  have hn₁ := splitNonedge hc (i := 0) (j := 2) (by decide) (by decide)
-  have hn₂ := splitNonedge hc (i := 0) (j := 3) (by decide) (by decide)
-  have hn₃ := splitNonedge hc (i := 1) (j := 3) (by decide) (by decide)
-  have hn₄ := splitNonedge hc (i := 1) (j := 4) (by decide) (by decide)
-  tauto
-
-private lemma splitMem {n : Nat} (G : SimpleGraph n) (hs : IsSplit G) : IsMO104833 G := by
-  rw [characterization]
-  refine ⟨?_, fun e => fiveNotSplit (splitInduced hs e), ?_⟩
-  · intro e
-    exact noSplitTwoEdges (G := pathGraph 6) 0 1 4 5 (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (splitInduced hs e)
-  · intro k hk e
-    have h := splitOfCompl (G := cycleGraph k) (splitInduced hs e)
-    refine noSplitTwoEdges (G := cycleGraph k) ⟨0, by omega⟩ ⟨1, by omega⟩
-      ⟨3, by omega⟩ ⟨4, by omega⟩ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ h
-    all_goals first
-      | exact ⟨by omega, Or.inl rfl⟩
-      | solve
-        | simp only [ne_eq, Fin.ext_iff, cycleGraph] <;> omega
-      | trace_state
-
-private lemma cycleDegree {k : Nat} {u a b c : Fin k}
-    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (ha : (cycleGraph k).adj u a) (hb : (cycleGraph k).adj u b)
-    (hc : (cycleGraph k).adj u c) : False := by
-  simp only [ne_eq, Fin.ext_iff] at hab hac hbc
-  simp only [cycleGraph] at ha hb hc
-  omega
-
-private lemma smallerCycle {m n : Nat} (hm : 3 ≤ m) (hmn : m < n) :
-    ¬ HasInduced (cycleGraph n) (cycleGraph m) := by
-  rintro ⟨f, hf, he⟩
-  have closed (i : Fin m) (v : Fin n) (h : (cycleGraph n).adj (f i) v) :
-      ∃ j, f j = v := by
-    obtain ⟨a, b, hab, ha, hb⟩ := twoNeighbors hm i
-    by_cases h₁ : f a = v
-    · exact ⟨a, h₁⟩
-    by_cases h₂ : f b = v
-    · exact ⟨b, h₂⟩
-    have hinj : f a ≠ f b := fun e => hab (hf a b e)
-    exact (cycleDegree hinj h₁ h₂ ((he i a).mpr ha) ((he i b).mpr hb) h).elim
-  have hconn : Connected (cycleGraph n) ⟨0, by omega⟩ :=
-    chainConnected (by omega) (fun _ _ => ⟨by omega, Or.inl rfl⟩)
-  have same := hconn (fun v => ∃ j, f j = v) (by
-    intro i j hij
+lemma conn_A (k : ℕ) (hk : 6 ≤ k) : Conn (antiholeGraph k) := by
+  intro s hs
+  have A : ∀ a b (ha : a < k) (hb : b < k), a ≠ b →
+      ¬ (a + 1 = b ∨ b + 1 = a ∨ (a = 0 ∧ b + 1 = k) ∨ (b = 0 ∧ a + 1 = k)) →
+      (s ⟨a, ha⟩ ↔ s ⟨b, hb⟩) := by
+    intro a b ha hb hab hn
     constructor
-    · rintro ⟨a, rfl⟩
-      exact closed a j hij
-    · rintro ⟨a, rfl⟩
-      exact closed a i ((cycleGraph n).symm _ _ hij))
-  let a : Fin m := ⟨0, by omega⟩
-  have atZero := (same (f a)).mp ⟨a, rfl⟩
-  have hcard := Fintype.card_le_of_surjective f (fun v => (same v).mpr atZero)
-  simp only [Fintype.card_fin] at hcard
-  omega
+    · exact hs ⟨a, ha⟩ ⟨b, hb⟩ (by rw [anti_adj]; simp only; omega)
+    · exact hs ⟨b, hb⟩ ⟨a, ha⟩ (by rw [anti_adj]; simp only; omega)
+  have key : ∀ i : Fin k, (s ⟨0, by omega⟩ ↔ s i) := by
+    rintro ⟨t, ht⟩
+    by_cases h0 : t = 0
+    · subst h0; exact Iff.rfl
+    by_cases h1 : t = 1
+    · exact (A 0 3 (by omega) (by omega) (by omega) (by omega)).trans
+        (A 3 t (by omega) ht (by omega) (by omega))
+    by_cases h2 : t + 1 = k
+    · exact (A 0 2 (by omega) (by omega) (by omega) (by omega)).trans
+        (A 2 t (by omega) ht (by omega) (by omega))
+    exact A 0 t (by omega) ht (by omega) (by omega)
+  intro i j hi
+  exact (key j).1 ((key i).2 hi)
 
-private def TwoColorable {n : Nat} (G : SimpleGraph n) : Prop :=
-  ∃ p : Fin n → Prop, ∀ i j, G.adj i j → (p i ↔ ¬ p j)
+lemma du_split {n m k : ℕ} (G : SimpleGraph n) (H : SimpleGraph m) (K : SimpleGraph k)
+    (hK : Conn K) (h : HasInduced (disjointUnion G H) K) : HasInduced G K ∨ HasInduced H K := by
+  obtain ⟨f, hf, hfa⟩ := h
+  have side : ∀ i j, K.adj i j → ((f i).val < n → (f j).val < n) := by
+    intro i j hij hi
+    rcases (hfa i j).2 hij with ⟨_, hv, _⟩ | ⟨hu, _, _⟩
+    · exact hv
+    · omega
+  have side2 : ∀ i j, K.adj i j → (n ≤ (f i).val → n ≤ (f j).val) := by
+    intro i j hij hi
+    rcases (hfa i j).2 hij with ⟨hu, _, _⟩ | ⟨_, hv, _⟩
+    · omega
+    · exact hv
+  rcases Nat.eq_zero_or_pos k with hk | hk
+  · left; subst hk; exact ⟨fun i => i.elim0, fun i => i.elim0, fun i => i.elim0⟩
+  by_cases h0 : (f ⟨0, hk⟩).val < n
+  · left
+    have hall : ∀ i, (f i).val < n := fun i => hK (fun i => (f i).val < n) side _ i h0
+    refine ⟨fun i => ⟨(f i).val, hall i⟩,
+      fun i j h => hf _ _ (Fin.ext (by simpa using congrArg Fin.val h)), fun i j => ?_⟩
+    rw [← hfa i j]
+    constructor
+    · intro hg; exact Or.inl ⟨hall i, hall j, hg⟩
+    · rintro (⟨_, _, hg⟩ | ⟨hu, _, _⟩)
+      · exact hg
+      · exact absurd (hall i) (by omega)
+  · right
+    have hall : ∀ i, n ≤ (f i).val := fun i =>
+      hK (fun i => n ≤ (f i).val) side2 ⟨0, hk⟩ i (by omega)
+    refine ⟨fun i => ⟨(f i).val - n, by have := (f i).isLt; omega⟩,
+      fun i j h => hf _ _ (Fin.ext (by
+        have := congrArg Fin.val h; simp at this; have := hall i; have := hall j; omega)),
+      fun i j => ?_⟩
+    rw [← hfa i j]
+    constructor
+    · intro hh; exact Or.inr ⟨hall i, hall j, hh⟩
+    · rintro (⟨hu, _, _⟩ | ⟨_, _, hh⟩)
+      · exact absurd hu (by have := hall i; omega)
+      · exact hh
 
-private lemma pathTwoColor : TwoColorable (pathGraph 6) := by
-  refine ⟨fun i => i.val % 2 = 0, fun i j h => ?_⟩
-  simp only [pathGraph] at h
-  omega
+lemma char_du {n m : ℕ} {G : SimpleGraph n} {H : SimpleGraph m} (hG : Char G) (hH : Char H) :
+    Char (disjointUnion G H) := by
+  refine ⟨fun h => ?_, fun h => ?_, fun k hk h => ?_⟩
+  · rcases du_split G H _ conn_P6 h with h' | h'
+    · exact hG.1 h'
+    · exact hH.1 h'
+  · rcases du_split G H _ conn_C5 h with h' | h'
+    · exact hG.2.1 h'
+    · exact hH.2.1 h'
+  · rcases du_split G H _ (conn_A k hk) h with h' | h'
+    · exact hG.2.2 k hk h'
+    · exact hH.2.2 k hk h'
 
-private lemma sixTwoColor : TwoColorable (cycleGraph 6) := by
-  refine ⟨fun i => i.val % 2 = 0, fun i j h => ?_⟩
-  simp only [cycleGraph] at h
-  omega
+lemma au_split {n k : ℕ} (G : SimpleGraph n) (K : SimpleGraph k)
+    (hK : ∀ i, ∃ j, j ≠ i ∧ ¬ K.adj i j) (h : HasInduced (addUniversal G) K) :
+    HasInduced G K := by
+  obtain ⟨f, hf, hfa⟩ := h
+  have hall : ∀ i, (f i).val < n := by
+    intro i
+    by_contra hc
+    have hi : (f i).val = n := by have := (f i).isLt; omega
+    obtain ⟨j, hji, hnadj⟩ := hK i
+    have hj : (f j).val < n := by
+      have := (f j).isLt
+      have : (f j).val ≠ n := fun e => hji (hf _ _ (Fin.ext (by omega)))
+      omega
+    exact hnadj ((hfa i j).1 (Or.inr (Or.inl ⟨hi, hj⟩)))
+  refine ⟨fun i => ⟨(f i).val, hall i⟩,
+    fun i j h => hf _ _ (Fin.ext (by simpa using congrArg Fin.val h)), fun i j => ?_⟩
+  rw [← hfa i j]
+  constructor
+  · intro hg; exact Or.inl ⟨hall i, hall j, hg⟩
+  · rintro (⟨_, _, hg⟩ | ⟨hu, _⟩ | ⟨hv, _⟩)
+    · exact hg
+    · exact absurd (hall i) (by omega)
+    · exact absurd (hall j) (by omega)
 
-private lemma coloredNoFive {n : Nat} {G : SimpleGraph n} (hc : TwoColorable G) :
-    ¬ HasInduced G (cycleGraph 5) := by
-  obtain ⟨p, hp⟩ := hc
-  rintro ⟨f, _, he⟩
-  have h01 := hp _ _ ((he 0 1).mpr (by decide))
-  have h12 := hp _ _ ((he 1 2).mpr (by decide))
-  have h23 := hp _ _ ((he 2 3).mpr (by decide))
-  have h34 := hp _ _ ((he 3 4).mpr (by decide))
-  have h40 := hp _ _ ((he 4 0).mpr (by decide))
-  tauto
+lemma nodom_A (k : ℕ) (hk : 6 ≤ k) : ∀ i : Fin k, ∃ j, j ≠ i ∧ ¬ (antiholeGraph k).adj i j := by
+  intro i
+  refine ⟨⟨if i.val + 1 < k then i.val + 1 else 0, by split_ifs <;> omega⟩, ?_, ?_⟩
+  · intro h; have := congrArg Fin.val h; simp only at this; split_ifs at this <;> omega
+  · rw [anti_adj]; simp only; split_ifs <;> omega
 
-private lemma coloredNoAntiSix {n : Nat} {G : SimpleGraph n} (hc : TwoColorable G) :
-    ¬ HasInduced G (antiholeGraph 6) := by
-  obtain ⟨p, hp⟩ := hc
-  rintro ⟨f, _, he⟩
-  have h02 := hp _ _ ((he 0 2).mpr (by decide))
-  have h24 := hp _ _ ((he 2 4).mpr (by decide))
-  have h40 := hp _ _ ((he 4 0).mpr (by decide))
-  tauto
+lemma char_au {n : ℕ} {G : SimpleGraph n} (hG : Char G) : Char (addUniversal G) :=
+  ⟨fun h => hG.1 (au_split G _ (by decide) h), fun h => hG.2.1 (au_split G _ (by decide) h),
+    fun k hk h => hG.2.2 k hk (au_split G _ (nodom_A k hk) h)⟩
 
-private lemma fourMem : IsMO104833 (cycleGraph 4) := by
-  rw [characterization]
-  exact ⟨tooSmall _ _ (by omega), tooSmall _ _ (by omega), fun k hk => tooSmall _ _ (by omega)⟩
+lemma fr_noP4 (m : ℕ) : ¬ HasInduced (friendshipGraph m) (pathGraph 4) := by
+  rintro ⟨f, hf, hfa⟩
+  have nodom : ∀ i : Fin 4, ∃ j, j ≠ i ∧ ¬ (pathGraph 4).adj i j := by decide
+  have hall : ∀ i, (f i).val < 2 * m := by
+    intro i; by_contra hc
+    have hi : (f i).val = 2 * m := by have := (f i).isLt; omega
+    obtain ⟨j, hji, hn⟩ := nodom i
+    have hj : (f j).val < 2 * m := by
+      have := (f j).isLt
+      have : (f j).val ≠ 2 * m := fun e => hji (hf _ _ (Fin.ext (by omega)))
+      omega
+    exact hn ((hfa i j).1 (Or.inl ⟨hi, hj⟩))
+  have h01 := (hfa 0 1).2 (by decide)
+  have h12 := (hfa 1 2).2 (by decide)
+  have h0 := hall 0; have h1 := hall 1; have h2 := hall 2
+  have : (f 0).val = (f 2).val := by
+    simp only [friendshipGraph] at h01 h12
+    omega
+  exact absurd (hf 0 2 (Fin.ext this)) (by decide)
 
-private lemma sixMem : IsMO104833 (cycleGraph 6) := by
-  rw [characterization]
-  refine ⟨?_, coloredNoFive sixTwoColor, ?_⟩
-  · rintro ⟨f, hf, he⟩
-    have hs : Function.Surjective f := Finite.injective_iff_surjective.mp hf
-    obtain ⟨a, b, hab, ha, hb⟩ := twoNeighbors (by omega) (f 0)
-    obtain ⟨i, rfl⟩ := hs a
-    obtain ⟨j, rfl⟩ := hs b
-    have endpoint : ∀ t : Fin 6, (pathGraph 6).adj 0 t → t = 1 := by decide
-    exact hab (congrArg f ((endpoint _ ((he 0 i).mp ha)).trans
-      (endpoint _ ((he 0 j).mp hb)).symm))
-  · intro k hk
-    by_cases h : k = 6
-    · subst k
-      exact coloredNoAntiSix sixTwoColor
-    · exact tooSmall _ _ (by omega)
+lemma cograph {n : ℕ} (G : SimpleGraph n) (h : ¬ HasInduced G (pathGraph 4)) : Char G :=
+  ⟨fun h' => h (ind_trans h' P4_in_P6), fun h' => h (ind_trans h' P4_in_C5),
+    fun k hk h' => h (ind_trans h' (P4_in_A k hk))⟩
 
-private lemma pathSeparation :
-    IsBerge (pathGraph 6) ∧ (∀ k, k ≥ 5 → ¬ HasInduced (pathGraph 6) (antiholeGraph k)) ∧
-      ¬ IsMO104833 (pathGraph 6) := by
-  have h5 := coloredNoFive pathTwoColor
-  have ha : ∀ k, k ≥ 5 → ¬ HasInduced (pathGraph 6) (antiholeGraph k) := by
-    intro k hk
-    by_cases h : k = 5
-    · subst k
-      exact fun e => h5 (inducedTrans e complFive)
-    · by_cases h' : k = 6
-      · subst k
-        exact coloredNoAntiSix pathTwoColor
-      · exact tooSmall _ _ (by omega)
-  refine ⟨?_, ha, fun h => h.2.2.2 (inducedRefl _)⟩
-  intro k hk ho
-  refine ⟨?_, ha k hk⟩
-  by_cases h : k = 5
-  · subst k
-    exact h5
-  · exact tooSmall _ _ (by omega)
+lemma split_her {n m : ℕ} (G : SimpleGraph n) (H : SimpleGraph m) (hs : IsSplit G)
+    (h : HasInduced G H) : IsSplit H := by
+  obtain ⟨c, h1, h2⟩ := hs
+  obtain ⟨f, hf, hfa⟩ := h
+  exact ⟨fun i => c (f i), fun u v huv hu hv => (hfa u v).1 (h1 _ _ (fun e => huv (hf _ _ e)) hu hv),
+    fun u v hu hv hadj => h2 _ _ hu hv ((hfa u v).2 hadj)⟩
 
-private lemma fiveSeparation :
-    ¬ HasInduced (cycleGraph 5) (pathGraph 6) ∧
-    (∀ k, k ≥ 6 → ¬ HasInduced (cycleGraph 5) (antiholeGraph k)) ∧
-    ¬ IsMO104833 (cycleGraph 5) :=
-  ⟨tooSmall _ _ (by omega), fun k hk => tooSmall _ _ (by omega),
-    fun h => (h.1 5 (by omega) (by decide)).1 (inducedRefl _)⟩
+lemma notsplit_bool {m : ℕ} (H : SimpleGraph m)
+    (hb : ∀ c : Fin m → Bool, ¬ ((∀ u v, u ≠ v → c u = true → c v = true → H.adj u v) ∧
+      (∀ u v, c u = false → c v = false → ¬ H.adj u v))) : ¬ IsSplit H := by
+  rintro ⟨c, h1, h2⟩
+  classical
+  apply hb (fun i => decide (c i))
+  exact ⟨fun u v huv hu hv => h1 u v huv (by simpa using hu) (by simpa using hv),
+    fun u v hu hv => h2 u v (by simpa using hu) (by simpa using hv)⟩
 
-private lemma antiNoThreeNonedges {n m : Nat} {K : SimpleGraph m} (u a b c : Fin m)
-    (hua : u ≠ a) (hub : u ≠ b) (huc : u ≠ c)
-    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (ha : ¬ K.adj u a) (hb : ¬ K.adj u b) (hc : ¬ K.adj u c) :
-    ¬ HasInduced (antiholeGraph n) K := by
-  rintro ⟨f, hf, he⟩
-  have edge (v : Fin m) (hn : u ≠ v) (hv : ¬ K.adj u v) :
-      (cycleGraph n).adj (f u) (f v) := by
-    by_contra h
-    exact hv ((he u v).mp ⟨fun e => hn (hf u v e), h⟩)
-  exact cycleDegree (fun e => hab (hf a b e)) (fun e => hac (hf a c e))
-    (fun e => hbc (hf b c e)) (edge a hua ha) (edge b hub hb) (edge c huc hc)
+lemma ns_P6 : ¬ IsSplit (pathGraph 6) := notsplit_bool _ (by decide)
+lemma ns_C5 : ¬ IsSplit (cycleGraph 5) := notsplit_bool _ (by decide)
+lemma ns_C4 : ¬ IsSplit (cycleGraph 4) := notsplit_bool _ (by decide)
 
-private lemma antiNoPath (n : Nat) : ¬ HasInduced (antiholeGraph n) (pathGraph 6) :=
-  antiNoThreeNonedges (K := pathGraph 6) 0 2 3 4
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide)
+lemma split_char {n : ℕ} (G : SimpleGraph n) (hs : IsSplit G) : Char G :=
+  ⟨fun h => ns_P6 (split_her _ _ hs h), fun h => ns_C5 (split_her _ _ hs h),
+    fun k hk h => ns_C4 (split_her _ _ hs (ind_trans h (C4_in_A k hk)))⟩
 
-private lemma antiBerge {n : Nat} (hn : n = 6 ∨ n = 8) : IsBerge (antiholeGraph n) := by
-  intro k hk ho
-  by_cases h5 : k = 5
-  · subst k
-    have ha : ¬ HasInduced (antiholeGraph n) (antiholeGraph 5) :=
-      fun e => smallerCycle (by omega) (by omega) (inducedOfCompl e)
-    exact ⟨fun e => ha (inducedTrans e fiveCompl), ha⟩
-  · by_cases h7 : n = 8 ∧ k = 7
-    · obtain ⟨rfl, rfl⟩ := h7
-      exact ⟨antiNoThreeNonedges (K := cycleGraph 7) 0 2 3 4
-        (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-        (by decide) (by decide) (by decide),
-        fun e => smallerCycle (by omega) (by omega) (inducedOfCompl e)⟩
-    · exact ⟨tooSmall _ _ (by omega), tooSmall _ _ (by omega)⟩
+end OMA.P104833
 
-private lemma sixSeparation :
-    IsBerge (antiholeGraph 6) ∧ ¬ HasInduced (antiholeGraph 6) (pathGraph 6) ∧
-      ¬ IsMO104833 (antiholeGraph 6) :=
-  ⟨antiBerge (Or.inl rfl), antiNoPath 6, fun h => h.2.1 (inducedRefl _)⟩
+open OMA.S_mo_104833 OMA.P104833
 
-private lemma eightSeparation :
-    IsBerge (antiholeGraph 8) ∧ ¬ HasInduced (antiholeGraph 8) (pathGraph 6) ∧
-    ¬ HasInduced (antiholeGraph 8) (antiholeGraph 6) ∧ ¬ IsMO104833 (antiholeGraph 8) :=
-  ⟨antiBerge (Or.inr rfl), antiNoPath 8,
-    fun e => smallerCycle (by omega) (by omega) (inducedOfCompl e),
-    fun h => (h.2.2.1 8 (by omega) (by decide)).2 (inducedRefl _)⟩
-
-end OMA.S_mo_104833.Helper
-
-open OMA.S_mo_104833.Helper in
 theorem OMA.solution : type_of% @OMA.S_mo_104833.main := by
-  exact ⟨characterization, hereditary, unionClosed, apexClosed, friendship, cograph, splitMem,
-    ⟨fourMem, sixMem⟩, pathSeparation, fiveSeparation, sixSeparation, eightSeparation⟩
+  refine ⟨fun G => mo_iff G, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro n m G H hG hH; rw [mo_iff] at hG ⊢; exact char_her hG hH
+  · intro n m G H hG hH; rw [mo_iff] at hG hH ⊢; exact char_du hG hH
+  · intro n G hG; rw [mo_iff] at hG ⊢; exact char_au hG
+  · intro m; rw [mo_iff]; exact cograph _ (fr_noP4 m)
+  · intro n G h; rw [mo_iff]; exact cograph G h
+  · intro n G h; rw [mo_iff]; exact split_char G h
+  · refine ⟨?_, ?_⟩
+    · rw [mo_iff]
+      exact ⟨ind_card' (by norm_num), ind_card' (by norm_num), fun k hk => ind_card' (by omega)⟩
+    · rw [mo_iff]
+      refine ⟨t1, t5, fun k hk => ?_⟩
+      by_cases h6 : k = 6
+      · subst h6; exact t6
+      · exact ind_card' (by omega)
+  · refine ⟨⟨?_, ?_, fun h => h.2.2.2 (ind_refl _)⟩, ⟨ind_card' (by norm_num),
+      fun k hk => ind_card' (by omega),
+      fun h => (h.1 5 (by norm_num) (by norm_num)).1 (ind_refl _)⟩,
+      ⟨?_, t12, fun h => h.2.1 (ind_refl _)⟩, ⟨?_, t15, t4,
+        fun h => (h.2.2.1 8 le_rfl rfl).2 (ind_refl _)⟩⟩
+    · intro k hk hodd
+      by_cases h5 : k = 5
+      · subst h5; exact ⟨t7, t8⟩
+      · exact ⟨ind_card' (by omega), ind_card' (by omega)⟩
+    · intro k hk
+      by_cases h5 : k = 5
+      · subst h5; exact t8
+      by_cases h6 : k = 6
+      · subst h6; exact t9
+      exact ind_card' (by omega)
+    · intro k hk hodd
+      by_cases h5 : k = 5
+      · subst h5; exact ⟨t10, t11⟩
+      · exact ⟨ind_card' (by omega), ind_card' (by omega)⟩
+    · intro k hk hodd
+      by_cases h5 : k = 5
+      · subst h5; exact ⟨t13, t14⟩
+      by_cases h7 : k = 7
+      · subst h7; exact ⟨t2, t3⟩
+      exact ⟨ind_card' (by omega), ind_card' (by omega)⟩

@@ -26,7 +26,7 @@ const ORIGIN = "https://lefttosolve.com";
 // day in every data centre that had one. (Inlined at build when set, like every NEXT_PUBLIC_* value.)
 const SECTION_FLAGS = (() => {
   try {
-    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}|chemistry=${process.env.NEXT_PUBLIC_CHEMISTRY ?? ""}`;
+    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}|chemistry=${process.env.NEXT_PUBLIC_CHEMISTRY ?? ""}${process.env.NEXT_PUBLIC_CERT_PDF === "1" ? "|cert=1" : ""}${process.env.NEXT_PUBLIC_RANKINGS === "1" ? "|rankings=1" : ""}${process.env.NEXT_PUBLIC_SEARCH === "1" ? "|search=1" : ""}${process.env.NEXT_PUBLIC_LANGS === "1" ? `|langs=1${process.env.LANGS_BUILD}` : ""}`;
   } catch {
     return "";
   }
@@ -37,6 +37,59 @@ const BUILD = (() => {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
   return h.toString(36);
 })();
+// The other languages (docs/languages.md). vinext renders every page with the marks its translations are put on. They are taken
+// off here for everyone who has not chosen a language, so an English page weighs what it did; the pages of those who have are
+// stored apart, one copy for all the languages. Each mark starts with a word made up by this isolate (lib/i18n.ts reads it) and
+// removed from what is sent: a text written by a person cannot pass for a mark, which could cut a payload whose length is written in it.
+const LANGS_ON = (() => {
+  try { return process.env.NEXT_PUBLIC_LANGS === "1"; } catch { return false; }
+})();
+const MARK = Symbol.for("lts.marks");
+const LANG_READER = /(?:^|; )lts_lang=(?:fr|es|zh|hi|pt)(?:;|$)/; // (signed in or not: lib/i18n.ts)
+const readsLang = (req: Request) => LANGS_ON && LANG_READER.test(req.headers.get("cookie") ?? "");
+let unmark: ((s: string) => string) | undefined, forget: (s: string) => string = (s) => s;
+function unmarker(): (s: string) => string {
+  const store = globalThis as unknown as Record<symbol, string | undefined>;
+  const word = store[MARK] ??= `~${Math.random().toString(36).slice(2, 12).padEnd(10, "0")}~`;
+  // In a tag; in a navigation's payload (JSON); in the same payload inside a page's scripts (JSON in a JavaScript text).
+  const html = new RegExp(` data-[a-z]+="${word}[^"]*"`, "g");
+  const group = (one: string, q: string) => {
+    const all = `${one}(?:,${one})*(?:,${q}suppressHydrationWarning${q}:true)?`;
+    return new RegExp(`${all},|,?${all}(?=})`, "g");
+  };
+  const json = group(`"data-[a-z]+":"${word}(?:[^"\\\\]|\\\\.)*"`, '"');
+  const script = group(`\\\\"data-[a-z]+\\\\":\\\\"${word}(?:[^"\\\\]|\\\\[^"\\\\]|\\\\\\\\(?:\\\\["\\\\]|[^"\\\\]))*\\\\"`, '\\\\"');
+  // The head's script (lib/i18n.ts langHead), under the 1,024 characters from which a text is written with its length.
+  const head = new RegExp(`${word}\\{(?:(?!${word})[^])*\\}${word}`, "g");
+  // A page's payload comes in several scripts, and a mark cut between two of them stays (harmless, one or two a page): without the word.
+  const next = '"\\)</script><script>[^"<]*"vinext\\.navigationRuntime"[^"<]*\\.push\\("';
+  const halves = new RegExp([...word].slice(1).map((_, i) => `${word.slice(0, i + 1)}(${next})${word.slice(i + 1)}`).join("|"), "g");
+  forget = (s) => s.replaceAll(word, "").replace(halves, (...m) => m.slice(1, word.length).find((x) => x) as string);
+  return (s) => forget(s.includes(word) ? s.replace(head, "").replace(html, "").replace(json, "").replace(script, "") : s);
+}
+/** vinext's answer, with the marks when `marked` and without them otherwise. Read as it arrives, up to the last whole tag or row. */
+async function render(req: Request, env: unknown, ctx: ExecutionContext, marked: boolean): Promise<Response> {
+  if (!LANGS_ON) return inner.fetch(req, env, ctx);
+  const take = (unmark ??= unmarker());
+  const res = await inner.fetch(req, env, ctx);
+  const type = /^text\/(html|x-component)/.exec(res.headers.get("content-type") ?? "")?.[1];
+  if (!type || !res.body) return res;
+  const clean = marked ? forget : take;
+  const end = type === "html" ? ">" : "\n", from = new TextDecoder("utf-8", { ignoreBOM: true }), to = new TextEncoder();
+  let held = "";
+  const out = new Response(res.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(bytes, c) {
+      const s = from.decode(bytes, { stream: true }), cut = s.lastIndexOf(end) + 1;
+      if (!cut) { held += s; return; }
+      const whole = held + s.slice(0, cut);
+      held = s.slice(cut);
+      c.enqueue(to.encode(clean(whole)));
+    },
+    flush(c) { c.enqueue(to.encode(clean(held + from.decode()))); },
+  })), res);
+  out.headers.delete("content-length");
+  return out;
+}
 const NO_CACHE_HEADERS = ["rsc", "next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch", "next-url", "next-action",
   "x-vinext-interception-context", "x-vinext-interception-id", "x-vinext-mounted-slots", "x-vinext-rsc-render-mode",
   "x-vinext-rsc-state-fingerprint", "authorization", "x-oma-secret"];
@@ -48,6 +101,15 @@ const NO_CACHE_HEADERS = ["rsc", "next-router-state-tree", "next-router-prefetch
 // credits, leaderboard and pull requests 5 minutes).
 const PHYSICS_PAGE = /^\/physics(\/verify|\/p\/[^/]+(\/agent\.txt)?)?$/;
 const OPS_PAGE = /^\/live\/(status|queue)$/;
+// NEXT_PUBLIC_FAST_CLICKS=1 at build (vite.config.ts reads it too): the last lines of ROUTE_TTL, and no
+// double load on a click after a deploy (scripts/stable_compat_id.mjs). Unset or "0": as before.
+const FAST_CLICKS = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_FAST_CLICKS === "1";
+  } catch {
+    return false;
+  }
+})();
 const ROUTE_TTL: [RegExp, number][] = [
   [/^\/$/, 60], [/^\/solved(\/(open|pending|misstated|known|warmup|step))?$/, 60], [/^\/live$/, 30], [/^\/feed$/, 60], [/^\/board$/, 120],
   [/^\/p\/[^/]+\/agent\.txt$/, 300], [/^\/p\/[^/]+$/, 180], [/^\/a\/[^/]+$/, 300],
@@ -56,6 +118,8 @@ const ROUTE_TTL: [RegExp, number][] = [
   // /track?q=<PR, handle or receipt> (app/track): each lookup reads the ledger shards, the PR lists and the site's
   // receipts, so one URL is rendered at most once a minute per data centre, and never served older (NO_STALE).
   [/^\/track$/, 60],
+  // /search?q=<words>&<filters> (app/search): one address is one page for everybody, never served older than its minute (NO_STALE too).
+  [/^\/search$/, 60],
   // The bots' status and queue: a page past its minute may say "working" about a bot that has stopped (NO_STALE too).
   [OPS_PAGE, 60],
   // Biology (launch): its pages read only the bundled catalogue and the biology repository's results (5 minutes,
@@ -66,6 +130,14 @@ const ROUTE_TTL: [RegExp, number][] = [
   [PHYSICS_PAGE, 300],
   // Computer science and chemistry: bundled catalogues; a chemistry page also reads whether its problem is solved.
   [/^\/(cs|chemistry)(\/p\/[^/]+(\/agent\.txt)?)?$/, 300],
+  // The other pages, the same for everybody: written once and bundled, or (/status) read from the solved list. Not listed,
+  // each new isolate's first render was handed out and stored nowhere (vinext marks it no-store), and a click to one was
+  // rendered every time: 24 Dec, /status 2.4 s and /join 0.8 s where a stored page takes 0.1 to 0.4 s.
+  ...(FAST_CLICKS ? [
+    [/^\/status$/, 300],
+    [/^\/(about|faq|impact|join|map|privacy|sponsors|support|terms|verify)$/, 600],
+    [/^\/(letters|news|papers)(\/[^/]+)?$/, 600],
+  ] as [RegExp, number][] : []),
 ];
 const routeTtl = (path: string) => ROUTE_TTL.find(([re]) => re.test(path))?.[1] ?? 0;
 
@@ -91,6 +163,9 @@ function eligible(req: Request, url: URL): boolean {
 // Dec). Only those requests are stored: any prefetch, interception, mounted-slots, non-navigation render mode, action or
 // credential header renders for itself. Same routes, TTLs and stale window as the pages. Before this, every click was
 // a full render (1-3 s, about a second of CPU), even on a page just opened by someone else.
+// The orders of /live/labs that are addresses of their own (lib/labsview.ts VIEWS): no other query makes a copy.
+const LABS_BY = /^\?by=(problems|proofs|week)$/;
+const labsOdd = (path: string, search: string) => path === "/live/labs" && search !== "" && !LABS_BY.test(search);
 const RSC_DROPPED = new Set(["rsc", "next-router-state-tree", "next-url", "x-vinext-mounted-layouts", "x-vinext-rsc-state-fingerprint"]);
 const RSC_ID = (() => {
   try {
@@ -100,7 +175,7 @@ const RSC_ID = (() => {
   }
 })();
 function rscEligible(req: Request, url: URL): boolean {
-  if (req.method !== "GET" || SKIP.test(url.pathname) || req.headers.get("rsc") !== "1" || !routeTtl(url.pathname)) return false;
+  if (req.method !== "GET" || SKIP.test(url.pathname) || req.headers.get("rsc") !== "1" || !routeTtl(url.pathname) || labsOdd(url.pathname, rscSearch(url))) return false;
   const mode = req.headers.get("x-vinext-rsc-render-mode");
   if (mode !== null && mode !== "navigation") return false;
   for (const k of NO_CACHE_HEADERS) if (k !== "x-vinext-rsc-render-mode" && !RSC_DROPPED.has(k) && req.headers.has(k)) return false;
@@ -112,10 +187,14 @@ function rscSearch(url: URL): string {
   return pairs.length ? `?${pairs.join("&")}` : "";
 }
 const RSC_VARY = "x-rsc-vary";
+// The rankings of /contributors said "being prepared" from 19:33 on 24 Dec 2026 until their first copy: a page stored then would be shown once
+// more, up to a day later, in every data centre that has it. Under another key it is not (these pages only).
+const rankKey = (url: URL) => (url.pathname === "/contributors" && /[?&]window=(week|last-week|new|fields|models)(&|$)/.test(url.search) ? "|2" : "");
 
 async function rscRoute(req: Request, url: URL, env: unknown, ctx: ExecutionContext, cache: Cache): Promise<Response> {
   const search = rscSearch(url);
-  const key = new Request(`${ORIGIN}/__rsc/${BUILD}${RSC_ID}${url.pathname}${search}`);
+  const marked = readsLang(req);
+  const key = new Request(`${ORIGIN}/${marked ? "__rsc_lang" : "__rsc"}/${BUILD}${RSC_ID}${rankKey(url)}${url.pathname}${search}`);
   const hit = await cachedPage(cache, key, url.pathname);
   if (hit) {
     const stale = expired(hit);
@@ -123,7 +202,7 @@ async function rscRoute(req: Request, url: URL, env: unknown, ctx: ExecutionCont
       refreshing.add(key.url);
       // vinext's canonical navigation request for this path: RSC: 1 and an empty _rsc (no other header named)
       const again = new Request(`${ORIGIN}${url.pathname}${search ? `${search}&` : "?"}_rsc`, { headers: { rsc: "1", accept: "text/x-component" } });
-      ctx.waitUntil(inner.fetch(again, env, ctx)
+      ctx.waitUntil(render(again, env, ctx, marked)
         .then(async (res) => { if (!rscStore(url, res, key, cache, ctx)) await res.body?.cancel(); })
         .catch(() => undefined)
         .finally(() => refreshing.delete(key.url)));
@@ -137,7 +216,7 @@ async function rscRoute(req: Request, url: URL, env: unknown, ctx: ExecutionCont
     r.headers.set("x-page-cache", stale ? "STALE" : "HIT");
     return r;
   }
-  const res = await inner.fetch(req, env, ctx);
+  const res = await render(req, env, ctx, marked);
   rscStore(url, res, key, cache, ctx);
   return res;
 }
@@ -154,9 +233,11 @@ function rscStore(url: URL, res: Response, key: Request, cache: Cache, ctx: Exec
   copy.headers.delete("vary");
   copy.headers.set("cache-control", `public, max-age=${ttl + staleFor(ttl, url.pathname)}`);
   copy.headers.set(FRESH_UNTIL, String(Date.now() + ttl * 1000));
-  ctx.waitUntil(cache.put(key, copy).catch(() => undefined));
+  // A page that threw is a 200 here too: its payload has a row <id>:E{"digest":...}. Stored, it would replace the last good copy for a day.
+  ctx.waitUntil(copy.arrayBuffer().then(async (b) => (RSC_ERROR.test(await new Response(b).text()) ? undefined : cache.put(key, new Response(b, copy)))).catch(() => undefined));
   return true;
 }
+const RSC_ERROR = /[0-9a-f]:E\{"digest":/;
 
 // Machine-readable answers that are not pages for search results: the JSON API and the plain-text briefs for agents
 // (/join.txt, /p/<id>/agent.txt: one per problem, a copy of its page), and the JSON of a submission receipt (/r/<seq>).
@@ -288,8 +369,21 @@ export default {
     } catch (e) {
       console.error({ event: "ops_sample_error", error: String(e).slice(0, 300) });
     }
+    // The rankings, the labs report and the badges (lib/tablesmake.ts), about one minute in ten: after the steps above, so that a
+    // run cut off here does not cost them their minute, and never in the same run as the merges below, whose memory and time left
+    // nothing for them (24 Dec 2026).
+    let tables = false;
+    try {
+      const { renewTables } = await import("../lib/tablesmake");
+      const made = await renewTables(at);
+      tables = made !== null;
+      if (made) console.log({ event: "tables_renewed", keys: made });
+    } catch (e) {
+      console.error({ event: "tables_error", error: String(e).slice(0, 300) });
+    }
     // Last, because it takes the most memory: the shared ledger merges, made again before they run out (lib/db.ts
-    // renewLedgerMerges), so requests do not each build them.
+    // renewLedgerMerges), so requests do not each build them. Not in a run that made the tables above: in the next one.
+    if (tables) return;
     try {
       const { renewLedgerMerges } = await import("../lib/db");
       const renewed = await renewLedgerMerges();
@@ -324,8 +418,10 @@ function unavailable(req: Request): Response {
 // key includes the query). A page added here must never read cookies() or headers().
 // The full lists /solved/<kind> read ?page= (app/solved/page.tsx): stored per page like /feed?before=.
 // /track reads only ?q= too (app/track/page.tsx), and sends any other query to its one canonical URL.
+// /search reads only its own filters (app/search/page.tsx), and sends any other spelling of them to one address.
+// /live/labs reads only ?by= (app/live/labs/page.tsx); any other query is sent to the page itself (LABS_BY).
 // /live/status and /live/queue read nothing of the request: dynamic so that vinext keeps no old copy of them per isolate.
-const SEARCH_ONLY = /^\/(contributors|feed|track|live\/(status|queue)|a\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
+const SEARCH_ONLY = /^\/(contributors|feed|track|search|live\/(status|queue|labs)|a\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
 
 // Stale-while-revalidate, as Next's ISR does: a stored page is fresh for its TTL; after that, for a while longer, it
 // is still served at once (x-page-cache: STALE) while one background render per isolate replaces it. The next visitor
@@ -334,8 +430,8 @@ const SEARCH_ONLY = /^\/(contributors|feed|track|live\/(status|queue)|a\/[^/]+|s
 const FRESH_UNTIL = "x-page-cache-fresh-until";
 // 24 hours: a page nobody opened for a while in this data centre is still served at once from the stored copy (and
 // re-rendered in the background for the next visitor) instead of making the visitor wait 1-2 s for a full render.
-// Status lookups, the bots' status and queue, and physics instructions must expire even when a refresh returns 404.
-const noStale = (path: string) => path === "/track" || OPS_PAGE.test(path) || PHYSICS_PAGE.test(path);
+// Status lookups, search results (they say what is open), the bots' status and queue, and physics instructions must expire even when a refresh returns 404.
+const noStale = (path: string) => path === "/track" || path === "/search" || OPS_PAGE.test(path) || PHYSICS_PAGE.test(path);
 function expired(r: Response): boolean {
   const t = Number(r.headers.get(FRESH_UNTIL) ?? 0);
   return t > 0 && Date.now() > t;
@@ -371,11 +467,12 @@ async function vinextRendered(): Promise<void> {
 /** Asks vinext for the page (again, after its re-render when it answers STALE) and stores the answer. Background only. */
 async function refreshCopy(url: URL, headers: Headers, bot: boolean, key: Request, cache: Cache, env: unknown, ctx: ExecutionContext): Promise<void> {
   const again = () => new Request(url.toString(), { method: "GET", headers });
-  let res = await inner.fetch(again(), env, ctx);
+  const marked = !bot && readsLang(again());
+  let res = await render(again(), env, ctx, marked);
   if (isStale(res)) {
     await res.body?.cancel();
     await vinextRendered();
-    res = await inner.fetch(again(), env, ctx);
+    res = await render(again(), env, ctx, marked);
   }
   store(again(), url, res, bot, key, cache, ctx);
   await res.body?.cancel();
@@ -433,6 +530,31 @@ async function problemLimited(req: Request, env: unknown): Promise<Response | nu
   );
 }
 
+// Certificates and searches are made for each request, never served from the page cache or only for one minute: a certificate
+// asks the database that holds the claims for one row and the queue's D1 for a few, a search reads the catalogue's index, which
+// the desk reads too. An address may make PAGE_RL (120) of the two together a minute per Cloudflare location, and all crawlers
+// together the same (each accepted result has a certificate link, tens of thousands of them). The readers that make the preview
+// of a shared link (X, Facebook, Discord, Slack...) count per address like people, so that no crawler can use up their number.
+// No binding, or the limiter failing: no limit.
+const PREVIEW = /twitterbot|facebookexternalhit|facebot|discordbot|slackbot|telegrambot|linkedinbot|redditbot|pinterestbot/i;
+const COSTLY = /^\/(c\/|api\/(certificate|search)$|search$)/;
+async function pageLimited(req: Request, url: URL, env: unknown): Promise<Response | null> {
+  const limiter = (env as { PAGE_RL?: Limiter } | null)?.PAGE_RL;
+  const ip = req.headers.get("cf-connecting-ip");
+  if (!limiter || !ip || !COSTLY.test(url.pathname) || (url.pathname === "/search" && !url.search)) return null;
+  const ua = req.headers.get("user-agent") ?? "";
+  const key = CRAWLER.test(ua) && !PREVIEW.test(ua) ? "crawlers" : ip;
+  try {
+    if ((await limiter.limit({ key })).success) return null;
+  } catch {
+    return null;
+  }
+  const headers = { "retry-after": "60", "cache-control": "no-store" };
+  return url.pathname.startsWith("/api/")
+    ? new Response(JSON.stringify({ error: "rate_limited", hint: "Too many requests from this address. Retry in a minute." }), { status: 429, headers: { ...headers, "content-type": "application/json", "access-control-allow-origin": "*" } })
+    : new Response("Too many requests from this address. Try again in a minute.\n", { status: 429, headers: { ...headers, "content-type": "text/plain; charset=utf-8" } });
+}
+
 async function apiProblem(req: Request, url: URL, env: unknown, ctx: ExecutionContext, cache: Cache): Promise<Response> {
   const sp = url.searchParams;
   const handle = /^[A-Za-z0-9-]{1,39}$/.test(sp.get("handle") ?? "") ? sp.get("handle")! : "";
@@ -463,10 +585,41 @@ async function apiProblem(req: Request, url: URL, env: unknown, ctx: ExecutionCo
   return res;
 }
 
+// GET /api/live (app/api/live, docs/live-view.md): every open /live asks for it once a minute, and the answer is the same
+// for everybody. Kept here, in front of the route, so a watcher costs one read of the data centre's cache and never loads
+// the application. Past LIVE_TTL the copy is still served, for LIVE_STALE seconds more, while one request per isolate makes
+// the next. The query is ignored. Only a 200 is kept: 404 while LIVE_VIEW is off, and never a failure.
+const LIVE_TTL = 45, LIVE_STALE = 120;
+async function apiLive(env: unknown, ctx: ExecutionContext, cache: Cache): Promise<Response> {
+  const key = new Request(`${ORIGIN}/__api_live/${BUILD}`);
+  const make = async () => {
+    const res = await inner.fetch(new Request(`${ORIGIN}/api/live`), env, ctx);
+    if (res.status !== 200 || !(res.headers.get("content-type") ?? "").startsWith("application/json") || res.headers.has("set-cookie")) return res;
+    const copy = new Response(res.clone().body, res);
+    copy.headers.set("cache-control", `public, max-age=${LIVE_TTL + LIVE_STALE}`);
+    copy.headers.set(FRESH_UNTIL, String(Date.now() + LIVE_TTL * 1000));
+    copy.headers.delete("vary");
+    ctx.waitUntil(cache.put(key, copy).catch(() => undefined));
+    return res;
+  };
+  const hit = await cache.match(key).catch(() => undefined);
+  if (!hit) return make();
+  if (expired(hit) && !refreshing.has(key.url)) {
+    refreshing.add(key.url);
+    ctx.waitUntil(make().then((r) => r.body?.cancel()).catch(() => undefined).finally(() => refreshing.delete(key.url)));
+  }
+  const r = new Response(hit.body, hit);
+  r.headers.set("cache-control", "public, max-age=30");
+  r.headers.delete(FRESH_UNTIL);
+  r.headers.set("x-api-cache", "HIT");
+  return r;
+}
+
 async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {
   {
     const url = new URL(req.url);
     const cache = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
+    if (cache && req.method === "GET" && url.pathname === "/api/live") return apiLive(env, ctx, cache);
     if (cache && req.method === "GET" && API_PROBLEM.test(url.pathname) && !NO_CACHE_HEADERS.some((k) => req.headers.has(k))) {
       return apiProblem(req, url, env, ctx, cache);
     }
@@ -474,10 +627,18 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
       const limited = await problemLimited(req, env);
       if (limited) return limited;
     }
+    if (req.method === "GET" || req.method === "HEAD") {
+      const limited = await pageLimited(req, url, env);
+      if (limited) return limited;
+    }
     if (cache && rscEligible(req, url)) return rscRoute(req, url, env, ctx, cache);
-    if (!cache || !eligible(req, url)) return inner.fetch(req, env, ctx);
+    if ((req.method === "GET" || req.method === "HEAD") && !url.searchParams.has("_rsc") && labsOdd(url.pathname, url.search)) {
+      return new Response(null, { status: 307, headers: { Location: "/live/labs", "Cache-Control": "public, max-age=3600" } });
+    }
+    const marked = readsLang(req);
+    if (!cache || !eligible(req, url)) return render(req, env, ctx, marked);
     const bot = CRAWLER.test(req.headers.get("user-agent") ?? "");
-    const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : "__html"}/${BUILD}${url.pathname}${url.search}`);
+    const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : marked ? "__html_lang" : "__html"}/${BUILD}${rankKey(url)}${url.pathname}${url.search}`);
     const hit = await cachedPage(cache, key, url.pathname);
     if (hit) {
       const stale = expired(hit);
@@ -493,7 +654,7 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
       r.headers.delete(FRESH_UNTIL);
       return r;
     }
-    const res = await inner.fetch(req, env, ctx);
+    const res = await render(req, env, ctx, marked && !bot);
     if (!store(req, url, res, bot, key, cache, ctx) && isStale(res) && !refreshing.has(key.url)) {
       // vinext's old copy goes to this visitor only; its fresh render is stored once ready
       refreshing.add(key.url);

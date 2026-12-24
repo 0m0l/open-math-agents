@@ -21,3 +21,20 @@ export const CHEMISTRY_ENABLED = process.env.NEXT_PUBLIC_CHEMISTRY === "1";
  * for the header or the home page). Off by default: until then /submit answers 404 and no button shows.
  * The owner's review page (/owner/proposals) needs PROPOSALS_DB and PROPOSALS_OWNER_KEY too: docs/problem-proposals.md. */
 export const SUBMIT_ENABLED = process.env.NEXT_PUBLIC_SUBMIT === "1";
+
+/** NEXT_PUBLIC_CERT_PDF=1 turns on the PDF certificates (lib/certsheet.ts): the "Certificate (PDF)" links of the profile and
+ * of /account/work, the button of /c/<id>/<handle>, the certificates of reductions and the check of a printed code (?v=).
+ * Off by default. Once PDFs are out, turning it off also stops their check pages from reading the code. */
+export const CERT_PDF_ENABLED = process.env.NEXT_PUBLIC_CERT_PDF === "1";
+
+/** NEXT_PUBLIC_RANKINGS=1 turns on the rankings by week, for newcomers, by field and by AI model on /contributors
+ * (lib/weekrank.ts, components/WeekRanks.tsx) and their computation by the cron. Off by default: /contributors is unchanged. */
+export const RANKINGS_ENABLED = process.env.NEXT_PUBLIC_RANKINGS === "1";
+
+/** NEXT_PUBLIC_SEARCH=1 turns on the search by plain words (/search and /api/search, lib/find.ts) and puts it on the home
+ * page in place of the older box (components/Search.tsx). Off by default: both answer 404 and the home page is as before. */
+export const SEARCH_ENABLED = process.env.NEXT_PUBLIC_SEARCH === "1";
+
+/** NEXT_PUBLIC_LANGS=1 turns on the site's other languages (lib/i18n.ts, docs/languages.md): the choice on /account and its route
+ * /api/account/lang (otherwise 404), and the marks the translations are put on. Needs migration 049 for the choice to be kept. */
+export const LANGS_ENABLED = process.env.NEXT_PUBLIC_LANGS === "1";

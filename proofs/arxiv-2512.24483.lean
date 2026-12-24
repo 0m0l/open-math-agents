@@ -1,88 +1,69 @@
 import OMAStatements.S_arxiv_2512_24483
+import Mathlib
+
+namespace OMA.W2294
 
 open OMA.S_arxiv_2512_24483
-open scoped BigOperators
 
-private theorem sum_deleted {n : ℕ} (ℓ : Fin n) (f : Fin n → ℝ) :
-    (∑ i : {i // i ≠ ℓ}, f i.val) + f ℓ = ∑ i, f i := by
-  have hu : Finset.univ.subtype (fun i : Fin n => i ≠ ℓ) = Finset.univ := by
-    ext i
-    simp
-  rw [← hu, Finset.sum_subtype_eq_sum_filter]
-  have he : Finset.univ.filter (fun i : Fin n => i ≠ ℓ) = Finset.univ.erase ℓ := by
-    ext i
-    simp
-  rw [he]
-  exact Finset.sum_erase_add _ _ (Finset.mem_univ ℓ)
+lemma lprod_nonneg {ι : Type*} [Fintype ι] [DecidableEq ι] (A : ℕ → Matrix ι ι ℝ) :
+    ∀ s : ℕ, (∀ r < s, ∀ i j, 0 ≤ A r i j) → ∀ i j, 0 ≤ lprod A s i j
+  | 0, _, i, j => by
+    simp only [lprod, Matrix.one_apply]; split_ifs <;> norm_num
+  | s + 1, h, i, j => by
+    simp only [lprod, Matrix.mul_apply]
+    exact Finset.sum_nonneg fun k _ =>
+      mul_nonneg (h s (by omega) i k) (lprod_nonneg A s (fun r hr => h r (by omega)) k j)
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2512_24483.main := by
-  intro n ℓ A
-  have hfull : ∀ s : ℕ, (∀ r < s, ∀ i j, 0 ≤ A r i j) →
-      ∀ i j, 0 ≤ lprod A s i j := by
-    intro s
-    induction s with
-    | zero =>
-      intro h i j
-      rw [lprod, Matrix.one_apply]
-      split <;> norm_num
-    | succ s ih =>
-      intro h i j
-      rw [lprod, Matrix.mul_apply]
-      exact Finset.sum_nonneg fun k _ =>
-        mul_nonneg (h s (Nat.lt_succ_self s) i k)
-          (ih (fun r hr => h r (Nat.lt_trans hr (Nat.lt_succ_self s))) k j)
-  have hdel : ∀ s : ℕ, (∀ r < s, ∀ i j, 0 ≤ A r i j) →
+lemma lprod_rowsum {ι : Type*} [Fintype ι] [DecidableEq ι] (A : ℕ → Matrix ι ι ℝ) :
+    ∀ s : ℕ, (∀ r < s, ∀ i, ∑ j, A r i j = 1) → ∀ i, ∑ j, lprod A s i j = 1
+  | 0, _, i => by
+    simp [lprod, Matrix.one_apply]
+  | s + 1, h, i => by
+    simp only [lprod, Matrix.mul_apply]
+    rw [Finset.sum_comm]
+    simp_rw [← Finset.mul_sum]
+    rw [Finset.sum_congr rfl (fun k _ => by
+      rw [lprod_rowsum A s (fun r hr => h r (by omega)) k, mul_one])]
+    exact h s (by omega) i
+
+lemma part1 (n : ℕ) (ℓ : Fin n) (A : ℕ → Matrix (Fin n) (Fin n) ℝ) :
+    ∀ s : ℕ, (∀ r < s, ∀ i j, 0 ≤ A r i j) →
       ∀ i j, 0 ≤ lprod (fun r => del ℓ (A r)) s i j ∧
-        lprod (fun r => del ℓ (A r)) s i j ≤ del ℓ (lprod A s) i j := by
-    intro s
-    induction s with
-    | zero =>
-      intro h i j
-      simp only [lprod, del, Matrix.submatrix_apply, Matrix.one_apply]
-      by_cases hij : i = j
-      · subst j
-        simp
-      · have hv : i.val ≠ j.val := fun he => hij (Subtype.ext he)
-        simp [hij, hv]
-    | succ s ih =>
-      intro h i j
-      have hs : ∀ r < s, ∀ a b, 0 ≤ A r a b :=
-        fun r hr => h r (Nat.lt_trans hr (Nat.lt_succ_self s))
-      simp only [lprod, Matrix.mul_apply, del, Matrix.submatrix_apply]
-      constructor
-      · exact Finset.sum_nonneg fun k _ =>
-          mul_nonneg (h s (Nat.lt_succ_self s) i.val k.val) (ih hs k j).1
-      · calc
-          _ ≤ ∑ k : {k : Fin n // k ≠ ℓ}, A s i.val k.val * lprod A s k.val j.val :=
-            Finset.sum_le_sum fun k _ =>
-              mul_le_mul_of_nonneg_left (ih hs k j).2 (h s (Nat.lt_succ_self s) i.val k.val)
-          _ ≤ ∑ k : Fin n, A s i.val k * lprod A s k j.val := by
-            have he := sum_deleted ℓ (fun k => A s i.val k * lprod A s k j.val)
-            have hn := mul_nonneg (h s (Nat.lt_succ_self s) i.val ℓ) (hfull s hs ℓ j.val)
-            linarith
-  refine ⟨hdel, ?_⟩
-  have hrow : ∀ s : ℕ, (∀ r < s, ∀ i, ∑ j, A r i j = 1) →
-      ∀ i, ∑ j, lprod A s i j = 1 := by
-    intro s
-    induction s with
-    | zero =>
-      intro h i
-      simp [lprod, Matrix.one_apply]
-    | succ s ih =>
-      intro h i
-      simp only [lprod, Matrix.mul_apply]
-      rw [Finset.sum_comm]
-      simp_rw [← Finset.mul_sum,
-        ih (fun r hr => h r (Nat.lt_trans hr (Nat.lt_succ_self s))), mul_one]
-      exact h s (Nat.lt_succ_self s) i
-  intro B η hn hr hη i
-  calc
-    _ = ∑ j, lprod (fun r => del ℓ (A r)) B i j := by
-      exact Finset.sum_congr rfl fun j _ => abs_of_nonneg (hdel B hn i j).1
-    _ ≤ ∑ j : {j : Fin n // j ≠ ℓ}, lprod A B i.val j.val :=
-      Finset.sum_le_sum fun j _ => (hdel B hn i j).2
-    _ ≤ 1 - η := by
-      have he := sum_deleted ℓ (fun j => lprod A B i.val j)
-      rw [hrow B hr i.val] at he
-      have hh := hη i.val ℓ
-      linarith
+        lprod (fun r => del ℓ (A r)) s i j ≤ del ℓ (lprod A s) i j
+  | 0, _, i, j => by
+    simp only [lprod, del, Matrix.submatrix_apply, Matrix.one_apply, Subtype.ext_iff]
+    split_ifs <;> norm_num
+  | s + 1, h, i, j => by
+    have ih := part1 n ℓ A s (fun r hr => h r (by omega))
+    refine ⟨lprod_nonneg (fun r => del ℓ (A r)) (s + 1) (fun r hr i j => h r hr i.1 j.1) i j, ?_⟩
+    simp only [lprod, del, Matrix.submatrix_apply, Matrix.mul_apply]
+    calc ∑ k : {i : Fin n // i ≠ ℓ}, A s i.1 k.1 * lprod (fun r => del ℓ (A r)) s k j
+        ≤ ∑ k : {i : Fin n // i ≠ ℓ}, A s i.1 k.1 * lprod A s k.1 j.1 := by
+          apply Finset.sum_le_sum
+          intro k _
+          exact mul_le_mul_of_nonneg_left (ih k j).2 (h s (by omega) _ _)
+      _ ≤ ∑ k, A s i.1 k * lprod A s k j.1 := by
+          rw [Fintype.sum_eq_add_sum_subtype_ne _ ℓ]
+          have : 0 ≤ A s i.1 ℓ * lprod A s ℓ j.1 :=
+            mul_nonneg (h s (by omega) _ _) (lprod_nonneg A s (fun r hr => h r (by omega)) _ _)
+          linarith
+
+theorem aux : type_of% @OMA.S_arxiv_2512_24483.main := by
+  intro n ℓ A
+  refine ⟨part1 n ℓ A, ?_⟩
+  intro B η hnn hrow hη i
+  have p1 := part1 n ℓ A B hnn
+  have hrs := lprod_rowsum A B hrow i.1
+  rw [Fintype.sum_eq_add_sum_subtype_ne _ ℓ] at hrs
+  have : ∑ j, |lprod (fun r => del ℓ (A r)) B i j| ≤
+      ∑ j : {j : Fin n // j ≠ ℓ}, lprod A B i.1 j.1 := by
+    apply Finset.sum_le_sum
+    intro j _
+    rw [abs_of_nonneg (p1 i j).1]
+    exact (p1 i j).2
+  have := hη i.1 ℓ
+  linarith
+
+end OMA.W2294
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2512_24483.main := OMA.W2294.aux

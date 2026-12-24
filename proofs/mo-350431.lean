@@ -1,198 +1,133 @@
 import OMAStatements.S_mo_350431
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Topology.Algebra.Order.Field
+import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import Mathlib.Tactic
 
-namespace OMA.S_mo_350431.Sol
+open scoped ComplexConjugate
+open Filter MeasureTheory intervalIntegral
 
-open Complex Real intervalIntegral
-
-private lemma norm_sq_dirichlet_poly (N : ℕ) (σ t : ℝ) :
-    ‖∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-(σ : ℂ) - Complex.I * (t : ℂ))‖ ^ 2 =
-      ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
-        (m : ℝ) ^ (-σ) * (n : ℝ) ^ (-σ) * Real.cos (t * Real.log ((n : ℝ) / (m : ℝ))) := by
-  let a : ℕ → ℂ := fun k =>
-    Complex.ofReal ((k : ℝ) ^ (-σ)) * Complex.exp (-Complex.I * ((t * Real.log (k : ℝ) : ℝ) : ℂ))
-  have hsum : (∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-(σ : ℂ) - Complex.I * (t : ℂ))) =
-      ∑ n ∈ Finset.Icc 1 N, a n := by
-    refine Finset.sum_congr rfl fun k hk => ?_
-    have hk0 : (0 : ℝ) < (k : ℝ) := by
-      have : 1 ≤ k := (Finset.mem_Icc.mp hk).1
-      positivity
-    rw [Complex.cpow_def_of_ne_zero (by exact_mod_cast hk0.ne')]
-    have hlog : Complex.log (k : ℂ) = (Real.log (k : ℝ) : ℂ) := by
-      rw [← Complex.ofReal_natCast, Complex.ofReal_log hk0.le]
-    rw [hlog]
-    have hexp : Complex.exp ((Real.log (k : ℝ) : ℂ) * (-(σ : ℂ) - Complex.I * (t : ℂ))) =
-        Complex.exp (-((σ * Real.log (k : ℝ) : ℝ) : ℂ)) *
-          Complex.exp (-Complex.I * ((t * Real.log (k : ℝ) : ℝ) : ℂ)) := by
-      rw [← Complex.exp_add]
-      congr 1
-      push_cast
-      ring
-    have hcoef : Complex.exp (-((σ * Real.log (k : ℝ) : ℝ) : ℂ)) =
-        Complex.ofReal ((k : ℝ) ^ (-σ)) := by
-      rw [Real.rpow_def_of_pos hk0, Complex.ofReal_exp]
-      congr 1
-      push_cast
-      ring
-    rw [hexp, hcoef]
-  rw [hsum, ← Complex.normSq_eq_norm_sq]
-  have hnsq : (Complex.normSq (∑ n ∈ Finset.Icc 1 N, a n) : ℂ) =
-      (∑ m ∈ Finset.Icc 1 N, a m) * starRingEnd ℂ (∑ n ∈ Finset.Icc 1 N, a n) := by
-    rw [Complex.normSq_eq_conj_mul_self, mul_comm]
-  have hre : Complex.normSq (∑ n ∈ Finset.Icc 1 N, a n) =
-      ((∑ m ∈ Finset.Icc 1 N, a m) * starRingEnd ℂ (∑ n ∈ Finset.Icc 1 N, a n)).re := by
-    exact_mod_cast congrArg Complex.re hnsq
-  rw [hre, map_sum, Finset.sum_mul_sum, Complex.re_sum]
-  refine Finset.sum_congr rfl fun m hm => ?_
-  rw [Complex.re_sum]
-  refine Finset.sum_congr rfl fun n hn => ?_
-  have hm0 : (0 : ℝ) < (m : ℝ) := by
-    have : 1 ≤ m := (Finset.mem_Icc.mp hm).1
-    positivity
-  have hn0 : (0 : ℝ) < (n : ℝ) := by
-    have : 1 ≤ n := (Finset.mem_Icc.mp hn).1
-    positivity
-  have ha_conj : starRingEnd ℂ (a n) =
-      Complex.ofReal ((n : ℝ) ^ (-σ)) * Complex.exp (Complex.I * ((t * Real.log (n : ℝ) : ℝ) : ℂ)) := by
-    simp only [a, map_mul, Complex.conj_ofReal, ← Complex.exp_conj, map_neg, Complex.conj_I]
-    congr 2
-    ring
-  rw [ha_conj]
-  have hprod : a m * (Complex.ofReal ((n : ℝ) ^ (-σ)) *
-        Complex.exp (Complex.I * ((t * Real.log (n : ℝ) : ℝ) : ℂ))) =
-      Complex.ofReal ((m : ℝ) ^ (-σ) * (n : ℝ) ^ (-σ)) *
-        Complex.exp (((t * Real.log ((n : ℝ) / (m : ℝ)) : ℝ) : ℂ) * Complex.I) := by
-    calc
-      _ = Complex.ofReal ((m : ℝ) ^ (-σ) * (n : ℝ) ^ (-σ)) *
-          (Complex.exp (-Complex.I * ((t * Real.log (m : ℝ) : ℝ) : ℂ)) *
-            Complex.exp (Complex.I * ((t * Real.log (n : ℝ) : ℝ) : ℂ))) := by
-        dsimp only [a]
-        simp only [Complex.ofReal_mul]
-        ring
-      _ = _ := by
-        rw [← Complex.exp_add, Real.log_div hn0.ne' hm0.ne']
-        congr 2
-        push_cast
-        ring
-  rw [hprod, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
-
-private lemma integral_norm_sq_eq (N : ℕ) (σ T : ℝ) :
-    (∫ t in (0 : ℝ)..T, ‖∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-(σ : ℂ) - Complex.I * (t : ℂ))‖ ^ 2) =
-      T * (∑ n ∈ Finset.Icc 1 N, (n : ℝ) ^ (-(2 * σ))) +
-        ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ (Finset.Icc 1 N).filter (· ≠ m),
-          (m : ℝ) ^ (-σ) * (n : ℝ) ^ (-σ) *
-            (Real.sin (T * Real.log ((n : ℝ) / (m : ℝ))) / Real.log ((n : ℝ) / (m : ℝ))) := by
-  simp_rw [norm_sq_dirichlet_poly N σ]
-  have hint1 : ∀ m ∈ Finset.Icc 1 N,
-      IntervalIntegrable (fun t => ∑ n ∈ Finset.Icc 1 N,
-        (m : ℝ) ^ (-σ) * (n : ℝ) ^ (-σ) * Real.cos (t * Real.log ((n : ℝ) / (m : ℝ))))
-        MeasureTheory.volume 0 T := fun _ _ => Continuous.intervalIntegrable (by fun_prop) 0 T
-  rw [intervalIntegral.integral_finsetSum hint1]
-  have hint2 : ∀ m ∈ Finset.Icc 1 N,
-      (∫ t in (0 : ℝ)..T, ∑ n ∈ Finset.Icc 1 N,
-        (m : ℝ) ^ (-σ) * (n : ℝ) ^ (-σ) * Real.cos (t * Real.log ((n : ℝ) / (m : ℝ)))) =
-      T * (m : ℝ) ^ (-(2 * σ)) +
-        ∑ n ∈ (Finset.Icc 1 N).filter (· ≠ m),
-          (m : ℝ) ^ (-σ) * (n : ℝ) ^ (-σ) *
-            (Real.sin (T * Real.log ((n : ℝ) / (m : ℝ))) / Real.log ((n : ℝ) / (m : ℝ))) := by
-    intro m hm
-    have hm0 : (0 : ℝ) < (m : ℝ) := by
-      have : 1 ≤ m := (Finset.mem_Icc.mp hm).1
-      positivity
-    have hint2' : ∀ n ∈ Finset.Icc 1 N,
-        IntervalIntegrable (fun t =>
-          (m : ℝ) ^ (-σ) * (n : ℝ) ^ (-σ) * Real.cos (t * Real.log ((n : ℝ) / (m : ℝ))))
-          MeasureTheory.volume 0 T := fun _ _ => Continuous.intervalIntegrable (by fun_prop) 0 T
-    rw [intervalIntegral.integral_finsetSum hint2', ← Finset.add_sum_erase _ _ hm]
-    have hdiag : (∫ t in (0 : ℝ)..T,
-        (m : ℝ) ^ (-σ) * (m : ℝ) ^ (-σ) * Real.cos (t * Real.log ((m : ℝ) / (m : ℝ)))) =
-        T * (m : ℝ) ^ (-(2 * σ)) := by
-      rw [div_self hm0.ne', Real.log_one]
-      simp only [mul_zero, Real.cos_zero, mul_one, intervalIntegral.integral_const, sub_zero,
-        smul_eq_mul]
-      rw [← Real.rpow_add hm0]
-      congr 2
-      ring
-    rw [hdiag]
-    congr 1
-    have herase : (Finset.Icc 1 N).erase m = (Finset.Icc 1 N).filter (· ≠ m) := by
-      ext n
-      simp [Finset.mem_erase, Finset.mem_filter, and_comm]
-    rw [herase]
-    refine Finset.sum_congr rfl fun n hn => ?_
-    have hn_mem := (Finset.mem_filter.mp hn).1
-    have hne : n ≠ m := (Finset.mem_filter.mp hn).2
-    have hn0 : (0 : ℝ) < (n : ℝ) := by
-      have : 1 ≤ n := (Finset.mem_Icc.mp hn_mem).1
-      positivity
-    have hc_ne : Real.log ((n : ℝ) / (m : ℝ)) ≠ 0 := by
-      refine Real.log_ne_zero_of_pos_of_ne_one (div_pos hn0 hm0) ?_
-      intro hdiv
-      apply hne
-      exact_mod_cast (div_eq_one_iff_eq hm0.ne').mp hdiv
-    rw [intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_comp_mul_right Real.cos hc_ne]
-    simp only [zero_mul, integral_cos, Real.sin_zero, sub_zero, smul_eq_mul, div_eq_inv_mul]
-  rw [Finset.sum_congr rfl hint2, Finset.sum_add_distrib, Finset.mul_sum]
-
-private lemma integral_bound (N : ℕ) (σ T : ℝ) :
-    |(∫ t in (0 : ℝ)..T, ‖∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-(σ : ℂ) - Complex.I * (t : ℂ))‖ ^ 2) -
-      T * ∑ n ∈ Finset.Icc 1 N, (n : ℝ) ^ (-(2 * σ))| ≤
-    2 * ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ (Finset.Icc 1 N).filter (· ≠ m),
-      ((m : ℝ) ^ (-σ) * (n : ℝ) ^ (-σ)) / |Real.log ((n : ℝ) / (m : ℝ))| := by
-  rw [integral_norm_sq_eq N σ T, add_sub_cancel_left]
-  have h1 :
-      |∑ m ∈ Finset.Icc 1 N, ∑ n ∈ (Finset.Icc 1 N).filter (· ≠ m),
-        (m : ℝ) ^ (-σ) * (n : ℝ) ^ (-σ) *
-          (Real.sin (T * Real.log ((n : ℝ) / (m : ℝ))) / Real.log ((n : ℝ) / (m : ℝ)))| ≤
-      ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ (Finset.Icc 1 N).filter (· ≠ m),
-        ((m : ℝ) ^ (-σ) * (n : ℝ) ^ (-σ)) / |Real.log ((n : ℝ) / (m : ℝ))| := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun m _ => ?_)
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun n _ => ?_)
-    rw [abs_mul, abs_mul, abs_div]
-    have hm_nn : 0 ≤ (m : ℝ) ^ (-σ) := Real.rpow_nonneg (Nat.cast_nonneg m) _
-    have hn_nn : 0 ≤ (n : ℝ) ^ (-σ) := Real.rpow_nonneg (Nat.cast_nonneg n) _
-    rw [abs_of_nonneg hm_nn, abs_of_nonneg hn_nn, mul_div_assoc']
-    exact div_le_div_of_nonneg_right
-      (mul_le_of_le_one_right (mul_nonneg hm_nn hn_nn) (Real.abs_sin_le_one _))
-      (abs_nonneg _)
-  have hnonneg : 0 ≤ ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ (Finset.Icc 1 N).filter (· ≠ m),
-      ((m : ℝ) ^ (-σ) * (n : ℝ) ^ (-σ)) / |Real.log ((n : ℝ) / (m : ℝ))| :=
-    Finset.sum_nonneg fun m _ => Finset.sum_nonneg fun n _ =>
-      div_nonneg (mul_nonneg (Real.rpow_nonneg (Nat.cast_nonneg m) _)
-        (Real.rpow_nonneg (Nat.cast_nonneg n) _)) (abs_nonneg _)
-  linarith
-
-end OMA.S_mo_350431.Sol
+private theorem wave_bound (d T : ℝ) (hd : d ≠ 0) :
+    ‖∫ t in (0 : ℝ)..T, Complex.exp (((d : ℂ) * Complex.I) * (t : ℂ))‖ ≤
+      2 / |d| := by
+  have hc : (d : ℂ) * Complex.I ≠ 0 :=
+    mul_ne_zero (Complex.ofReal_ne_zero.mpr hd) Complex.I_ne_zero
+  rw [integral_exp_mul_complex hc, norm_div, norm_mul, Complex.norm_I, mul_one,
+    Complex.norm_real, Real.norm_eq_abs]
+  apply div_le_div_of_nonneg_right _ (abs_nonneg d)
+  have hn : ‖Complex.exp (((d : ℂ) * Complex.I) * (T : ℂ))‖ = 1 := by
+    rw [Complex.norm_exp]
+    simp [Complex.mul_re, Complex.mul_im]
+  simpa [hn, one_add_one_eq_two] using norm_sub_le (Complex.exp (((d : ℂ) * Complex.I) * (T : ℂ))) (1 : ℂ)
 
 theorem OMA.solution : type_of% @OMA.S_mo_350431.main := by
   intro N σ
-  refine ⟨fun T _ => OMA.S_mo_350431.Sol.integral_bound N σ T, ?_⟩
-  set S : ℝ := ∑ n ∈ Finset.Icc 1 N, (n : ℝ) ^ (-(2 * σ))
-  set C : ℝ := 2 * ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ (Finset.Icc 1 N).filter (· ≠ m),
-    ((m : ℝ) ^ (-σ) * (n : ℝ) ^ (-σ)) / |Real.log ((n : ℝ) / (m : ℝ))|
-  have hInv : Filter.Tendsto (fun T : ℝ => T⁻¹) Filter.atTop (nhds 0) :=
-    tendsto_inv_atTop_zero
-  have hC : Filter.Tendsto (fun _ : ℝ => C) Filter.atTop (nhds C) := tendsto_const_nhds
-  have hLim : Filter.Tendsto (fun T : ℝ => C * T⁻¹) Filter.atTop (nhds 0) := by
-    simpa only [mul_zero] using hC.mul hInv
-  refine tendsto_iff_norm_sub_tendsto_zero.mpr ?_
-  refine squeeze_zero' (Filter.Eventually.of_forall fun T => norm_nonneg _) ?_ hLim
-  filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with T hT
-  have hI := OMA.S_mo_350431.Sol.integral_bound N σ T
-  rw [Real.norm_eq_abs]
-  calc
-    |(1 / T) * (∫ t in (0 : ℝ)..T,
-        ‖∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-(σ : ℂ) - Complex.I * (t : ℂ))‖ ^ 2) - S|
-      = |(1 / T) * ((∫ t in (0 : ℝ)..T,
-          ‖∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-(σ : ℂ) - Complex.I * (t : ℂ))‖ ^ 2) - T * S)| := by
-        congr 1
-        field_simp [hT.ne']
-    _ = |1 / T| * |(∫ t in (0 : ℝ)..T,
-          ‖∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-(σ : ℂ) - Complex.I * (t : ℂ))‖ ^ 2) - T * S| :=
-        abs_mul _ _
-    _ = T⁻¹ * |(∫ t in (0 : ℝ)..T,
-          ‖∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-(σ : ℂ) - Complex.I * (t : ℂ))‖ ^ 2) - T * S| := by
-        rw [one_div, abs_of_pos (inv_pos.mpr hT)]
-    _ ≤ T⁻¹ * C := mul_le_mul_of_nonneg_left hI (inv_nonneg.mpr hT.le)
-    _ = C * T⁻¹ := mul_comm _ _
+  let s := Finset.Icc 1 N
+  let a (n : ℕ) : ℝ := (n : ℝ) ^ (-σ)
+  let L (n : ℕ) : ℝ := Real.log (n : ℝ)
+  let d (m n : ℕ) := L n - L m
+  let f (t : ℝ) := ‖∑ n ∈ s, (n : ℂ) ^ (-(σ : ℂ) - Complex.I * (t : ℂ))‖ ^ 2
+  let A := ∑ n ∈ s, (n : ℝ) ^ (-(2 * σ))
+  let B := 2 * ∑ m ∈ s, ∑ n ∈ s.filter (· ≠ m),
+    a m * a n / |Real.log ((n : ℝ) / (m : ℝ))|
+  let g (m n : ℕ) (t : ℝ) : ℂ :=
+    ((a m * a n : ℝ) : ℂ) * Complex.exp (((d m n : ℂ) * Complex.I) * (t : ℂ))
+  let J (T : ℝ) (m n : ℕ) := ∫ t in (0 : ℝ)..T, (g m n t).re
+  have hp (n : ℕ) (hn : n ∈ s) : 0 < (n : ℝ) := by
+    exact_mod_cast (Finset.mem_Icc.mp hn).1
+  have hlog (m n : ℕ) (hm : m ∈ s) (hn : n ∈ s) :
+      Real.log ((n : ℝ) / (m : ℝ)) = d m n :=
+    Real.log_div (hp n hn).ne' (hp m hm).ne'
+  have hpow (n : ℕ) (hn : n ∈ s) (t : ℝ) :
+      (n : ℂ) ^ (-(σ : ℂ) - Complex.I * (t : ℂ)) =
+        (a n : ℂ) * Complex.exp (-((L n : ℂ) * Complex.I * (t : ℂ))) := by
+    have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt (by exact_mod_cast hp n hn : 0 < n))
+    rw [Complex.cpow_def_of_ne_zero hn', ← Complex.natCast_log]
+    change Complex.exp ((L n : ℂ) * (-(σ : ℂ) - Complex.I * (t : ℂ))) = _
+    unfold a
+    rw [Real.rpow_def_of_pos (hp n hn), Complex.ofReal_exp]
+    change _ = Complex.exp (((L n * -σ : ℝ) : ℂ)) * _
+    rw [← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  have hf (t : ℝ) : f t = ∑ m ∈ s, ∑ n ∈ s, (g m n t).re := by
+    let p (n : ℕ) := (n : ℂ) ^ (-(σ : ℂ) - Complex.I * (t : ℂ))
+    have he : (↑(f t) : ℂ) = ∑ m ∈ s, ∑ n ∈ s, g m n t := by
+      change (↑(‖∑ n ∈ s, p n‖ ^ 2) : ℂ) = _
+      rw [← Complex.normSq_eq_norm_sq, Complex.normSq_eq_conj_mul_self,
+        mul_comm (conj (∑ n ∈ s, p n)), map_sum,
+        Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro m hm
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro n hn
+      dsimp [p, g]
+      rw [hpow m hm, hpow n hn, map_mul, Complex.conj_ofReal, ← Complex.exp_conj]
+      simp only [map_neg, map_mul, Complex.conj_ofReal, Complex.conj_I, mul_neg,
+        neg_mul, neg_neg, Complex.ofReal_mul, Complex.ofReal_sub, d]
+      rw [mul_mul_mul_comm, ← Complex.exp_add]
+      congr 2
+      ring
+    simpa only [Complex.ofReal_re, Complex.re_sum] using congrArg Complex.re he
+  have hc (m n : ℕ) : Continuous (g m n) := by unfold g; fun_prop
+  have hcr (m n : ℕ) : Continuous (fun t => (g m n t).re) :=
+    Complex.continuous_re.comp (hc m n)
+  have hint (T : ℝ) : (∫ t in (0 : ℝ)..T, f t) = ∑ m ∈ s, ∑ n ∈ s, J T m n := by
+    simp_rw [hf]
+    rw [integral_finsetSum (fun m _ => (continuous_finsetSum _ fun n _ => hcr m n).intervalIntegrable _ _)]
+    exact Finset.sum_congr rfl fun m _ =>
+      integral_finsetSum fun n _ => (hcr m n).intervalIntegrable _ _
+  have hdiag (T : ℝ) (m : ℕ) (hm : m ∈ s) : J T m m = T * (m : ℝ) ^ (-(2 * σ)) := by
+    have he : a m * a m = (m : ℝ) ^ (-(2 * σ)) := by
+      dsimp [a]
+      rw [← Real.rpow_add (hp m hm)]
+      congr 1
+      ring
+    simp [J, g, d, he, smul_eq_mul, mul_comm]
+  have hbound (T : ℝ) (m n : ℕ) (hm : m ∈ s) (hn : n ∈ s) (hne : n ≠ m) :
+      |J T m n| ≤ 2 * (a m * a n / |Real.log ((n : ℝ) / (m : ℝ))|) := by
+    have hd : d m n ≠ 0 := by
+      intro hz
+      apply hne
+      exact_mod_cast Real.log_injOn_pos (hp n hn) (hp m hm) (sub_eq_zero.mp hz)
+    have ha : 0 ≤ a m * a n := mul_nonneg (Real.rpow_nonneg (hp m hm).le _) (Real.rpow_nonneg (hp n hn).le _)
+    calc
+      |J T m n| ≤ ‖∫ t in (0 : ℝ)..T, g m n t‖ := by
+        unfold J
+        rw [show (∫ t in (0 : ℝ)..T, (g m n t).re) =
+          (∫ t in (0 : ℝ)..T, g m n t).re from
+            Complex.reCLM.intervalIntegral_comp_comm ((hc m n).intervalIntegrable _ _)]
+        exact Complex.abs_re_le_norm _
+      _ ≤ _ := by
+        unfold g
+        rw [intervalIntegral.integral_const_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+          abs_of_nonneg ha, hlog m n hm hn, ← mul_div_assoc, mul_comm 2]
+        rw [mul_div_assoc]
+        exact mul_le_mul_of_nonneg_left (wave_bound _ _ hd) ha
+  have hb (T : ℝ) : |(∫ t in (0 : ℝ)..T, f t) - T * A| ≤ B := by
+    have hs (m : ℕ) (hm : m ∈ s) :
+        ∑ n ∈ s, J T m n = (∑ n ∈ s.filter (· ≠ m), J T m n) + J T m m := by
+      rw [Finset.filter_ne']
+      exact (Finset.sum_erase_add s (J T m) hm).symm
+    rw [hint, Finset.sum_congr rfl hs, Finset.sum_add_distrib]
+    have hD : ∑ m ∈ s, J T m m = T * A := by
+      rw [Finset.sum_congr rfl (hdiag T), Finset.mul_sum]
+    rw [hD, add_sub_cancel_right]
+    unfold B
+    simp_rw [Finset.mul_sum]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun m hm => ?_)
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun n hn => ?_)
+    exact hbound T m n hm (Finset.mem_filter.mp hn).1 (Finset.mem_filter.mp hn).2
+  refine ⟨fun T _ => hb T, ?_⟩
+  change Tendsto (fun T : ℝ => (1 / T) * ∫ t in (0 : ℝ)..T, f t) atTop (nhds A)
+  apply tendsto_iff_dist_tendsto_zero.mpr
+  refine squeeze_zero' (g := fun T : ℝ => (1 / T) * B) (Eventually.of_forall fun _ => dist_nonneg) ?_ ?_
+  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with T hT
+    rw [Real.dist_eq, show 1 / T * (∫ t in (0 : ℝ)..T, f t) - A =
+        (1 / T) * ((∫ t in (0 : ℝ)..T, f t) - T * A) by field_simp,
+        abs_mul, abs_of_nonneg (by positivity : 0 ≤ 1 / T)]
+    exact mul_le_mul_of_nonneg_left (hb T) (by positivity)
+  · simpa only [one_div, zero_mul] using
+      (tendsto_inv_atTop_zero (𝕜 := ℝ)).mul_const B

@@ -1,8 +1,8 @@
 import OMAStatements.S_mo_333398
-import Mathlib.AlgebraicTopology.SimplicialSet.NerveAdjunction
-import Mathlib.CategoryTheory.Adjunction.Limits
+import Mathlib
 
-open OMA.S_mo_333398 CategoryTheory CategoryTheory.Limits
+open CategoryTheory CategoryTheory.Limits
 
+/-- The nerve functor is a right adjoint (to the homotopy category functor), hence preserves limits. -/
 theorem OMA.solution : type_of% @OMA.S_mo_333398.main :=
-  Adjunction.rightAdjoint_preservesLimits nerveAdjunction
+  nerveAdjunction.rightAdjoint_preservesLimits

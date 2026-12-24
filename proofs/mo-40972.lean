@@ -1,588 +1,367 @@
 import OMAStatements.S_mo_40972
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-import Mathlib.MeasureTheory.Function.L2Space
-
-namespace OMA.Helper
+import Mathlib
+-- Credit: @pankajarm
 
 open MeasureTheory
 
-private lemma continuous_measure_Iic_toReal (ν : Measure ℝ) [IsFiniteMeasure ν]
-    [NullSingletonClass ν] : Continuous (fun x : ℝ => (ν (Set.Iic x)).toReal) := by
-  rw [continuous_iff_continuousAt]
-  intro b
-  have ht : Filter.Tendsto (fun x : ℝ => (ν (Set.Icc (b - |x - b|) (b + |x - b|))).toReal)
-      (nhds b) (nhds 0) := by
-    have h1 := (ENNReal.continuousAt_toReal (by simp : (0 : ENNReal) ≠ ⊤)).tendsto.comp
-      (tendsto_measure_Icc ν b)
-    simp only [ENNReal.toReal_zero] at h1
-    have h2 : Filter.Tendsto (fun x : ℝ => |x - b|) (nhds b) (nhds 0) := by
-      have hc : Continuous (fun x : ℝ => |x - b|) := continuous_abs.comp (continuous_id.sub continuous_const)
-      simpa [sub_self, abs_zero] using (hc.continuousAt (x := b)).tendsto
-    exact h1.comp h2
-  rw [ContinuousAt, Metric.tendsto_nhds]
-  intro ε hε
-  rw [Metric.tendsto_nhds] at ht
-  filter_upwards [ht ε hε] with x hx
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg ENNReal.toReal_nonneg] at hx
-  rw [Real.dist_eq]
-  have h_le : |(ν (Set.Iic x)).toReal - (ν (Set.Iic b)).toReal| ≤
-      (ν (Set.Icc (b - |x - b|) (b + |x - b|))).toReal := by
-    rcases le_total b x with hbx | hxb
-    · have hsub2 : Set.Ioc b x ⊆ Set.Icc (b - |x - b|) (b + |x - b|) := by
-        intro y hy
-        refine ⟨by linarith [abs_nonneg (x - b), hy.1], ?_⟩
-        rw [abs_of_nonneg (sub_nonneg.mpr hbx)]
-        linarith [hy.2]
-      have hdisj : Disjoint (Set.Iic b) (Set.Ioc b x) :=
-        Set.disjoint_left.mpr fun y h1 h2 => not_le_of_gt h2.1 h1
-      have hdiff : ν (Set.Iic x) = ν (Set.Iic b) + ν (Set.Ioc b x) := by
-        rw [← measure_union hdisj measurableSet_Ioc]
-        congr 1
-        exact (Set.Iic_union_Ioc_eq_Iic hbx).symm
-      rw [hdiff, ENNReal.toReal_add (measure_ne_top ν _) (measure_ne_top ν _),
-        add_sub_cancel_left, abs_of_nonneg ENNReal.toReal_nonneg]
-      exact ENNReal.toReal_mono (measure_ne_top ν _) (measure_mono hsub2)
-    · have hsub2 : Set.Ioc x b ⊆ Set.Icc (b - |x - b|) (b + |x - b|) := by
-        intro y hy
-        refine ⟨?_, by linarith [abs_nonneg (x - b), hy.2]⟩
-        rw [abs_of_nonpos (sub_nonpos.mpr hxb)]
-        linarith [hy.1]
-      have hdisj : Disjoint (Set.Iic x) (Set.Ioc x b) :=
-        Set.disjoint_left.mpr fun y h1 h2 => not_le_of_gt h2.1 h1
-      have hdiff : ν (Set.Iic b) = ν (Set.Iic x) + ν (Set.Ioc x b) := by
-        rw [← measure_union hdisj measurableSet_Ioc]
-        congr 1
-        exact (Set.Iic_union_Ioc_eq_Iic hxb).symm
-      rw [hdiff, ENNReal.toReal_add (measure_ne_top ν _) (measure_ne_top ν _),
-        sub_add_cancel_left, abs_neg, abs_of_nonneg ENNReal.toReal_nonneg]
-      exact ENNReal.toReal_mono (measure_ne_top ν _) (measure_mono hsub2)
-  exact lt_of_le_of_lt h_le hx
+namespace OMA.X40972
 
-private lemma partition_Ioc_eq {T : ℝ} (hT : 0 < T) {n : ℕ} (hn : 0 < n) :
-    (⋃ j ∈ Finset.range n, Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ))) =
-      Set.Ioc 0 T := by
-  ext s
-  simp only [Set.mem_iUnion, Finset.mem_range, exists_prop, Set.mem_Ioc]
-  have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-  constructor
-  · rintro ⟨j, hj, h1, h2⟩
-    have hj0 : (0 : ℝ) ≤ (j : ℝ) * T / (n : ℝ) := by positivity
-    have hj1 : ((j + 1 : ℕ) : ℝ) * T / (n : ℝ) ≤ T := by
-      have hjle : ((j + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast hj
-      rw [div_le_iff₀ hn_pos]
-      nlinarith
-    exact ⟨lt_of_le_of_lt hj0 h1, le_trans h2 hj1⟩
-  · rintro ⟨hs0, hsT⟩
-    have hpos : 0 < ⌈s * (n : ℝ) / T⌉₊ := by
-      rw [Nat.ceil_pos]
-      positivity
-    have hceil : ⌈s * (n : ℝ) / T⌉₊ ≤ n := by
-      rw [Nat.ceil_le, div_le_iff₀ hT]
-      nlinarith
-    refine ⟨⌈s * (n : ℝ) / T⌉₊ - 1, by omega, ?_, ?_⟩
-    · have h1 : ((⌈s * (n : ℝ) / T⌉₊ - 1 : ℕ) : ℝ) < s * (n : ℝ) / T := by
-        by_contra h
-        push Not at h
-        have hle := Nat.ceil_le.mpr h
-        omega
-      rw [div_lt_iff₀ hn_pos]
-      rw [lt_div_iff₀ hT] at h1
-      linarith
-    · have h2 : s * (n : ℝ) / T ≤ (⌈s * (n : ℝ) / T⌉₊ : ℝ) := Nat.le_ceil _
-      have hcast : ((⌈s * (n : ℝ) / T⌉₊ - 1 + 1 : ℕ) : ℝ) = (⌈s * (n : ℝ) / T⌉₊ : ℝ) := by
-        congr 1; omega
-      rw [hcast, le_div_iff₀ hn_pos]
-      rw [div_le_iff₀ hT] at h2
-      linarith
+theorem ortho {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {m : MeasurableSpace Ω} (hm : m ≤ mΩ) {Y Z : Ω → ℝ} (hY : StronglyMeasurable[m] Y)
+    (hY2 : MemLp Y 2 μ) (hZ2 : MemLp Z 2 μ) :
+    ∫ ω, Y ω * (Z ω - μ[Z|m] ω) ∂μ = 0 := by
+  have hc2 : MemLp (μ[Z|m]) 2 μ := hZ2.condExp (by norm_num)
+  have i1 : Integrable (Y * Z) μ := hY2.integrable_mul hZ2
+  have i2 : Integrable (Y * μ[Z|m]) μ := hY2.integrable_mul hc2
+  have h2 : μ[Y * Z|m] =ᵐ[μ] Y * μ[Z|m] :=
+    condExp_mul_of_stronglyMeasurable_left hY i1 (hZ2.integrable (by norm_num))
+  have e1 : ∫ ω, Y ω * (Z ω - μ[Z|m] ω) ∂μ = ∫ ω, (Y * Z) ω ∂μ - ∫ ω, (Y * μ[Z|m]) ω ∂μ := by
+    rw [← integral_sub i1 i2]
+    congr 1
+    funext ω
+    simp only [Pi.mul_apply]
+    ring
+  rw [e1, ← integral_condExp hm, integral_congr_ae h2, sub_self]
 
-private lemma pairwiseDisjoint_Ioc_partition (T : ℝ) (n : ℕ) :
-    Set.PairwiseDisjoint (Finset.range n : Set ℕ)
-      (fun j => Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ))) := by
-  intro i _ j _ hij
-  rw [Function.onFun, Set.disjoint_left]
-  intro s hsi hsj
-  rcases lt_or_gt_of_ne hij with hlt | hgt
-  · have hle : ((i + 1 : ℕ) : ℝ) ≤ (j : ℝ) := by exact_mod_cast hlt
-    rcases eq_or_lt_of_le (Nat.zero_le n) with hn0 | hn_pos
-    · simp [← hn0] at hsi hsj
-    · rcases le_total 0 T with hT | hT
-      · have : ((i + 1 : ℕ) : ℝ) * T / (n : ℝ) ≤ (j : ℝ) * T / (n : ℝ) := by gcongr
-        linarith [hsi.2, hsj.1]
-      · have : ((i + 1 : ℕ) : ℝ) * T / (n : ℝ) ≤ (i : ℝ) * T / (n : ℝ) := by
-          push_cast
-          exact div_le_div_of_nonneg_right (by nlinarith) (Nat.cast_nonneg n)
-        linarith [hsi.1, hsi.2]
-  · have hle : ((j + 1 : ℕ) : ℝ) ≤ (i : ℝ) := by exact_mod_cast hgt
-    rcases eq_or_lt_of_le (Nat.zero_le n) with hn0 | hn_pos
-    · simp [← hn0] at hsi hsj
-    · rcases le_total 0 T with hT | hT
-      · have : ((j + 1 : ℕ) : ℝ) * T / (n : ℝ) ≤ (i : ℝ) * T / (n : ℝ) := by gcongr
-        linarith [hsj.2, hsi.1]
-      · have : ((j + 1 : ℕ) : ℝ) * T / (n : ℝ) ≤ (j : ℝ) * T / (n : ℝ) := by
-          push_cast
-          exact div_le_div_of_nonneg_right (by nlinarith) (Nat.cast_nonneg n)
-        linarith [hsj.1, hsj.2]
+theorem diag {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {m : MeasurableSpace Ω} (hm : m ≤ mΩ) {X : Ω → ℝ} (hX2 : MemLp X 2 μ) :
+    ∫ ω, (X ω - μ[X|m] ω) * (X ω - μ[X|m] ω) ∂μ ≤ ∫ ω, X ω * X ω ∂μ := by
+  have hc2 : MemLp (μ[X|m]) 2 μ := hX2.condExp (by norm_num)
+  have hM2 : MemLp (X - μ[X|m]) 2 μ := hX2.sub hc2
+  have h0 := ortho (mΩ := mΩ) hm (stronglyMeasurable_condExp (m := m) (μ := μ) (f := X)) hc2 hX2
+  have i1 : Integrable (X * X) μ := hX2.integrable_mul hX2
+  have i2 : Integrable (μ[X|m] * μ[X|m]) μ := hc2.integrable_mul hc2
+  have i3 : Integrable (μ[X|m] * (X - μ[X|m])) μ := hc2.integrable_mul hM2
+  have e : ∀ ω, (X ω - μ[X|m] ω) * (X ω - μ[X|m] ω) =
+      (X * X) ω - (μ[X|m] * μ[X|m]) ω - 2 * (μ[X|m] * (X - μ[X|m])) ω := by
+    intro ω; simp only [Pi.mul_apply, Pi.sub_apply]; ring
+  simp_rw [e]
+  rw [integral_sub (f := fun ω => (X * X) ω - (μ[X|m] * μ[X|m]) ω)
+    (g := fun ω => 2 * (μ[X|m] * (X - μ[X|m])) ω) (i1.sub i2) (i3.const_mul 2),
+    integral_sub i1 i2, integral_const_mul]
+  have h0' : ∫ ω, (μ[X|m] * (X - μ[X|m])) ω ∂μ = 0 := by
+    simpa only [Pi.mul_apply, Pi.sub_apply] using h0
+  have hpos : 0 ≤ ∫ ω, (μ[X|m] * μ[X|m]) ω ∂μ :=
+    integral_nonneg (fun ω => by simp only [Pi.mul_apply]; exact mul_self_nonneg _)
+  rw [h0']
+  simp only [Pi.mul_apply] at hpos ⊢
+  linarith
 
-private lemma sum_measure_Ioc_partition (ν : Measure ℝ) [IsFiniteMeasure ν] {T : ℝ} (hT : 0 < T)
-    {n : ℕ} (hn : 0 < n) :
+theorem sum_sq_bound {Ω : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] (g : ℕ → MeasurableSpace Ω) (hg_mono : Monotone g)
+    (hg_le : ∀ j, g j ≤ mΩ) (n : ℕ) (X : ℕ → Ω → ℝ)
+    (hX : ∀ j < n, StronglyMeasurable[g (j + 1)] (X j)) (hX2 : ∀ j < n, MemLp (X j) 2 μ) :
+    ∫ ω, (∑ j ∈ Finset.range n, (X j ω - μ[X j|g j] ω)) ^ 2 ∂μ ≤
+      ∑ j ∈ Finset.range n, ∫ ω, X j ω * X j ω ∂μ := by
+  set M : ℕ → Ω → ℝ := fun j => X j - μ[X j|g j] with hMdef
+  have hM2 : ∀ j < n, MemLp (M j) 2 μ := fun j hj =>
+    (hX2 j hj).sub ((hX2 j hj).condExp (by norm_num))
+  have hMm : ∀ j < n, ∀ k, j < k → StronglyMeasurable[g k] (M j) := by
+    intro j hj k hjk
+    have h1 : StronglyMeasurable[g k] (X j) := (hX j hj).mono (hg_mono (by omega))
+    have h2 : StronglyMeasurable[g k] (μ[X j|g j]) :=
+      (stronglyMeasurable_condExp).mono (hg_mono hjk.le)
+    exact h1.sub h2
+  have hsq : ∀ ω, (∑ j ∈ Finset.range n, (X j ω - μ[X j|g j] ω)) ^ 2 =
+      ∑ j ∈ Finset.range n, ∑ k ∈ Finset.range n, M j ω * M k ω := by
+    intro ω
+    rw [sq, Finset.sum_mul_sum]
+    rfl
+  simp_rw [hsq]
+  have hint : ∀ j ∈ Finset.range n, ∀ k ∈ Finset.range n,
+      Integrable (fun ω => M j ω * M k ω) μ := by
+    intro j hj k hk
+    exact (hM2 j (Finset.mem_range.1 hj)).integrable_mul (hM2 k (Finset.mem_range.1 hk))
+  rw [integral_finsetSum _ (fun j hj => integrable_finsetSum _ (hint j hj))]
+  apply Finset.sum_le_sum
+  intro j hj
+  rw [integral_finsetSum _ (hint j hj)]
+  have hjn := Finset.mem_range.1 hj
+  rw [Finset.sum_eq_single j]
+  · exact diag (hg_le j) (hX2 j hjn)
+  · intro k hk hkj
+    have hkn := Finset.mem_range.1 hk
+    rcases lt_or_gt_of_ne hkj with hlt | hlt
+    · -- k < j
+      have := ortho (hg_le j) (hMm k hkn j hlt) (hM2 k hkn) (hX2 j hjn)
+      rw [← this]
+      congr 1; funext ω; simp only [hMdef, Pi.sub_apply]; ring
+    · -- j < k
+      have := ortho (hg_le k) (hMm j hjn k hlt) (hM2 j hjn) (hX2 k hkn)
+      rw [← this]
+      rfl
+  · intro h; exact absurd hj h
+
+theorem small (m : Measure ℝ) [IsFiniteMeasure m] (hm : ∀ x, m {x} = 0) (T : ℝ)
+    (ε : ENNReal) (hε : 0 < ε) :
+    ∃ δ > 0, ∀ a b : ℝ, 0 ≤ a → a ≤ T → a ≤ b → b - a < δ → m (Set.Ioc a b) < ε := by
+  have hcov : Set.Icc 0 T ⊆ ⋃ (U : {U : Set ℝ // IsOpen U ∧ m U < ε}), U.1 := by
+    intro x _
+    obtain ⟨U, hxU, hUo, hU⟩ :=
+      Set.exists_isOpen_lt_of_lt ({x} : Set ℝ) ε (by rw [hm x]; exact hε)
+    exact Set.mem_iUnion.2 ⟨⟨U, hUo, hU⟩, hxU rfl⟩
+  obtain ⟨δ, hδ, h⟩ := lebesgue_number_lemma_of_metric isCompact_Icc (fun U => U.2.1) hcov
+  refine ⟨δ, hδ, fun a b ha haT hab hba => ?_⟩
+  obtain ⟨U, hU⟩ := h a ⟨ha, haT⟩
+  calc m (Set.Ioc a b) ≤ m U.1 := by
+        apply measure_mono
+        intro z hz
+        apply hU
+        rw [Metric.mem_ball, Real.dist_eq, abs_lt]
+        constructor <;> linarith [hz.1, hz.2]
+    _ < ε := U.2.2
+
+theorem Ioc_real (ν : Measure ℝ) [IsFiniteMeasure ν] (a b : ℝ) (hab : a ≤ b) :
+    (ν (Set.Ioc a b)).toReal = (ν (Set.Iic b)).toReal - (ν (Set.Iic a)).toReal := by
+  have h := measure_union (μ := ν) (Set.Iic_disjoint_Ioc (le_refl a)) (measurableSet_Ioc (a := a) (b := b))
+  rw [Set.Iic_union_Ioc_eq_Iic hab] at h
+  rw [h, ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _)]
+  ring
+
+theorem pt_le (T : ℝ) (hT : 0 ≤ T) (n j : ℕ) :
+    (j : ℝ) * T / (n : ℝ) ≤ ((j + 1 : ℕ) : ℝ) * T / (n : ℝ) := by
+  apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg n)
+  apply mul_le_mul_of_nonneg_right _ hT
+  exact_mod_cast Nat.le_succ j
+
+theorem tele (ν : Measure ℝ) [IsFiniteMeasure ν] (T : ℝ) (hT : 0 ≤ T) (n : ℕ) (hn : 1 ≤ n) :
     ∑ j ∈ Finset.range n,
       (ν (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal =
       (ν (Set.Ioc 0 T)).toReal := by
-  have hm : ∀ j ∈ Finset.range n,
-      MeasurableSet (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ))) :=
-    fun _ _ => measurableSet_Ioc
-  have hdisj : (Finset.range n : Set ℕ).PairwiseDisjoint
-      (fun j => Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ))) :=
-    pairwiseDisjoint_Ioc_partition T n
-  have hmeas := measure_biUnion_finset (μ := ν) hdisj hm
-  rw [partition_Ioc_eq hT hn] at hmeas
-  rw [hmeas, ENNReal.toReal_sum (fun _ _ => measure_ne_top ν _)]
+  have e : ∀ j ∈ Finset.range n,
+      (ν (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal =
+      (fun k : ℕ => (ν (Set.Iic ((k : ℝ) * T / (n : ℝ)))).toReal) (j + 1) -
+      (fun k : ℕ => (ν (Set.Iic ((k : ℝ) * T / (n : ℝ)))).toReal) j := by
+    intro j _
+    exact Ioc_real ν _ _ (pt_le T hT n j)
+  rw [Finset.sum_congr rfl e, Finset.sum_range_sub (fun k : ℕ => (ν (Set.Iic ((k : ℝ) * T / (n : ℝ)))).toReal), Ioc_real ν 0 T hT]
+  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
+  simp only [Nat.cast_zero, zero_mul, zero_div]
+  rw [mul_div_cancel_left₀ T hn']
 
-private lemma tendsto_sum_sq_measure_Ioc (ν : Measure ℝ) [IsFiniteMeasure ν]
-    [NullSingletonClass ν] {T : ℝ} (hT : 0 < T) :
-    Filter.Tendsto (fun n : ℕ => ∑ j ∈ Finset.range n,
-      ((ν (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal) ^ 2)
+theorem additivity (ν : Measure ℝ) [IsFiniteMeasure ν] (k : ℝ → ℝ) (hk : Measurable k) (C : ℝ)
+    (hC : ∀ s, |k s| ≤ C) (T : ℝ) (hT : 0 ≤ T) (n : ℕ) (hn : 1 ≤ n) :
+    ∑ j ∈ Finset.range n,
+      ∫ s in Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)), k s ∂ν =
+      ∫ s in Set.Ioc 0 T, k s ∂ν := by
+  have hint : Integrable k ν :=
+    Integrable.of_bound hk.aestronglyMeasurable C (ae_of_all _ (fun s => by
+      rw [Real.norm_eq_abs]; exact hC s))
+  have h := intervalIntegral.sum_integral_adjacent_intervals (a := fun k : ℕ => (k : ℝ) * T / n)
+    (n := n) (μ := ν) (f := k) (fun j _ => hint.intervalIntegrable)
+  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
+  simp only [Nat.cast_zero, zero_mul, zero_div] at h
+  rw [mul_div_cancel_left₀ T hn', intervalIntegral.integral_of_le hT] at h
+  rw [← h]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [intervalIntegral.integral_of_le (pt_le T hT n j)]
+
+theorem incr_bound (ν : Measure ℝ) [IsFiniteMeasure ν] (k : ℝ → ℝ) (C : ℝ)
+    (hC : ∀ s, |k s| ≤ C) (a b : ℝ) :
+    |∫ s in Set.Ioc a b, k s ∂ν| ≤ C * (ν (Set.Ioc a b)).toReal := by
+  have := norm_setIntegral_le_of_norm_le_const (μ := ν) (s := Set.Ioc a b) (f := k)
+    (measure_lt_top _ _) (fun s _ => by rw [Real.norm_eq_abs]; exact hC s)
+  rwa [Real.norm_eq_abs, measureReal_def] at this
+
+theorem sumsq (n : ℕ) (X m : ℕ → ℝ) (C M S : ℝ) (_hC : 0 ≤ C) (hM : 0 ≤ M)
+    (hX : ∀ j < n, |X j| ≤ C * m j) (hm0 : ∀ j < n, 0 ≤ m j) (hmM : ∀ j < n, m j ≤ M)
+    (hS : ∑ j ∈ Finset.range n, m j ≤ S) :
+    ∑ j ∈ Finset.range n, X j ^ 2 ≤ C ^ 2 * M * S := by
+  calc ∑ j ∈ Finset.range n, X j ^ 2 ≤ ∑ j ∈ Finset.range n, C ^ 2 * M * m j := by
+        apply Finset.sum_le_sum
+        intro j hj
+        have hj' := Finset.mem_range.1 hj
+        have h1 : X j ^ 2 ≤ (C * m j) ^ 2 := by
+          rw [← sq_abs]
+          exact pow_le_pow_left₀ (abs_nonneg _) (hX j hj') 2
+        have h2 : (C * m j) ^ 2 ≤ C ^ 2 * M * m j := by
+          have := mul_le_mul_of_nonneg_left (hmM j hj') (hm0 j hj')
+          have hc2 : 0 ≤ C ^ 2 := sq_nonneg C
+          nlinarith [mul_le_mul_of_nonneg_left this hc2]
+        linarith
+    _ = C ^ 2 * M * ∑ j ∈ Finset.range n, m j := by rw [Finset.mul_sum]
+    _ ≤ C ^ 2 * M * S := by
+        apply mul_le_mul_of_nonneg_left hS
+        positivity
+
+/-- Integral of `k` against `ν` over the `j`-th cell of the uniform partition. -/
+noncomputable def incr (ν : Measure ℝ) (k : ℝ → ℝ) (T : ℝ) (n j : ℕ) : ℝ :=
+  ∫ s in Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)), k s ∂ν
+
+/-- Mass of the `j`-th cell. -/
+noncomputable def mreal (ν : Measure ℝ) (T : ℝ) (n j : ℕ) : ℝ :=
+  (ν (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal
+
+theorem pw (νp νn : Measure ℝ) (hpf : IsFiniteMeasure νp) (hnf : IsFiniteMeasure νn)
+    (hpna : ∀ x, νp {x} = 0) (hnna : ∀ x, νn {x} = 0) (k : ℝ → ℝ) (C : ℝ)
+    (hC : ∀ s, |k s| ≤ C) (T : ℝ) (hT : 0 < T) :
+    (∀ n j, j < n → |incr νp k T n j - incr νn k T n j| ≤
+        C * ((νp (Set.Ioc 0 T)).toReal + (νn (Set.Ioc 0 T)).toReal)) ∧
+    (∀ n, ∑ j ∈ Finset.range n, (incr νp k T n j - incr νn k T n j) ^ 2 ≤
+        C ^ 2 * ((νp (Set.Ioc 0 T)).toReal + (νn (Set.Ioc 0 T)).toReal) ^ 2) ∧
+    Filter.Tendsto (fun n => ∑ j ∈ Finset.range n, (incr νp k T n j - incr νn k T n j) ^ 2)
       Filter.atTop (nhds 0) := by
-  let f : ℝ → ℝ := fun x => (ν (Set.Iic x)).toReal
-  have hf_cont : Continuous f := continuous_measure_Iic_toReal ν
-  have hf_uc : UniformContinuousOn f (Set.Icc 0 T) :=
-    isCompact_Icc.uniformContinuousOn_of_continuous hf_cont.continuousOn
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  let V := (ν (Set.Ioc 0 T)).toReal
-  have hV_nonneg : 0 ≤ V := ENNReal.toReal_nonneg
-  have hε' : 0 < ε / (V + 1) := by positivity
-  rw [Metric.uniformContinuousOn_iff] at hf_uc
-  obtain ⟨δ, hδ, hδ_uc⟩ := hf_uc (ε / (V + 1)) hε'
-  obtain ⟨N, hN⟩ := exists_nat_gt (T / δ)
-  refine ⟨max N 1, fun n hn => ?_⟩
-  have hn_pos : 0 < n := lt_of_lt_of_le Nat.zero_lt_one (le_trans (le_max_right N 1) hn)
-  have hN_le : N ≤ n := le_trans (le_max_left N 1) hn
-  have hstep_lt : T / (n : ℝ) < δ := by
-    have hn_real : (0 : ℝ) < n := Nat.cast_pos.mpr hn_pos
-    have hN_lt : T / δ < (n : ℝ) := lt_of_lt_of_le hN (by exact_mod_cast hN_le)
-    rw [div_lt_iff₀ hn_real]
-    rw [div_lt_iff₀ hδ] at hN_lt
-    linarith
-  have h_sum_eq : ∑ j ∈ Finset.range n,
-      (ν (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal = V :=
-    sum_measure_Ioc_partition ν hT hn_pos
-  have h_each_lt : ∀ j ∈ Finset.range n,
-      (ν (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal <
-        ε / (V + 1) := by
-    intro j hj
-    rw [Finset.mem_range] at hj
-    have hn_real : (0 : ℝ) < n := Nat.cast_pos.mpr hn_pos
-    let a := (j : ℝ) * T / (n : ℝ)
-    let b := ((j + 1 : ℕ) : ℝ) * T / (n : ℝ)
-    have ha0 : 0 ≤ a := by positivity
-    have hab : a ≤ b := by
-      dsimp [a, b]
-      have : (j : ℝ) ≤ ((j + 1 : ℕ) : ℝ) := by norm_cast; omega
-      gcongr
-    have hbT : b ≤ T := by
-      dsimp [b]
-      have : ((j + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast hj
-      rw [div_le_iff₀ hn_real]
+  set TV := (νp (Set.Ioc 0 T)).toReal + (νn (Set.Ioc 0 T)).toReal with hTV
+  have hC0 : 0 ≤ C := le_trans (abs_nonneg _) (hC 0)
+  have hTV0 : 0 ≤ TV := by positivity
+  set m : ℕ → ℕ → ℝ := fun n j => mreal νp T n j + mreal νn T n j with hmdef
+  have hXm : ∀ n j, |incr νp k T n j - incr νn k T n j| ≤ C * m n j := by
+    intro n j
+    have h1 := incr_bound νp k C hC (((j : ℝ) * T / (n : ℝ))) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ))
+    have h2 := incr_bound νn k C hC (((j : ℝ) * T / (n : ℝ))) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ))
+    calc |incr νp k T n j - incr νn k T n j| ≤ |incr νp k T n j| + |incr νn k T n j| :=
+          abs_sub _ _
+      _ ≤ C * m n j := by simp only [hmdef, mreal, incr] at h1 h2 ⊢; linarith
+  have hm0 : ∀ n j, 0 ≤ m n j := fun n j => by
+    simp only [hmdef, mreal]; positivity
+  have hsum : ∀ n, ∑ j ∈ Finset.range n, m n j ≤ TV := by
+    intro n
+    rcases Nat.eq_zero_or_pos n with hn | hn
+    · subst hn; simpa using hTV0
+    · simp only [hmdef, mreal]
+      rw [Finset.sum_add_distrib, tele νp T hT.le n hn, tele νn T hT.le n hn]
+  have hmTV : ∀ n j, j < n → m n j ≤ TV := by
+    intro n j hj
+    refine le_trans ?_ (hsum n)
+    exact Finset.single_le_sum (fun i _ => hm0 n i) (Finset.mem_range.2 hj)
+  refine ⟨?_, ?_, ?_⟩
+  · intro n j hj
+    exact (hXm n j).trans (mul_le_mul_of_nonneg_left (hmTV n j hj) hC0)
+  · intro n
+    have := sumsq n (fun j => incr νp k T n j - incr νn k T n j) (m n) C TV TV hC0 hTV0
+      (fun j _ => hXm n j) (fun j _ => hm0 n j) (hmTV n) (hsum n)
+    calc _ ≤ C ^ 2 * TV * TV := this
+      _ = C ^ 2 * TV ^ 2 := by ring
+  · rw [Metric.tendsto_atTop]
+    intro ε hε
+    set B := C ^ 2 * TV + 1 with hBdef
+    have hB : 0 < B := by positivity
+    set ε' := ε / B with hε'def
+    have hε' : 0 < ε' := div_pos hε hB
+    have hε'B : ε' * B = ε := div_mul_cancel₀ ε hB.ne'
+    have hsing : ∀ x, (νp + νn) {x} = 0 := by
+      intro x; rw [Measure.add_apply, hpna, hnna, add_zero]
+    obtain ⟨δ, hδ, hsmall⟩ := small (νp + νn) hsing T (ENNReal.ofReal ε')
+      (ENNReal.ofReal_pos.2 hε')
+    obtain ⟨N, hN⟩ := exists_nat_gt (T / δ)
+    refine ⟨N + 1, fun n hn => ?_⟩
+    have hnpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+    have hTn : T / n < δ := by
+      rw [div_lt_iff₀ hnpos]
+      rw [div_lt_iff₀ hδ] at hN
+      have : (N : ℝ) ≤ n := by exact_mod_cast (show N ≤ n by omega)
       nlinarith
-    have ha_mem : a ∈ Set.Icc 0 T := ⟨ha0, le_trans hab hbT⟩
-    have hb_mem : b ∈ Set.Icc 0 T := ⟨le_trans ha0 hab, hbT⟩
-    have hdist : dist b a < δ := by
-      rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hab)]
-      have hba : b - a = T / (n : ℝ) := by
-        dsimp [a, b]
-        push_cast
-        ring
-      rw [hba]
-      exact hstep_lt
-    have hdiff_f : (ν (Set.Ioc a b)).toReal = f b - f a := by
-      have hdisj : Disjoint (Set.Iic a) (Set.Ioc a b) :=
-        Set.disjoint_left.mpr fun y h1 h2 => not_le_of_gt h2.1 h1
-      have hunion : ν (Set.Iic b) = ν (Set.Iic a) + ν (Set.Ioc a b) := by
-        rw [← measure_union hdisj measurableSet_Ioc]
-        congr 1
-        exact (Set.Iic_union_Ioc_eq_Iic hab).symm
-      dsimp [f]
-      rw [hunion, ENNReal.toReal_add (measure_ne_top ν _) (measure_ne_top ν _),
-        add_sub_cancel_left]
-    rw [hdiff_f]
-    have huc := hδ_uc b hb_mem a ha_mem hdist
-    rw [Real.dist_eq] at huc
-    exact lt_of_le_of_lt (le_abs_self _) huc
-  have h_sum_nonneg : 0 ≤ ∑ j ∈ Finset.range n,
-      ((ν (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal) ^ 2 :=
-    Finset.sum_nonneg fun _ _ => sq_nonneg _
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg h_sum_nonneg]
-  calc
-    ∑ j ∈ Finset.range n,
-        ((ν (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal) ^ 2
-      ≤ ∑ j ∈ Finset.range n,
-          (ε / (V + 1)) *
-            (ν (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal := by
-        refine Finset.sum_le_sum fun j hj => ?_
-        rw [sq]
-        exact mul_le_mul_of_nonneg_right (le_of_lt (h_each_lt j hj)) ENNReal.toReal_nonneg
-    _ = (ε / (V + 1)) * V := by rw [← Finset.mul_sum, h_sum_eq]
-    _ < ε := by
-        rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+    have hmε : ∀ j < n, m n j ≤ ε' := by
+      intro j hj
+      have ha0 : 0 ≤ (j : ℝ) * T / (n : ℝ) := by positivity
+      have haT : (j : ℝ) * T / (n : ℝ) ≤ T := by
+        rw [div_le_iff₀ hnpos]
+        have : (j : ℝ) ≤ n := by exact_mod_cast hj.le
         nlinarith
+      have hlen : ((j + 1 : ℕ) : ℝ) * T / (n : ℝ) - (j : ℝ) * T / (n : ℝ) < δ := by
+        have : ((j + 1 : ℕ) : ℝ) * T / (n : ℝ) - (j : ℝ) * T / (n : ℝ) = T / n := by
+          push_cast; ring
+        rw [this]; exact hTn
+      have h1 := hsmall _ _ ha0 haT (pt_le T hT.le n j) hlen
+      have h2 := ENNReal.toReal_lt_of_lt_ofReal h1
+      rw [Measure.add_apply, ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _)] at h2
+      simp only [hmdef, mreal]
+      exact h2.le
+    have := sumsq n (fun j => incr νp k T n j - incr νn k T n j) (m n) C ε' TV hC0 hε'.le
+      (fun j _ => hXm n j) (fun j _ => hm0 n j) hmε (hsum n)
+    have hnn : 0 ≤ ∑ j ∈ Finset.range n, (incr νp k T n j - incr νn k T n j) ^ 2 :=
+      Finset.sum_nonneg (fun j _ => sq_nonneg _)
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg hnn]
+    have hlt : C ^ 2 * ε' * TV < ε := by
+      have : C ^ 2 * ε' * TV = ε' * B - ε' := by rw [hBdef]; ring
+      rw [this, hε'B]; linarith
+    exact lt_of_le_of_lt this hlt
 
-private lemma partition_Ioc_sum_integral {ν : Measure ℝ} [IsFiniteMeasure ν] {K : ℝ → ℝ}
-    (hK_meas : Measurable K) {C : ℝ} (hK_bound : ∀ s, |K s| ≤ C) {T : ℝ} (hT : 0 < T)
-    {n : ℕ} (hn : 0 < n) :
-    ∫ s in Set.Ioc 0 T, K s ∂ν =
-      ∑ j ∈ Finset.range n,
-        ∫ s in Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)), K s ∂ν := by
-  have hK_int : Integrable K ν :=
-    Integrable.of_bound hK_meas.aestronglyMeasurable C
-      (Filter.Eventually.of_forall fun s => by simpa [Real.norm_eq_abs] using hK_bound s)
-  have h := integral_biUnion_finset (Finset.range n)
-    (fun _ _ => measurableSet_Ioc) (pairwiseDisjoint_Ioc_partition T n)
-    (fun j _ => hK_int.integrableOn)
-  rw [partition_Ioc_eq hT hn] at h
-  exact h
-
-private lemma abs_integral_Ioc_le {ν : Measure ℝ} [IsFiniteMeasure ν] {K : ℝ → ℝ}
-    (hK_meas : Measurable K) {C : ℝ} (hK_bound : ∀ s, |K s| ≤ C) {a b : ℝ} :
-    |∫ s in Set.Ioc a b, K s ∂ν| ≤ C * (ν (Set.Ioc a b)).toReal := by
-  have hK_int : IntegrableOn K (Set.Ioc a b) ν :=
-    (Integrable.of_bound hK_meas.aestronglyMeasurable C
-      (Filter.Eventually.of_forall fun s => by simpa [Real.norm_eq_abs] using hK_bound s)).integrableOn
-  calc
-    |∫ s in Set.Ioc a b, K s ∂ν|
-      = ‖∫ s in Set.Ioc a b, K s ∂ν‖ := (Real.norm_eq_abs _).symm
-    _ ≤ ∫ s in Set.Ioc a b, ‖K s‖ ∂ν := norm_integral_le_integral_norm _
-    _ ≤ ∫ _ in Set.Ioc a b, C ∂ν := by
-        refine setIntegral_mono_on hK_int.norm integrableOn_const measurableSet_Ioc ?_
-        intro s _
-        simpa [Real.norm_eq_abs] using hK_bound s
-    _ = C * (ν (Set.Ioc a b)).toReal := by
-        rw [setIntegral_const, smul_eq_mul, Measure.real_def, mul_comm]
-
-private lemma sum_sq_integral_Ioc_diff_le {ν₁ ν₂ : Measure ℝ} [IsFiniteMeasure ν₁]
-    [IsFiniteMeasure ν₂] {K : ℝ → ℝ} (hK_meas : Measurable K) {C : ℝ} (hK_bound : ∀ s, |K s| ≤ C)
-    (T : ℝ) (n : ℕ) :
-    ∑ j ∈ Finset.range n,
-      ((∫ s in Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)), K s ∂ν₁) -
-       (∫ s in Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)), K s ∂ν₂)) ^ 2 ≤
-      C ^ 2 * ∑ j ∈ Finset.range n,
-        ((ν₁ + ν₂) (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal ^ 2 := by
-  calc
-    ∑ j ∈ Finset.range n,
-        ((∫ s in Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)), K s ∂ν₁) -
-         (∫ s in Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)), K s ∂ν₂)) ^ 2
-      ≤ ∑ j ∈ Finset.range n,
-          (C * ((ν₁ + ν₂) (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal) ^ 2 := by
-        refine Finset.sum_le_sum fun j _ => ?_
-        have hp := abs_integral_Ioc_le (ν := ν₁) hK_meas hK_bound
-          (a := (j : ℝ) * T / (n : ℝ)) (b := ((j + 1 : ℕ) : ℝ) * T / (n : ℝ))
-        have hq := abs_integral_Ioc_le (ν := ν₂) hK_meas hK_bound
-          (a := (j : ℝ) * T / (n : ℝ)) (b := ((j + 1 : ℕ) : ℝ) * T / (n : ℝ))
-        have hadd : ((ν₁ + ν₂) (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal =
-            (ν₁ (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal +
-            (ν₂ (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal := by
-          simp only [Measure.add_apply]
-          exact ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _)
-        have h_abs :
-            |(∫ s in Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)), K s ∂ν₁) -
-             (∫ s in Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)), K s ∂ν₂)| ≤
-              C * ((ν₁ + ν₂) (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal := by
-          have h_tri := abs_sub
-            (∫ s in Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)), K s ∂ν₁)
-            (∫ s in Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)), K s ∂ν₂)
-          rw [hadd]
-          linarith
-        rw [← sq_abs]
-        exact pow_le_pow_left₀ (abs_nonneg _) h_abs 2
-    _ = C ^ 2 * ∑ j ∈ Finset.range n,
-          ((ν₁ + ν₂) (Set.Ioc ((j : ℝ) * T / (n : ℝ)) (((j + 1 : ℕ) : ℝ) * T / (n : ℝ)))).toReal ^ 2 := by
-        simp_rw [mul_pow, ← Finset.mul_sum]
-
-private lemma integral_mul_sub_condExp_eq_zero {Ω : Type*} (m : MeasurableSpace Ω)
-    [mΩ : MeasurableSpace Ω] (hm : m ≤ mΩ) {μ : Measure Ω} [IsFiniteMeasure μ]
-    {f g : Ω → ℝ} (hg_meas : StronglyMeasurable[m] g) (hg_lp : MemLp g 2 μ)
-    (hf_lp : MemLp f 2 μ) :
-    ∫ ω, g ω * (f ω - condExp m μ f ω) ∂μ = 0 := by
-  have hf_int : Integrable f μ := hf_lp.integrable one_le_two
-  have hce_lp : MemLp (condExp m μ f) 2 μ := hf_lp.condExp one_le_two
-  have hgf_int : Integrable (fun ω => g ω * f ω) μ := by
-    simpa [Pi.mul_def] using hg_lp.integrable_mul hf_lp
-  have hgce_int : Integrable (fun ω => g ω * condExp m μ f ω) μ := by
-    simpa [Pi.mul_def] using hg_lp.integrable_mul hce_lp
-  have h_pull : condExp m μ (fun ω => g ω * f ω) =ᵐ[μ] fun ω => g ω * condExp m μ f ω :=
-    condExp_mul_of_stronglyMeasurable_left hg_meas hgf_int hf_int
-  have h_int_ce : ∫ ω, condExp m μ (fun ω => g ω * f ω) ω ∂μ = ∫ ω, g ω * f ω ∂μ :=
-    integral_condExp hm
-  have h_eq : ∫ ω, g ω * condExp m μ f ω ∂μ = ∫ ω, g ω * f ω ∂μ := by
-    rw [← integral_congr_ae h_pull]
-    exact h_int_ce
-  simp only [mul_sub]
-  rw [integral_sub hgf_int hgce_int, h_eq, sub_self]
-
-private lemma integral_sq_sub_condExp_le {Ω : Type*} (m : MeasurableSpace Ω)
-    [mΩ : MeasurableSpace Ω] (hm : m ≤ mΩ) {μ : Measure Ω} [IsFiniteMeasure μ]
-    {f : Ω → ℝ} (hf_lp : MemLp f 2 μ) :
-    ∫ ω, (f ω - condExp m μ f ω) ^ 2 ∂μ ≤ ∫ ω, f ω ^ 2 ∂μ := by
-  let e : Ω → ℝ := condExp m μ f
-  let z : Ω → ℝ := fun ω => f ω - e ω
-  have he_lp : MemLp e 2 μ := hf_lp.condExp one_le_two
-  have hz_lp : MemLp z 2 μ := hf_lp.sub he_lp
-  have hz_sq_int : Integrable (fun ω => z ω ^ 2) μ := by
-    simpa [Pi.mul_def, sq] using hz_lp.integrable_mul hz_lp
-  have he_sq_int : Integrable (fun ω => e ω ^ 2) μ := by
-    simpa [Pi.mul_def, sq] using he_lp.integrable_mul he_lp
-  have hez_int : Integrable (fun ω => 2 * (e ω * z ω)) μ := by
-    simpa [Pi.mul_def] using (he_lp.integrable_mul hz_lp).const_mul 2
-  have h_expand : ∀ ω, f ω ^ 2 = z ω ^ 2 + 2 * (e ω * z ω) + e ω ^ 2 := by
-    intro ω; dsimp [z]; ring
-  have h12 : Integrable (fun ω => z ω ^ 2 + 2 * (e ω * z ω)) μ := by
-    simpa [Pi.add_def] using hz_sq_int.add hez_int
-  have h_int_eq : ∫ ω, f ω ^ 2 ∂μ =
-      ∫ ω, z ω ^ 2 ∂μ + 2 * ∫ ω, e ω * z ω ∂μ + ∫ ω, e ω ^ 2 ∂μ := by
-    simp_rw [h_expand]
-    rw [integral_add h12 he_sq_int, integral_add hz_sq_int hez_int, integral_const_mul]
-  have he_meas : StronglyMeasurable[m] e := stronglyMeasurable_condExp
-  have h_orth : ∫ ω, e ω * z ω ∂μ = 0 :=
-    integral_mul_sub_condExp_eq_zero m hm he_meas he_lp hf_lp
-  have h_nonneg : 0 ≤ ∫ ω, e ω ^ 2 ∂μ := integral_nonneg fun _ => sq_nonneg _
-  dsimp [z, e] at h_int_eq h_nonneg ⊢
-  linarith
-
-private lemma sum_sq_integral_sub_condExp_le {Ω : Type*} [mΩ : MeasurableSpace Ω]
-    {μ : Measure Ω} [IsFiniteMeasure μ] {n : ℕ} {m : ℕ → MeasurableSpace Ω}
-    (hm_le : ∀ j < n, m j ≤ mΩ) {Δ : ℕ → Ω → ℝ} (hΔ_lp : ∀ j < n, MemLp (Δ j) 2 μ)
-    (hΔ_meas : ∀ i j, i < j → j < n →
-      StronglyMeasurable[m j] (fun ω => Δ i ω - condExp (m i) μ (Δ i) ω)) :
-    ∫ ω, (∑ j ∈ Finset.range n, (Δ j ω - condExp (m j) μ (Δ j) ω)) ^ 2 ∂μ ≤
-      ∫ ω, (∑ j ∈ Finset.range n, (Δ j ω) ^ 2) ∂μ := by
-  let Z : ℕ → Ω → ℝ := fun j ω => Δ j ω - condExp (m j) μ (Δ j) ω
-  have hZ_lp : ∀ j ∈ Finset.range n, MemLp (Z j) 2 μ := by
-    intro j hj
-    rw [Finset.mem_range] at hj
-    exact (hΔ_lp j hj).sub ((hΔ_lp j hj).condExp one_le_two)
-  have hZ_mul_int : ∀ i ∈ Finset.range n, ∀ j ∈ Finset.range n,
-      Integrable (fun ω => Z i ω * Z j ω) μ := by
-    intro i hi j hj
-    simpa [Pi.mul_def] using (hZ_lp i hi).integrable_mul (hZ_lp j hj)
-  have h_orth : ∀ i ∈ Finset.range n, ∀ j ∈ Finset.range n, i ≠ j →
-      ∫ ω, Z i ω * Z j ω ∂μ = 0 := by
-    intro i hi j hj hij
-    rw [Finset.mem_range] at hi hj
-    rcases lt_or_gt_of_ne hij with hlt | hgt
-    · exact integral_mul_sub_condExp_eq_zero (m j) (hm_le j hj) (hΔ_meas i j hlt hj)
-        ((hΔ_lp i hi).sub ((hΔ_lp i hi).condExp one_le_two)) (hΔ_lp j hj)
-    · have := integral_mul_sub_condExp_eq_zero (m i) (hm_le i hi) (hΔ_meas j i hgt hi)
-        ((hΔ_lp j hj).sub ((hΔ_lp j hj).condExp one_le_two)) (hΔ_lp i hi)
-      simpa [mul_comm] using this
-  have h_expand : ∀ ω, (∑ j ∈ Finset.range n, Z j ω) ^ 2 =
-      ∑ i ∈ Finset.range n, ∑ j ∈ Finset.range n, Z i ω * Z j ω := by
-    intro ω
-    rw [sq, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.mul_sum]
-  have h_lhs : ∫ ω, (∑ j ∈ Finset.range n, Z j ω) ^ 2 ∂μ =
-      ∑ j ∈ Finset.range n, ∫ ω, Z j ω ^ 2 ∂μ := by
-    simp_rw [h_expand]
-    rw [integral_finsetSum _ (fun i hi =>
-      integrable_finsetSum _ (fun j hj => hZ_mul_int i hi j hj))]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    rw [integral_finsetSum _ (fun j hj => hZ_mul_int i hi j hj)]
-    rw [Finset.sum_eq_single i (fun j hj hji => h_orth i hi j hj hji.symm) (fun hni => (hni hi).elim)]
-    simp [sq]
-  have h_rhs : ∫ ω, (∑ j ∈ Finset.range n, Δ j ω ^ 2) ∂μ =
-      ∑ j ∈ Finset.range n, ∫ ω, Δ j ω ^ 2 ∂μ := by
-    refine integral_finsetSum _ (fun j hj => ?_)
-    rw [Finset.mem_range] at hj
-    simpa [Pi.mul_def, sq] using (hΔ_lp j hj).integrable_mul (hΔ_lp j hj)
-  rw [h_lhs, h_rhs]
-  refine Finset.sum_le_sum fun j hj => ?_
-  rw [Finset.mem_range] at hj
-  exact integral_sq_sub_condExp_le (m j) (hm_le j hj) (hΔ_lp j hj)
-
-end OMA.Helper
+end OMA.X40972
 
 theorem OMA.solution : type_of% @OMA.S_mo_40972.main := by
-  intro Ω mΩ μ hμ_prob ℱ hℱ_mono hℱ_le T hT ν_pos ν_neg hνp_fin hνn_fin hνp_na hνn_na
-    K hK_meas C hK_bound h_adapt h_var_sq
-  let C' : ℝ := max C 0
-  have hC'_nonneg : 0 ≤ C' := le_max_right C 0
-  have hK_bound' : ∀ s ω, |K s ω| ≤ C' := fun s ω => le_trans (hK_bound s ω) (le_max_left C 0)
-  let t : ℕ → ℕ → ℝ := fun n j => (j : ℝ) * T / (n : ℝ)
-  let Δ : ℕ → ℕ → Ω → ℝ := fun n j ω =>
-    (∫ s in Set.Ioc (t n j) (t n (j + 1)), K s ω ∂(ν_pos ω)) -
-    (∫ s in Set.Ioc (t n j) (t n (j + 1)), K s ω ∂(ν_neg ω))
-  let V : Ω → ℝ := fun ω =>
-    ((ν_pos ω) (Set.Ioc 0 T)).toReal + ((ν_neg ω) (Set.Ioc 0 T)).toReal
-  have h_var_sq_bound : MeasureTheory.Integrable (fun ω => C' ^ 2 * V ω ^ 2) μ :=
-    h_var_sq.const_mul (C' ^ 2)
-  have h_le_ub : ∀ n : ℕ, 1 ≤ n →
-      ∫ ω, ((∫ s in Set.Ioc 0 T, K s ω ∂(ν_pos ω)) -
-        (∫ s in Set.Ioc 0 T, K s ω ∂(ν_neg ω)) -
-        ∑ j ∈ Finset.range n,
-          MeasureTheory.condExp (ℱ (t n j)) μ (Δ n j) ω) ^ 2 ∂μ ≤
-      ∫ ω, (∑ j ∈ Finset.range n, Δ n j ω ^ 2) ∂μ := by
-    intro n hn
-    have h_part : ∀ ω,
-        (∫ s in Set.Ioc 0 T, K s ω ∂(ν_pos ω)) - (∫ s in Set.Ioc 0 T, K s ω ∂(ν_neg ω)) =
-          ∑ j ∈ Finset.range n, Δ n j ω := by
-      intro ω
-      have := hνp_fin ω
-      have := hνn_fin ω
-      rw [OMA.Helper.partition_Ioc_sum_integral (hK_meas ω) (fun s => hK_bound' s ω) hT hn,
-        OMA.Helper.partition_Ioc_sum_integral (hK_meas ω) (fun s => hK_bound' s ω) hT hn,
-        ← Finset.sum_sub_distrib]
-    simp_rw [h_part, ← Finset.sum_sub_distrib]
-    have hm_le : ∀ j < n, ℱ (t n j) ≤ mΩ := fun j _ => hℱ_le (t n j)
-    have hΔ_lp : ∀ j < n, MeasureTheory.MemLp (Δ n j) 2 μ := by
+  intro Ω mΩ μ _ ℱ hmono hle T hT νp νn hpf hnf hpna hnna K hKm C hKb hadapt hvar
+  have hpw := fun ω => OMA.X40972.pw (νp ω) (νn ω) (hpf ω) (hnf ω)
+    (fun x => by have := hpna ω; exact measure_singleton x)
+    (fun x => by have := hnna ω; exact measure_singleton x) (fun s => K s ω) C
+    (fun s => hKb s ω) T hT
+  set TV : Ω → ℝ := fun ω => (νp ω (Set.Ioc 0 T)).toReal + (νn ω (Set.Ioc 0 T)).toReal
+    with hTV
+  set Xf : ℕ → ℕ → Ω → ℝ := fun n j ω =>
+    OMA.X40972.incr (νp ω) (fun s => K s ω) T n j - OMA.X40972.incr (νn ω) (fun s => K s ω) T n j
+    with hXf
+  have hbT : ∀ n j, j < n → ((j + 1 : ℕ) : ℝ) * T / (n : ℝ) ≤ T := by
+    intro n j hj
+    have hnpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+    rw [div_le_iff₀ hnpos]
+    have : ((j + 1 : ℕ) : ℝ) ≤ n := by exact_mod_cast hj
+    nlinarith
+  have hXmeas : ∀ n j, j < n →
+      Measurable[ℱ (((j + 1 : ℕ) : ℝ) * T / (n : ℝ))] (Xf n j) := by
+    intro n j hj
+    exact hadapt _ _ (by positivity) (OMA.X40972.pt_le T hT.le n j) (hbT n j hj)
+  have hXm' : ∀ n j, j < n → Measurable (Xf n j) := fun n j hj =>
+    (hXmeas n j hj).mono (hle _) le_rfl
+  have hX2 : ∀ n j, j < n → MemLp (Xf n j) 2 μ := by
+    intro n j hj
+    have aesm := (hXm' n j hj).aestronglyMeasurable (μ := μ)
+    rw [memLp_two_iff_integrable_sq aesm]
+    refine (hvar.const_mul (C ^ 2)).mono' (aesm.pow 2) (ae_of_all _ fun ω => ?_)
+    have h1 := (hpw ω).1 n j hj
+    rw [Real.norm_eq_abs, abs_pow]
+    have h2 := pow_le_pow_left₀ (abs_nonneg _) h1 2
+    calc |Xf n j ω| ^ 2 ≤ (C * TV ω) ^ 2 := h2
+      _ = C ^ 2 * TV ω ^ 2 := by ring
+  set F : ℕ → Ω → ℝ := fun n ω => ∑ j ∈ Finset.range n, Xf n j ω ^ 2 with hF
+  have hDCT : Filter.Tendsto (fun n => ∫ ω, F n ω ∂μ) Filter.atTop (nhds 0) := by
+    have Fmeas : ∀ n, AEStronglyMeasurable (F n) μ := by
+      intro n
+      apply Measurable.aestronglyMeasurable
+      apply Finset.measurable_sum
       intro j hj
-      have hn_real : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-      have ha0 : 0 ≤ t n j := by dsimp [t]; positivity
-      have hab : t n j ≤ t n (j + 1) := by
-        dsimp [t]
-        have : (j : ℝ) ≤ ((j + 1 : ℕ) : ℝ) := by norm_cast; omega
-        gcongr
-      have hbT : t n (j + 1) ≤ T := by
-        dsimp [t]
-        have : ((j + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast hj
-        rw [div_le_iff₀ hn_real]
-        nlinarith
-      have h_meas_j : @Measurable Ω ℝ (ℱ (t n (j + 1))) _ (Δ n j) := h_adapt _ _ ha0 hab hbT
-      have h_meas_mΩ : Measurable (Δ n j) := h_meas_j.mono (hℱ_le _) le_rfl
-      have h_sq_int : MeasureTheory.Integrable (fun ω => Δ n j ω ^ 2) μ := by
-        refine h_var_sq_bound.mono' (h_meas_mΩ.pow_const 2).aestronglyMeasurable ?_
-        filter_upwards with ω
-        have := hνp_fin ω
-        have := hνn_fin ω
-        have h_abs : |Δ n j ω| ≤ C' * V ω := by
-          have hp := OMA.Helper.abs_integral_Ioc_le (ν := ν_pos ω) (hK_meas ω)
-            (fun s => hK_bound' s ω) (a := t n j) (b := t n (j + 1))
-          have hq := OMA.Helper.abs_integral_Ioc_le (ν := ν_neg ω) (hK_meas ω)
-            (fun s => hK_bound' s ω) (a := t n j) (b := t n (j + 1))
-          have hsub : Set.Ioc (t n j) (t n (j + 1)) ⊆ Set.Ioc 0 T :=
-            Set.Ioc_subset_Ioc ha0 hbT
-          have hp_le : (ν_pos ω (Set.Ioc (t n j) (t n (j + 1)))).toReal ≤
-              (ν_pos ω (Set.Ioc 0 T)).toReal :=
-            ENNReal.toReal_mono (MeasureTheory.measure_ne_top _ _) (MeasureTheory.measure_mono hsub)
-          have hq_le : (ν_neg ω (Set.Ioc (t n j) (t n (j + 1)))).toReal ≤
-              (ν_neg ω (Set.Ioc 0 T)).toReal :=
-            ENNReal.toReal_mono (MeasureTheory.measure_ne_top _ _) (MeasureTheory.measure_mono hsub)
-          have h_tri := abs_sub (∫ s in Set.Ioc (t n j) (t n (j + 1)), K s ω ∂(ν_pos ω))
-            (∫ s in Set.Ioc (t n j) (t n (j + 1)), K s ω ∂(ν_neg ω))
-          calc
-            |Δ n j ω|
-              ≤ |∫ s in Set.Ioc (t n j) (t n (j + 1)), K s ω ∂(ν_pos ω)| +
-                |∫ s in Set.Ioc (t n j) (t n (j + 1)), K s ω ∂(ν_neg ω)| := h_tri
-            _ ≤ C' * (ν_pos ω (Set.Ioc (t n j) (t n (j + 1)))).toReal +
-                C' * (ν_neg ω (Set.Ioc (t n j) (t n (j + 1)))).toReal := add_le_add hp hq
-            _ ≤ C' * (ν_pos ω (Set.Ioc 0 T)).toReal +
-                C' * (ν_neg ω (Set.Ioc 0 T)).toReal :=
-                add_le_add (mul_le_mul_of_nonneg_left hp_le hC'_nonneg)
-                  (mul_le_mul_of_nonneg_left hq_le hC'_nonneg)
-            _ = C' * V ω := by dsimp [V]; ring
-        rw [Real.norm_eq_abs, abs_sq, ← sq_abs (Δ n j ω)]
-        exact (pow_le_pow_left₀ (abs_nonneg _) h_abs 2).trans_eq (mul_pow C' (V ω) 2)
-      exact (MeasureTheory.memLp_two_iff_integrable_sq h_meas_mΩ.aestronglyMeasurable).mpr h_sq_int
-    have hΔ_meas : ∀ i j, i < j → j < n →
-        @MeasureTheory.StronglyMeasurable Ω ℝ _ (ℱ (t n j))
-          (fun ω => Δ n i ω - MeasureTheory.condExp (ℱ (t n i)) μ (Δ n i) ω) := by
-      intro i j hij hj
-      have hn_real : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-      have ha0 : 0 ≤ t n i := by dsimp [t]; positivity
-      have hab : t n i ≤ t n (i + 1) := by
-        dsimp [t]
-        have : (i : ℝ) ≤ ((i + 1 : ℕ) : ℝ) := by norm_cast; omega
-        gcongr
-      have hbT : t n (i + 1) ≤ T := by
-        dsimp [t]
-        have : ((i + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast lt_trans hij hj
-        rw [div_le_iff₀ hn_real]
-        nlinarith
-      have h_ti1_tj : t n (i + 1) ≤ t n j := by
-        dsimp [t]
-        have : ((i + 1 : ℕ) : ℝ) ≤ (j : ℝ) := by exact_mod_cast hij
-        gcongr
-      have h_ti_tj : t n i ≤ t n j := le_trans hab h_ti1_tj
-      have h1 : @MeasureTheory.StronglyMeasurable Ω ℝ _ (ℱ (t n j)) (Δ n i) :=
-        ((h_adapt _ _ ha0 hab hbT).stronglyMeasurable).mono (hℱ_mono h_ti1_tj)
-      have h2 : @MeasureTheory.StronglyMeasurable Ω ℝ _ (ℱ (t n j))
-          (MeasureTheory.condExp (ℱ (t n i)) μ (Δ n i)) :=
-        MeasureTheory.stronglyMeasurable_condExp.mono (hℱ_mono h_ti_tj)
-      exact h1.sub h2
-    exact OMA.Helper.sum_sq_integral_sub_condExp_le hm_le hΔ_lp hΔ_meas
-  have h_tendsto_ub : Filter.Tendsto
-      (fun n : ℕ => ∫ ω, (∑ j ∈ Finset.range n, Δ n j ω ^ 2) ∂μ)
-      Filter.atTop (nhds 0) := by
-    have h_dom := MeasureTheory.tendsto_integral_of_dominated_convergence
-      (F := fun n ω => ∑ j ∈ Finset.range n, Δ n j ω ^ 2)
-      (f := fun _ => (0 : ℝ))
-      (fun ω => C' ^ 2 * V ω ^ 2)
-      ?_ h_var_sq_bound ?_ ?_
-    · simpa using h_dom
-    · intro n
-      rcases Nat.eq_zero_or_pos n with rfl | hn
-      · simp [MeasureTheory.aestronglyMeasurable_const]
-      · refine Finset.aestronglyMeasurable_fun_sum _ fun j hj => ?_
-        rw [Finset.mem_range] at hj
-        have hn_real : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-        have ha0 : 0 ≤ t n j := by dsimp [t]; positivity
-        have hab : t n j ≤ t n (j + 1) := by
-          dsimp [t]
-          have : (j : ℝ) ≤ ((j + 1 : ℕ) : ℝ) := by norm_cast; omega
-          gcongr
-        have hbT : t n (j + 1) ≤ T := by
-          dsimp [t]
-          have : ((j + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast hj
-          rw [div_le_iff₀ hn_real]
-          nlinarith
-        exact ((h_adapt _ _ ha0 hab hbT).mono (hℱ_le _) le_rfl |>.pow_const 2).aestronglyMeasurable
-    · intro n
-      filter_upwards with ω
-      have := hνp_fin ω
-      have := hνn_fin ω
-      have h_nonneg : 0 ≤ ∑ j ∈ Finset.range n, Δ n j ω ^ 2 :=
-        Finset.sum_nonneg fun _ _ => sq_nonneg _
-      rw [Real.norm_eq_abs, abs_of_nonneg h_nonneg]
-      rcases Nat.eq_zero_or_pos n with rfl | hn
-      · simp; positivity
-      · let ν : MeasureTheory.Measure ℝ := ν_pos ω + ν_neg ω
-        have : MeasureTheory.IsFiniteMeasure ν := inferInstance
-        calc
-          ∑ j ∈ Finset.range n, Δ n j ω ^ 2
-            ≤ C' ^ 2 * ∑ j ∈ Finset.range n,
-                (ν (Set.Ioc (t n j) (t n (j + 1)))).toReal ^ 2 :=
-              OMA.Helper.sum_sq_integral_Ioc_diff_le (hK_meas ω) (fun s => hK_bound' s ω) T n
-          _ ≤ C' ^ 2 * (∑ j ∈ Finset.range n,
-                (ν (Set.Ioc (t n j) (t n (j + 1)))).toReal) ^ 2 := by
-              gcongr
-              exact Finset.sum_sq_le_sq_sum_of_nonneg (fun _ _ => ENNReal.toReal_nonneg)
-          _ = C' ^ 2 * V ω ^ 2 := by
-              rw [OMA.Helper.sum_measure_Ioc_partition ν hT hn]
-              have hV_eq : (ν (Set.Ioc 0 T)).toReal = V ω := by
-                simp only [ν, MeasureTheory.Measure.add_apply]
-                exact ENNReal.toReal_add (MeasureTheory.measure_ne_top _ _)
-                  (MeasureTheory.measure_ne_top _ _)
-              rw [hV_eq]
-    · filter_upwards with ω
-      have := hνp_fin ω
-      have := hνn_fin ω
-      let ν : MeasureTheory.Measure ℝ := ν_pos ω + ν_neg ω
-      have : MeasureTheory.IsFiniteMeasure ν := inferInstance
-      have : MeasureTheory.NullSingletonClass ν := ⟨fun x => by
-        simp [ν, MeasureTheory.measure_singleton]⟩
-      have h_lim : Filter.Tendsto (fun n : ℕ =>
-          C' ^ 2 * ∑ j ∈ Finset.range n, (ν (Set.Ioc (t n j) (t n (j + 1)))).toReal ^ 2)
-          Filter.atTop (nhds 0) := by
-        simpa [t] using (OMA.Helper.tendsto_sum_sq_measure_Ioc ν hT).const_mul (C' ^ 2)
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h_lim ?_ ?_
-      · intro n
-        exact Finset.sum_nonneg fun _ _ => sq_nonneg _
-      · intro n
-        exact OMA.Helper.sum_sq_integral_Ioc_diff_le (hK_meas ω) (fun s => hK_bound' s ω) T n
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h_tendsto_ub ?_ ?_
-  · filter_upwards with n
-    exact MeasureTheory.integral_nonneg fun _ => sq_nonneg _
-  · filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-    exact h_le_ub n hn
+      exact (hXm' n j (Finset.mem_range.1 hj)).pow_const 2
+    have hbound : ∀ n, ∀ᵐ ω ∂μ, ‖F n ω‖ ≤ C ^ 2 * TV ω ^ 2 := by
+      intro n
+      refine ae_of_all _ fun ω => ?_
+      have hnn : 0 ≤ F n ω := Finset.sum_nonneg (fun j _ => sq_nonneg _)
+      rw [Real.norm_eq_abs, abs_of_nonneg hnn]
+      exact (hpw ω).2.1 n
+    have hlim : ∀ᵐ ω ∂μ, Filter.Tendsto (fun n => F n ω) Filter.atTop (nhds 0) :=
+      ae_of_all _ fun ω => (hpw ω).2.2
+    have := tendsto_integral_of_dominated_convergence (μ := μ) (F := F) (f := fun _ => (0:ℝ))
+      (fun ω => C ^ 2 * TV ω ^ 2) Fmeas (hvar.const_mul _) hbound hlim
+    simpa using this
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hDCT ?_ ?_
+  · exact Filter.Eventually.of_forall (fun n => integral_nonneg (fun ω => sq_nonneg _))
+  · refine Filter.eventually_atTop.2 ⟨1, fun n hn => ?_⟩
+    set g : ℕ → MeasurableSpace Ω := fun j => ℱ ((j : ℝ) * T / (n : ℝ)) with hg
+    have hg_mono : Monotone g := by
+      intro a b hab
+      apply hmono
+      apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg n)
+      exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 hab) hT.le
+    have hb := OMA.X40972.sum_sq_bound g hg_mono (fun j => hle _) n (Xf n)
+      (fun j hj => (hXmeas n j hj).stronglyMeasurable) (fun j hj => hX2 n j hj)
+    have e : ∀ ω, (∫ s in Set.Ioc 0 T, K s ω ∂(νp ω)) - (∫ s in Set.Ioc 0 T, K s ω ∂(νn ω)) =
+        ∑ j ∈ Finset.range n, Xf n j ω := by
+      intro ω
+      have := hpf ω
+      have := hnf ω
+      rw [Finset.sum_sub_distrib]
+      rw [← OMA.X40972.additivity (νp ω) (fun s => K s ω) (hKm ω) C (fun s => hKb s ω) T hT.le n hn,
+        ← OMA.X40972.additivity (νn ω) (fun s => K s ω) (hKm ω) C (fun s => hKb s ω) T hT.le n hn]
+      rfl
+    calc _ = ∫ ω, (∑ j ∈ Finset.range n, (Xf n j ω - μ[Xf n j|g j] ω)) ^ 2 ∂μ := by
+          congr 1
+          funext ω
+          rw [e ω, ← Finset.sum_sub_distrib]
+          rfl
+      _ ≤ ∑ j ∈ Finset.range n, ∫ ω, Xf n j ω * Xf n j ω ∂μ := hb
+      _ = ∫ ω, F n ω ∂μ := by
+          rw [← integral_finsetSum]
+          · congr 1
+            funext ω
+            simp only [hF, sq]
+          · intro j hj
+            exact (hX2 n j (Finset.mem_range.1 hj)).integrable_mul (hX2 n j (Finset.mem_range.1 hj))

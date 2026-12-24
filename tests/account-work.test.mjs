@@ -24,7 +24,7 @@ const STUBS = {
     export const deskAside = async (fn, a) => { T.calls.push([fn, a]); down("desk"); return T.desk; };
     export const getProfileRead = async (h) => { T.calls.push(["profile", h]); down("profile"); return { ok: true, value: T.profile(h) }; };
     export const getLeaderboardRead = async () => { down("board"); return { ok: true, value: T.board ?? [] }; };
-    export const getSolved = async () => { down("ranks"); return T.solved; };`,
+    export const getSolvedWhole = async () => { down("ranks"); return T.solved; };`,
   "@/lib/submissions": `const T = globalThis.__work;
     export const getPrList = async () => T.down.has("list") ? null : T.list;
     export const submissionsOf = async (h) => { T.calls.push(["subs", h]); return { items: T.items, ledgerAvailable: true }; };`,
@@ -100,7 +100,8 @@ test("places over time: everyone's points at the end of each day", () => {
   assert.deepEqual(h.days, ["2026-12-20", "2026-12-21", "2026-12-22"]);
   assert.deepEqual(h.ranks, { ann: [1, 2, 1], bob: [0, 1, 2] });
   assert.deepEqual(h.people, [1, 2, 2]);
-  assert.deepEqual(C.rankHistory([], 0), { days: [], people: [], ranks: {}, names: {} });
+  assert.deepEqual(h.points, { ann: 10, bob: 9 });
+  assert.deepEqual(C.rankHistory([], 0), { days: [], people: [], ranks: {}, names: {}, points: {} });
   assert.deepEqual(h.names, { ann: ["ann", "Ann"] });
 });
 test("a place past the end of the board, which stops at 500 people, is not called none", () => {
@@ -229,6 +230,16 @@ test("a profile answered without the desk's database is not taken for all there 
   const none = C.NO_DESK, some = C.deskSide(DESK(), "mathematics");
   for (const [p, desk, want] of [[null, some, false], [null, none, false], [{ claims: 3, firstSeen: "x" }, some, true], [{ claims: 3, firstSeen: "x" }, null, true],
     [{ claims: 0, firstSeen: null }, some, false], [{ claims: 0, firstSeen: null }, null, false], [{ claims: 0, firstSeen: "x" }, none, false], [{ claims: 0, firstSeen: null }, none, true]]) assert.equal(C.wholeProfile(p, desk), want);
+});
+
+test("no desk session, not on the board: the points are whole when the ledger was read whole and gives what the list of all proofs gives", () => {
+  const ranks = C.rankHistory([{ handle: "Ann", points: 30, created_at: "2026-12-20T12:00:00Z" }, { handle: "ann", points: 12, created_at: "2026-12-21T12:00:00Z" }], Date.parse("2026-12-22T01:00:00Z"));
+  for (const [ledger, p, r, want] of [
+    [true, { points: 42 }, ranks, true], [true, { points: 50 }, ranks, true], // (credited since the list was made)
+    [true, { points: 49, compensation: [{ points: 7 }] }, ranks, true], [true, { points: 42, compensation: [{ points: 7 }] }, ranks, false],
+    [true, { points: 30 }, ranks, false], // one is missing: "—", never the lower sum
+    [false, { points: 42 }, ranks, false], [true, null, ranks, false], [true, { points: 42 }, null, false], [true, { points: 42 }, { ...ranks, points: undefined }, false],
+    [true, { points: 42 }, C.rankHistory([], 0), false]]) assert.equal(C.wholeByLedger(ledger, p, "ANN", r), want, JSON.stringify([ledger, p]));
 });
 
 // --- every proof and its state -----------------------------------------------------------------------------------------
@@ -385,11 +396,11 @@ test("review, point 2: nobody is told to close, and an earlier filer is told to 
 test("review, points 7 and 8: what is not listed is said, on the page and in the file; one is singular", () => {
   const view = read("components/WorkView.tsx");
   assert.match(C.UNLISTED, /Only pull requests whose title is a problem id are listed.*\[batch\].*not shown here/);
-  assert.match(view, /<p className="sub">\{UNLISTED\}<\/p>/);
+  assert.match(view, /<p className="sub" \{\.\.\.fit\(UNLISTED, ABOUT\)\} \/>/);
   assert.doesNotMatch(view, /No open pull request of yours/);
   assert.match(read("lib/workcore.ts"), /openPullRequestsNote: UNLISTED/);
-  assert.match(view, /s1\(list\.queue\.perHour, "verdict"\)/);
-  assert.match(view, /"pull request is", "pull requests are"/);
+  assert.match(view, /list\.queue\.perHour === 1 \? "your place divided by the \{n\} verdict of/);
+  assert.match(view, /aside\.length === 1 \? "\{n\} pull request is set aside/);
 });
 test("set aside for memory: said so, with the day of its next try", () => {
   for (const [pr, why] of [[5, /its file \(2,209 lines\) is too long for the memory of our machines/], [6, /its check ran out of memory/]]) {
@@ -500,7 +511,7 @@ test("the export: the linked handle only, never stored, no parameter names a per
   assert.equal(x.siteFiles.counts.waiting, 2);
   assert.doesNotMatch(JSON.stringify([x, T.calls]), /bob/);
   // Nothing about one person goes into the shared cache from here.
-  assert.deepEqual(T.calls.filter((c) => c[0] === "cache").map((c) => c[1]).sort(), ["work-ranks:v1", "work-recheck:v1", "work-round-files:v1", "work-site-hours:v1", "work-site-line:v1"]);
+  assert.deepEqual(T.calls.filter((c) => c[0] === "cache").map((c) => c[1]).sort(), ["work-ranks:v2", "work-recheck:v1", "work-round-files:v1", "work-site-hours:v1", "work-site-line:v1"]);
   const csv = await (await get("?format=csv")).text();
   assert.match(csv, /pull request,X,/);
   assert.match(csv, /proof,P,/);
@@ -513,6 +524,22 @@ test("the export: the linked handle only, never stored, no parameter names a per
   assert.equal(x.biologyDeskSessions.rows.length, 3); // (as spelled by GitHub or the board; "Ann" is on neither)
   // The desk is asked as a read, under the spellings of the linked name only.
   assert.deepEqual(T.calls.find((c) => c[0] === "work_desk"), ["work_desk", { names: ["ann"] }]);
+});
+test("the export has what the account follows, once following is on (tests/follow.test.mjs)", async () => {
+  reset();
+  assert.ok(!("following" in await (await get()).json()));
+  process.env.ACCOUNT_FOLLOW = "1";
+  const desk = T.desk;
+  try {
+    T.desk = { ...desk, since: null, items: [{ kind: "person", target: "bigname", shown: "BigName", at: now }] };
+    let x = await (await get()).json();
+    assert.deepEqual([x.following, x.missing], [[{ kind: "person", id: "BigName", since: now }], []]);
+    assert.ok(/^[0-9a-f]{64}$/.test(T.calls.find((c) => c[0] === "follow_list")[1].session));
+    T.desk = desk; // (an answer without a list: not read)
+    x = await (await get()).json();
+    assert.deepEqual([x.following, x.missing], [null, ["following"]]);
+    assert.doesNotMatch(await (await get("?format=csv")).text(), /BigName|following/);
+  } finally { delete process.env.ACCOUNT_FOLLOW; T.desk = desk; }
 });
 test("a name the desk spells otherwise is found: GitHub's names differ only by case", async () => {
   reset({ account: "a", identities: [{ provider: "github", handle: "Ann", name: null, verified_at: now }] });
@@ -575,7 +602,7 @@ test("the header's hint: yes or nothing, readable by the page, as long as a logi
   assert.deepEqual(["lts_in=1", "a=b; lts_in=1; c=d", "", "lts_in=", "xlts_in=1", "lts_in=12"].map(shown), [true, true, false, false, false, false]);
   assert.match(read("app/api/auth/logout/route.ts"), /\[clearCookie\(SESSION_COOKIE\), hintCookie\(false\)\]/);
   // The hint decides what the header shows and nothing else: no server file reads it.
-  for (const f of ["lib/auth.ts", "lib/work.ts", "app/account/page.tsx", "app/account/work/page.tsx", "app/account/export/route.ts", "worker/entry.ts"]) assert.doesNotMatch(read(f), /lts_in|HINT_COOKIE/);
+  for (const f of ["lib/auth.ts", "lib/work.ts", "app/account/page.tsx", "app/account/settings/page.tsx", "app/account/work/page.tsx", "app/account/export/route.ts", "worker/entry.ts"]) assert.doesNotMatch(read(f), /lts_in|HINT_COOKIE/);
   assert.match(read("components/Nav.tsx"), /href="\/login" className="cta nav-out">Log in<.*\n.*href=\{mine\} className="cta nav-in">My page</);
 });
 const user = (id, login) => () => new Response(JSON.stringify({ id, login }));
@@ -790,11 +817,13 @@ test("both addresses are outside the page cache, and the page checks the setting
   for (const p of ["/account/work", "/account/export"]) assert.match(p, new RegExp(skip[1]));
   const page = read("app/account/work/page.tsx");
   assert.match(page, /force-dynamic/);
-  assert.match(page, /!workEnabled\(\) \|\| !authEnabled\(\)\) notFound\(\)/);
+  assert.match(page, /if \(!authEnabled\(\)\) notFound\(\)/);
+  assert.match(page, /work = workEnabled\(\)/);
+  assert.match(page, /\{!work \? null : handle\s+\? <Otherwise/); // (off: the settings only)
   assert.ok(page.indexOf('named !== "yes"') > 0 && page.indexOf('named !== "yes"') < page.indexOf("await readWork("));
   assert.match(page, /if \(!me\) redirect\("\/login"\)/);
-  assert.match(page, /readWork\(handle, me\.account\.account\)/);
+  assert.match(page, /<Soon handle=\{handle\} account=\{me\.account\} /);
   // The address only turns the pages of the list: it is read once, and not by what decides whose data is read.
   assert.equal(page.match(/await searchParams/g).length, 1);
-  assert.match(page, /<WorkView w=\{await readWork\(handle, me\.account\.account\)\} q=\{await searchParams\} \/>/);
+  assert.match(page, /<WorkView w=\{await readWork\(handle, account\.account\)\} q=\{await query\} \/>/);
 });

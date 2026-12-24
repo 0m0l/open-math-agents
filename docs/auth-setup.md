@@ -6,9 +6,14 @@ itself once its two secrets are set, and only while `SESSION_SECRET` is set too.
 
 What it does (code: `lib/authcore.ts`, `lib/auth.ts`, `app/api/auth/`, `app/login`, `app/account`):
 
+- A signed-in person has one page, `/account/work`: who is there, their figures and work, and at its end the folded "Account settings"
+  (logins, password, email, sign out everywhere). `/account` leads there, and `/account/settings` too, with the settings open
+  (`lib/accounthome.ts`): emails already sent and the routes point to both. What a change ended with (`?error=`, `?linked=`,
+  `?done=`, `?mail=`) is said at the top of the page. While `ACCOUNT_WORK` is off the page has the settings only.
+  Each view makes up to three small calls of the database for the settings, folded or not; nothing there waits for the work.
 - Credits, points and profiles stay keyed by GitHub handle. Anyone can log in with any enabled provider. A profile
   (`/a/<handle>`) is claimed only by linking a GitHub account through GitHub's own OAuth login. Nobody types a handle.
-- Once GitHub is linked, the person can add X and LinkedIn from `/account`. Each is verified by its own OAuth login and
+- Once GitHub is linked, the person can add X and LinkedIn from `/account/settings`. Each is verified by its own OAuth login and
   then shown on the public profile: X as a link to `x.com/<handle>`, LinkedIn as the name LinkedIn returns. LinkedIn's
   OpenID Connect product gives no profile URL, so the LinkedIn entry is not a link.
 - A Google, X or LinkedIn login without GitHub is a valid account (for example, to follow problems later), but it
@@ -19,6 +24,8 @@ What it does (code: `lib/authcore.ts`, `lib/auth.ts`, `app/api/auth/`, `app/logi
 - Sessions last 7 days. Each one is a random token in a signed cookie (`__Host-lts_session`: HttpOnly, Secure,
   SameSite=Lax, HMAC-SHA256 with `SESSION_SECRET`). The database keeps only the token's SHA-256, in
   `oma_auth_sessions`. Log out ends the session in the database.
+- The sign-out button (`lib/signout.ts`, `components/SignOut.tsx`) is behind the setting `ACCOUNT_SIGNOUT` in `cloudflare.config.ts`:
+  see "Signing out" below.
 
 ## 1. Apply the database migration
 
@@ -136,7 +143,7 @@ absent and `/api/auth/password/*` answers 404. Code: `lib/passwordcore.ts`, `lib
 `app/api/auth/password/[action]/route.ts`.
 
 - Same accounts and sessions as the other logins. An identifier claims no profile: only linking GitHub does.
-- The identifier is private: shown to its owner on `/account`, nowhere else. It cannot be a GitHub handle the site lists,
+- The identifier is private: shown to its owner on `/account/settings`, nowhere else. It cannot be a GitHub handle the site lists,
   except by the account that has linked that handle.
 - Hashing: scrypt, N = 2^14, r = 8, p = 5 (16 MiB), a 16-byte salt per password; the parameters are stored with the hash, and
   a record under older ones is replaced at the next sign-in. About 0.2 s of CPU a try, which needs the Workers Paid plan.
@@ -151,13 +158,28 @@ absent and `/api/auth/password/*` answers 404. Code: `lib/passwordcore.ts`, `lib
 - Off again: set `AUTH_PASSWORDS` back to `"0"`. The accounts stay for when it comes back; those who linked GitHub can still
   log in with it.
 
+## Signing out
+
+`ACCOUNT_SIGNOUT` `"1"` puts "Sign out" in the header next to "My page" (in "Menu" on phones) and at the top of
+`/account/work`. Unset or `"0"`: only the "Log out" buttons at the end of the account settings, and the home page afterwards.
+
+- The button is a plain form, `POST /api/auth/logout`, refused when it does not come from this site. It is in the header of every
+  page for everyone, like "My page", and the browser shows it by the cookie `lts_in` (`lib/loginhint.ts`): pages stay shared and
+  nothing more is asked of the server.
+- It ends the session in the database, removes both cookies and leads to `/login?out=1`, which says "You are signed out". A session
+  that is over already gives the same. If the database does not answer, the cookies go all the same and the page says that our side
+  ends later. "Sign out everywhere" (`/account/settings`) then signs out this browser and says that the others may still be open.
+- From that page, and from "Use another account" on `/login` (`?pick=1`), GitHub and Google are asked to show their account picker
+  (`prompt=select_account`). X and LinkedIn document no such thing: log out there first. Signing out here never logs anybody out of them.
+- "Back": everything under `/account` and `/login` is `no-store`; a page a browser kept whole asks for itself again (`HINT_SCRIPT_BACK`).
+
 ## 4. Check
 
 1. Open https://lefttosolve.com/login: one button per configured provider.
-2. Log in with GitHub. `/account` shows `@<your handle>` and a link to your profile.
-3. Link X and LinkedIn from `/account`, then open `/a/<your handle>`. Within about ten minutes (the profile page and its
+2. Log in with GitHub. Your work opens; `/account/settings` shows `@<your handle>` and a link to your profile.
+3. Link X and LinkedIn from `/account/settings`, then open `/a/<your handle>`. Within about ten minutes (the profile page and its
    data are cached for 5 minutes each), the header line shows `x.com/<handle>` and `LinkedIn: <name>`.
-4. Log out from `/account`.
+4. Log out from `/account/settings`, or with "Sign out" in the header when `ACCOUNT_SIGNOUT` is `"1"`.
 
 ## Turning it off, rotating
 
@@ -198,7 +220,7 @@ needs the database. Browsers accept the `Secure` cookies on `localhost`.
   as often as it may be (3 an hour, 5 a day), unlinking goes on without one more message; linking waits. The last of GitHub, Google and the password (while
   passwords are on) stays: what is left must be able to give that proof again. A trigger refuses any other road out, 030's
   `oma_auth_unlink` included.
-- "Log out everywhere" on `/account` ends every session of the account; from a session opened with X or LinkedIn, only the ones opened
+- "Log out everywhere" on `/account/settings` ends every session of the account; from a session opened with X or LinkedIn, only the ones opened
   the same way. At most 20 sessions are kept, and those of X and LinkedIn are the first to go.
 - Sign-ins with a provider: 30 in 15 minutes from one address, 90 from one IPv6 /48 (counted by 038's table of tries, so 038 is needed
   even with GitHub alone).

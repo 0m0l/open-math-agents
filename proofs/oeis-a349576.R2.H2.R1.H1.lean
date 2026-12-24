@@ -2,6 +2,7 @@ import OMAReductions.R_oeis_a349576_R2_H2_R1
 import Mathlib.Data.Nat.GCD.Basic
 import Mathlib.Tactic.Ring
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a349576.R2.H2.R1.H1.lean (shortened)
 /-!
 Proof of `oeis-a349576.R2.H2.R1.H1`:
 Rules out eventual period `p = 3` with `1 < gcd((pair n).2, (pair n).1)` infinitely often
@@ -153,6 +154,15 @@ private lemma asym_impossible {x y z g₁ g₃ : ℕ}
       have : 3 ∣ 5 := hg₃_dvd_z
       omega
 
+private lemma key {u v w : ℕ} (hw : (u + v) / Nat.gcd u v + 1 = w) (hu : 0 < u) (ho : w % 2 = 1) :
+    Nat.gcd u v * (w - 1) = u + v ∧ 3 ≤ w := by
+  have h := Nat.mul_div_cancel' (Nat.dvd_add (Nat.gcd_dvd_left u v) (Nat.gcd_dvd_right u v))
+  rw [show w - 1 = (u + v) / Nat.gcd u v by omega]
+  refine ⟨h, ?_⟩
+  rcases Nat.eq_zero_or_pos ((u + v) / Nat.gcd u v) with h0 | h0
+  · rw [h0, mul_zero] at h; omega
+  · omega
+
 end A349576R2H2R1H1
 
 theorem OMA.solution : OMA.R_oeis_a349576_R2_H2_R1.H1 := by
@@ -192,33 +202,9 @@ theorem OMA.solution : OMA.R_oeis_a349576_R2_H2_R1.H1 := by
       rw [hp2]; exact hx_eq
     rw [hp3, hp2x] at h1
     exact h1
-  have hmul1 : Nat.gcd y x * (z - 1) = y + x ∧ 3 ≤ z := by
-    have hdvd : Nat.gcd y x ∣ y + x := Nat.dvd_add (Nat.gcd_dvd_left _ _) (Nat.gcd_dvd_right _ _)
-    have hm : Nat.gcd y x * (z - 1) = y + x := by
-      have : (y + x) / Nat.gcd y x = z - 1 := by omega
-      rw [← this, Nat.mul_div_cancel' hdvd]
-    have hz3 : 3 ≤ z := by
-      by_contra h; have : z = 1 := by omega
-      rw [this] at hm; simp at hm; omega
-    exact ⟨hm, hz3⟩
-  have hmul2 : Nat.gcd z y * (x - 1) = z + y ∧ 3 ≤ x := by
-    have hdvd : Nat.gcd z y ∣ z + y := Nat.dvd_add (Nat.gcd_dvd_left _ _) (Nat.gcd_dvd_right _ _)
-    have hm : Nat.gcd z y * (x - 1) = z + y := by
-      have : (z + y) / Nat.gcd z y = x - 1 := by omega
-      rw [← this, Nat.mul_div_cancel' hdvd]
-    have hx3 : 3 ≤ x := by
-      by_contra h; have : x = 1 := by omega
-      rw [this] at hm; simp at hm; omega
-    exact ⟨hm, hx3⟩
-  have hmul3 : Nat.gcd x z * (y - 1) = x + z ∧ 3 ≤ y := by
-    have hdvd : Nat.gcd x z ∣ x + z := Nat.dvd_add (Nat.gcd_dvd_left _ _) (Nat.gcd_dvd_right _ _)
-    have hm : Nat.gcd x z * (y - 1) = x + z := by
-      have : (x + z) / Nat.gcd x z = y - 1 := by omega
-      rw [← this, Nat.mul_div_cancel' hdvd]
-    have hy3 : 3 ≤ y := by
-      by_contra h; have : y = 1 := by omega
-      rw [this] at hm; simp at hm; omega
-    exact ⟨hm, hy3⟩
+  have hmul1 := A349576R2H2R1H1.key hz_eq hypos hzodd
+  have hmul2 := A349576R2H2R1H1.key hx_eq hzpos hxodd
+  have hmul3 := A349576R2H2R1H1.key hy_eq hxpos hyodd
   set g₁ := Nat.gcd y x
   set g₂ := Nat.gcd z y
   set g₃ := Nat.gcd x z

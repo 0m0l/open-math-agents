@@ -1,106 +1,65 @@
 import OMAStatements.S_mo_365457
-import Mathlib
 
-open OMA.S_mo_365457
+open OMA.S_mo_365457 Metric Real
 
-theorem OMA_aux_angle_pi (k a b : ℝ) (hk : 0 < k) (ha : 0 < a) (hb : 0 < b) :
-    comparisonAngle k a b (a + b) = Real.pi := by
-  unfold OMA.S_mo_365457.comparisonAngle
-  have h1 : 0 < Real.sinh (k * a) := Real.sinh_pos_iff.mpr (mul_pos hk ha)
-  have h2 : 0 < Real.sinh (k * b) := Real.sinh_pos_iff.mpr (mul_pos hk hb)
-  have h3 : (Real.cosh (k * a) * Real.cosh (k * b) - Real.cosh (k * (a + b))) /
-      (Real.sinh (k * a) * Real.sinh (k * b)) = -1 := by
-    rw [mul_add, Real.cosh_add, div_eq_iff (mul_pos h1 h2).ne']
-    ring
-  rw [h3, Real.arccos_neg_one]
+namespace DoubleProof
 
-theorem OMA_aux_angle_pos (k a c : ℝ) (hk : 0 < k) (ha : 0 < a) (hc : 0 < c) :
+lemma straight {k a b : ℝ} (hk : 0 < k) (ha : 0 < a) (hb : 0 < b) :
+    comparisonAngle k a b (a + b) = π := by
+  have h := mul_pos (sinh_pos_iff.mpr (mul_pos hk ha)) (sinh_pos_iff.mpr (mul_pos hk hb))
+  unfold comparisonAngle
+  rw [mul_add, Real.cosh_add, sub_add_cancel_left, neg_div, div_self h.ne', arccos_neg_one]
+
+lemma acutePos {k a c : ℝ} (hk : 0 < k) (ha : 0 < a) (hc : 0 < c) :
     0 < comparisonAngle k a a c := by
-  unfold OMA.S_mo_365457.comparisonAngle
-  rw [Real.arccos_pos]
-  have h1 : 0 < Real.sinh (k * a) := Real.sinh_pos_iff.mpr (mul_pos hk ha)
-  have h2 : 1 < Real.cosh (k * c) := Real.one_lt_cosh.mpr (mul_pos hk hc).ne'
-  rw [div_lt_one (mul_pos h1 h1)]
-  nlinarith [Real.cosh_sq (k * a)]
+  have h := sinh_pos_iff.mpr (mul_pos hk ha)
+  unfold comparisonAngle
+  rw [arccos_pos, div_lt_iff₀ (mul_pos h h), one_mul, ← sq, ← sq, Real.cosh_sq]
+  linarith [Real.one_lt_cosh.mpr (mul_pos hk hc).ne']
+
+end DoubleProof
+
+open DoubleProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_365457.main := by
-  intro X _ B _ hB hk γ hγ h0 h1 t ht hBt
-  obtain ⟨k, hk0, hcomp⟩ := hk
-  have hΦ : Isometry (Subtype.val : B → X) := isometry_subtype_coe
-  obtain ⟨L, hL⟩ : ∃ L, dist (γ 0) (γ 1) = L := ⟨_, rfl⟩
-  have hγ' : ∀ s ∈ Set.Icc (0 : ℝ) 1, ∀ t ∈ Set.Icc (0 : ℝ) 1,
-      dist (γ s) (γ t) = |s - t| * L := by
-    intro s hs t ht
-    rw [← hL]
-    exact hγ s hs t ht
-  have e0t : dist (γ 0) (γ t) = t * L := by
-    rw [hγ' 0 ⟨le_refl 0, zero_le_one⟩ t ht, zero_sub, abs_neg, abs_of_nonneg ht.1]
-  have et1 : dist (γ t) (γ 1) = (1 - t) * L := by
-    rw [hγ' t ht 1 ⟨zero_le_one, le_refl 1⟩, abs_sub_comm, abs_of_nonneg (by linarith [ht.2])]
-  have ht0 : t ≠ 0 := fun h => h0 (h ▸ hBt)
-  have ht1 : t ≠ 1 := fun h => h1 (h ▸ hBt)
-  have htpos : 0 < t := lt_of_le_of_ne ht.1 (Ne.symm ht0)
-  have htlt : t < 1 := lt_of_le_of_ne ht.2 ht1
-  have hLnn : 0 ≤ L := hL ▸ dist_nonneg
-  have hLpos : 0 < L := by
-    rcases hLnn.eq_or_lt with h | h
-    · exfalso
-      have h2 : dist (γ 0) (γ t) = 0 := by rw [e0t, ← h, mul_zero]
-      rw [dist_eq_zero] at h2
-      exact h0 (h2 ▸ hBt)
-    · exact h
-  have hLR : ∀ a b : X, dist (Metric.toGlueL hΦ hΦ a) (Metric.toGlueR hΦ hΦ b) =
-      (⨅ c : B, dist a (c : X) + dist b (c : X)) + 0 := fun a b => rfl
-  have hLL : ∀ a b : X, dist (Metric.toGlueL hΦ hΦ a) (Metric.toGlueL hΦ hΦ b) = dist a b :=
-    fun a b => (Metric.toGlueL_isometry hΦ hΦ).dist_eq a b
-  have hRR : ∀ a b : X, dist (Metric.toGlueR hΦ hΦ a) (Metric.toGlueR hΦ hΦ b) = dist a b :=
-    fun a b => (Metric.toGlueR_isometry hΦ hΦ).dist_eq a b
-  have hpR : Metric.toGlueL hΦ hΦ (γ t) = Metric.toGlueR hΦ hΦ (γ t) :=
-    congrFun (Metric.toGlue_commute hΦ hΦ) ⟨γ t, hBt⟩
-  have dpx : dist (Metric.toGlueL hΦ hΦ (γ t)) (Metric.toGlueL hΦ hΦ (γ 0)) = t * L := by
-    rw [hLL, dist_comm, e0t]
-  have dpy : dist (Metric.toGlueL hΦ hΦ (γ t)) (Metric.toGlueL hΦ hΦ (γ 1)) = (1 - t) * L := by
-    rw [hLL, et1]
-  have dpz : dist (Metric.toGlueL hΦ hΦ (γ t)) (Metric.toGlueR hΦ hΦ (γ 1)) = (1 - t) * L := by
-    rw [hpR, hRR, et1]
-  have dxy : dist (Metric.toGlueL hΦ hΦ (γ 0)) (Metric.toGlueL hΦ hΦ (γ 1)) =
-      t * L + (1 - t) * L := by
-    rw [hLL, hL]
+  intro X _ B _ hB hcomp γ hγ h₀ h₁ t ht hp
+  obtain ⟨k, hk, H⟩ := hcomp
+  let i : Isometry (Subtype.val : B → X) := Isometry.of_dist_eq fun _ _ => rfl
+  let L : X → Double B := toGlueL i i
+  let R : X → Double B := toGlueR i i
+  have cross (x y : X) : dist (L x) (R y) =
+      (⨅ b : B, dist x b.val + dist y b.val) + 0 := by rfl
+  have e : L (γ t) = R (γ t) := congrFun (toGlue_commute i i) ⟨γ t, hp⟩
+  have dl : ∀ x y, dist (L x) (L y) = dist x y := (toGlueL_isometry i i).dist_eq
+  have dr : ∀ x y, dist (R x) (R y) = dist x y := (toGlueR_isometry i i).dist_eq
+  have ha : 0 < dist (γ t) (γ 0) := dist_pos.mpr (fun h => h₀ (h ▸ hp))
+  have hb : 0 < dist (γ t) (γ 1) := dist_pos.mpr (fun h => h₁ (h ▸ hp))
+  have path : dist (γ 0) (γ 1) = dist (γ t) (γ 0) + dist (γ t) (γ 1) := by
+    rw [hγ t ht 0 ⟨le_rfl, zero_le_one⟩, hγ t ht 1 ⟨zero_le_one, le_rfl⟩,
+      sub_zero, abs_of_nonneg ht.1, abs_of_nonpos (sub_nonpos.mpr ht.2)]
     ring
-  have dzx : dist (Metric.toGlueR hΦ hΦ (γ 1)) (Metric.toGlueL hΦ hΦ (γ 0)) =
-      (1 - t) * L + t * L := by
-    rw [dist_comm, hLR, add_zero]
+  have far : dist (L (γ 1)) (R (γ 0)) = dist (γ t) (γ 1) + dist (γ t) (γ 0) := by
     apply le_antisymm
-    · have hbdd : BddBelow (Set.range fun c : B => dist (γ 0) (c : X) + dist (γ 1) (c : X)) :=
-        ⟨0, by rintro _ ⟨c, rfl⟩; positivity⟩
-      have h : (⨅ c : B, dist (γ 0) (c : X) + dist (γ 1) (c : X)) ≤
-          dist (γ 0) (γ t) + dist (γ 1) (γ t) := ciInf_le hbdd ⟨γ t, hBt⟩
-      have e1t : dist (γ 1) (γ t) = (1 - t) * L := by rw [dist_comm, et1]
-      linarith [e0t, e1t]
-    · apply le_ciInf
-      intro c
-      have h := dist_triangle (γ 0) (c : X) (γ 1)
-      rw [hL] at h
-      rw [dist_comm (γ 1) (c : X)]
-      linarith
-  have dyz : 0 < dist (Metric.toGlueL hΦ hΦ (γ 1)) (Metric.toGlueR hΦ hΦ (γ 1)) := by
-    rw [hLR, add_zero]
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hB.isOpen_compl (γ 1) h1
-    refine lt_of_lt_of_le hε (le_ciInf fun c => ?_)
-    have hc : ε ≤ dist (γ 1) (c : X) := by
-      by_contra hlt
-      push_neg at hlt
-      have hmem : (c : X) ∈ Metric.ball (γ 1) ε := by
-        rw [Metric.mem_ball, dist_comm]
-        exact hlt
-      exact hball hmem c.2
-    linarith
-  have ha : 0 < t * L := mul_pos htpos hLpos
-  have hb : 0 < (1 - t) * L := mul_pos (by linarith) hLpos
-  have key := hcomp (Metric.toGlueL hΦ hΦ (γ t)) (Metric.toGlueL hΦ hΦ (γ 0))
-    (Metric.toGlueL hΦ hΦ (γ 1)) (Metric.toGlueR hΦ hΦ (γ 1))
-    (by rw [dpx]; exact ha) (by rw [dpy]; exact hb) (by rw [dpz]; exact hb)
-  rw [dpx, dpy, dpz, dxy, dzx] at key
-  rw [OMA_aux_angle_pi k _ _ hk0 ha hb, OMA_aux_angle_pi k _ _ hk0 hb ha] at key
-  have hpos := OMA_aux_angle_pos k _ _ hk0 hb dyz
-  linarith [Real.pi_pos]
+    · have h := dist_triangle (L (γ 1)) (L (γ t)) (R (γ 0))
+      rwa [dl, e, dr, dist_comm (γ 1)] at h
+    · rw [cross, add_zero, add_comm, ← path]
+      apply le_ciInf
+      intro b
+      rw [add_comm, dist_comm (γ 1)]
+      exact dist_triangle _ _ _
+  have sep : 0 < dist (R (γ 0)) (L (γ 0)) := by
+    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hB.isOpen_compl (γ 0) (show γ 0 ∈ Bᶜ from h₀)
+    rw [dist_comm, cross, add_zero]
+    apply lt_of_lt_of_le hr
+    apply le_ciInf
+    intro b
+    have hh : r ≤ dist (γ 0) b.val := by
+      by_contra! h
+      rw [dist_comm] at h
+      exact hball (Metric.mem_ball.mpr h) b.property
+    exact le_add_of_le_of_nonneg hh dist_nonneg
+  have px : dist (L (γ t)) (R (γ 0)) = dist (γ t) (γ 0) := by rw [e, dr]
+  have h := H (L (γ t)) (L (γ 0)) (L (γ 1)) (R (γ 0))
+    (by rwa [dl]) (by rwa [dl]) (by rwa [px])
+  rw [dl, dl, dl, px, far, path, straight hk ha hb, straight hk hb ha] at h
+  linarith [acutePos hk ha sep]
