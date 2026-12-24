@@ -1,64 +1,53 @@
 import OMAStatements.S_mo_454340
-import Mathlib.Analysis.Complex.ReImTopology
 import Mathlib.Tactic.LinearCombination
 
-open UpperHalfPlane Matrix
+open UpperHalfPlane Filter Topology
 
-namespace Displacement
-
-private lemma bound (g : GL (Fin 2) ℝ) (hg : g.det.val = 1)
-    (z : UpperHalfPlane) {M : ℝ} (h : dist (g • z) z ≤ M) :
-    ‖num g z - (z : ℂ) * denom g z‖ ≤ 2 * Real.sinh (M / 2) * z.im := by
-  have hd := denom_ne_zero g z
-  have hn := norm_pos_iff.mpr hd
-  have hs : Real.sinh (dist (g • z) z / 2) ≤ Real.sinh (M / 2) :=
-    Real.sinh_le_sinh.mpr (div_le_div_of_nonneg_right h (by norm_num))
-  rw [sinh_half_dist, im_smul_eq_div_normSq, hg, abs_one, one_mul,
-    Complex.normSq_eq_norm_sq, div_mul_eq_mul_div, ← sq,
-    Real.sqrt_div (sq_nonneg _), Real.sqrt_sq z.im_pos.le, Real.sqrt_sq hn.le] at hs
-  have hdist := (div_le_iff₀ (by have := z.im_pos; positivity)).mp hs
-  calc
-    _ = dist (↑(g • z) : ℂ) (z : ℂ) * ‖denom g z‖ := by
-      rw [dist_eq_norm, ← norm_mul, sub_mul, coe_smul_of_det_pos (by rw [hg]; norm_num),
-        div_mul_cancel₀ _ hd]
-    _ ≤ _ := by
-      refine (mul_le_mul_of_nonneg_right hdist hn.le).trans_eq ?_
-      field_simp
-      <;> ring
-
-private lemma boundary (g : GL (Fin 2) ℝ) (hg : g.det.val = 1)
-    {M : ℝ} (h : ∀ z : UpperHalfPlane, dist (g • z) z ≤ M)
-    (x : ℂ) (hx : x.im = 0) : num g x - x * denom g x = 0 := by
-  have hsub : closure (Complex.im ⁻¹' Set.Ioi (0 : ℝ)) ⊆
-      {z : ℂ | ‖num g z - z * denom g z‖ ≤ 2 * Real.sinh (M / 2) * z.im} := by
-    apply closure_minimal
-    · intro z hz
-      exact bound g hg ⟨z, hz⟩ (h _)
-    · apply isClosed_le
-      · unfold num denom
-        fun_prop
-      · fun_prop
-  have hx' : x ∈ closure (Complex.im ⁻¹' Set.Ioi (0 : ℝ)) := by
-    rw [Complex.closure_preimage_im, closure_Ioi]
-    exact hx.ge
-  have hb : ‖num g x - x * denom g x‖ ≤ 2 * Real.sinh (M / 2) * x.im := hsub hx'
-  simpa [hx] using hb
-
-private lemma fixed (g : GL (Fin 2) ℝ) (hg : g.det.val = 1)
-    {M : ℝ} (h : ∀ z : UpperHalfPlane, dist (g • z) z ≤ M)
-    (z : UpperHalfPlane) : g • z = z := by
-  have h₀ := boundary g hg h 0 (by simp)
-  have h₁ := boundary g hg h 1 (by simp)
-  have h₂ := boundary g hg h (-1) (by simp)
-  apply UpperHalfPlane.ext
-  rw [coe_smul_of_det_pos (by rw [hg]; norm_num), div_eq_iff (denom_ne_zero g z)]
-  unfold num denom at *
-  linear_combination (1 - (z : ℂ)^2) * h₀ +
-    ((z : ℂ)^2 + (z : ℂ)) / 2 * h₁ + ((z : ℂ)^2 - (z : ℂ)) / 2 * h₂
-
-end Displacement
-
+set_option maxHeartbeats 800000 in
 theorem OMA.solution : type_of% @OMA.S_mo_454340.main := by
-  rintro g ⟨M, h⟩ z
-  exact Displacement.fixed (SpecialLinearGroup.mapGL ℝ g)
-    (by rw [SpecialLinearGroup.det_mapGL]; rfl) h z
+  rintro g ⟨M,hM⟩
+  let G := Matrix.SpecialLinearGroup.mapGL ℝ g
+  let a : ℂ := G.val 0 0
+  let b : ℂ := G.val 0 1
+  let c : ℂ := G.val 1 0
+  let d : ℂ := G.val 1 1
+  let f (z : ℂ) := (a*z+b)/(c*z+d)
+  have act (z : UpperHalfPlane) : (↑(g • z) : ℂ) = f z :=
+    coe_specialLinearGroup_apply g z
+  have bound (x : ℂ) (hx : x.im = 0) : x * (c*x+d) = a*x+b := by
+    let z (t : ℝ) : ℂ := x + t * Complex.I
+    have hz : Tendsto z (𝓝[>] (0 : ℝ)) (𝓝 x) := by
+      have h : Continuous z := by unfold z; fun_prop
+      simpa [ContinuousWithinAt,z] using h.continuousWithinAt (x := 0) (s := Set.Ioi 0)
+    have pos : ∀ᶠ t in 𝓝[>] (0 : ℝ), 0 < (z t).im := by
+      filter_upwards [self_mem_nhdsWithin] with t ht
+      simpa [z,hx] using (show 0 < t from ht)
+    have hf : Tendsto (fun t => f (z t)) (𝓝[>] (0 : ℝ)) (𝓝 x) := by
+      apply hz.congr_dist
+      apply squeeze_zero' (Eventually.of_forall fun _ => dist_nonneg)
+        (g := fun t => t * (Real.exp M - 1))
+      · filter_upwards [pos] with t ht
+        let w : UpperHalfPlane := ⟨z t, ht⟩
+        change dist (w : ℂ) (f w) ≤ _
+        rw [← act, dist_comm]
+        apply (dist_coe_le (g • w) w).trans
+        have hwt : w.im = t := by simp [w,z,hx]
+        rw [← hwt]
+        exact mul_le_mul_of_nonneg_left
+          (sub_le_sub_right (Real.exp_le_exp.mpr (hM w)) _) w.im_pos.le
+      · have ht : Tendsto (fun t : ℝ => t) (𝓝[>] 0) (𝓝 0) := nhdsWithin_le_nhds
+        simpa using ht.mul_const (Real.exp M - 1)
+    have h1 := hf.mul ((hz.const_mul c).add_const d)
+    have h2 := (hz.const_mul a).add_const b
+    apply tendsto_nhds_unique h1
+    apply h2.congr'
+    filter_upwards [pos] with t ht
+    exact (div_mul_cancel₀ _ (denom_ne_zero G ⟨z t,ht⟩)).symm
+  have h0 := bound 0 (by simp)
+  have h1 := bound 1 (by simp)
+  have hn := bound (-1) (by simp)
+  intro w
+  apply UpperHalfPlane.coe_injective
+  rw [act]
+  apply (div_eq_iff (show c * (w : ℂ) + d ≠ 0 from denom_ne_zero G w)).mpr
+  linear_combination ((w : ℂ)^2 - 1)*h0 - (((w : ℂ)^2+w)/2)*h1 - (((w : ℂ)^2-w)/2)*hn
