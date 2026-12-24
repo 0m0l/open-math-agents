@@ -1,201 +1,157 @@
 import OMAStatements.S_mo_471241
 import Mathlib
 
-namespace OMA.S_mo_471241.Helper
 open OMA.S_mo_471241
 
-lemma quot_eq {A : Type} [CommRing A] (I : RingIdeal A) (x y : A)
+namespace OMA.P_mo_471241
+
+theorem quotMem {A : Type} [CommRing A] (I : RingIdeal A) (x y : A)
     (h : toQuot I x = toQuot I y) : I.mem (x - y) := by
-  have := Quot.eqvGen_exact h
-  clear h
-  induction this with
-  | rel a b hab => exact hab
-  | refl a => simpa using I.zero_mem
-  | symm a b _ ih => have := I.neg_mem ih; simpa using this
-  | trans a b c _ _ ih1 ih2 => have := I.add_mem ih1 ih2; simpa using this
+  let P : RingQuot I → Prop := Quot.lift (fun z => I.mem (z - y)) (by
+    intro u v huv
+    change I.mem (u - v) at huv
+    apply propext
+    constructor
+    · intro hu
+      have ht := I.add_mem (I.neg_mem huv) hu
+      rwa [show -(u - v) + (u - y) = v - y by abel] at ht
+    · intro hv
+      have ht := I.add_mem huv hv
+      rwa [show (u - v) + (v - y) = u - y by abel] at ht)
+  have hy : P (toQuot I y) := by change I.mem (y - y); simpa using I.zero_mem
+  change P (toQuot I x)
+  rwa [h]
 
-lemma act_sub {G A : Type} [Group G] [CommRing A] (α : RingAction G A) (g : G) (x y : A) :
-    α.act g (x - y) = α.act g x - α.act g y := by
-  rw [sub_eq_add_neg, sub_eq_add_neg, α.act_add, α.act_neg]
-
-lemma act_act_inv {G A : Type} [Group G] [CommRing A] (α : RingAction G A) (g : G) (a : A) :
-    α.act g (α.act g⁻¹ a) = a := by
-  rw [← α.act_mul, mul_inv_cancel, α.act_one]
-
-lemma act_inv_act {G A : Type} [Group G] [CommRing A] (α : RingAction G A) (g : G) (a : A) :
-    α.act g⁻¹ (α.act g a) = a := by
-  rw [← α.act_mul, inv_mul_cancel, α.act_one]
-
-lemma mem_le {G A : Type} [Group G] [CommRing A] {α : RingAction G A}
-    (F : InvIdealFiltration α) {n m : Nat} (h : n ≤ m) (a : A) :
-    (F.ideal m).mem a → (F.ideal n).mem a := by
-  induction m, h using Nat.le_induction with
-  | base => exact id
-  | succ m _ ih => exact fun hm => ih (F.antitone m a hm)
-
-lemma linComb_append {k A : Type} [CommRing A] (smul : k → A → A) (l1 l2 : List (k × A)) :
-    linComb smul (l1 ++ l2) = linComb smul l1 + linComb smul l2 := by
-  induction l1 with
+theorem combAppend {k A : Type} [CommRing A] (s : k → A → A)
+    (xs ys : List (k × A)) : linComb s (xs ++ ys) = linComb s xs + linComb s ys := by
+  induction xs with
   | nil => simp [linComb]
-  | cons p l ih => obtain ⟨c, v⟩ := p; simp only [List.cons_append, linComb, ih]; ring
+  | cons p xs ih => rcases p with ⟨c, v⟩; simp [linComb, ih, add_assoc]
 
-lemma inSpan_mono {k A : Type} [CommRing A] (smul : k → A → A) {B B' : List A} {x : A}
-    (h : inSpan smul B x) (hB : ∀ y ∈ B, y ∈ B') : inSpan smul B' x := by
-  obtain ⟨cs, hcs, e⟩ := h
-  exact ⟨cs, fun p hp => hB _ (hcs p hp), e⟩
+theorem lengthFold {A : Type} (B : Nat → List A) (l : List Nat) (a : Nat) :
+    l.foldl (fun acc j => acc + (B j).length) a = a + (l.flatMap B).length := by
+  induction l generalizing a with
+  | nil => simp
+  | cons j l ih => simp [ih, Nat.add_assoc]
 
-lemma inSpan_add {k A : Type} [CommRing A] (smul : k → A → A) {B : List A} {x y : A}
-    (hx : inSpan smul B x) (hy : inSpan smul B y) : inSpan smul B (x + y) := by
-  obtain ⟨cs, hcs, e⟩ := hx
-  obtain ⟨ds, hds, f⟩ := hy
-  refine ⟨cs ++ ds, ?_, ?_⟩
-  · intro p hp
-    rcases List.mem_append.mp hp with h | h
-    · exact hcs p h
-    · exact hds p h
-  · rw [linComb_append, e, f]
+end OMA.P_mo_471241
 
-lemma len_flat {A : Type} (B : Nat → List A) (n : Nat) :
-    ((List.range n).flatMap B).length = (List.range n).foldl (fun acc j => acc + (B j).length) 0 := by
-  induction n with
-  | zero => simp
-  | succ n ih => simp [List.range_succ, List.flatMap_append, List.foldl_append, ih]
+open OMA.P_mo_471241
 
-lemma part3 (k A : Type) [CommRing A] (smul : k → A → A)
-    (n : Nat) (V : Nat → A → Prop) (B : Nat → List A)
-    (hn : ∀ a, V n a → a = 0)
-    (hB : ∀ j a, V j a → ∃ b, inSpan smul (B j) b ∧ V (j + 1) (a - b)) :
-    ∃ Btot : List A,
-      (∀ a, V 0 a → inSpan smul Btot a) ∧
-      Btot.length = (List.range n).foldl (fun acc j => acc + (B j).length) 0 := by
-  refine ⟨(List.range n).flatMap B, ?_, len_flat B n⟩
-  have key : ∀ i, i ≤ n → ∀ a, V (n - i) a → inSpan smul ((List.range n).flatMap B) a := by
-    intro i
-    induction i with
-    | zero =>
-      intro _ a ha
-      rw [hn a (by simpa using ha)]
-      exact ⟨[], by simp, rfl⟩
-    | succ i ih =>
-      intro hi a ha
-      obtain ⟨b, hb, hab⟩ := hB _ a ha
-      have h1 : n - (i+1) + 1 = n - i := by omega
-      rw [h1] at hab
-      have h2 := ih (by omega) _ hab
-      have h3 : inSpan smul ((List.range n).flatMap B) b :=
-        inSpan_mono smul hb (fun y hy => List.mem_flatMap.mpr
-          ⟨n - (i+1), List.mem_range.mpr (by omega), hy⟩)
-      have := inSpan_add smul h3 h2
-      rwa [add_sub_cancel] at this
-  intro a ha
-  exact key n (Nat.le_refl n) a (by simpa using ha)
-
-lemma part4 (k : Type) [CommRing k] (h1 : (1 : k) ≠ 0) (B : List (BoundedPoly k)) :
-    ∃ D : Nat, ∀ cs : List (k × (Nat → k)),
-      (∀ p ∈ cs, ∃ q ∈ B, p.2 = q.coeff) →
-      polyLinComb cs D ≠ monomial D D := by
-  refine ⟨(B.map BoundedPoly.deg).sum + 1, ?_⟩
-  intro cs hcs
-  have hz : polyLinComb cs ((B.map BoundedPoly.deg).sum + 1) = 0 := by
-    induction cs with
-    | nil => rfl
-    | cons p rest ih =>
-      obtain ⟨c, f⟩ := p
-      obtain ⟨q, hq, hqf⟩ := hcs (c, f) List.mem_cons_self
-      have hdeg : q.deg < (B.map BoundedPoly.deg).sum + 1 :=
-        Nat.lt_succ_of_le (List.le_sum_of_mem (List.mem_map_of_mem hq))
-      simp only [polyLinComb]
-      rw [ih (fun p hp => hcs p (List.mem_cons_of_mem _ hp))]
-      simp only at hqf
-      rw [hqf, q.vanish _ hdeg]
-      ring
-  rw [hz]
-  unfold monomial
-  rw [if_pos rfl]
-  exact h1.symm
-
-end OMA.S_mo_471241.Helper
-
-open OMA.S_mo_471241 OMA.S_mo_471241.Helper in
 theorem OMA.solution : type_of% @OMA.S_mo_471241.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro G A _ _ α F
-    have kr : ∀ (g : G), (∀ n, infKer F n g) → (∀ a : A, (∀ n, (F.ideal n).mem a) → a = 0) →
-        ∀ a, α.act g a = a := by
-      intro g h hK a
-      exact sub_eq_zero.mp (hK _ (fun n => h n a))
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro n q
+    have one n (q : RingQuot (F.ideal n)) : infAction F n 1 q = q := by
       induction q using Quot.ind with
-      | mk a =>
-        change toQuot _ (α.act 1 a) = toQuot _ a
+      | _ a =>
+        change toQuot (F.ideal n) (α.act 1 a) = toQuot (F.ideal n) a
         rw [α.act_one]
-    · intro n g h q
+    have mul n g h (q : RingQuot (F.ideal n)) :
+        infAction F n (g * h) q = infAction F n g (infAction F n h q) := by
       induction q using Quot.ind with
-      | mk a =>
-        change toQuot _ (α.act (g * h) a) = toQuot _ (α.act g (α.act h a))
+      | _ a =>
+        change toQuot (F.ideal n) (α.act (g * h) a) =
+          toQuot (F.ideal n) (α.act g (α.act h a))
         rw [α.act_mul]
-    · intro n g h a
-      exact F.antitone n _ (h a)
-    · intro n a
-      rw [α.act_one, sub_self]
-      exact (F.ideal n).zero_mem
-    · intro n g h hg hh a
-      have e : α.act (g*h) a - a = α.act g (α.act h a - a) + (α.act g a - a) := by
-        rw [α.act_mul, act_sub]; ring
-      rw [e]
-      exact (F.ideal n).add_mem (F.invariant n g _ (hh a)) (hg a)
-    · intro n g hg a
-      have e : α.act g⁻¹ a - a = -(α.act g (α.act g⁻¹ a) - α.act g⁻¹ a) := by
-        rw [act_act_inv]; ring
-      rw [e]
-      exact (F.ideal n).neg_mem (hg _)
-    · intro n g h hh a
-      have e : α.act (g*h*g⁻¹) a - a = α.act g (α.act h (α.act g⁻¹ a) - α.act g⁻¹ a) := by
-        simp only [act_sub, α.act_mul, act_act_inv]
-      rw [e]
-      exact F.invariant n g _ (hh _)
-    · intro hK g
+    have fix n g : infKer F n g ↔ ∀ q, infAction F n g q = q := by
       constructor
-      · intro h; exact kr g h hK
+      · intro h q
+        induction q using Quot.ind with
+        | _ a => exact Quot.sound (h a)
+      · intro h a
+        exact quotMem _ _ _ (h (toQuot (F.ideal n) a))
+    have intersect (hk : ∀ a, (∀ n, (F.ideal n).mem a) → a = 0) (g : G) :
+        (∀ n, infKer F n g) ↔ ∀ a, α.act g a = a := by
+      constructor
+      · intro h a
+        exact sub_eq_zero.mp (hk _ fun n => h n a)
       · intro h n a
+        change (F.ideal n).mem (α.act g a - a)
         rw [h a, sub_self]
         exact (F.ideal n).zero_mem
-    · intro hK hfaith N hstab g₁ g₂ heq
-      have hN : infKer F N (g₂⁻¹ * g₁) := by
+    refine ⟨one, mul, ?_, fun n => (fix n 1).mpr (one n), ?_, ?_, ?_, intersect, ?_⟩
+    · intro n g h a
+      exact F.antitone n _ (h a)
+    · intro n g h hg hh
+      apply (fix n _).mpr
+      intro q
+      rw [mul, (fix n h).mp hh, (fix n g).mp hg]
+    · intro n g hg
+      apply (fix n _).mpr
+      intro q
+      have h := mul n g g⁻¹ q
+      rwa [mul_inv_cancel, one, (fix n g).mp hg, eq_comm] at h
+    · intro n g h hh
+      apply (fix n _).mpr
+      intro q
+      rw [mul, mul, (fix n h).mp hh, ← mul, mul_inv_cancel, one]
+    · intro hk faithful N stable g₁ g₂ h
+      have hN : infKer F N (g₂⁻¹ * g₁) := (fix N _).mpr fun q => by
+        rw [mul, h, ← mul, inv_mul_cancel, one]
+      have ha (m : Nat) (hm : m ≤ N) : infKer F m (g₂⁻¹ * g₁) := by
         intro a
-        have h1 : toQuot (F.ideal N) (α.act g₁ a) = toQuot (F.ideal N) (α.act g₂ a) :=
-          heq (toQuot _ a)
-        have e : α.act (g₂⁻¹ * g₁) a - a = α.act g₂⁻¹ (α.act g₁ a - α.act g₂ a) := by
-          simp only [act_sub, α.act_mul, act_inv_act]
-        rw [e]
-        exact F.invariant N _ _ (quot_eq _ _ _ h1)
-      have hall : ∀ n, infKer F n (g₂⁻¹ * g₁) := by
-        intro n
-        rcases le_total N n with h | h
-        · exact hstab n h _ hN
-        · intro a; exact mem_le F h _ (hN a)
-      have := hfaith _ (kr _ hall hK)
-      exact (inv_mul_eq_one.mp this).symm
+        have ht : Antitone (fun j : Nat => {b : A | (F.ideal j).mem b}) :=
+          antitone_nat_of_succ_le (fun j _ hb => F.antitone j _ hb)
+        exact ht hm (hN a)
+      have he := faithful _ ((intersect hk _).mp fun m =>
+        if hm : N ≤ m then stable m hm _ hN else ha m (by omega))
+      simpa using congrArg (fun g => g₂ * g) he
   · intro k _
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro z; simp [quadConj]
-    · intro z w
-      show ((z.1 + w.1, -(z.2 + w.2)) : k × k) = (z.1 + w.1, -z.2 + -w.2)
-      rw [neg_add]
-    · intro z w; simp only [quadConj, quadMul, Prod.mk.injEq]; constructor <;> ring
+    · intro z w; simp [quadConj, quadAdd, neg_add, add_comm]
+    · intro z w; apply Prod.ext <;> simp [quadConj, quadMul] <;> ring
     · simp [quadConj]
-    · intro h2 h
-      simp only [quadConj, Prod.mk.injEq] at h
-      apply h2
-      have := h.2
-      calc (2 : k) = 1 - (-1) := by ring
-        _ = 0 := by rw [this]; ring
-  · intro k A _ smul n V B _ hn hB
-    exact part3 k A smul n V B hn hB
-  · refine ⟨?_, ?_⟩
+    · intro h he
+      have hv : -(1 : k) = 1 := congrArg Prod.snd he
+      apply h
+      linear_combination -hv
+  · intro k A _ s n V B _ hzero hstep
+    let T := (List.range n).flatMap B
+    refine ⟨T, ?_, by simpa [T] using (lengthFold B (List.range n) 0).symm⟩
+    have aux (m j : Nat) (hj : j + m = n) (a : A) (ha : V j a) : inSpan s T a := by
+      induction m generalizing j a with
+      | zero =>
+        have e : j = n := by omega
+        exact ⟨[], by simp, (hzero a (e ▸ ha)).symm⟩
+      | succ m ih =>
+        obtain ⟨b, ⟨xs, hx, ex⟩, hb⟩ := hstep j a ha
+        obtain ⟨ys, hy, ey⟩ := ih (j + 1) (by omega) (a - b) hb
+        refine ⟨xs ++ ys, ?_, by rw [combAppend, ex, ey]; abel⟩
+        intro p hp
+        rcases List.mem_append.mp hp with h | h
+        · exact List.mem_flatMap.mpr ⟨j, List.mem_range.mpr (by omega), hx p h⟩
+        · exact hy p h
+    exact fun a ha => aux n 0 (zero_add n) a ha
+  · constructor
     · intro G A _ _ α g a ha
-      show α.act g a = 0
-      rw [show a = 0 from ha, α.act_zero]
-    · intro k _ h1 B
-      exact part4 k h1 B
+      change a = 0 at ha
+      change α.act g a = 0
+      rw [ha, α.act_zero]
+    · intro k _ hk B
+      let D := B.foldl (fun d p => max d (p.deg + 1)) 0
+      have bound (l : List (BoundedPoly k)) (a : Nat) :
+          a ≤ l.foldl (fun d p => max d (p.deg + 1)) a ∧
+          ∀ q ∈ l, q.deg < l.foldl (fun d p => max d (p.deg + 1)) a := by
+        induction l generalizing a with
+        | nil => simp
+        | cons p l ih =>
+          obtain ⟨h₀, h₁⟩ := ih (max a (p.deg + 1))
+          refine ⟨(le_max_left _ _).trans h₀, ?_⟩
+          intro q hq
+          rcases List.mem_cons.mp hq with e | h
+          · subst q; exact lt_of_lt_of_le (Nat.lt_succ_self p.deg)
+              ((le_max_right _ _).trans h₀)
+          · exact h₁ q h
+      refine ⟨D, fun cs h => ?_⟩
+      have hz : polyLinComb cs D = 0 := by
+        induction cs with
+        | nil => rfl
+        | cons p cs ih =>
+          obtain ⟨q, hq, e⟩ := h p (by simp)
+          rcases p with ⟨c, p⟩
+          change p = q.coeff at e
+          subst p
+          rw [polyLinComb, q.vanish D ((bound B 0).2 q hq), mul_zero, zero_add]
+          exact ih fun p hp => h p (List.mem_cons_of_mem _ hp)
+      simpa [hz, monomial] using Ne.symm hk
