@@ -1,178 +1,165 @@
 import OMAStatements.S_mo_383492
 import Mathlib
 
-namespace OMA_H_O
 open UpperHalfPlane hiding I
-open Complex Filter Topology ModularForm
-open scoped Manifold ModularForm MatrixGroups
+open Complex Filter Topology
+open scoped Manifold ModularForm MatrixGroups Real
 
-lemma tendsD {F : ℍ → ℂ} (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) F) (hb : IsBoundedAtImInfty F) :
-    Tendsto (Derivative.normalizedDerivOfComplex F) atImInfty (𝓝 0) := by
-  have key : IsZeroAtImInfty (fun z : ℍ => deriv (F ∘ ofComplex) z) := by
-    rw [isZeroAtImInfty_iff]
-    obtain ⟨M, A, hM⟩ := isBoundedAtImInfty_iff.mp hb
-    intro ε hε
-    refine ⟨max (2 * |A|) (2 * |M| / ε), fun z hz => ?_⟩
-    have h1 := (le_max_left _ _).trans hz
-    have h2 := (le_max_right _ _).trans hz
-    have hz0 : 0 < z.im := z.im_pos
-    have hd := UpperHalfPlane.mdifferentiable_iff.mp hF
-    have him : ∀ w ∈ Metric.closedBall (z : ℂ) (z.im / 2), z.im / 2 ≤ w.im := by
-      intro w hw
-      have h3 := (Complex.abs_im_le_norm (w - z)).trans (mem_closedBall_iff_norm.mp hw)
-      have h4 := (abs_le.mp h3).1
-      simp only [Complex.sub_im, UpperHalfPlane.coe_im] at h4
-      linarith
-    have hc : DiffContOnCl ℂ (F ∘ ofComplex) (Metric.ball (z : ℂ) (z.im / 2)) := by
-      apply DifferentiableOn.diffContOnCl_ball (U := upperHalfPlaneSet) hd
-      intro w hw
-      have := him w hw
-      change 0 < w.im
-      linarith
-    have := Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (C := |M|) (half_pos hz0) hc (by
-      intro w hw
-      have h5 := him w (Metric.sphere_subset_closedBall hw)
-      have h6 : 0 < w.im := by linarith
-      simp only [Function.comp_apply, ofComplex_apply_of_im_pos h6]
-      refine (hM ⟨w, h6⟩ ?_).trans (le_abs_self M)
-      change A ≤ w.im
-      linarith [le_abs_self A])
-    refine this.trans ?_
-    rw [div_le_iff₀ (half_pos hz0)]
-    rw [div_le_iff₀ hε] at h2
-    linarith
-  have := Tendsto.const_mul (2 * (Real.pi : ℂ) * I)⁻¹ key
-  rw [mul_zero] at this
-  exact this
+namespace OMA_Helpers
 
-lemma tendsE2 : Tendsto EisensteinSeries.E2 atImInfty (𝓝 1) := by
-  let q : ℍ → ℂ := fun τ => Function.Periodic.qParam 1 τ
-  have hq0 : ∀ τ, q τ ≠ 0 := fun τ => Function.Periodic.qParam_ne_zero _
-  have hb : IsBoundedAtImInfty (fun τ : ℍ => (EisensteinSeries.E2 τ - 1) / q τ) := by
-    refine isBoundedAtImInfty_of_hasSum_qExpansion (h := 1)
-      (c := fun m : ℕ => (-24 * (ArithmeticFunction.sigma 1 (m+1) : ℂ))) one_pos fun τ => ?_
-    have h := (hasSum_nat_add_iff' 1).mpr (EisensteinSeries.hasSum_qExpansion_E2 (z := τ))
-    have h2 := h.div_const (q τ)
-    convert! h2 using 1
-    · ext m
-      have : q τ = cexp (2 * Real.pi * I * τ) := by simp [q, Function.Periodic.qParam]
-      have h0 := hq0 τ
-      change _ • (q τ) ^ m = _
-      rw [← this]
-      simp only [smul_eq_mul, Nat.add_eq_zero_iff, one_ne_zero, and_false, if_false]
+lemma tendsto_of_hasSum {f : ℍ → ℂ} {c : ℕ → ℂ}
+    (hf : ∀ τ : ℍ, HasSum (fun m ↦ c m • Function.Periodic.qParam 1 τ ^ m) (f τ)) :
+    Tendsto f atImInfty (𝓝 (c 0)) := by
+  have hb : IsBoundedAtImInfty
+      (fun τ : ℍ ↦ (f τ - c 0) * (Function.Periodic.qParam 1 τ)⁻¹) := by
+    refine isBoundedAtImInfty_of_hasSum_qExpansion (c := fun m ↦ c (m + 1)) one_pos fun τ ↦ ?_
+    have h := ((hasSum_nat_add_iff' 1).mpr (hf τ)).mul_right (Function.Periodic.qParam 1 τ)⁻¹
+    have hq : Function.Periodic.qParam 1 (τ : ℂ) ≠ 0 := Function.Periodic.qParam_ne_zero _
+    convert! h using 1
+    · funext m
+      simp only [smul_eq_mul, pow_succ]
       field_simp
-      try ring
     · simp
-  have hq : Tendsto q atImInfty (𝓝 0) := qParam_tendsto_atImInfty one_pos
-  have h := hb.mul_isLittleO ((Asymptotics.isLittleO_one_iff ℝ).mpr hq)
-  have h2 : Tendsto (fun τ : ℍ => (EisensteinSeries.E2 τ - 1) / q τ * q τ) atImInfty (𝓝 0) := by
-    refine (Asymptotics.isLittleO_one_iff ℝ).mp ?_
-    simpa using h
-  have h3 := h2.add_const 1
-  simpa [div_mul_cancel₀ _ (hq0 _)] using h3
-
-lemma tendsF {k : ℤ} (f : ModularForm 𝒮ℒ k) (h : (qExpansion 1 f).coeff 0 = 1) :
-    Tendsto f atImInfty (𝓝 1) := by
-  have hanal := ModularFormClass.analyticAt_cuspFunction_zero f one_pos one_mem_strictPeriods_SL
-  have hper := SlashInvariantFormClass.periodic_comp_ofComplex f one_mem_strictPeriods_SL
-  rw [← h, qExpansion_coeff_zero one_pos hanal hper, ← cuspFunction_apply_zero one_pos hanal hper]
-  exact (hanal.continuousAt.tendsto.comp (qParam_tendsto_atImInfty one_pos)).congr
-    (fun τ ↦ SlashInvariantFormClass.eq_cuspFunction f τ one_mem_strictPeriods_SL one_ne_zero)
-
-lemma van {k : ℤ} (hk : k < 12) (f : ModularForm 𝒮ℒ k) (h : Tendsto f atImInfty (𝓝 0)) :
-    f = 0 := by
-  have h0 : (qExpansion 1 f).coeff 0 = 0 := by
-    rw [qExpansion_coeff_zero one_pos
-      (ModularFormClass.analyticAt_cuspFunction_zero f one_pos one_mem_strictPeriods_SL)
-      (SlashInvariantFormClass.periodic_comp_ofComplex f one_mem_strictPeriods_SL)]
-    exact h.limUnder_eq
-  have := rank_zero_iff_forall_zero.mp (CuspForm.rank_eq_zero_of_weight_lt_twelve hk)
-    (toCuspForm f h0)
-  ext z
-  exact DFunLike.congr_fun this z
-
-lemma ram {k l : ℤ} (hl : l = k + 2) (hk : l < 12) (f : ModularForm 𝒮ℒ k)
-    (g : ModularForm 𝒮ℒ l) (hf : Tendsto f atImInfty (𝓝 1)) (hg : Tendsto g atImInfty (𝓝 1))
-    (z : ℍ) : Derivative.normalizedDerivOfComplex f z =
-      (k : ℂ) * 12⁻¹ * (EisensteinSeries.E2 z * f z - g z) := by
-  subst hl
-  have hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (f : ℍ → ℂ) := f.holo'
-  have ht : Tendsto (Derivative.serreDerivative k f) atImInfty (𝓝 (-((k : ℂ) * 12⁻¹))) := by
-    have := (tendsD hF (hf.isBigO_one ℝ)).sub ((tendsE2.const_mul ((k : ℂ) * 12⁻¹)).mul hf)
-    simpa using! this
-  have hs : ∀ γ : SL(2, ℤ), Derivative.serreDerivative k f ∣[k + 2] γ =
-      Derivative.serreDerivative k f := fun γ =>
-    Derivative.serreDerivative_slash_invariant hF (f.slash_action_eq' _ ⟨γ, rfl⟩)
-  let S : ModularForm 𝒮ℒ (k + 2) :=
-    { toFun := Derivative.serreDerivative k f
-      slash_action_eq' := fun _ ⟨γ, hγ⟩ ↦ hγ ▸ hs γ
-      holo' := Derivative.serreDerivative_mdifferentiable k hF
-      bdd_at_cusps' := fun {c} hc => by
-        rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
-        rw [OnePoint.isBoundedAt_iff_forall_SL2Z hc]
-        intro γ _
-        rw [hs γ]
-        exact ht.isBigO_one ℝ }
-  have h0 := van hk (S + ((k : ℂ) * 12⁻¹) • g) (by
-    have := ht.add (hg.const_mul ((k : ℂ) * 12⁻¹))
-    simpa using! this)
-  have h1 : Derivative.serreDerivative k f z + ((k : ℂ) * 12⁻¹) * g z = 0 :=
-    DFunLike.congr_fun h0 z
-  rw [Derivative.serreDerivative_apply] at h1
-  linear_combination h1
-
-lemma t4 : Tendsto (E₄ : ℍ → ℂ) atImInfty (𝓝 1) :=
-  tendsF _ (EisensteinSeries.E_qExpansion_coeff_zero _ ⟨2, rfl⟩)
-lemma t6 : Tendsto (E₆ : ℍ → ℂ) atImInfty (𝓝 1) :=
-  tendsF _ (EisensteinSeries.E_qExpansion_coeff_zero _ ⟨3, rfl⟩)
-
-lemma r4 (τ : ℍ) : Derivative.normalizedDerivOfComplex (ModularForm.E₄ : ℍ → ℂ) τ =
-        (EisensteinSeries.E2 τ * ModularForm.E₄ τ - ModularForm.E₆ τ) / 3 := by
-  have := ram (k := 4) (l := 6) (by norm_num) (by norm_num) E₄ E₆ t4 t6 τ
-  rw [this]; push_cast; ring
-
-lemma r6 (τ : ℍ) : Derivative.normalizedDerivOfComplex (ModularForm.E₆ : ℍ → ℂ) τ =
-        (EisensteinSeries.E2 τ * ModularForm.E₆ τ - ModularForm.E₄ τ ^ 2) / 2 := by
-  have := ram (k := 6) (l := 4 + 4) (by norm_num) (by norm_num) E₆ (ModularForm.mul E₄ E₄) t6
-    (by simpa using! t4.mul t4) τ
-  rw [this]
-  change _ * (_ - E₄ τ * E₄ τ) = _
-  push_cast; ring
-
-lemma rD (τ : ℍ) : Derivative.normalizedDerivOfComplex ModularForm.discriminant τ =
-        EisensteinSeries.E2 τ * ModularForm.discriminant τ := by
-  have hd := differentiableAt_eta_of_mem_upperHalfPlaneSet τ.2
-  have he : ModularForm.eta (τ : ℂ) ≠ 0 := eta_ne_zero τ.2
-  have h := logDeriv_eta_eq_E2 τ
-  rw [logDeriv_apply, div_eq_iff he] at h
-  have hE : (ModularForm.discriminant ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)] fun z => ModularForm.eta z ^ 24 := by
-    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.2] with z hz
-    simp [ModularForm.discriminant, ofComplex_apply_of_im_pos hz]
-  have hp : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  rw [Derivative.normalizedDerivOfComplex, hE.deriv_eq, (hd.hasDerivAt.fun_pow 24).deriv, h,
-    ModularForm.discriminant]
+  have hb' : (fun τ : ℍ ↦ (f τ - c 0) * (Function.Periodic.qParam 1 τ)⁻¹) =O[atImInfty]
+      (fun _ ↦ (1 : ℝ)) := hb
+  have h0 := hb'.mul_isLittleO
+    ((Asymptotics.isLittleO_one_iff ℝ).mpr (qParam_tendsto_atImInfty one_pos))
+  simp only [mul_one] at h0
+  have h1 := ((Asymptotics.isLittleO_one_iff ℝ).mp h0).add_const (c 0)
+  rw [zero_add] at h1
+  refine h1.congr fun τ ↦ ?_
+  have hq : Function.Periodic.qParam 1 (τ : ℂ) ≠ 0 := Function.Periodic.qParam_ne_zero _
   field_simp
-  norm_num
-  try ring
+  ring
 
-end OMA_H_O
+lemma D_zero {F : ℍ → ℂ} (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) F) (hb : IsBoundedAtImInfty F) :
+    Tendsto (Derivative.normalizedDerivOfComplex F) atImInfty (𝓝 0) := by
+  obtain ⟨M, A, hM⟩ := isBoundedAtImInfty_iff.mp hb
+  have him : Tendsto UpperHalfPlane.im atImInfty atTop := tendsto_comap
+  have hlim : Tendsto (fun z : ℍ ↦ ‖(2 * π * I : ℂ)⁻¹‖ * (M / (z.im / 2))) atImInfty (𝓝 0) := by
+    simpa using ((him.atTop_div_const two_pos).const_div_atTop M).const_mul ‖(2 * π * I : ℂ)⁻¹‖
+  refine squeeze_zero_norm' ?_ hlim
+  filter_upwards [him.eventually_ge_atTop (2 * A)] with z hz
+  rw [Derivative.normalizedDerivOfComplex, norm_mul]
+  have hzp := z.im_pos
+  have key : ∀ w ∈ Metric.closedBall (z : ℂ) (z.im / 2), z.im / 2 ≤ w.im := by
+    intro w hw
+    have h1 := (Complex.abs_im_le_norm (w - z)).trans (by simpa [dist_eq_norm] using hw)
+    rw [Complex.sub_im, UpperHalfPlane.coe_im] at h1
+    linarith [(abs_le.mp h1).1]
+  gcongr
+  refine Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (by positivity) ?_ ?_
+  · refine DifferentiableOn.diffContOnCl ?_
+    refine (UpperHalfPlane.mdifferentiable_iff.mp hF).mono fun w hw ↦ ?_
+    have := key w (Metric.closure_ball_subset_closedBall hw)
+    show 0 < w.im
+    linarith
+  · intro w hw
+    have h1 := key w (Metric.sphere_subset_closedBall hw)
+    have h2 : 0 < w.im := by linarith
+    simp only [Function.comp_apply, ofComplex_apply_of_im_pos h2]
+    exact hM _ (by show A ≤ w.im; linarith)
 
-open UpperHalfPlane hiding I
-open scoped Manifold ModularForm MatrixGroups
+lemma E2_lim : Tendsto EisensteinSeries.E2 atImInfty (𝓝 1) := by
+  have := tendsto_of_hasSum (f := EisensteinSeries.E2) fun τ ↦ by
+    simpa only [Function.Periodic.qParam, ofReal_one, div_one] using
+      EisensteinSeries.hasSum_qExpansion_E2 (z := τ)
+  simpa using this
 
+lemma E_lim {k : ℕ} (hk : 3 ≤ k) (hk2 : Even k) :
+    Tendsto (ModularForm.E hk) atImInfty (𝓝 1) := by
+  have := tendsto_of_hasSum (f := ModularForm.E hk) fun τ ↦
+    hasSum_qExpansion one_pos
+      (SlashInvariantFormClass.periodic_comp_ofComplex _ one_mem_strictPeriods_SL)
+      (ModularFormClass.holo _) (ModularFormClass.bdd_at_infty _) τ
+  rwa [EisensteinSeries.E_qExpansion_coeff_zero hk hk2] at this
+
+lemma serre_lim {k : ℤ} (f : ModularForm 𝒮ℒ k) (hf : Tendsto f atImInfty (𝓝 1)) :
+    Tendsto (Derivative.serreDerivative k f) atImInfty (𝓝 (-(k * 12⁻¹ : ℂ))) := by
+  have h := (D_zero (ModularFormClass.holo f) (ModularFormClass.bdd_at_infty f)).sub
+    ((E2_lim.const_mul (k * 12⁻¹ : ℂ)).mul hf)
+  simpa using h
+
+noncomputable def serreMF {k : ℤ} (f : ModularForm 𝒮ℒ k) (hf : Tendsto f atImInfty (𝓝 1)) :
+    ModularForm 𝒮ℒ (k + 2) where
+  toFun := Derivative.serreDerivative k f
+  slash_action_eq' := by
+    rintro _ ⟨γ, rfl⟩
+    exact Derivative.serreDerivative_slash_invariant (ModularFormClass.holo f)
+      (f.slash_action_eq' _ ⟨γ, rfl⟩)
+  holo' := Derivative.serreDerivative_mdifferentiable _ (ModularFormClass.holo f)
+  bdd_at_cusps' {c} hc := by
+    rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
+    rw [OnePoint.isBoundedAt_iff_forall_SL2Z hc]
+    intro γ _
+    have := Derivative.serreDerivative_slash_invariant (γ := γ) (ModularFormClass.holo f)
+      (f.slash_action_eq' _ ⟨γ, rfl⟩)
+    rw [this]
+    exact (serre_lim f hf).isBigO_one ℝ
+
+lemma serre_eq {k : ℤ} (f : ModularForm 𝒮ℒ k) (hf : Tendsto f atImInfty (𝓝 1))
+    (g : ModularForm 𝒮ℒ (k + 2)) (hg : Tendsto g atImInfty (𝓝 1))
+    (hr : Module.rank ℂ (ModularForm 𝒮ℒ (k + 2)) = 1) (z : ℍ) :
+    Derivative.normalizedDerivOfComplex f z =
+      k * 12⁻¹ * (EisensteinSeries.E2 z * f z - g z) := by
+  have hg0 : g ≠ 0 := by
+    rintro rfl
+    exact one_ne_zero (tendsto_nhds_unique hg (tendsto_const_nhds (x := (0 : ℂ))))
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_nonzero' g hg0).mp
+    (Module.rank_eq_one_iff_finrank_eq_one.mp hr) (serreMF f hf)
+  have hc' : ∀ z, c * g z = Derivative.serreDerivative k f z := fun z ↦ DFunLike.congr_fun hc z
+  have hcv : c = -(k * 12⁻¹ : ℂ) := by
+    refine tendsto_nhds_unique ?_ (serre_lim f hf)
+    simpa using (hg.const_mul c).congr hc'
+  have h := hc' z
+  rw [Derivative.serreDerivative_apply, hcv] at h
+  linear_combination -h
+
+end OMA_Helpers
+
+open OMA_Helpers in
 theorem OMA.solution : type_of% @OMA.S_mo_383492.main := by
-  have he : ∀ τ : ℍ, ModularForm.eta (τ : ℂ) ≠ 0 := fun τ => ModularForm.eta_ne_zero τ.2
-  refine ⟨OMA_H_O.r4, OMA_H_O.r6, OMA_H_O.rD, he, fun τ => ?_, ?_⟩
-  · rw [OMA_H_O.r4]
-    have := he τ
+  have h4 := E_lim (k := 4) (by norm_num) ⟨2, rfl⟩
+  have h6 := E_lim (k := 6) (by norm_num) ⟨3, rfl⟩
+  have hη : ∀ τ : ℍ, ModularForm.eta (τ : ℂ) ≠ 0 := fun τ ↦ ModularForm.eta_ne_zero τ.2
+  have H4 : ∀ τ : ℍ, Derivative.normalizedDerivOfComplex (ModularForm.E₄ : ℍ → ℂ) τ =
+      (EisensteinSeries.E2 τ * ModularForm.E₄ τ - ModularForm.E₆ τ) / 3 := fun τ ↦ by
+    have := serre_eq (k := 4) ModularForm.E₄ h4 ModularForm.E₆ h6
+      ModularForm.levelOne_weight_six_rank_one τ
+    rw [this]; push_cast; ring
+  refine ⟨H4, fun τ ↦ ?_, fun τ ↦ ?_, hη, fun τ ↦ ?_, ?_⟩
+  · have hr : Module.rank ℂ (ModularForm 𝒮ℒ (6 + 2)) = 1 := by
+      have := ModularForm.dimension_level_one 8 (by decide)
+      simpa [Nat.ModEq] using this
+    have := serre_eq (k := 6) ModularForm.E₆ h6
+      (ModularForm.mcast (by norm_num) (ModularForm.E₄.mul ModularForm.E₄))
+      (by simpa using! h4.mul h4) hr τ
+    rw [this]
+    change _ * (_ - ModularForm.E₄ τ * ModularForm.E₄ τ) = _
+    push_cast; ring
+  · have hd := ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet τ.2
+    have he : (ModularForm.discriminant ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
+        fun w ↦ ModularForm.eta w ^ 24 := by
+      filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.2] with w hw
+      simp [ModularForm.discriminant, ofComplex_apply_of_im_pos hw]
+    have hl := ModularForm.logDeriv_eta_eq_E2 τ
+    rw [logDeriv_apply, div_eq_iff (hη τ)] at hl
+    rw [Derivative.normalizedDerivOfComplex, he.deriv_eq, deriv_fun_pow hd, hl,
+      ModularForm.discriminant]
+    have : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+    field_simp
+    norm_num
+    ring
+  · rw [H4]
+    have := hη τ
     field_simp
     ring
-  · have h1 := Derivative.normalizedDerivOfComplex_mdifferentiable
-      (F := (ModularForm.E₄ : ℍ → ℂ)) ModularForm.E₄.holo'
-    rw [UpperHalfPlane.mdifferentiable_iff] at h1 ⊢
-    have h2 : DifferentiableOn ℂ (fun z => 240 * ModularForm.eta z ^ 10) upperHalfPlaneSet :=
-      fun z hz => (((ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet hz).pow
+  · have hD := Derivative.normalizedDerivOfComplex_mdifferentiable
+      (ModularFormClass.holo ModularForm.E₄)
+    rw [UpperHalfPlane.mdifferentiable_iff] at hD ⊢
+    have hE : DifferentiableOn ℂ (fun w ↦ 240 * ModularForm.eta w ^ 10) upperHalfPlaneSet :=
+      fun w hw ↦ (((ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet hw).pow
         10).const_mul 240).differentiableWithinAt
-    refine (h1.div h2 fun z hz => mul_ne_zero (by norm_num)
-      (pow_ne_zero _ (ModularForm.eta_ne_zero hz))).congr fun z hz => ?_
-    simp [ofComplex_apply_of_im_pos hz]
+    refine (hD.div hE fun w hw ↦ ?_).congr fun w hw ↦ ?_
+    · exact mul_ne_zero (by norm_num) (pow_ne_zero _ (ModularForm.eta_ne_zero hw))
+    · simp [ofComplex_apply_of_im_pos hw]
