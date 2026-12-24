@@ -1,237 +1,125 @@
 import OMAReductions.R_oeis_a248568_R1_H1_R1_H2_R1_H2_R1
+import Mathlib
 
--- For each odd n split the next even integer into two primes.
-private abbrev Row (i : ℕ) : Prop :=
-  let n := 2 * i + 1
-  ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ p+q=n+1
+namespace OMA.P_R_oeis_a248568_R1_H1_R1_H2_R1_H2_R1_H1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases226 (i : ℕ) (lo : 226 ≤ i) (hi : i ≤ 240) : Row i := by
-  interval_cases i
-  · exact ⟨5, 449, by norm_num⟩
-  · exact ⟨7, 449, by norm_num⟩
-  · exact ⟨19, 439, by norm_num⟩
-  · exact ⟨3, 457, by norm_num⟩
-  · exact ⟨5, 457, by norm_num⟩
-  · exact ⟨3, 461, by norm_num⟩
-  · exact ⟨3, 463, by norm_num⟩
-  · exact ⟨5, 463, by norm_num⟩
-  · exact ⟨3, 467, by norm_num⟩
-  · exact ⟨5, 467, by norm_num⟩
-  · exact ⟨7, 467, by norm_num⟩
-  · exact ⟨13, 463, by norm_num⟩
-  · exact ⟨11, 467, by norm_num⟩
-  · exact ⟨13, 467, by norm_num⟩
-  · exact ⟨3, 479, by norm_num⟩
+private def noDivFrom (n d : ℕ) : ℕ → Bool
+  | 0 => true
+  | k + 1 =>
+    if d * d > n then true
+    else if n % d == 0 then false
+    else noDivFrom n (d + 2) k
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases241 (i : ℕ) (lo : 241 ≤ i) (hi : i ≤ 255) : Row i := by
-  interval_cases i
-  · exact ⟨5, 479, by norm_num⟩
-  · exact ⟨7, 479, by norm_num⟩
-  · exact ⟨31, 457, by norm_num⟩
-  · exact ⟨3, 487, by norm_num⟩
-  · exact ⟨5, 487, by norm_num⟩
-  · exact ⟨3, 491, by norm_num⟩
-  · exact ⟨5, 491, by norm_num⟩
-  · exact ⟨7, 491, by norm_num⟩
-  · exact ⟨13, 487, by norm_num⟩
-  · exact ⟨3, 499, by norm_num⟩
-  · exact ⟨5, 499, by norm_num⟩
-  · exact ⟨3, 503, by norm_num⟩
-  · exact ⟨5, 503, by norm_num⟩
-  · exact ⟨7, 503, by norm_num⟩
-  · exact ⟨3, 509, by norm_num⟩
+private def isPrimeBool (n : ℕ) : Bool :=
+  if n < 2 then false
+  else if n == 2 then true
+  else if n % 2 == 0 then false
+  else noDivFrom n 3 (n / 2)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases256 (i : ℕ) (lo : 256 ≤ i) (hi : i ≤ 270) : Row i := by
-  interval_cases i
-  · exact ⟨5, 509, by norm_num⟩
-  · exact ⟨7, 509, by norm_num⟩
-  · exact ⟨19, 499, by norm_num⟩
-  · exact ⟨11, 509, by norm_num⟩
-  · exact ⟨13, 509, by norm_num⟩
-  · exact ⟨3, 521, by norm_num⟩
-  · exact ⟨3, 523, by norm_num⟩
-  · exact ⟨5, 523, by norm_num⟩
-  · exact ⟨7, 523, by norm_num⟩
-  · exact ⟨11, 521, by norm_num⟩
-  · exact ⟨11, 523, by norm_num⟩
-  · exact ⟨13, 523, by norm_num⟩
-  · exact ⟨17, 521, by norm_num⟩
-  · exact ⟨17, 523, by norm_num⟩
-  · exact ⟨19, 523, by norm_num⟩
+private lemma noDivFrom_sound (n : ℕ) : ∀ (k d : ℕ), noDivFrom n d k = true → ∀ m : ℕ, d ≤ m → m < d + 2 * k → m % 2 = d % 2 → m * m ≤ n → ¬ m ∣ n
+  | 0, _, _, _, h1, h2, _, _ => by omega
+  | k + 1, d, h, m, h1, h2, hpar, hsq => by
+    simp only [noDivFrom] at h
+    split at h
+    · rename_i hgt
+      have : d * d ≤ m * m := Nat.mul_le_mul h1 h1
+      omega
+    · split at h
+      · exact absurd h (by decide)
+      · rename_i hnd
+        by_cases hm : m = d
+        · subst hm
+          intro hd
+          have : n % m = 0 := Nat.mod_eq_zero_of_dvd hd
+          simp [this] at hnd
+        · exact noDivFrom_sound n k (d + 2) h m (by omega) (by omega) (by omega) hsq
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases271 (i : ℕ) (lo : 271 ≤ i) (hi : i ≤ 285) : Row i := by
-  interval_cases i
-  · exact ⟨3, 541, by norm_num⟩
-  · exact ⟨5, 541, by norm_num⟩
-  · exact ⟨7, 541, by norm_num⟩
-  · exact ⟨3, 547, by norm_num⟩
-  · exact ⟨5, 547, by norm_num⟩
-  · exact ⟨7, 547, by norm_num⟩
-  · exact ⟨47, 509, by norm_num⟩
-  · exact ⟨11, 547, by norm_num⟩
-  · exact ⟨3, 557, by norm_num⟩
-  · exact ⟨5, 557, by norm_num⟩
-  · exact ⟨7, 557, by norm_num⟩
-  · exact ⟨3, 563, by norm_num⟩
-  · exact ⟨5, 563, by norm_num⟩
-  · exact ⟨7, 563, by norm_num⟩
-  · exact ⟨3, 569, by norm_num⟩
+private lemma isPrimeBool_sound (n : ℕ) (h : isPrimeBool n = true) : n.Prime := by
+  unfold isPrimeBool at h
+  split at h
+  · exact absurd h (by decide)
+  · rename_i hge
+    split at h
+    · rename_i h2; simp only [beq_iff_eq] at h2; subst h2; decide
+    · rename_i hne2
+      simp only [beq_iff_eq] at hne2
+      split at h
+      · exact absurd h (by decide)
+      · rename_i hodd
+        simp only [beq_iff_eq] at hodd
+        rw [Nat.prime_def_minFac]
+        refine ⟨by omega, ?_⟩
+        by_contra hne
+        have hpos : 0 < n := by omega
+        have hlt : n.minFac < n := by
+          have := Nat.minFac_le hpos
+          omega
+        have hp : n.minFac.Prime := Nat.minFac_prime (by omega)
+        have h2 : 2 ≤ n.minFac := hp.two_le
+        have hodd_m : n.minFac % 2 = 1 := by
+          by_contra he
+          have h2m : 2 ∣ n.minFac := by omega
+          have h2n : 2 ∣ n := dvd_trans h2m (Nat.minFac_dvd n)
+          exact hodd (Nat.mod_eq_zero_of_dvd h2n)
+        have hnp : ¬ n.Prime := fun hpr => hne (Nat.prime_def_minFac.mp hpr).2
+        have hsq : n.minFac * n.minFac ≤ n := by simpa [pow_two] using Nat.minFac_sq_le_self hpos hnp
+        have hge3 : 3 ≤ n.minFac := by omega
+        have hlt_b : n.minFac < 3 + 2 * (n / 2) := by omega
+        have hpar : n.minFac % 2 = 3 % 2 := by omega
+        have hnot := noDivFrom_sound n (n / 2) 3 h n.minFac hge3 hlt_b hpar hsq
+        exact hnot (Nat.minFac_dvd n)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases286 (i : ℕ) (lo : 286 ≤ i) (hi : i ≤ 300) : Row i := by
-  interval_cases i
-  · exact ⟨3, 571, by norm_num⟩
-  · exact ⟨5, 571, by norm_num⟩
-  · exact ⟨7, 571, by norm_num⟩
-  · exact ⟨3, 577, by norm_num⟩
-  · exact ⟨5, 577, by norm_num⟩
-  · exact ⟨7, 577, by norm_num⟩
-  · exact ⟨17, 569, by norm_num⟩
-  · exact ⟨11, 577, by norm_num⟩
-  · exact ⟨3, 587, by norm_num⟩
-  · exact ⟨5, 587, by norm_num⟩
-  · exact ⟨7, 587, by norm_num⟩
-  · exact ⟨3, 593, by norm_num⟩
-  · exact ⟨5, 593, by norm_num⟩
-  · exact ⟨7, 593, by norm_num⟩
-  · exact ⟨3, 599, by norm_num⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases301 (i : ℕ) (lo : 301 ≤ i) (hi : i ≤ 315) : Row i := by
-  interval_cases i
-  · exact ⟨3, 601, by norm_num⟩
-  · exact ⟨5, 601, by norm_num⟩
-  · exact ⟨7, 601, by norm_num⟩
-  · exact ⟨3, 607, by norm_num⟩
-  · exact ⟨5, 607, by norm_num⟩
-  · exact ⟨7, 607, by norm_num⟩
-  · exact ⟨3, 613, by norm_num⟩
-  · exact ⟨5, 613, by norm_num⟩
-  · exact ⟨3, 617, by norm_num⟩
-  · exact ⟨3, 619, by norm_num⟩
-  · exact ⟨5, 619, by norm_num⟩
-  · exact ⟨7, 619, by norm_num⟩
-  · exact ⟨11, 617, by norm_num⟩
-  · exact ⟨11, 619, by norm_num⟩
-  · exact ⟨13, 619, by norm_num⟩
+private def ws1 : List ℕ := [0, 5, 0, 7, 0, 19, 0, 3, 0, 5, 0, 3, 0, 3, 0, 5, 0, 3, 0, 5, 0, 7, 0, 13, 0, 11, 0, 13, 0, 3, 0, 5, 0, 7, 0, 31, 0, 3, 0, 5, 0, 3, 0, 5, 0, 7, 0, 13, 0, 3, 0, 5, 0, 3, 0, 5, 0, 7, 0, 3, 0, 5, 0, 7, 0, 19, 0, 11, 0, 13, 0, 3, 0, 3, 0, 5, 0, 7, 0, 11, 0, 11, 0, 13, 0, 17, 0, 17, 0, 19, 0, 3, 0, 5, 0, 7, 0, 3, 0, 5, 0, 7, 0, 47, 0, 11, 0, 3, 0, 5, 0, 7, 0, 3, 0, 5, 0, 7, 0, 3, 0, 3, 0, 5, 0, 7, 0, 3, 0, 5, 0, 7, 0, 17, 0, 11, 0, 3, 0, 5, 0, 7, 0, 3, 0, 5, 0, 7, 0, 3]
+private def ws2 : List ℕ := [0, 3, 0, 5, 0, 7, 0, 3, 0, 5, 0, 7, 0, 3, 0, 5, 0, 3, 0, 3, 0, 5, 0, 7, 0, 11, 0, 11, 0, 13, 0, 3, 0, 5, 0, 7, 0, 23, 0, 11, 0, 3, 0, 3, 0, 5, 0, 3, 0, 5, 0, 7, 0, 3, 0, 5, 0, 7, 0, 3, 0, 3, 0, 5, 0, 7, 0, 11, 0, 11, 0, 13, 0, 3, 0, 5, 0, 3, 0, 5, 0, 7, 0, 3, 0, 5, 0, 7, 0, 19, 0, 3, 0, 5, 0, 7, 0, 17, 0, 11, 0, 3, 0, 5, 0, 7, 0, 19, 0, 3, 0, 5, 0, 7, 0, 17, 0, 11, 0, 3, 0, 5, 0, 7, 0, 19, 0, 3, 0, 5, 0, 7, 0, 3, 0, 5, 0, 7, 0, 3, 0, 5, 0, 3, 0, 5, 0, 7, 0, 13]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases316 (i : ℕ) (lo : 316 ≤ i) (hi : i ≤ 330) : Row i := by
-  interval_cases i
-  · exact ⟨3, 631, by norm_num⟩
-  · exact ⟨5, 631, by norm_num⟩
-  · exact ⟨7, 631, by norm_num⟩
-  · exact ⟨23, 617, by norm_num⟩
-  · exact ⟨11, 631, by norm_num⟩
-  · exact ⟨3, 641, by norm_num⟩
-  · exact ⟨3, 643, by norm_num⟩
-  · exact ⟨5, 643, by norm_num⟩
-  · exact ⟨3, 647, by norm_num⟩
-  · exact ⟨5, 647, by norm_num⟩
-  · exact ⟨7, 647, by norm_num⟩
-  · exact ⟨3, 653, by norm_num⟩
-  · exact ⟨5, 653, by norm_num⟩
-  · exact ⟨7, 653, by norm_num⟩
-  · exact ⟨3, 659, by norm_num⟩
+private def checkRow (n : ℕ) (w : ℕ) : Bool :=
+  decide (n % 2 = 0) || (decide (w ≤ n + 1) && isPrimeBool w && isPrimeBool (n + 1 - w))
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases331 (i : ℕ) (lo : 331 ≤ i) (hi : i ≤ 345) : Row i := by
-  interval_cases i
-  · exact ⟨3, 661, by norm_num⟩
-  · exact ⟨5, 661, by norm_num⟩
-  · exact ⟨7, 661, by norm_num⟩
-  · exact ⟨11, 659, by norm_num⟩
-  · exact ⟨11, 661, by norm_num⟩
-  · exact ⟨13, 661, by norm_num⟩
-  · exact ⟨3, 673, by norm_num⟩
-  · exact ⟨5, 673, by norm_num⟩
-  · exact ⟨3, 677, by norm_num⟩
-  · exact ⟨5, 677, by norm_num⟩
-  · exact ⟨7, 677, by norm_num⟩
-  · exact ⟨3, 683, by norm_num⟩
-  · exact ⟨5, 683, by norm_num⟩
-  · exact ⟨7, 683, by norm_num⟩
-  · exact ⟨19, 673, by norm_num⟩
+private def checkAll (n : ℕ) : List ℕ → Bool
+  | [] => true
+  | x :: rest => checkRow n x && checkAll (n + 1) rest
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases346 (i : ℕ) (lo : 346 ≤ i) (hi : i ≤ 360) : Row i := by
-  interval_cases i
-  · exact ⟨3, 691, by norm_num⟩
-  · exact ⟨5, 691, by norm_num⟩
-  · exact ⟨7, 691, by norm_num⟩
-  · exact ⟨17, 683, by norm_num⟩
-  · exact ⟨11, 691, by norm_num⟩
-  · exact ⟨3, 701, by norm_num⟩
-  · exact ⟨5, 701, by norm_num⟩
-  · exact ⟨7, 701, by norm_num⟩
-  · exact ⟨19, 691, by norm_num⟩
-  · exact ⟨3, 709, by norm_num⟩
-  · exact ⟨5, 709, by norm_num⟩
-  · exact ⟨7, 709, by norm_num⟩
-  · exact ⟨17, 701, by norm_num⟩
-  · exact ⟨11, 709, by norm_num⟩
-  · exact ⟨3, 719, by norm_num⟩
+private theorem ws1_len : ws1.length = 150 := by decide +kernel
+private theorem ws2_len : ws2.length = 150 := by decide +kernel
+private theorem ws1_ok : checkAll 452 ws1 = true := by decide +kernel
+private theorem ws2_ok : checkAll 602 ws2 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases361 (i : ℕ) (lo : 361 ≤ i) (hi : i ≤ 375) : Row i := by
-  interval_cases i
-  · exact ⟨5, 719, by norm_num⟩
-  · exact ⟨7, 719, by norm_num⟩
-  · exact ⟨19, 709, by norm_num⟩
-  · exact ⟨3, 727, by norm_num⟩
-  · exact ⟨5, 727, by norm_num⟩
-  · exact ⟨7, 727, by norm_num⟩
-  · exact ⟨3, 733, by norm_num⟩
-  · exact ⟨5, 733, by norm_num⟩
-  · exact ⟨7, 733, by norm_num⟩
-  · exact ⟨3, 739, by norm_num⟩
-  · exact ⟨5, 739, by norm_num⟩
-  · exact ⟨3, 743, by norm_num⟩
-  · exact ⟨5, 743, by norm_num⟩
-  · exact ⟨7, 743, by norm_num⟩
-  · exact ⟨13, 739, by norm_num⟩
+private theorem checkAll_exists (l : List ℕ) (s i : ℕ) (hi : i < l.length)
+    (h : checkAll s l = true) : ∃ w, checkRow (s + i) w = true := by
+  induction l generalizing s i with
+  | nil => simp at hi
+  | cons x rest ih =>
+    unfold checkAll at h
+    simp only [Bool.and_eq_true] at h
+    cases i with
+    | zero => exact ⟨x, by simpa using h.1⟩
+    | succ j =>
+      obtain ⟨w, hw⟩ := ih (s + 1) j (by simpa using hi) h.2
+      have hidx : s + 1 + j = s + (j + 1) := by omega
+      exact ⟨w, by rwa [hidx] at hw⟩
 
-set_option maxHeartbeats 1500000 in
-private theorem allCases (i : ℕ) (lo : 226 ≤ i) (hi : i ≤ 375) : Row i := by
-  by_cases hb226 : i ≤ 240
-  · exact cases226 i (by omega) hb226
-  by_cases hb241 : i ≤ 255
-  · exact cases241 i (by omega) hb241
-  by_cases hb256 : i ≤ 270
-  · exact cases256 i (by omega) hb256
-  by_cases hb271 : i ≤ 285
-  · exact cases271 i (by omega) hb271
-  by_cases hb286 : i ≤ 300
-  · exact cases286 i (by omega) hb286
-  by_cases hb301 : i ≤ 315
-  · exact cases301 i (by omega) hb301
-  by_cases hb316 : i ≤ 330
-  · exact cases316 i (by omega) hb316
-  by_cases hb331 : i ≤ 345
-  · exact cases331 i (by omega) hb331
-  by_cases hb346 : i ≤ 360
-  · exact cases346 i (by omega) hb346
-  exact cases361 i (by omega) hi
+end OMA.P_R_oeis_a248568_R1_H1_R1_H2_R1_H2_R1_H1
 
+open OMA.P_R_oeis_a248568_R1_H1_R1_H2_R1_H2_R1_H1 in
 theorem OMA.solution : OMA.R_oeis_a248568_R1_H1_R1_H2_R1_H2_R1.H1 := by
-  intro n hlo hhi ho _
-  obtain ⟨j,hj⟩ := ho
-  have he : n = 2 * (n / 2) + 1 := by omega
-  have h := allCases (n / 2) (by omega) (by omega)
-  unfold Row at h
-  rw [← he] at h
-  exact h
+  intro n hn1 hn2 hodd _
+  by_cases hmid : n ≤ 601
+  · let i := n - 452
+    have hi : i < ws1.length := by rw [ws1_len]; omega
+    obtain ⟨w, hck⟩ := checkAll_exists ws1 452 i hi ws1_ok
+    have hneq : 452 + i = n := by omega
+    rw [hneq] at hck
+    simp only [checkRow, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hck
+    rcases hck with hev | ⟨⟨hle, hp⟩, hq⟩
+    · rw [Nat.odd_iff] at hodd; omega
+    · exact ⟨w, n + 1 - w, isPrimeBool_sound _ hp, isPrimeBool_sound _ hq, by omega⟩
+  · let i := n - 602
+    have hi : i < ws2.length := by rw [ws2_len]; omega
+    obtain ⟨w, hck⟩ := checkAll_exists ws2 602 i hi ws2_ok
+    have hneq : 602 + i = n := by omega
+    rw [hneq] at hck
+    simp only [checkRow, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hck
+    rcases hck with hev | ⟨⟨hle, hp⟩, hq⟩
+    · rw [Nat.odd_iff] at hodd; omega
+    · exact ⟨w, n + 1 - w, isPrimeBool_sound _ hp, isPrimeBool_sound _ hq, by omega⟩
