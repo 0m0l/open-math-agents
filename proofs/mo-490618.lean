@@ -1,317 +1,232 @@
 import OMAStatements.S_mo_490618
+import Mathlib
 
+namespace OMA_Helpers
 open OMA.S_mo_490618 Finset
-
-namespace OMA.P_mo_490618
 
 variable {n : ℕ} {K : Type*} [RCLike K]
 
-def eps (K : Type*) [RCLike K] (i j : Fin n) : K := if j < i then -1 else 1
+noncomputable def contract (ω : Series n K) : Series n K := fun a S =>
+  if h : ∃ i, a i ≠ 0 then
+    if h.choose ∈ S then 0 else sign K h.choose S / (a h.choose : K) * ω a (insert h.choose S)
+  else 0
 
-lemma sign_insert (i j : Fin n) {S : Finset (Fin n)} (hj : j ∉ S) :
-    sign K i (insert j S) = eps K i j * sign K i S := prod_insert hj
+noncomputable def H : Series n K →ₗ[K] Series n K where
+  toFun := contract
+  map_add' ω η := by
+    funext a S
+    simp only [contract, Pi.add_apply]
+    split_ifs <;> ring
+  map_smul' c ω := by
+    funext a S
+    simp only [contract, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+    split_ifs <;> ring
 
-lemma sign_erase (i : Fin n) {j : Fin n} {S : Finset (Fin n)} (hj : j ∈ S) :
-    sign K i S = eps K i j * sign K i (S.erase j) := by
-  conv_lhs => rw [← insert_erase hj]
-  exact sign_insert i j (notMem_erase j S)
+lemma H_apply (ω : Series n K) : H ω = contract ω := rfl
 
-lemma sign_sq (i : Fin n) (S : Finset (Fin n)) : sign K i S * sign K i S = 1 := by
+lemma sign_erase {i j : Fin n} {T : Finset (Fin n)} (hj : j ∈ T) :
+    sign K i T = (if j < i then -1 else 1) * sign K i (T.erase j) :=
+  (Finset.mul_prod_erase T _ hj).symm
+
+lemma sign_insert {i j : Fin n} {T : Finset (Fin n)} (hj : j ∉ T) :
+    sign K i (insert j T) = (if j < i then -1 else 1) * sign K i T :=
+  Finset.prod_insert hj
+
+lemma sign_sq (i : Fin n) (T : Finset (Fin n)) : sign K i T * sign K i T = 1 := by
   unfold sign
-  rw [← prod_mul_distrib]
-  apply prod_eq_one
-  intro j _
-  split <;> simp_all
+  rw [← Finset.prod_mul_distrib]
+  exact Finset.prod_eq_one (fun j _ => by split_ifs <;> norm_num)
 
-lemma sign_norm (i : Fin n) (S : Finset (Fin n)) : ‖sign K i S‖ = 1 := by
-  rw [sign, norm_prod]
-  apply prod_eq_one
-  intro j _
-  split <;> simp_all
-
-lemma eps_flip {i j : Fin n} (h : i ≠ j) : eps K i j = -eps K j i := by
-  rcases lt_or_gt_of_ne h with h | h
-  · simp [eps, h, not_lt_of_gt h]
-  · simp [eps, h, not_lt_of_gt h]
+lemma norm_sign (i : Fin n) (T : Finset (Fin n)) : ‖sign K i T‖ = 1 := by
+  unfold sign
+  rw [norm_prod]
+  exact Finset.prod_eq_one (fun j _ => by split_ifs <;> simp)
 
 lemma dd (ω : Series n K) : d (d ω) = 0 := by
   funext a S
-  let f : Fin n → Fin n → K := fun i j =>
-    if i = j then 0 else sign K i S * (a i : K) *
-      (sign K j (S.erase i) * (a j : K) * ω a ((S.erase i).erase j))
-  have expand (i : Fin n) :
-      sign K i S * (a i : K) * d ω a (S.erase i) = ∑ j ∈ S, f i j := by
-    rw [d, mul_sum]
-    calc
-      _ = ∑ j ∈ S.erase i, f i j := by
-        apply sum_congr rfl
-        intro j hj
-        simp [f, (mem_erase.mp hj).1.symm]
-      _ = _ := sum_subset (erase_subset _ _) (by
-        intro j hj hji
-        have : j = i := by by_contra h; exact hji (mem_erase.mpr ⟨h, hj⟩)
-        simp [f, this])
-  have flip (i j : Fin n) (hi : i ∈ S) (hj : j ∈ S) : f i j = -f j i := by
-    by_cases he : i = j
-    · simp [f, he]
-    simp only [f, if_neg he, if_neg (Ne.symm he)]
-    have heq : (S.erase i).erase j = (S.erase j).erase i := by
-      ext k
-      simp only [mem_erase]
-      tauto
-    rw [heq, sign_erase i hj, sign_erase j hi, eps_flip (K := K) he]
-    ring
-  change (∑ i ∈ S, _) = 0
-  simp_rw [expand]
-  have h : (∑ i ∈ S, ∑ j ∈ S, f i j) = -(∑ i ∈ S, ∑ j ∈ S, f i j) := by
-    simp only [← sum_neg_distrib]
-    rw [sum_comm (s := S) (t := S) (f := fun i j => -f i j)]
-    exact sum_congr rfl fun i hi => sum_congr rfl fun j hj => flip i j hi hj
-  linear_combination (1 / 2 : K) * h
+  simp only [d, Finset.mul_sum, Pi.zero_apply]
+  rw [Finset.sum_sigma']
+  refine Finset.sum_involution (fun ij _ => ⟨ij.2, ij.1⟩) ?_ ?_ ?_ (fun _ _ => rfl)
+  · rintro ⟨i, j⟩ hij
+    simp only [mem_sigma, mem_erase] at hij
+    obtain ⟨hi, hji, hj⟩ := hij
+    dsimp
+    rw [sign_erase hj (i := i), sign_erase hi (i := j), Finset.erase_right_comm]
+    rcases lt_or_gt_of_ne hji with h | h <;> simp only [if_pos h, if_neg (not_lt_of_gt h)] <;> ring
+  · rintro ⟨i, j⟩ hij _ e
+    exact (mem_erase.mp (mem_sigma.mp hij).2).1 (congrArg Sigma.fst e)
+  · rintro ⟨i, j⟩ hij
+    simp only [mem_sigma, mem_erase] at *
+    exact ⟨hij.2.2, Ne.symm hij.2.1, hij.1⟩
 
-lemma exists_coord {a : Index n} (ha : a ≠ 0) : ∃ i, a i ≠ 0 := by
-  contrapose! ha
-  exact funext ha
-
-noncomputable def coord (a : Index n) (ha : a ≠ 0) : Fin n := Classical.choose (exists_coord ha)
-
-lemma coord_ne (a : Index n) (ha : a ≠ 0) : (a (coord a ha) : K) ≠ 0 := by
-  exact_mod_cast Classical.choose_spec (exists_coord ha)
-
-noncomputable def contract (n : ℕ) (K : Type*) [RCLike K] :
-    Series n K →ₗ[K] Series n K := by
-  classical
-  let F : Series n K → Series n K := fun ω a S =>
-    if ha : a ≠ 0 then
-      if coord a ha ∈ S then 0
-      else (sign K (coord a ha) S / (a (coord a ha) : K)) * ω a (insert (coord a ha) S)
-    else 0
-  refine { toFun := F, map_add' := ?_, map_smul' := ?_ }
-  · intro ω η
-    funext a S
-    by_cases ha : a ≠ 0
-    · simp only [F, dif_pos ha, Pi.add_apply]
-      split <;> simp [mul_add]
-    · simp [F, not_ne_iff.mp ha]
-  · intro c ω
-    funext a S
-    by_cases ha : a ≠ 0
-    · simp only [F, dif_pos ha, Pi.smul_apply, RingHom.id_apply, smul_eq_mul]
-      split <;> simp [mul_left_comm]
-    · simp [F, not_ne_iff.mp ha]
-
-lemma dzero (ω : Series n K) (S : Finset (Fin n)) : d ω 0 S = 0 := by
-  simp [d]
-
-lemma resd (ω : Series n K) : residue (d ω) = 0 := by
+lemma homotopy (ω : Series n K) : d (H ω) + H (d ω) = ω - residue ω := by
   funext a S
-  simp [residue, dzero]
-
-lemma dres (ω : Series n K) : d (residue ω) = 0 := by
-  funext a S
-  by_cases ha : a = 0
-  · subst a
-    exact dzero _ _
-  · simp [d, residue, ha]
-
-lemma homotopy (ω : Series n K) : d (contract n K ω) + contract n K (d ω) =
-    ω - residue ω := by
-  classical
-  funext a S
-  by_cases ha : a = 0
-  · subst a
-    simp [dzero, contract, residue]
-  have hn : a ≠ 0 := ha
-  let j := coord a hn
-  have hj : (a j : K) ≠ 0 := coord_ne a hn
-  have hH (η : Series n K) (T : Finset (Fin n)) :
-      contract n K η a T =
-        if j ∈ T then 0 else (sign K j T / (a j : K)) * η a (insert j T) := by
-    simp [contract, hn, j]
-  change d (contract n K ω) a S + contract n K (d ω) a S = ω a S - residue ω a S
-  rw [hH]
-  simp only [residue, if_neg ha, sub_zero]
-  by_cases h : j ∈ S
-  · rw [if_pos h, add_zero, d, ← sum_erase_add _ _ h]
-    have hz : (∑ i ∈ S.erase j, sign K i S * (a i : K) *
-        contract n K ω a (S.erase i)) = 0 := by
-      apply sum_eq_zero
-      intro i hi
-      rw [hH, if_pos (mem_erase.mpr ⟨(mem_erase.mp hi).1.symm, h⟩), mul_zero]
-    rw [hz, zero_add, hH, if_neg (notMem_erase j S), insert_erase h, sign_erase j h]
-    simp only [eps, lt_irrefl, if_false, one_mul]
-    rw [show sign K j (S.erase j) * (a j : K) *
-        (sign K j (S.erase j) / (a j : K) * ω a S) =
-        (sign K j (S.erase j) * sign K j (S.erase j)) * ω a S by
+  simp only [Pi.add_apply, Pi.sub_apply]
+  by_cases h : ∃ i, a i ≠ 0
+  · have ha : a ≠ 0 := fun h0 => by obtain ⟨i, hi⟩ := h; simp [h0] at hi
+    simp only [residue, if_neg ha, sub_zero]
+    let k := h.choose
+    have hH (η : Series n K) (T : Finset (Fin n)) : H η a T = if k ∈ T then 0 else
+        sign K k T / (a k : K) * η a (insert k T) := by
+      rw [H_apply, contract, dif_pos h]
+    have hk : a k ≠ 0 := h.choose_spec
+    have hk' : (a k : K) ≠ 0 := by exact_mod_cast hk
+    have diag : sign K k S / (a k : K) * (sign K k S * (a k : K) * ω a S) = ω a S := by
       field_simp
-      <;> ring, sign_sq, one_mul]
-  · rw [if_neg h, d, d, sum_insert h, erase_insert h, mul_add, mul_sum,
-      sign_insert j j h]
-    simp only [eps, lt_irrefl, if_false, one_mul]
-    rw [show sign K j S / (a j : K) * (sign K j S * (a j : K) * ω a S) =
-        (sign K j S * sign K j S) * ω a S by field_simp <;> ring, sign_sq, one_mul]
-    have hc : (∑ i ∈ S, sign K i S * (a i : K) * contract n K ω a (S.erase i)) =
-        -(∑ i ∈ S, sign K j S / (a j : K) *
-          (sign K i (insert j S) * (a i : K) * ω a ((insert j S).erase i))) := by
-      rw [← sum_neg_distrib]
-      apply sum_congr rfl
-      intro i hi
-      have hij : i ≠ j := fun e => h (e ▸ hi)
-      rw [hH, if_neg (fun hh => h (mem_of_mem_erase hh)), erase_insert_of_ne (Ne.symm hij),
-        sign_insert i j h, sign_erase j hi, eps_flip (K := K) hij]
-      ring_nf
-      rw [show eps K j i ^ 2 = 1 by unfold eps; split <;> simp]
-      ring
-    rw [hc]
-    ring
+      linear_combination (ω a S) * sign_sq (K := K) k S
+    rw [hH, d]
+    by_cases hkS : k ∈ S
+    · rw [if_pos hkS, add_zero, Finset.sum_eq_single_of_mem k hkS]
+      · rw [hH, if_neg (by simp), Finset.insert_erase hkS]
+        have e := sign_erase (K := K) (i := k) hkS
+        simp only [lt_irrefl, if_false, one_mul] at e
+        rw [← e, mul_left_comm, diag]
+      · intro i hi hik
+        rw [hH, if_pos (Finset.mem_erase.mpr ⟨Ne.symm hik, hkS⟩), mul_zero]
+    · rw [if_neg hkS, d, Finset.sum_insert hkS, Finset.erase_insert hkS, sign_insert hkS (i := k)]
+      simp only [lt_irrefl, if_false, one_mul]
+      rw [mul_add, diag, Finset.mul_sum, add_left_comm, add_eq_left, ← Finset.sum_add_distrib]
+      refine Finset.sum_eq_zero (fun j hj => ?_)
+      have hjk : j ≠ k := fun e => hkS (e ▸ hj)
+      rw [hH, if_neg (fun e => hkS (Finset.mem_of_mem_erase e)),
+        Finset.erase_insert_of_ne (Ne.symm hjk), sign_insert hkS (i := j), sign_erase hj (i := k)]
+      rcases lt_or_gt_of_ne hjk with hl | hl <;>
+        simp only [if_pos hl, if_neg (not_lt_of_gt hl)] <;> ring
+  · push Not at h
+    have ha : a = 0 := funext h
+    subst a
+    simp [H_apply, contract, d, residue]
 
-lemma norm_cast_int (z : ℤ) : ‖(z : K)‖ = (z.natAbs : ℝ) := by
-  rw [norm_intCast_eq_abs_mul_norm_one, norm_one, mul_one, Int.abs_eq_natAbs, Int.cast_natCast]
+lemma res_d (ω : Series n K) : residue (d ω) = 0 := by
+  funext a S
+  simp [residue, d]
 
-lemma contract_normal {r : ℝ} (hr : 1 ≤ r) {ω : Series n K} (hw : Normal r ω) :
-    Normal r (contract n K ω) := by
-  classical
+lemma d_res (ω : Series n K) : d (residue ω) = 0 := by
+  funext a S
+  by_cases ha : a = 0 <;> simp [d, residue, ha]
+
+variable {U : Finset (Fin n)} {R r : ℝ} {p : ℕ} {ω : Series n K}
+
+lemma cast_norm (z : ℤ) : ‖(z : K)‖ = (z.natAbs : ℝ) := by
+  rw [norm_intCast_eq_abs_mul_norm_one, norm_one, mul_one, Int.abs_eq_natAbs]
+  simp
+
+lemma normal_H (hr : 1 ≤ r) (h : Normal r ω) : Normal r (H ω) := by
+  have hr0 : 0 ≤ r := by linarith
   intro S
-  apply (summable_sum (s := (univ : Finset (Fin n))) (f := fun j a =>
-    ‖ω a (insert j S)‖ * r ^ weight a) (fun j _ => hw (insert j S))).of_nonneg_of_le
-  · intro a
-    positivity
-  intro a
-  change _ ≤ ∑ j : Fin n, ‖ω a (insert j S)‖ * r ^ weight a
-  by_cases ha : a ≠ 0
-  · simp only [contract, LinearMap.coe_mk, AddHom.coe_mk, dif_pos ha]
-    split
-    · simp; positivity
-    rename_i h
-    let j := coord a ha
-    have hj : 1 ≤ ‖(a j : K)‖ := by
-      rw [norm_cast_int]
-      exact_mod_cast Nat.one_le_iff_ne_zero.mpr (by
-        simpa [j, coord] using (Classical.choose_spec (exists_coord ha)))
-    have hb : (1 : ℝ) / ‖(a j : K)‖ ≤ 1 :=
-      (div_le_iff₀ (by linarith : 0 < ‖(a j : K)‖)).2 (by simpa using hj)
-    simp only [norm_mul, norm_div, sign_norm]
-    calc
-      _ ≤ ‖ω a (insert j S)‖ * r ^ weight a := by
-        simpa only [one_mul] using mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_right hb (norm_nonneg (ω a (insert j S))))
-          (pow_nonneg (by linarith : 0 ≤ r) (weight a))
-      _ ≤ _ := single_le_sum (f := fun i => ‖ω a (insert i S)‖ * r ^ weight a)
-        (fun i _ => by positivity) (mem_univ j)
-  · simp [contract, not_ne_iff.mp ha] <;> positivity
+  refine Summable.of_nonneg_of_le (fun a => by positivity) (fun a => ?_)
+    (summable_sum (s := Finset.univ) (fun T _ => h T))
+  rw [← Finset.sum_mul]
+  apply mul_le_mul_of_nonneg_right _ (by positivity)
+  rw [H_apply, contract]
+  split_ifs with ha hS <;> try rw [norm_zero]; positivity
+  · rw [norm_mul, norm_div, norm_sign, cast_norm]
+    have h1 : (1 : ℝ) ≤ ((a ha.choose).natAbs : ℝ) := by
+      exact_mod_cast Int.natAbs_pos.mpr ha.choose_spec
+    refine le_trans (mul_le_of_le_one_left (norm_nonneg _) ((div_le_one (by linarith)).mpr h1)) ?_
+    exact Finset.single_le_sum (f := fun T => ‖ω a T‖) (fun _ _ => norm_nonneg _) (mem_univ _)
 
-lemma diff_analytic {U : Finset (Fin n)} {R : ℝ} {p : ℕ} {ω : Series n K}
-    (hw : Analytic U R p ω) : Analytic U R (p+1) (d ω) := by
-  classical
-  constructor
-  · intro a S hs
-    obtain ⟨i, hi, h⟩ : ∃ i ∈ S, sign K i S * (a i : K) * ω a (S.erase i) ≠ 0 := by
-      by_contra! hn
-      exact hs (sum_eq_zero hn)
-    obtain ⟨hc, hv⟩ := hw.1 _ _ (right_ne_zero_of_mul h)
-    refine ⟨?_, fun j hj => ⟨(hv j hj).1, fun hjs => ?_⟩⟩
-    · rw [card_erase_of_mem hi] at hc
-      have := card_pos.mpr ⟨i, hi⟩
-      omega
-    · by_cases he : j = i
-      · subst j
-        intro hz
-        simp [hz] at h
-      · exact (hv j hj).2 (mem_erase.mpr ⟨he, hjs⟩)
-  intro r hr hrR S
-  let s := (r + R) / 2
-  have hr0 : 0 < r := by linarith
-  have hrs : r < s := by dsimp [s]; linarith
-  have hq : 1 < s / r := (lt_div_iff₀ hr0).2 (by simpa using hrs)
-  let c := s / r - 1
-  have hc : 0 < c := sub_pos.mpr hq
-  have bound (k : ℕ) : (k : ℝ) * r ^ k ≤ c⁻¹ * s ^ k := by
-    have hb := one_add_mul_sub_le_pow (show -1 ≤ s / r by linarith) k
-    have hm : (k : ℝ) * c ≤ (s / r) ^ k := by dsimp [c]; linarith
-    have hh := mul_le_mul_of_nonneg_right hm (pow_nonneg hr0.le k)
-    rw [div_pow, div_mul_cancel₀ _ (pow_ne_zero _ hr0.ne')] at hh
-    rw [inv_mul_eq_div, le_div_iff₀ hc]
-    convert hh using 1 <;> ring
-  have hs := hw.2 s (by linarith) (by dsimp [s]; linarith)
-  apply (summable_sum (s := S) (f := fun i a => c⁻¹ *
-    (‖ω a (S.erase i)‖ * s ^ weight a)) (fun i _ => (hs (S.erase i)).mul_left _)).of_nonneg_of_le
-  · intro a
-    positivity
-  intro a
-  change ‖d ω a S‖ * r ^ weight a ≤ ∑ i ∈ S, _
-  rw [d]
-  refine (mul_le_mul_of_nonneg_right (norm_sum_le _ _) (by positivity)).trans ?_
-  rw [sum_mul]
-  apply sum_le_sum
-  intro i _
-  simp only [norm_mul, sign_norm, one_mul, norm_cast_int]
-  have hwgt : (a i).natAbs ≤ weight a :=
-    single_le_sum (f := fun j => (a j).natAbs) (fun _ _ => Nat.zero_le _) (mem_univ i)
+lemma pow_bound {t : ℝ} (h0 : 0 < r) (h : r < t) :
+    ∃ C : ℝ, ∀ m : ℕ, (m:ℝ) * r^m ≤ C * t^m := by
+  have ht := h0.trans h
+  have hq : ‖r / t‖ < 1 := by
+    rw [Real.norm_eq_abs, abs_of_pos (by positivity), div_lt_one ht]
+    exact h
+  have hs := summable_pow_mul_geometric_of_norm_lt_one 1 hq
+  simp only [pow_one] at hs
+  refine ⟨∑' m : ℕ, (m:ℝ) * (r / t)^m, fun m => ?_⟩
+  have hle := hs.le_tsum m (fun j _ => by positivity)
+  rw [div_pow, ← mul_div_assoc, div_le_iff₀ (by positivity)] at hle
+  exact hle
+
+lemma normal_d {t : ℝ} (h0 : 0 < r) (hlt : r < t) (h : Normal t ω) :
+    Normal r (d ω) := by
+  obtain ⟨C, hC⟩ := pow_bound h0 hlt
+  intro S
+  refine Summable.of_nonneg_of_le (fun a => by positivity) (fun a => ?_)
+    (summable_sum (s := S) (fun i _ => (h (S.erase i)).mul_left C))
+  refine le_trans (mul_le_mul_of_nonneg_right (norm_sum_le S
+    (fun i => sign K i S * (a i : K) * ω a (S.erase i))) (by positivity)) ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_le_sum (fun i _ => ?_)
+  rw [norm_mul, norm_mul, norm_sign, one_mul, cast_norm]
+  have hi : (a i).natAbs ≤ weight a :=
+    Finset.single_le_sum (f := fun j => (a j).natAbs) (fun _ _ => Nat.zero_le _) (mem_univ i)
   calc
     _ = ‖ω a (S.erase i)‖ * ((a i).natAbs * r ^ weight a) := by ring
-    _ ≤ ‖ω a (S.erase i)‖ * ((weight a : ℝ) * r ^ weight a) := by gcongr
-    _ ≤ ‖ω a (S.erase i)‖ * (c⁻¹ * s ^ weight a) :=
-      mul_le_mul_of_nonneg_left (bound _) (norm_nonneg _)
+    _ ≤ ‖ω a (S.erase i)‖ * (C * t ^ weight a) := by
+      apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
+      exact le_trans (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hi) (by positivity)) (hC _)
     _ = _ := by ring
 
-lemma contract_analytic {U : Finset (Fin n)} {R : ℝ} {p : ℕ} {ω : Series n K}
-    (hw : Analytic U R p ω) : Analytic U R (p-1) (contract n K ω) := by
-  classical
-  refine ⟨?_, fun r hr hR => contract_normal hr (hw.2 r hr hR)⟩
-  intro a S h
-  by_cases ha : a ≠ 0
-  · simp only [contract, LinearMap.coe_mk, AddHom.coe_mk, dif_pos ha] at h
-    split at h
-    · exact (h rfl).elim
-    rename_i hj
-    obtain ⟨hcard, hv⟩ := hw.1 _ _ (right_ne_zero_of_mul h)
-    rw [card_insert_of_notMem hj] at hcard
-    exact ⟨by omega, fun i hi => ⟨(hv i hi).1, fun his => (hv i hi).2 (mem_insert_of_mem his)⟩⟩
-  · simp [contract, ha] at h
-
-lemma res_analytic {U : Finset (Fin n)} {R T : ℝ} {p : ℕ} {ω : Series n K}
-    (hw : Analytic U R p ω) : Analytic U T p (residue ω) := by
-  classical
+lemma analytic_d (h : Analytic U R p ω) : Analytic U R (p+1) (d ω) := by
   constructor
-  · intro a S h
-    by_cases ha : a = 0
+  · intro a S hne
+    obtain ⟨i, hi, hne'⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
+    have hai : a i ≠ 0 := by exact_mod_cast right_ne_zero_of_mul (left_ne_zero_of_mul hne')
+    obtain ⟨hc, hv⟩ := h.1 a _ (right_ne_zero_of_mul hne')
+    refine ⟨?_, fun j hj => ⟨(hv j hj).1, fun hjS => ?_⟩⟩
+    · rw [← hc, Finset.card_erase_add_one hi]
+    · by_cases hji : j = i
+      · exact hji.symm ▸ hai
+      · exact (hv j hj).2 (Finset.mem_erase.mpr ⟨hji, hjS⟩)
+  · intro r hr hrR
+    obtain ⟨t, ht, htR⟩ := exists_between hrR
+    exact normal_d (by linarith) ht (h.2 t (by linarith) htR)
+
+lemma analytic_H (h : Analytic U R p ω) : Analytic U R (p-1) (H ω) := by
+  refine ⟨?_, fun r hr hrR => normal_H hr (h.2 r hr hrR)⟩
+  intro a S hne
+  rw [H_apply, contract] at hne
+  split_ifs at hne with h1 h2
+  · exact absurd rfl hne
+  · obtain ⟨hc, hv⟩ := h.1 a _ (right_ne_zero_of_mul hne)
+    refine ⟨?_, fun j hj => ⟨(hv j hj).1, fun hjS => (hv j hj).2 (Finset.mem_insert_of_mem hjS)⟩⟩
+    rw [← hc, Finset.card_insert_of_notMem h2, Nat.add_sub_cancel]
+  · exact absurd rfl hne
+
+lemma dagger_res (h : Analytic U R p ω) : Dagger U R p (residue ω) := by
+  refine ⟨R+1, by linarith, fun a S hne => ?_, fun r _ _ S => ?_⟩
+  · by_cases ha : a = 0
     · subst a
-      exact hw.1 _ _ (by simpa [residue] using h)
-    · simp [residue, ha] at h
-  · intro r _ _ S
-    apply (hasSum_single (0 : Index n) (f := fun a => ‖residue ω a S‖ * r ^ weight a) ?_).summable
+      exact h.1 _ _ (by simpa [residue] using hne)
+    · simp [residue, ha] at hne
+  · apply summable_of_ne_finset_zero (s := {0})
     intro a ha
+    simp at ha
     simp [residue, ha]
 
-end OMA.P_mo_490618
+lemma restrict_dagger (h : Dagger U R p ω) : Analytic U R p ω := by
+  obtain ⟨T, hT, hA⟩ := h
+  exact ⟨hA.1, fun r hr hrR => hA.2 r hr (hrR.trans hT)⟩
 
-open OMA.P_mo_490618
+lemma primitive (h : d ω = 0) : d (H ω) = ω - residue ω := by
+  simpa only [h, map_zero, add_zero] using homotopy ω
 
+end OMA_Helpers
+
+open OMA_Helpers OMA.S_mo_490618 in
 theorem OMA.solution : type_of% @OMA.S_mo_490618.main := by
   intro K _ n U
-  refine ⟨?_, ?_, fun ω => ⟨dd ω, resd ω, dres ω⟩, contract n K, homotopy,
-    fun _ _ hr hw => contract_normal hr hw, ?_⟩
-  · intro ω η
-    funext a S
-    simp [d, mul_add, sum_add_distrib]
-  · intro c ω
-    funext a S
-    simp [d, mul_sum, mul_left_comm, mul_comm, mul_assoc]
-  intro R hR p ω
-  have solve (h : d ω = 0) : d (contract n K ω) = ω - residue ω := by
-    simpa [h] using homotopy ω
-  refine ⟨fun hw => ⟨diff_analytic hw, contract_analytic hw,
-    ⟨R+1, by linarith, res_analytic hw⟩, fun h => ⟨_, contract_analytic hw, solve h⟩⟩, ?_⟩
-  rintro ⟨T, hT, hw⟩
-  have shrink : ∀ {q : ℕ} {η : Series n K}, Analytic U T q η → Analytic U R q η :=
-    fun h => ⟨h.1, fun r hr hrR => h.2 r hr (hrR.trans hT)⟩
-  have hH : Dagger U R (p-1) (contract n K ω) := ⟨T, hT, contract_analytic hw⟩
-  have exact_of (h : d ω = 0) (hr : residue ω = 0) : ExactIn (Dagger U R (p-1)) ω :=
-    ⟨_, hH, by simpa [hr] using solve h⟩
-  refine ⟨shrink hw, ⟨T, hT, diff_analytic hw⟩, hH, ⟨?_, ?_⟩, fun h => ⟨?_, exact_of h⟩⟩
-  · rintro ⟨η, _, rfl⟩
-    exact exact_of (dd η) (resd η)
-  · rintro ⟨η, ⟨V, hV, hη⟩, he⟩
-    exact ⟨η, ⟨hη.1, fun r hr hrR => hη.2 r hr (hrR.trans hV)⟩, he⟩
-  · rintro ⟨η, _, rfl⟩
-    exact resd η
+  refine ⟨fun ω η => ?_, fun c ω => ?_, fun ω => ⟨dd ω, res_d ω, d_res ω⟩,
+    H, homotopy, fun _ _ hr h => normal_H hr h, ?_⟩
+  · funext a S
+    simp [d, Finset.sum_add_distrib, mul_add]
+  · funext a S
+    simp only [d, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+    exact Finset.sum_congr rfl (fun _ _ => by ring)
+  · intro R _ p ω
+    refine ⟨fun h => ⟨analytic_d h, analytic_H h, dagger_res h,
+      fun h0 => ⟨H ω, analytic_H h, primitive h0⟩⟩, fun h => ?_⟩
+    refine ⟨restrict_dagger h, ?_⟩
+    obtain ⟨T, hT, hA⟩ := h
+    have hH : Dagger U R (p-1) (H ω) := ⟨T, hT, analytic_H hA⟩
+    have ex (h0 : d ω = 0) (hr : residue ω = 0) : ExactIn (Dagger U R (p-1)) ω :=
+      ⟨H ω, hH, by rw [primitive h0, hr, sub_zero]⟩
+    refine ⟨⟨T, hT, analytic_d hA⟩, hH, ⟨?_, ?_⟩, fun h0 => ⟨?_, ex h0⟩⟩
+    · rintro ⟨η, _, hd⟩
+      exact ex (hd ▸ dd η) (hd ▸ res_d η)
+    · rintro ⟨η, hη, hd⟩
+      exact ⟨η, restrict_dagger hη, hd⟩
+    · rintro ⟨η, _, hd⟩
+      exact hd ▸ res_d η
