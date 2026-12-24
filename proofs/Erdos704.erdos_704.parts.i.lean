@@ -1,10 +1,4 @@
 import FormalConjectures.ErdosProblems.«704»
-import Mathlib.Data.ZMod.Basic
-import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
-import Mathlib.NumberTheory.Bertrand
 
 /-!
 # Erdős Problem 704 (Part i): Exponential growth of `χ(G_n)`
@@ -434,62 +428,22 @@ private lemma coloring_bound_prime {p n k : ℕ} (hp : p.Prime) (hpn : 4 * p - 1
   rw [hV_card] at hsum
   exact nat_exp_bound_of_choose_le hp.one_le hsum
 
-/-- Elementary exponential-beats-polynomial bound: `(2 * n) ^ 8 ≤ (9 / 8 : ℝ) ^ n` for large `n`. -/
-private lemma poly_le_exp_nine_eighths {n : ℕ} (hn : 10 ^ 19 ≤ n) :
-    ((2 * (n : ℝ)) ^ 8) ≤ ((9 / 8 : ℝ) ^ n) := by
-  have h1 : (9 / 8 : ℝ) = 1 / 8 + 1 := by norm_num
-  rw [h1, add_pow]
-  have h9 : 9 ∈ Finset.range (n + 1) := Finset.mem_range.mpr (by omega)
-  have hterm_le :
-      (1 / 8 : ℝ) ^ 9 * (1 : ℝ) ^ (n - 9) * (n.choose 9 : ℝ) ≤
-        ∑ m ∈ Finset.range (n + 1), (1 / 8 : ℝ) ^ m * (1 : ℝ) ^ (n - m) * (n.choose m : ℝ) :=
-    Finset.single_le_sum
-      (f := fun m => (1 / 8 : ℝ) ^ m * (1 : ℝ) ^ (n - m) * (n.choose m : ℝ))
-      (fun m _ => by positivity) h9
-  have hdesc_nat : (n - 8) ^ 9 ≤ Nat.descFactorial n 9 := by
-    have hstep : ∀ k : ℕ, k ≤ 9 → (n - 8) ^ k ≤ Nat.descFactorial n k := by
-      intro k hk
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        rw [Nat.descFactorial_succ, pow_succ]
-        have h1 : n - 8 ≤ n - k := by omega
-        calc (n - 8) ^ k * (n - 8)
-            ≤ Nat.descFactorial n k * (n - k) := Nat.mul_le_mul (ih (by omega)) h1
-          _ = (n - k) * Nat.descFactorial n k := mul_comm _ _
-    exact hstep 9 le_rfl
-  have hchoose_nat : (n - 8) ^ 9 ≤ Nat.factorial 9 * n.choose 9 := by
-    rw [← Nat.descFactorial_eq_factorial_mul_choose]
-    exact hdesc_nat
-  have hchoose_real : ((n : ℝ) - 8) ^ 9 ≤ (Nat.factorial 9 : ℝ) * (n.choose 9 : ℝ) := by
-    have hcast : (((n - 8) ^ 9 : ℕ) : ℝ) ≤ ((Nat.factorial 9 * n.choose 9 : ℕ) : ℝ) := by
-      exact_mod_cast hchoose_nat
-    have hsub : ((n - 8 : ℕ) : ℝ) = (n : ℝ) - 8 := Nat.cast_sub (by omega)
-    simpa [Nat.cast_pow, Nat.cast_mul, hsub] using hcast
-  have hn_real : (10 ^ 19 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  have hhalf : (n : ℝ) / 2 ≤ (n : ℝ) - 8 := by linarith
-  have hpow9 : ((n : ℝ) / 2) ^ 9 ≤ ((n : ℝ) - 8) ^ 9 :=
-    pow_le_pow_left₀ (by positivity) hhalf 9
-  have hchoose_lb : ((n : ℝ) / 2) ^ 9 / 362880 ≤ (n.choose 9 : ℝ) := by
-    have hfac : (Nat.factorial 9 : ℝ) = 362880 := by norm_num [Nat.factorial]
-    rw [hfac] at hchoose_real
-    linarith
-  have hstep1 : (2 * (n : ℝ)) ^ 8 ≤ (1 / 8 : ℝ) ^ 9 * (((n : ℝ) / 2) ^ 9 / 362880) := by
-    have hcoeff : (2 : ℝ) ^ 8 ≤ (n : ℝ) * ((1 / 8 : ℝ) ^ 9 * ((1 / 2 : ℝ) ^ 9 / 362880)) := by
-      nlinarith
-    have hn8 : 0 ≤ (n : ℝ) ^ 8 := by positivity
-    calc (2 * (n : ℝ)) ^ 8
-        = (2 : ℝ) ^ 8 * (n : ℝ) ^ 8 := by ring
-      _ ≤ ((n : ℝ) * ((1 / 8 : ℝ) ^ 9 * ((1 / 2 : ℝ) ^ 9 / 362880))) * (n : ℝ) ^ 8 :=
-          mul_le_mul_of_nonneg_right hcoeff hn8
-      _ = (1 / 8 : ℝ) ^ 9 * (((n : ℝ) / 2) ^ 9 / 362880) := by ring
-  calc (2 * (n : ℝ)) ^ 8
-      ≤ (1 / 8 : ℝ) ^ 9 * (((n : ℝ) / 2) ^ 9 / 362880) := hstep1
-    _ ≤ (1 / 8 : ℝ) ^ 9 * (n.choose 9 : ℝ) :=
-        mul_le_mul_of_nonneg_left hchoose_lb (by positivity)
-    _ = (1 / 8 : ℝ) ^ 9 * (1 : ℝ) ^ (n - 9) * (n.choose 9 : ℝ) := by simp
-    _ ≤ ∑ m ∈ Finset.range (n + 1), (1 / 8 : ℝ) ^ m * (1 : ℝ) ^ (n - m) * (n.choose m : ℝ) :=
-        hterm_le
+/-- Exponential beats any fixed polynomial eventually. -/
+private lemma poly_le_exp_nine_eighths :
+    ∀ᶠ n : ℕ in atTop, ((2 * (n : ℝ)) ^ 8) ≤ ((9 / 8 : ℝ) ^ n) := by
+  have hb : (0 : ℝ) < Real.log (9 / 8) / 2 :=
+    div_pos (Real.log_pos (by norm_num : (1 : ℝ) < 9 / 8)) (by norm_num)
+  have h := (isLittleO_pow_exp_pos_mul_atTop 8 hb).comp_tendsto
+    (Tendsto.const_mul_atTop (f := fun n : ℕ => (n : ℝ)) (by norm_num : (0 : ℝ) < 2)
+      tendsto_natCast_atTop_atTop)
+  filter_upwards [h.def (by norm_num : (0 : ℝ) < 1)] with n hn
+  have hn' : (2 * (n : ℝ)) ^ 8 ≤ Real.exp (Real.log (9 / 8) / 2 * (2 * (n : ℝ))) := by
+    simpa only [Function.comp_apply, Real.norm_eq_abs,
+      abs_of_nonneg (by positivity : (0 : ℝ) ≤ (2 * (n : ℝ)) ^ 8),
+      abs_of_pos (Real.exp_pos (Real.log (9 / 8) / 2 * (2 * (n : ℝ)))), one_mul] using hn
+  refine hn'.trans_eq ?_
+  rw [show Real.log (9 / 8) / 2 * (2 * (n : ℝ)) = (n : ℝ) * Real.log (9 / 8) by ring]
+  rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
 
 /-- **Exponential lower bound** for `χ(G_n)` (Frankl–Wilson 1981). -/
 private lemma exponential_lower_bound :
@@ -497,7 +451,9 @@ private lemma exponential_lower_bound :
       ∀ k : ℕ, (Erdos704.unitDistanceGraph n).Colorable k → c ^ n ≤ (k : ℝ) := by
   refine ⟨(1.05 : ℝ), by norm_num, ?_⟩
   rw [Filter.eventually_atTop]
-  refine ⟨10 ^ 19, fun n hn k hcol => ?_⟩
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp poly_le_exp_nine_eighths
+  refine ⟨max N (10 ^ 19), fun n hn k hcol => ?_⟩
+  have hn19 : (10 : ℕ) ^ 19 ≤ n := le_trans (le_max_right _ _) hn
   -- Bertrand's postulate gives a prime p with n / 8 < p ≤ 2 * (n / 8)
   have hm0 : n / 8 ≠ 0 := by omega
   obtain ⟨p, hp_prime, hp_gt, hp_le⟩ := Nat.exists_prime_lt_and_le_two_mul (n / 8) hm0
@@ -528,9 +484,11 @@ private lemma exponential_lower_bound :
       _ = ((27 / 16 : ℝ) ^ p) ^ 8 := by rw [mul_comm, pow_mul]
       _ ≤ ((2 * (n : ℝ)) * (k : ℝ)) ^ 8 := hpow8.trans hpow8'
   have h105_pow8 : ((1.05 : ℝ) ^ 8) ≤ 3 / 2 := by norm_num
-  have hpoly : (2 * (n : ℝ)) ^ 8 ≤ (9 / 8 : ℝ) ^ n := poly_le_exp_nine_eighths hn
+  have hpoly : (2 * (n : ℝ)) ^ 8 ≤ (9 / 8 : ℝ) ^ n := hN n (le_trans (le_max_left _ _) hn)
   have hfinal8 : ((1.05 : ℝ) ^ n) ^ 8 ≤ (k : ℝ) ^ 8 := by
-    have hpos_2n : (0 : ℝ) < (2 * (n : ℝ)) ^ 8 := by positivity
+    have hnpos : (0 : ℝ) < (n : ℝ) := by
+      exact_mod_cast (lt_of_lt_of_le (by norm_num : (0 : ℕ) < 10 ^ 19) hn19)
+    have hpos_2n : (0 : ℝ) < (2 * (n : ℝ)) ^ 8 := pow_pos (by linarith) _
     have hmul : (2 * (n : ℝ)) ^ 8 * ((1.05 : ℝ) ^ n) ^ 8 ≤ (2 * (n : ℝ)) ^ 8 * (k : ℝ) ^ 8 := by
       calc (2 * (n : ℝ)) ^ 8 * ((1.05 : ℝ) ^ n) ^ 8
           ≤ (9 / 8 : ℝ) ^ n * ((3 / 2 : ℝ) ^ n) := by
@@ -713,6 +671,28 @@ private lemma net_neighbors_finite_and_card_lt {n : ℕ} {N : Set (EuclideanSpac
   have hpos : 0 < F_amb.card := Finset.card_pos.mpr ⟨x.1, hx_mem⟩
   omega
 
+/-- The colors used by the already-colored neighbors form a set of size below `K`. -/
+private lemma card_biUnion_lt {α : Type*} {K : ℕ} (nb : α → Finset α)
+    (hnb : ∀ x, (nb x).card < K) (e : α → ℕ) {m : ℕ}
+    (g : ∀ m' : ℕ, m' < m → Fin K) (x : α) :
+    ((nb x).biUnion fun y => if hy : e y < m then ({g (e y) hy} : Finset (Fin K)) else ∅).card < K := by
+  calc ((nb x).biUnion fun y => if hy : e y < m then ({g (e y) hy} : Finset (Fin K)) else ∅).card
+      ≤ ∑ y ∈ nb x, (if hy : e y < m then ({g (e y) hy} : Finset (Fin K)) else ∅).card :=
+        Finset.card_biUnion_le
+    _ ≤ ∑ _y ∈ nb x, 1 := by
+        refine Finset.sum_le_sum fun y _ => ?_
+        split_ifs <;> simp
+    _ = (nb x).card := by simp
+    _ < K := hnb x
+
+private lemma nonempty_sdiff_univ {K : ℕ} {s : Finset (Fin K)} (h : s.card < K) :
+    (Finset.univ \ s).Nonempty := by
+  rw [Finset.nonempty_iff_ne_empty]
+  intro hemp
+  have hle := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)
+  simp only [Finset.card_univ, Fintype.card_fin] at hle
+  omega
+
 /-- Greedy coloring of a countable graph where every vertex has fewer than `K` neighbors. -/
 private lemma greedy_coloring_countable {α : Type*} [Countable α] {adj : α → α → Prop}
     (hsym : ∀ x y, adj x y → adj y x)
@@ -721,112 +701,51 @@ private lemma greedy_coloring_countable {α : Type*} [Countable α] {adj : α �
     (hnb : ∀ x : α, ∃ F : Finset α, (∀ y, y ∈ F ↔ adj x y) ∧ F.card < K) :
     ∃ c : α → Fin K, ∀ x y, adj x y → c x ≠ c y := by
   classical
-  obtain ⟨e, he⟩ := Countable.exists_injective_nat α
-  choose nb hnb_mem hnb_card using hnb
-  -- Define coloring on natural numbers by strong recursion
-  let recCol : ℕ → Option (Fin K) :=
-    Nat.strongRec fun m prev =>
+  by_cases hα : Nonempty α
+  · obtain ⟨x₀⟩ := hα
+    obtain ⟨e, he⟩ := Countable.exists_injective_nat α
+    choose nb hnb_mem hnb_card using hnb
+    have hK : 0 < K := lt_of_le_of_lt (Nat.zero_le _) (hnb_card x₀)
+    let used : (m : ℕ) → (∀ m' : ℕ, m' < m → Fin K) → α → Finset (Fin K) := fun m prev x =>
+      (nb x).biUnion fun y => if hy : e y < m then {prev (e y) hy} else ∅
+    let step : (m : ℕ) → (∀ m' : ℕ, m' < m → Fin K) → Fin K := fun m prev =>
       if h : ∃ x : α, e x = m then
-        let x := Classical.choose h
-        let used : Finset (Fin K) :=
-          (nb x).biUnion fun y =>
-            if hy : e y < m then (prev (e y) hy).toFinset else ∅
-        have hused_lt : used.card < (Finset.univ : Finset (Fin K)).card := by
-          calc used.card
-              ≤ ∑ y ∈ nb x, (if hy : e y < m then (prev (e y) hy).toFinset else ∅).card :=
-                Finset.card_biUnion_le
-            _ ≤ ∑ _y ∈ nb x, 1 := by
-                refine Finset.sum_le_sum fun y _ => ?_
-                split_ifs with hy
-                · cases prev (e y) hy <;> simp
-                · simp
-            _ = (nb x).card := by simp
-            _ < K := hnb_card x
-            _ = (Finset.univ : Finset (Fin K)).card := by simp
-        have hne : (Finset.univ \ used).Nonempty := by
-          rw [Finset.nonempty_iff_ne_empty]
-          intro hemp
-          have hsub : Finset.univ ⊆ used := Finset.sdiff_eq_empty_iff_subset.mp hemp
-          have := Finset.card_le_card hsub
-          omega
-        some hne.choose
-      else none
-  have hrecCol_spec : ∀ x : α,
-      ∃ c : Fin K, recCol (e x) = some c ∧
-        ∀ y ∈ nb x, e y < e x → recCol (e y) ≠ some c := by
-    intro x
-    have hdef : recCol (e x) =
-        if h : ∃ z : α, e z = e x then
-          let z := Classical.choose h
-          let used : Finset (Fin K) :=
-            (nb z).biUnion fun y =>
-              if hy : e y < e x then (recCol (e y)).toFinset else ∅
-          have hne : (Finset.univ \ used).Nonempty := by
-            have hused_lt : used.card < (Finset.univ : Finset (Fin K)).card := by
-              calc used.card
-                  ≤ ∑ y ∈ nb z, (if hy : e y < e x then (recCol (e y)).toFinset else ∅).card :=
-                    Finset.card_biUnion_le
-                _ ≤ ∑ _y ∈ nb z, 1 := by
-                    refine Finset.sum_le_sum fun y _ => ?_
-                    split_ifs with hy
-                    · cases recCol (e y) <;> simp
-                    · simp
-                _ = (nb z).card := by simp
-                _ < K := hnb_card z
-                _ = (Finset.univ : Finset (Fin K)).card := by simp
-            rw [Finset.nonempty_iff_ne_empty]
-            intro hemp
-            have := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)
-            omega
-          some hne.choose
-        else none := by
-      dsimp only [recCol]
-      rw [Nat.strongRec_eq]
-    have hex : ∃ z : α, e z = e x := ⟨x, rfl⟩
-    have hchoose_eq : Classical.choose hex = x := he (Classical.choose_spec hex)
-    rw [dif_pos hex] at hdef
-    set used : Finset (Fin K) :=
-      (nb (Classical.choose hex)).biUnion fun y =>
-        if hy : e y < e x then (recCol (e y)).toFinset else ∅
-    have hne : (Finset.univ \ used).Nonempty := by
-      have hused_lt : used.card < (Finset.univ : Finset (Fin K)).card := by
-        calc used.card
-            ≤ ∑ y ∈ nb (Classical.choose hex),
-                (if hy : e y < e x then (recCol (e y)).toFinset else ∅).card :=
-              Finset.card_biUnion_le
-          _ ≤ ∑ _y ∈ nb (Classical.choose hex), 1 := by
-              refine Finset.sum_le_sum fun y _ => ?_
-              split_ifs with hy
-              · cases recCol (e y) <;> simp
-              · simp
-          _ = (nb (Classical.choose hex)).card := by simp
-          _ < K := hnb_card (Classical.choose hex)
-          _ = (Finset.univ : Finset (Fin K)).card := by simp
-      rw [Finset.nonempty_iff_ne_empty]
-      intro hemp
-      have := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)
-      omega
-    refine ⟨hne.choose, hdef, ?_⟩
-    intro y hy hy_lt heq
-    have hmem_sdiff := hne.choose_spec
-    rw [Finset.mem_sdiff] at hmem_sdiff
-    apply hmem_sdiff.2
-    simp only [used, Finset.mem_biUnion]
-    refine ⟨y, hchoose_eq.symm ▸ hy, ?_⟩
-    rw [dif_pos hy_lt, heq]
-    simp
-  choose c hc_eq hc_avoid using hrecCol_spec
-  refine ⟨c, fun x y hxy hceq => ?_⟩
-  have hne : x ≠ y := fun h => hirr x (h ▸ hxy)
-  have he_ne : e x ≠ e y := fun h => hne (he h)
-  rcases lt_or_gt_of_ne he_ne with hlt | hgt
-  · have hyx : adj y x := hsym x y hxy
-    have h1 := hc_avoid y x ((hnb_mem y x).mpr hyx) hlt
-    rw [hc_eq x, hceq] at h1
-    exact h1 rfl
-  · have h1 := hc_avoid x y ((hnb_mem x y).mpr hxy) hgt
-    rw [hc_eq y, hceq] at h1
-    exact h1 rfl
+        (nonempty_sdiff_univ (card_biUnion_lt nb hnb_card e prev (Classical.choose h))).choose
+      else ⟨0, hK⟩
+    let rec_ : ℕ → Fin K := Nat.strongRec step
+    have hspec : ∀ x, rec_ (e x) ∉ used (e x) (fun m' _ => rec_ m') x := by
+      intro x
+      have hdef : rec_ (e x) = step (e x) (fun m' _ => rec_ m') := by
+        dsimp only [rec_]
+        rw [Nat.strongRec_eq]
+      rw [hdef]
+      dsimp only [step, used]
+      split_ifs with h
+      · rw [he (Classical.choose_spec h)]
+        exact (Finset.mem_sdiff.mp
+          (nonempty_sdiff_univ (card_biUnion_lt nb hnb_card e (fun m' _ => rec_ m') x)).choose_spec).2
+      · exact (h ⟨x, rfl⟩).elim
+    refine ⟨fun x => rec_ (e x), fun x y hxy hceq => ?_⟩
+    have hne : x ≠ y := fun h => hirr x (h ▸ hxy)
+    have he_ne : e x ≠ e y := fun h => hne (he h)
+    have hx_mem : x ∈ nb y := (hnb_mem y x).mpr (hsym x y hxy)
+    change rec_ (e x) = rec_ (e y) at hceq
+    rcases lt_or_gt_of_ne he_ne with hlt | hgt
+    · have hmem : rec_ (e x) ∈ used (e y) (fun m' _ => rec_ m') y := by
+        dsimp only [used]
+        refine Finset.mem_biUnion.mpr ⟨x, hx_mem, ?_⟩
+        rw [dif_pos hlt]
+        exact Finset.mem_singleton_self _
+      rw [hceq] at hmem
+      exact hspec y hmem
+    · have hmem : rec_ (e y) ∈ used (e x) (fun m' _ => rec_ m') x := by
+        dsimp only [used]
+        refine Finset.mem_biUnion.mpr ⟨y, (hnb_mem x y).mpr hxy, ?_⟩
+        rw [dif_pos hgt]
+        exact Finset.mem_singleton_self _
+      rw [← hceq] at hmem
+      exact hspec x hmem
+  · exact ⟨fun x => (hα ⟨x⟩).elim, fun x => (hα ⟨x⟩).elim⟩
 
 /-- **Exponential upper bound** for `χ(G_n)`: `unitDistanceGraph n` is `9 ^ n`-colorable for all `n`. -/
 private lemma exponential_upper_bound :
