@@ -1,37 +1,23 @@
 import OMAStatements.S_arxiv_2611_01260
 
-open OMA.S_arxiv_2611_01260
-
+open OMA.S_arxiv_2611_01260 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2611_01260.main := by
   intro n hn
-  constructor
-  · intro q ε δ L h hden₁ hden₂
-    let s : ℂ := (-1 : ℂ) ^ n
-    have hn' : n - 1 + 1 = n := by omega
-    have hsign : (-1 : ℂ) ^ (n - 1) = -s := by
-      dsimp [s]
-      conv_rhs => rw [← hn', pow_succ]
-      ring
-    have hs : s ^ 2 = 1 := by
-      change ((-1 : ℂ) ^ n) ^ 2 = 1
-      rw [pow_two, ← mul_pow]
+  refine ⟨fun q ε δ L h h1 h2 => ?_, fun k => ?_⟩
+  · have hs : (-1 : ℂ) ^ (n - 1) = -(-1) ^ n := by
+      obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 := ⟨n - 1, by omega⟩
+      simp [pow_succ]
+    have hs2 : ((-1 : ℂ) ^ n) ^ 2 = 1 := by
+      rw [← pow_mul, mul_comm, pow_mul]
       simp
-    rw [hsign] at h
-    change 1 - s * q ≠ 0 at hden₁
-    change ε ^ n - s * δ ^ n ≠ 0 at hden₂
-    change (s * q) / (1 - s * q) = (s * L ^ n - ε ^ n) / (ε ^ n - s * δ ^ n)
-    apply (div_eq_div_iff hden₁ hden₂).2
-    have hm : (1 - s * q) * (s * L ^ n) = ε ^ n - q * δ ^ n := by
-      linear_combination s * h + (ε ^ n - q * δ ^ n) * hs
-    linear_combination -hm - (q * δ ^ n) * hs
-  · intro k
-    apply PowerSeries.ext
-    intro d
-    cases d with
-    | zero =>
-      simp [PowerSeries.coeff_zero_X_mul, signedPolylog]
-    | succ d =>
-      rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative]
-      simp only [signedPolylog, PowerSeries.coeff_mk, Nat.succ_ne_zero, if_false, pow_succ]
+    rw [hs] at h
+    rw [div_eq_div_iff h1 h2]
+    linear_combination (-(-1 : ℂ) ^ n) * h - ε ^ n * hs2
+  · ext d
+    rcases d with _ | d
+    · simp [signedPolylog]
+    · rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative]
+      simp only [signedPolylog, PowerSeries.coeff_mk]
+      simp only [Nat.succ_ne_zero, if_false]
       push_cast
       ring
