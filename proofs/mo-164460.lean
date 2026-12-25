@@ -1,169 +1,131 @@
 import OMAStatements.S_mo_164460
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.BigOperators.Pi
-import Mathlib.Algebra.Module.BigOperators
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Rat.Lemmas
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
+import Mathlib
 
 open OMA.S_mo_164460
-
-namespace OMA_Helpers
-
-private lemma mul_rat_eq_int_of_den_dvd (r : ℚ) (N : ℕ) (hdvd : r.den ∣ N) :
-    ∃ z : ℤ, (N : ℚ) * r = (z : ℚ) := by
-  rcases hdvd with ⟨k, hk⟩
-  refine ⟨r.num * (k : ℤ), ?_⟩
-  have hden : (r.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr r.den_nz
-  rw [hk, Nat.cast_mul, Int.cast_mul, Int.cast_natCast]
-  calc (r.den : ℚ) * (k : ℚ) * r
-      = ((r.den : ℚ) * ((r.num : ℚ) / (r.den : ℚ))) * (k : ℚ) := by
-          rw [Rat.num_div_den]; ring
-    _ = (r.num : ℚ) * (k : ℚ) := by rw [mul_div_cancel₀ _ hden]
-
-private lemma sum_eq_int {ι : Type*} (s : Finset ι) (f : ι → ℚ)
-    (hf : ∀ i ∈ s, ∃ z : ℤ, f i = (z : ℚ)) :
-    ∃ z : ℤ, ∑ i ∈ s, f i = (z : ℚ) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0, by simp⟩
-  | insert a t ha ih =>
-      rcases hf a (Finset.mem_insert_self a t) with ⟨za, hza⟩
-      rcases ih (fun i hi => hf i (Finset.mem_insert_of_mem hi)) with ⟨zt, hzt⟩
-      refine ⟨za + zt, ?_⟩
-      rw [Finset.sum_insert ha, hza, hzt, Int.cast_add]
-
-end OMA_Helpers
+open scoped BigOperators
 
 theorem OMA.solution : type_of% @OMA.S_mo_164460.main := by
+  classical
   intro n br _ _ A hA D hD
-  let e : Fin n → (Fin n → ℚ) := fun i => Pi.single i (1 : ℚ)
-  let N : ℕ := ∏ i : Fin n, ∏ j : Fin n, ∏ k : Fin n, (br (e i) (e j) k).den
-  have hN_pos : 0 < N := by
-    apply Finset.prod_pos; intro i _
-    apply Finset.prod_pos; intro j _
-    apply Finset.prod_pos; intro k _
-    exact Rat.den_pos _
-  have hden_dvd : ∀ i j k : Fin n, (br (e i) (e j) k).den ∣ N := by
-    intro i j k
-    have h1 : (br (e i) (e j) k).den ∣ ∏ k' : Fin n, (br (e i) (e j) k').den :=
-      Finset.dvd_prod_of_mem _ (Finset.mem_univ k)
-    have h2 : (∏ k' : Fin n, (br (e i) (e j) k').den) ∣ ∏ j' : Fin n, ∏ k' : Fin n, (br (e i) (e j') k').den :=
-      Finset.dvd_prod_of_mem _ (Finset.mem_univ j)
-    have h3 : (∏ j' : Fin n, ∏ k' : Fin n, (br (e i) (e j') k').den) ∣ N :=
-      Finset.dvd_prod_of_mem _ (Finset.mem_univ i)
-    exact dvd_trans h1 (dvd_trans h2 h3)
-  have hN_bracket : ∀ u v : Fin n → ℚ,
-      u ∈ scaledLattice n 1 → v ∈ scaledLattice n 1 →
-      (N : ℚ) • br u v ∈ scaledLattice n 1 := by
-    intro u v hu hv k
-    have hu_sum : u = ∑ i : Fin n, u i • e i := by
-      ext m
-      simp [e, Finset.sum_apply, Pi.single_apply]
-    have hv_sum : v = ∑ j : Fin n, v j • e j := by
-      ext m
-      simp [e, Finset.sum_apply, Pi.single_apply]
-    have hbr : ((N : ℚ) • br u v) k =
-        ∑ i : Fin n, ∑ j : Fin n, u i * v j * ((N : ℚ) * br (e i) (e j) k) := by
-      have hlin : ∀ (s : Finset (Fin n)) (w : Fin n → ℚ),
-          (∑ x ∈ s, u x • br (e x)) w = ∑ x ∈ s, u x • br (e x) w := by
-        intro s w
-        induction s using Finset.induction_on with
-        | empty => simp
-        | insert a t ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, LinearMap.add_apply, ih]; rfl
-      conv_lhs => rw [hu_sum, hv_sum]
-      simp only [map_sum, hlin, Finset.sum_apply, map_smul, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro i _
-      apply Finset.sum_congr rfl
-      intro j _
-      ring
-    rw [hbr]
-    have hex : ∃ z : ℤ, ∑ i : Fin n, ∑ j : Fin n, u i * v j * ((N : ℚ) * br (e i) (e j) k) = (z : ℚ) := by
-      apply OMA_Helpers.sum_eq_int
-      intro i _
-      apply OMA_Helpers.sum_eq_int
-      intro j _
-      rcases hu i with ⟨zu, hzu⟩
-      rcases hv j with ⟨zv, hzv⟩
-      rcases OMA_Helpers.mul_rat_eq_int_of_den_dvd (br (e i) (e j) k) N (hden_dvd i j k) with ⟨zc, hzc⟩
-      refine ⟨zu * zv * zc, ?_⟩
-      simp only [Nat.cast_one, one_mul] at hzu hzv
-      rw [hzu, hzv, hzc]
-      push_cast
-      ring
-    rcases hex with ⟨z, hz⟩
-    exact ⟨z, by simpa using hz⟩
-  let M : ℕ := D * N
-  have hM_pos : 0 < M := Nat.mul_pos hD hN_pos
-  have hscaled_iff : ∀ v : Fin n → ℚ,
-      v ∈ scaledLattice n M ↔ ∃ u ∈ scaledLattice n 1, v = (M : ℚ) • u := by
-    intro v
+  let e (i : Fin n) : Fin n → ℚ := Pi.single i 1
+  let c (t : Fin n × Fin n × Fin n) : ℚ := br (e t.1) (e t.2.1) t.2.2
+  let K : ℕ := ∏ t : Fin n × Fin n × Fin n, (c t).den
+  have hK : 0 < K := Finset.prod_pos (fun t _ => (c t).den_pos)
+  have clearCoeff (t : Fin n × Fin n × Fin n) :
+      ∃ z : ℤ, (K : ℚ) * c t = z := by
+    have hd : (c t).den ∣ K :=
+      Finset.dvd_prod_of_mem (fun s => (c s).den) (Finset.mem_univ t)
+    obtain ⟨r, hr⟩ := hd
+    have hden : ((c t).den : ℚ) ≠ 0 := by exact_mod_cast (c t).den_ne_zero
+    refine ⟨(r : ℤ) * (c t).num, ?_⟩
+    push_cast [hr]
+    calc
+      ((c t).den : ℚ) * (r : ℚ) * c t =
+          (r : ℚ) * (((c t).den : ℚ) * c t) := by ring
+      _ = (r : ℚ) * ((c t).num : ℚ) := by
+        have hnum : c t * (c t).den = (c t).num :=
+          ((div_eq_iff hden).mp (Rat.num_div_den (c t))).symm
+        rw [mul_comm ((c t).den : ℚ), hnum]
+  have expand (x : Fin n → ℚ) : (∑ i, x i • e i) = x := by
+    have single (i : Fin n) : x i • e i = Pi.single i (x i) := by
+      ext j
+      by_cases h : j = i
+      · subst j
+        simp [e]
+      · simp [e, Pi.single_eq_of_ne h]
+    simp_rw [single]
+    ext i
+    rw [Finset.sum_apply, Finset.sum_eq_single i]
+    · simp
+    · intro j _ hji
+      exact Pi.single_eq_of_ne hji.symm _
+    · simp
+  have bracketCoord (x y : Fin n → ℚ) (k : Fin n) :
+      br x y k = ∑ i, ∑ j, x i * (y j * c (i, j, k)) := by
+    calc
+      br x y k = br (∑ i, x i • e i) (∑ j, y j • e j) k := by
+        rw [expand, expand]
+      _ = _ := by
+        simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply,
+          Finset.sum_apply, Pi.smul_apply, smul_eq_mul, c, Finset.mul_sum]
+        rw [Finset.sum_comm]
+        apply Finset.sum_congr rfl
+        intro i _
+        apply Finset.sum_congr rfl
+        intro j _
+        ring
+  have clearBracket (x y : Fin n → ℚ)
+      (hx : x ∈ scaledLattice n 1) (hy : y ∈ scaledLattice n 1) (k : Fin n) :
+      ∃ z : ℤ, (K : ℚ) * br x y k = z := by
+    choose a ha using hx
+    choose b hb using hy
+    choose z hz using fun i j : Fin n => clearCoeff (i, j, k)
+    refine ⟨∑ i, ∑ j, a i * (b j * z i j), ?_⟩
+    push_cast
+    rw [bracketCoord, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [← hz i j, ha i, hb j]
+    push_cast
+    ring
+  let M := D * K
+  have hM : 0 < M := Nat.mul_pos hD hK
+  have hMQ : (M : ℚ) ≠ 0 := by exact_mod_cast hM.ne'
+  have scale (m : ℕ) (v : Fin n → ℚ) :
+      v ∈ scaledLattice n m ↔ ∃ x ∈ scaledLattice n 1, v = (m : ℚ) • x := by
     constructor
     · intro hv
       choose z hz using hv
-      refine ⟨fun i => (z i : ℚ), fun i => ⟨z i, by simp⟩, ?_⟩
-      ext i
-      simp [hz i]
-    · rintro ⟨u, hu, rfl⟩ i
-      rcases hu i with ⟨z, hz⟩
-      simp only [Nat.cast_one, one_mul] at hz
-      exact ⟨z, by simp [hz]⟩
-  refine ⟨M, hM_pos, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i; exact ⟨0, by simp⟩
+      exact ⟨fun i => (z i : ℚ), fun i => ⟨z i, by simp⟩, funext hz⟩
+    · rintro ⟨x, hx, rfl⟩ i
+      obtain ⟨z, hz⟩ := hx i
+      exact ⟨z, by simpa using congrArg ((m : ℚ) * ·) hz⟩
+  have closed (u v : Fin n → ℚ) (hu : u ∈ scaledLattice n M)
+      (hv : v ∈ scaledLattice n M) (p : ℤ) (q : ℕ) (hq : q ∣ D) :
+      ((p : ℚ) / (q : ℚ)) • br u v ∈ scaledLattice n M := by
+    obtain ⟨x, hx, rfl⟩ := (scale M u).mp hu
+    obtain ⟨y, hy, rfl⟩ := (scale M v).mp hv
+    obtain ⟨r, hr⟩ := hq
+    have hqQ : (q : ℚ) ≠ 0 := by
+      have hqn : q ≠ 0 := by
+        intro he
+        simp [he] at hr
+        omega
+      exact_mod_cast hqn
+    intro k
+    obtain ⟨z, hz⟩ := clearBracket x y hx hy k
+    refine ⟨p * (r : ℤ) * z, ?_⟩
+    simp only [map_smul, LinearMap.smul_apply, Pi.smul_apply, smul_eq_mul,
+      Int.cast_mul, Int.cast_natCast]
+    rw [← hz]
+    have hMQ' : (M : ℚ) = (q : ℚ) * (r : ℚ) * (K : ℚ) := by
+      simp [M, hr, Nat.cast_mul]
+    rw [hMQ']
+    field_simp
+  refine ⟨M, hM, ?_, ?_, ?_, ?_, ?_, fun u hu v hv => closed u v hu hv⟩
+  · exact fun i => ⟨0, by simp⟩
   · intro u hu v hv i
-    rcases hu i with ⟨zu, hzu⟩
-    rcases hv i with ⟨zv, hzv⟩
-    exact ⟨zu + zv, by simp [hzu, hzv]; ring⟩
+    obtain ⟨a, ha⟩ := hu i
+    obtain ⟨b, hb⟩ := hv i
+    exact ⟨a + b, by simp only [Pi.add_apply, ha, hb, Int.cast_add, mul_add]⟩
   · intro u hu i
-    rcases hu i with ⟨zu, hzu⟩
-    exact ⟨-zu, by simp [hzu]⟩
+    obtain ⟨a, ha⟩ := hu i
+    exact ⟨-a, by simp only [Pi.neg_apply, ha, Int.cast_neg, mul_neg]⟩
   · intro u hu v hv
-    rcases (hscaled_iff u).mp hu with ⟨u₀, hu₀, rfl⟩
-    rcases (hscaled_iff v).mp hv with ⟨v₀, hv₀, rfl⟩
-    have h1 : br ((M : ℚ) • u₀) ((M : ℚ) • v₀) = (M : ℚ) • ((D : ℚ) • ((N : ℚ) • br u₀ v₀)) := by
-      simp only [map_smul, LinearMap.smul_apply, smul_smul]
-      congr 1
-      simp only [M, Nat.cast_mul, mul_assoc]
-    rw [h1, hscaled_iff]
-    refine ⟨(D : ℚ) • ((N : ℚ) • br u₀ v₀), ?_, rfl⟩
-    intro i
-    rcases hN_bracket u₀ v₀ hu₀ hv₀ i with ⟨z, hz⟩
-    simp only [Nat.cast_one, one_mul] at hz
-    exact ⟨(D : ℤ) * z, by simp [hz]⟩
+    simpa using closed u v hu hv 1 1 (one_dvd D)
   · intro v
-    rw [hscaled_iff, hscaled_iff]
-    constructor
-    · rintro ⟨u, hu, rfl⟩
-      exact ⟨A u, (hA u).mp hu, by simp⟩
-    · rintro ⟨w, hw, hAv⟩
-      refine ⟨A.symm w, ?_, ?_⟩
-      · rw [hA]
-        simpa using hw
-      · apply A.injective
-        simp [hAv]
-  · intro u hu v hv p q hqD
-    rcases hqD with ⟨r, hr⟩
-    have hq_ne : (q : ℚ) ≠ 0 := by
-      intro h0
-      have hq0 : q = 0 := Nat.cast_eq_zero.mp h0
-      rw [hq0, zero_mul] at hr
-      omega
-    rcases (hscaled_iff u).mp hu with ⟨u₀, hu₀, rfl⟩
-    rcases (hscaled_iff v).mp hv with ⟨v₀, hv₀, rfl⟩
-    have hcalc : ((p : ℚ) / (q : ℚ)) • br ((M : ℚ) • u₀) ((M : ℚ) • v₀) =
-        (M : ℚ) • (((p : ℚ) * (r : ℚ)) • ((N : ℚ) • br u₀ v₀)) := by
-      simp only [map_smul, LinearMap.smul_apply, smul_smul]
-      congr 1
-      have hM_eq : (M : ℚ) = (q : ℚ) * (r : ℚ) * (N : ℚ) := by
-        simp only [M, hr, Nat.cast_mul]
-      rw [hM_eq]
-      field_simp [hq_ne]
-    rw [hcalc, hscaled_iff]
-    refine ⟨((p : ℚ) * (r : ℚ)) • ((N : ℚ) • br u₀ v₀), ?_, rfl⟩
-    intro i
-    rcases hN_bracket u₀ v₀ hu₀ hv₀ i with ⟨z, hz⟩
-    simp only [Nat.cast_one, one_mul] at hz
-    exact ⟨p * (r : ℤ) * z, by simp [hz]⟩
+    let x := (M : ℚ)⁻¹ • v
+    have hv : v = (M : ℚ) • x := by simp [x, smul_smul, hMQ]
+    have scaled (w : Fin n → ℚ) :
+        (M : ℚ) • w ∈ scaledLattice n M ↔ w ∈ scaledLattice n 1 := by
+      constructor
+      · intro hw i
+        obtain ⟨z, hz⟩ := hw i
+        exact ⟨z, by simpa using mul_left_cancel₀ hMQ hz⟩
+      · intro hw
+        exact (scale M _).mpr ⟨w, hw, rfl⟩
+    rw [hv, map_smul, scaled, scaled]
+    exact hA x

@@ -1,588 +1,252 @@
 import OMAStatements.S_mo_491768
 
-/-!
-# A two-invariant classification at every prime
-Source: https://mathoverflow.net/questions/491768/e-infinity-structures-on-cochain-complexes-of-2-complexes
-Credit: @Cameron-Lyons
+open OMA.S_mo_491768 Function Set
 
-For a finite connected CW complex X of dimension at most two and a
-prime p, a complete invariant of the E-infinity algebra C*(X, F_p) is
-
-  ( Euler characteristic, pro-p completion of the fundamental group ).
-
-One can replace the second entry by the set of finite p-group
-quotients up to isomorphism. There is no nilpotence restriction on X.
-
-Geometric and homological interpretation of the Lean theorem
-
-Collapse a maximal tree. The presentation complex for r generators
-and m relations is a double mapping cylinder up to homotopy. Use a
-bouquet on r+m letters mapping to two bouquets on r letters. Both
-maps fix the first r, and on the extra letters use the trivial words
-on one side and the relators on the other. Collapsing the common
-basepoint interval gives precisely the required attaching disks up
-to the cylinder on the original bouquet. For equal Euler
-characteristics one can arrange equal r and m by adding cancelling
-generator-relator pairs. Replace each bouquet by the classifying
-space of its discrete free group, functorially for these word maps.
-
-Now pass to the free pro-p groups and use continuous mod-p bar
-cochains. This does not change the E-infinity algebra. Indeed
-restriction to the discrete free group is a quasi-isomorphism:
-degree one on both sides consists of arbitrary assignments of mod-p
-values to generators, degree zero of constants, and higher cohomology
-vanishes by cohomological dimension one (trivial groups are immediate).
-On the double cylinder the same follows by the exact sequence for
-gluing the two ends to the middle along two copies of the source.
-Restriction from the middle to those two copies is degreewise onto.
-The middle retracts simplicially to a copy of the source, also for
-continuous cochains. All comparisons come from cosimplicial algebras,
-so normalization is functorially E-infinity via the Eilenberg-Zilber
-operad. Equivalently, continuous cochains are the filtered union of
-the ordinary ones pulled back from finite quotients. The Lean model
-uses homogeneous tuples modulo simultaneous left translation.
-
-For F free pro-p on the generators, put G = F/N with N the closed
-normal closure of the relators. The map to F × F from the enlarged
-free group has image exactly F ×_G F. Its compact image contains the
-diagonal and each (1,relator), so contains 1 × N. This proves the
-condition presents. The hypotheses frame are ordinary free pro-p
-facts. Continuous substitutions exist by freeness, finite quotients
-separate, and the quotient by the closed subgroup of p-th powers
-and commutators is the elementary vector space on the generators.
-This subgroup is fully invariant. Every proper closed subgroup
-has proper image in a finite p-quotient, hence is contained in a
-subgroup of index p, so the vector quotient detects generation.
-
-Lean proves that two maps out of one such free group with equal
-image differ by a continuous automorphism of the source. First
-apply this to the quotient maps, identifying the two base groups.
-Then apply it to the two paired maps onto the same fiber product.
-The resulting changes of variables give an actual isomorphism on
-the cosimplicial cochain model. The converse for the group diagrams
-is checked too. The geometric comparison above and the following
-necessity and counterexample arguments are mathematical explanations
-outside the formal theorem.
-
-Necessity. Extend scalars to the algebraic closure of F_p, which
-commutes up to quasi-isomorphism with cochains of a finite complex.
-For every finite p-group P, the derived E-infinity maps from cochains
-on BP to those on X then recover [X,BP], naturally in P. This uses
-Mandell's derived adjunction and resolvability of BP only, not of X
-(E-infinity algebras and p-adic homotopy theory, sections 1 and 4).
-In Hom(pi_1 X,P) modulo conjugacy, surjections are exactly the classes
-outside the union of images from proper subgroups. A finitely generated
-profinite group is determined by its finite quotients. Indeed compatible
-surjections exist by compactness of the finite sets of surjections to
-finite levels, and a surjective endomorphism is injective by the
-finite-test argument used below. Euler characteristic is immediate.
-
-Why ordinary positive-degree Massey and cup products do not suffice.
-Over F_3 compare four generators x,y,z,w and one relator, either
-[x,y][z,w] or x^9[x,y][z,w]. The cup pairing into one-dimensional H²
-is symplectic in both cases by the degree-two Magnus coefficients,
-or by pinching off the ninth-power disk. But the numbers of maps
-to the cyclic group of order 27 are 27^4 and 9 times 27^3.
-
-Here is the complete ordinary Massey-product check, including zero
-inputs. With H¹ symplectic of dimension four and H² the top group of
-dimension one, all consecutive cups must vanish. This also suffices.
-For degree-one strings cut at zero inputs, setting crossing entries
-of the defining system to zero. On a nonzero block build the rows
-from bottom to top and within each row from left to right, including
-a primitive for the final obstruction. For length at least three,
-changing the preceding entry in that row by a cocycle alters the
-obstruction by its cup with the last input of the interval. This is
-surjective, and changes no earlier equation. Intervals with an input
-of degree at least two have obstructions above degree two, hence
-cause no further conditions and give zero in that target.
-
-For a defined product of degree-one inputs of length n at least three
-any nonzero endpoint gives every value by the outer indeterminacy.
-If both endpoints vanish, a triple has value zero only. For n at
-least four, index the defining system from 0 to n with input a_i in
-position (i−1,i). Set the endpoint representatives to zero and fill
-the inner block by the construction above. Choose a class c orthogonal
-to a_3 outside the span of a_2, and d orthogonal to a_2 with c cup d
-any desired value. Use c in position (0,2) and d in (2,n). Continue
-row 0 through n−1 by the block procedure, stopping at the first zero
-from a_3 onward. Set entries (i,n) for i>2 to zero. Entry (1,n)
-only requires a primitive of a_2 cup d. The remaining top class is
-c cup d up to sign. Thus even the full value sets are identical.
--/
-
-namespace OMA.S_mo_491768
-
-open Set Function LinearMap
-open scoped Classical
-
-noncomputable section
-
-/-! ## A common transversal for two quotient maps -/
-
-section
-
-variable {K U V : Type} [Field K] [AddCommGroup U] [Module K U]
-    [AddCommGroup V] [Module K V]
-
-def clean (f : U →ₗ[K] V) (W : Submodule K U) :=
-  ∀ x ∈ W, f x = 0 → x = 0
-
-lemma clean.inj {f : U →ₗ[K] V} {W : Submodule K U} (h : clean f W) :
-    Injective (f.domRestrict W) := by
-  intro x y he
-  exact Subtype.ext (sub_eq_zero.mp (h (x.val-y.val) (W.sub_mem x.property y.property)
-    (by rw [map_sub]; exact sub_eq_zero.mpr he)))
-
-lemma extendClean {f : U →ₗ[K] V} {W : Submodule K U} (h : clean f W)
-    {z : U} (hz : f z ∉ W.map f) : clean f (W ⊔ Submodule.span K {z}) := by
-  intro x hx he
-  obtain ⟨u,hu,v,hv,rfl⟩ := Submodule.mem_sup.mp hx
-  obtain ⟨a,rfl⟩ := Submodule.mem_span_singleton.mp hv
-  rw [map_add,map_smul] at he
-  by_cases ha : a = 0
-  · rw [ha,zero_smul,add_zero] at he ⊢
-    exact h _ hu he
-  exfalso
-  apply hz
-  apply ((W.map f).smul_mem_iff ha).mp
-  rw [eq_neg_of_add_eq_zero_right he]
-  exact (W.map f).neg_mem (Submodule.mem_map_of_mem hu)
-
-lemma ontoTogether {V : Type} [Finite V] {T : Type} {a b : T → V}
-    (ha : Bijective a) (hb : Injective b) : Surjective b := by
-  let e := Equiv.ofBijective a ha
-  intro v
-  obtain ⟨w,hw⟩ := Finite.surjective_of_injective (hb.comp e.symm.injective) v
-  exact ⟨e.symm w,hw⟩
-
-end
-
-section
-
-variable {K U V : Type} [Field K] [AddCommGroup U] [Module K U]
-    [AddCommGroup V] [Module K V]
-
-lemma avoidMap (f : U →ₗ[K] V) (hf : Surjective f) (W : Submodule K U)
-    (h : ¬Surjective (f.domRestrict W)) : ∃ x, f x ∉ W.map f := by
-  by_contra! hh
-  apply h
-  intro v
-  obtain ⟨x,rfl⟩ := hf v
-  obtain ⟨z,hz,he⟩ := hh x
-  exact ⟨⟨z,hz⟩,he⟩
-
-lemma avoidBoth (f g : U →ₗ[K] V) (W : Submodule K U)
-    (h₁ : ∃ x, f x ∉ W.map f) (h₂ : ∃ y, g y ∉ W.map g) :
-    ∃ z, f z ∉ W.map f ∧ g z ∉ W.map g := by
-  obtain ⟨x,hx⟩ := h₁
-  obtain ⟨y,hy⟩ := h₂
-  by_cases ha : g x ∈ W.map g
-  · by_cases hb : f y ∈ W.map f
-    · refine ⟨x+y, ?_, ?_⟩
-      · rw [map_add]
-        exact fun h => hx (by simpa using (W.map f).sub_mem h hb)
-      · rw [map_add]
-        exact fun h => hy (by simpa using (W.map g).sub_mem h ha)
-    · exact ⟨y,hb,hy⟩
-  · exact ⟨x,hx,ha⟩
-
-end
-
-section
-
-variable {K U V : Type} [Field K] [AddCommGroup U] [Module K U]
-    [AddCommGroup V] [Module K V]
-
-lemma commonSection [Finite U] [Finite V] (f g : U →ₗ[K] V)
-    (hf : Surjective f) (hg : Surjective g) :
-    ∃ e : V ≃ₗ[K] V, ∀ x, ∃ u, f u = x ∧ g u = e x := by
-  let good := {W : Submodule K U | clean f W ∧ clean g W}
-  have hne : good.Nonempty := by
-    refine ⟨⊥,?_,?_⟩ <;> intro x hx _ <;> exact (Submodule.mem_bot K).mp hx
-  obtain ⟨W,⟨ha,hb⟩,hm⟩ := (Set.toFinite good).exists_maximal hne
-  have hs : Surjective (f.domRestrict W) := by
-    by_contra h
-    have h' : ¬Surjective (g.domRestrict W) := fun ht => h (ontoTogether ⟨hb.inj,ht⟩ ha.inj)
-    obtain ⟨z,hz,hz'⟩ := avoidBoth f g W (avoidMap f hf W h) (avoidMap g hg W h')
-    have hh : W ⊔ Submodule.span K {z} ≤ W :=
-      hm (show W ⊔ Submodule.span K {z} ∈ good from
-        ⟨extendClean ha hz,extendClean hb hz'⟩) le_sup_left
-    exact hz (Submodule.mem_map_of_mem (hh
-      (Submodule.mem_sup_right (Submodule.subset_span (Set.mem_singleton z)))))
-  let e := LinearEquiv.ofBijective (f.domRestrict W) ⟨ha.inj,hs⟩
-  let d := LinearEquiv.ofBijective (g.domRestrict W)
-    ⟨hb.inj,ontoTogether ⟨ha.inj,hs⟩ hb.inj⟩
-  exact ⟨e.symm.trans d,fun x => ⟨(e.symm x).val,e.apply_symm_apply x,rfl⟩⟩
-
-end
-
-/-! ## Frattini coordinates of a pair of maps -/
-
-section
+namespace OMA_Helpers
 
 variable {p n : ℕ} {A B : Type} [Group A] [Group B]
+  [TopologicalSpace A] [TopologicalSpace B] [T2Space B]
 
-lemma powerWord (w : A → Coord p n) (hw : ∀ x y, w (x*y) = w x+w y) (x : A) (k : ℕ) :
-    w (x^k) = k • w x := by
-  induction k with
-  | zero =>
-    have h := hw 1 1
-    rw [one_mul] at h
-    simp only [pow_zero, zero_smul]
-    exact add_left_cancel (show w 1+w 1 = w 1+0 by rw [add_zero,← h])
-  | succ k ih => rw [pow_succ,hw,ih,add_smul,one_smul]
-
-def paired [Fact p.Prime] (f g : A →* B) (w : A → Coord p n)
-    (hw : ∀ x y, w (x*y) = w x+w y) : Submodule (ZMod p) (Coord p n × Coord p n) where
-  carrier := {z | ∃ x y, f x = g y ∧ w x = z.1 ∧ w y = z.2}
-  add_mem' := by
-    rintro ⟨a,b⟩ ⟨c,d⟩ ⟨x,y,hxy,rfl,rfl⟩ ⟨s,t,hst,rfl,rfl⟩
-    refine ⟨x*s,y*t,?_,hw x s,hw y t⟩
-    rw [map_mul,map_mul,hxy,hst]
-  zero_mem' := by
-    have h1 : w 1 = 0 := by simpa using powerWord w hw 1 0
-    exact ⟨1,1,by simp,h1,h1⟩
-  smul_mem' := by
-    rintro k z ⟨x,y,hxy,hx,hy⟩
-    refine ⟨x^k.val,y^k.val,by rw [map_pow,map_pow,hxy],?_,?_⟩
-    · change w (x^k.val) = k • z.1
-      rw [powerWord w hw,← Nat.cast_smul_eq_nsmul (ZMod p),ZMod.natCast_zmod_val,hx]
-    · change w (y^k.val) = k • z.2
-      rw [powerWord w hw,← Nat.cast_smul_eq_nsmul (ZMod p),ZMod.natCast_zmod_val,hy]
-
-end
-
-section
-
-variable {p n : ℕ} {A B : Type} [Group A] [Group B]
-
-lemma compatible [Fact p.Prime] (f g : A →* B) (he : Set.range f = Set.range g)
-    (k : A →* A) (hk : ∀ x, g (k x) = f x)
-    (w : A → Coord p n) (hw : ∀ x y, w (x*y) = w x+w y) (hs : Surjective w)
-    (hc : ∀ x y, w x = w y → w (k x) = w (k y)) :
-    ∃ e : Coord p n ≃ₗ[ZMod p] Coord p n, ∀ x : A, ∃ y, f x = g y ∧ w y = e (w x) := by
-  let R := paired f g w hw
-  let a := (LinearMap.fst (ZMod p) (Coord p n) (Coord p n)).domRestrict R
-  let b := (LinearMap.snd (ZMod p) (Coord p n) (Coord p n)).domRestrict R
-  have ha : Surjective a := by
-    intro v
-    obtain ⟨x,rfl⟩ := hs v
-    obtain ⟨y,hy⟩ := show f x ∈ Set.range g by rw [← he]; exact ⟨x,rfl⟩
-    exact ⟨⟨(w x,w y),x,y,hy.symm,rfl,rfl⟩,rfl⟩
-  have hb : Surjective b := by
-    intro v
-    obtain ⟨y,rfl⟩ := hs v
-    obtain ⟨x,hx⟩ := show g y ∈ Set.range f by rw [he]; exact ⟨y,rfl⟩
-    exact ⟨⟨(w x,w y),x,y,hx,rfl,rfl⟩,rfl⟩
-  obtain ⟨e,h⟩ := commonSection a b ha hb
-  refine ⟨e,fun x => ?_⟩
-  obtain ⟨z,hz,hy⟩ := h (w x)
-  obtain ⟨u,v,huv,hu,hv⟩ := z.property
-  have hwu : w u = w x := hu.trans hz
-  refine ⟨k x * (k u)⁻¹ * v,?_,?_⟩
-  · rw [map_mul,map_mul,map_inv,hk,hk,huv,inv_mul_cancel_right]
-  · have h0 : w 1 = 0 := by simpa using powerWord w hw 1 0
-    have hz' : w (k x)+w (k u)⁻¹ = 0 := by
-      rw [← hc u x hwu,← hw,mul_inv_cancel,h0]
-    rw [hw,hw,hz',zero_add,hv]
-    exact hy
-
-end
-
-/-! ## A finite-test proof of Hopficity -/
-
-section
-
-variable {p n : ℕ} {A B : Type} [Group A] [Group B]
-
-lemma agree [TopologicalSpace A] [TopologicalSpace B] [T2Space B]
-    {a : Fin n → A} (ha : Dense (Subgroup.closure (Set.range a) : Set A))
+lemma agree {a : Fin n → A} (d : Dense (Subgroup.closure (range a) : Set A))
     (f g : A →* B) (hf : Continuous f) (hg : Continuous g)
-    (he : ∀ i, f (a i) = g (a i)) : f = g := by
-  have hsub : Subgroup.closure (Set.range a) ≤ f.eqLocus g := by
-    apply (Subgroup.closure_le _).mpr
-    rintro _ ⟨i,rfl⟩
-    exact he i
-  have h : Set.EqOn f g (Subgroup.closure (Set.range a) : Set A) := fun _ hx => hsub hx
-  exact MonoidHom.ext fun x => h.closure hf hg (ha x)
+    (h : ∀ i, f (a i) = g (a i)) : f = g := by
+  have he : EqOn f g (range a) := by rintro _ ⟨i,rfl⟩; exact h i
+  exact DFunLike.coe_injective (Continuous.ext_on d hf hg (MonoidHom.eqOn_closure he))
 
-lemma factorFinite [TopologicalSpace A] [TopologicalSpace B] [T2Space B] [Finite B]
-    {a : Fin n → A} (ha : Dense (Subgroup.closure (Set.range a) : Set A))
-    (s : A →* A) (hs : Continuous s) (ho : Surjective s)
-    (e : A →* B) (he : Continuous e) : ∃ h : A →* B, h.comp s = e := by
-  let M := {h : A →* B // Continuous h}
-  have : Finite M := Finite.of_injective (fun h : M => fun i => h.val (a i))
-    (by
-      intro h k hk
-      exact Subtype.ext (agree ha h.val k.val h.property k.property (congrFun hk)))
-  let T : M → M := fun h => ⟨h.val.comp s,h.property.comp hs⟩
-  have hi : Injective T := by
-    intro h k hk
-    apply Subtype.ext
-    apply MonoidHom.ext
-    intro y
-    obtain ⟨x,rfl⟩ := ho y
-    exact DFunLike.congr_fun (congrArg Subtype.val hk) x
-  obtain ⟨h,hh⟩ := Finite.surjective_of_injective hi ⟨e,he⟩
-  exact ⟨h.val,congrArg Subtype.val hh⟩
-
-end
-
-section
-
-variable {p n : ℕ} {A B : Type} [Group A] [Group B]
-
-lemma liftCoordinates [Fact p.Prime] (w : A → Coord p n)
-    (hw : ∀ x y, w (x*y) = w x + w y) (a : Fin n → A)
-    (e : Coord p n ≃ₗ[ZMod p] Coord p n)
-    (s : A →* A) (he : ∀ i, w (s (a i)) = e (w (a i))) :
-    ∀ x ∈ Subgroup.closure (Set.range a), w (s x) = e (w x) := by
-  have ho : w 1 = 0 := by simpa using powerWord w hw 1 0
-  have hi (x : A) : w x⁻¹ = - w x := by
-    apply eq_neg_of_add_eq_zero_left
-    rw [← hw, inv_mul_cancel, ho]
-  intro x hx
-  induction hx using Subgroup.closure_induction with
-  | mem x hx => obtain ⟨i,rfl⟩ := hx; exact he i
-  | one => rw [map_one,ho,map_zero]
-  | mul x y _ _ hx hy => rw [map_mul,hw,hx,hy,hw,map_add]
-  | inv x _ hx => rw [map_inv,hi,hx,hi,map_neg]
-
-end
-
-/-! ## Changing generators without changing their images -/
-
-section
-
-variable {p n : ℕ} {A B : Type} [Group A] [Group B]
-
-lemma liftRange [Fact p.Prime] [TopologicalSpace A] [CompactSpace A] [T2Space A]
-    [TopologicalSpace B] [T2Space B] (ha : frame p n A)
-    (f g : A →* B) (hf : Continuous f) (hg : Continuous g)
-    (he : Set.range f = Set.range g) : ∃ s : A →* A, iso s ∧ ∀ x, g (s x) = f x := by
-  obtain ⟨a,w,hd,hu,hr,hw,hv,hc,ht⟩ := ha
-  have hex (i : Fin n) : ∃ y, g y = f (a i) := by
-    change f (a i) ∈ Set.range g
-    rw [← he]
-    exact ⟨_,rfl⟩
-  choose b hb using hex
-  obtain ⟨k,hk,hka⟩ := hu b
-  have hkg : g.comp k = f := agree hd _ _ (hg.comp hk) hf fun i => by
-    rw [MonoidHom.comp_apply,hka,hb]
-  have hs : Surjective w := by
-    intro v
-    obtain ⟨x,-,he⟩ := hv v
-    exact ⟨x,he⟩
-  obtain ⟨e,he'⟩ := compatible f g he k (DFunLike.congr_fun hkg) w hw hs (hc k hk)
-  choose c hcf hcw using fun i => he' (a i)
-  obtain ⟨s,hsc,hsa⟩ := hu c
-  have hsg : g.comp s = f := agree hd _ _ (hg.comp hsc) hf fun i => by
-    rw [MonoidHom.comp_apply,hsa,← hcf]
-  have hrw : s.range = ⊤ := by
-    apply ht
-    · exact (isCompact_range hsc).isClosed
-    intro v
-    obtain ⟨x,hx,heq⟩ := hv (e.symm v)
-    refine ⟨s x,⟨x,rfl⟩,?_⟩
-    rw [liftCoordinates w hw a e s (fun i => by rw [hsa,hcw]) x hx,heq,e.apply_symm_apply]
-  have ho := MonoidHom.range_eq_top.mp hrw
-  refine ⟨s,⟨hsc,?_,ho⟩,DFunLike.congr_fun hsg⟩
-  intro x y hxy
+lemma hopf (ha : frame p n A) (f : A →* A) (hf : Continuous f)
+    (hs : Surjective f) : Injective f := by
+  obtain ⟨a, w, d, _, sep, _⟩ := ha
+  intro x y h
   by_contra hn
-  obtain ⟨T,i₁,i₂,i₃,i₄,l,hl,hne⟩ := hr x y hn
-  obtain ⟨l',hl'⟩ := factorFinite hd s hsc ho l hl
-  apply hne
-  rw [← hl',MonoidHom.comp_apply,MonoidHom.comp_apply,hxy]
+  obtain ⟨C, gc, fc, tc, sc, g, hg, ne⟩ := sep x y hn
+  let X := {k : A →* C // Continuous k}
+  have : Finite X := Finite.of_injective (fun k : X => fun i => k.val (a i))
+    (fun k l e => Subtype.ext (agree d _ _ k.property l.property (congrFun e)))
+  let T : X → X := fun k => ⟨k.val.comp f, k.property.comp hf⟩
+  have hi : Injective T := by
+    intro k l e
+    apply Subtype.ext
+    ext z
+    obtain ⟨b,rfl⟩ := hs z
+    exact DFunLike.congr_fun (congrArg Subtype.val e) b
+  obtain ⟨k,hk⟩ := (Finite.injective_iff_surjective.mp hi) ⟨g,hg⟩
+  have eh : k.val.comp f = g := congrArg Subtype.val hk
+  apply ne
+  rw [← eh, MonoidHom.comp_apply, MonoidHom.comp_apply, h]
 
-end
+variable [Fact p.Prime]
 
-/-! ## Two lifts, one for the base and one for the fiber product -/
+lemma correct (T G : Coord p n →ₗ[ZMod p] Coord p n) :
+    ∃ L : Coord p n →ₗ[ZMod p] Coord p n,
+      Surjective (fun x => T x + L x - T (G (L x))) := by
+  obtain ⟨C,hC⟩ := (LinearMap.range T).exists_isCompl
+  obtain ⟨K,hK⟩ := (LinearMap.ker T).exists_isCompl
+  let e : LinearMap.ker T ≃ₗ[ZMod p] C := LinearEquiv.ofFinrankEq _ _ (by
+    have hdim := T.finrank_range_add_finrank_ker
+    have := Submodule.finrank_add_eq_of_isCompl hC
+    omega)
+  let L := C.subtype.comp (e.toLinearMap.comp ((LinearMap.ker T).projectionOnto K hK))
+  let M := T + L - T.comp (G.comp L)
+  refine ⟨L, (LinearMap.injective_iff_surjective (f := M)).mp ?_⟩
+  apply (injective_iff_map_eq_zero _).mpr
+  intro x hx
+  change T x + L x - T (G (L x)) = 0 at hx
+  have hl : L x = 0 := by
+    apply (Submodule.disjoint_def.mp hC.disjoint)
+    · exact ⟨G (L x) - x, by rw [map_sub, ← sub_eq_zero.mp hx]; abel⟩
+    · exact (e ((LinearMap.ker T).projectionOnto K hK x)).property
+  rw [hl, map_zero, map_zero, sub_zero, add_zero] at hx
+  let z : LinearMap.ker T := ⟨x,hx⟩
+  change (e ((LinearMap.ker T).projectionOnto K hK (z : Coord p n)) : Coord p n) = 0 at hl
+  rw [Submodule.projectionOnto_apply_left] at hl
+  have hz : z = 0 := e.injective (by rw [map_zero]; exact Subtype.ext hl)
+  exact congrArg Subtype.val hz
 
-section
+omit [TopologicalSpace A] in
+lemma induced (w : A → Coord p n) (hw : ∀ x y, w (x*y) = w x + w y)
+    (hs : Surjective w) (f : A →* A) (hf : ∀ x y, w x = w y → w (f x) = w (f y)) :
+    ∃ T : Coord p n →ₗ[ZMod p] Coord p n, ∀ x, T (w x) = w (f x) := by
+  choose r hr using fun v => hs v
+  let t := fun v => w (f (r v))
+  have ht (x) : t (w x) = w (f x) := hf _ _ (hr _)
+  have add (x y) : t (x+y) = t x + t y := by
+    obtain ⟨a,rfl⟩ := hs x
+    obtain ⟨b,rfl⟩ := hs y
+    rw [← hw, ht, ht, ht, map_mul, hw]
+  let l : Coord p n →+ Coord p n :=
+    ⟨⟨t, by simpa using (add 0 0).symm⟩, add⟩
+  exact ⟨l.toZModLinearMap p, ht⟩
 
-variable {p r m : ℕ} {F D G H : Type}
-    [Group F] [Group D] [Group G] [Group H]
-    [TopologicalSpace F] [TopologicalSpace D] [TopologicalSpace G] [TopologicalSpace H]
-    {u v u' v' : D →* F} {q : F →* G} {q' : F →* H}
+variable [CompactSpace A] [T2Space A]
 
-lemma changeBoth [Fact p.Prime] [CompactSpace F] [T2Space F] [CompactSpace D] [T2Space D]
-    [T2Space H] (hf : frame p r F) (hd : frame p (r+m) D)
-    (h : presents u v q) (h' : presents u' v' q') (e : G →* H) (he : iso e) :
-    sameDiagram u v u' v' := by
-  obtain ⟨hu,hv,hq,ho,hr⟩ := h
-  obtain ⟨hu',hv',hq',ho',hr'⟩ := h'
-  have hem : Set.range (e.comp q) = Set.range q' := by
-    rw [show Set.range (e.comp q) = Set.univ from
-      Set.range_eq_univ.mpr (he.2.2.comp ho),Set.range_eq_univ.mpr ho']
-  obtain ⟨s,hs,hse⟩ := liftRange hf (e.comp q) q' (he.1.comp hq) hq' hem
-  have hrel (x y : F) : q' (s x) = q' (s y) ↔ q x = q y := by
-    rw [hse,hse,MonoidHom.comp_apply,MonoidHom.comp_apply,he.2.1.eq_iff]
-  let a := (s.comp u).prod (s.comp v)
-  let b := u'.prod v'
-  have hab : Set.range a = Set.range b := by
-    ext ⟨x,y⟩
-    obtain ⟨x,rfl⟩ := hs.2.2 x
-    obtain ⟨y,rfl⟩ := hs.2.2 y
-    simp only [Set.mem_range,a,b,MonoidHom.prod_apply,MonoidHom.comp_apply,
-      Prod.mk.injEq,hs.2.1.eq_iff,← hr,← hr',hrel]
-  obtain ⟨t,ht,hte⟩ := liftRange hd a b
-    ((hs.1.comp hu).prodMk (hs.1.comp hv)) (hu'.prodMk hv') hab
-  exact ⟨s,t,hs,ht,fun z => congrArg Prod.fst (hte z),fun z => congrArg Prod.snd (hte z)⟩
+lemma liftIso (ha : frame p n A) (U V : A →* B) (hu : Continuous U)
+    (hv : Continuous V) (hr : range U = range V) :
+    ∃ s : A →* A, iso s ∧ ∀ x, V (s x) = U x := by
+  have ha' := ha
+  obtain ⟨a,w,d,subst,_,hw,hs,hfun,hgen⟩ := ha'
+  have ws : Surjective w := fun v => (hs v).imp fun _ h => h.2
+  have liftMap (P Q : A →* B) (hp : Continuous P) (hq : Continuous Q)
+      (he : range P = range Q) : ∃ f : A →* A, Continuous f ∧ ∀ x, Q (f x) = P x := by
+    have hh (i) : ∃ y, Q y = P (a i) := by
+      change P (a i) ∈ range Q
+      rw [← he]
+      exact mem_range_self _
+    choose b hb using hh
+    obtain ⟨f,hf,hb'⟩ := subst b
+    exact ⟨f,hf, DFunLike.congr_fun (agree d (Q.comp f) P (hq.comp hf) hp
+      (fun i => by rw [MonoidHom.comp_apply, hb', hb]))⟩
+  obtain ⟨f,hf,ef⟩ := liftMap U V hu hv hr
+  obtain ⟨g,hg,eg⟩ := liftMap V U hv hu hr.symm
+  obtain ⟨T,ht⟩ := induced w hw ws f (hfun f hf)
+  obtain ⟨G,hG⟩ := induced w hw ws g (hfun g hg)
+  obtain ⟨L,hL⟩ := correct T G
+  choose b hb using fun i => ws (L (w (a i)))
+  obtain ⟨s,hsc,es⟩ := subst (fun i => f (a i) * b i / f (g (b i)))
+  have eqs := agree d (V.comp s) U (hv.comp hsc) hu (fun i => by
+    rw [MonoidHom.comp_apply, es, map_div, map_mul, ef, ef, eg, mul_div_cancel_right])
+  have w1 : w 1 = 0 := by simpa using (hw 1 1).symm
+  have wi (x) : w x⁻¹ = -w x :=
+    neg_eq_of_add_eq_zero_right (by rw [← hw, mul_inv_cancel,w1]) |>.symm
+  let M := T + L - T.comp (G.comp L)
+  have ew (x) (hx : x ∈ Subgroup.closure (range a)) : w (s x) = M (w x) := by
+    induction hx using Subgroup.closure_induction with
+    | mem y hy =>
+      obtain ⟨i,rfl⟩ := hy
+      change w (s (a i)) = T (w (a i)) + L (w (a i)) - T (G (L (w (a i))))
+      rw [es, div_eq_mul_inv, hw, hw, wi, ← hb, ht, hG, ht, sub_eq_add_neg]
+    | one => rw [map_one, w1, map_zero]
+    | mul x y _ _ ih jh => rw [map_mul, hw, hw, map_add, ih, jh]
+    | inv x _ ih => rw [map_inv, wi, wi, map_neg, ih]
+  have sur : Surjective s := by
+    apply MonoidHom.range_eq_top.mp
+    apply hgen _ (isCompact_range hsc).isClosed
+    intro v
+    obtain ⟨z,rfl⟩ := hL v
+    obtain ⟨x,hx,rfl⟩ := hs z
+    exact ⟨s x, ⟨x,rfl⟩, ew x hx⟩
+  exact ⟨s, ⟨hsc, hopf ha s hsc sur, sur⟩, DFunLike.congr_fun eqs⟩
 
-end
+variable {D : Type} [Group D] [TopologicalSpace D] {j k : ℕ}
 
-/-! ## Recovering the quotient -/
+omit [CompactSpace A] [T2Space A] [Fact p.Prime] in
+lemma pre (s : A →* A) (hs : Continuous s) {c : Bar p k A} (hc : admissible c) :
+    admissible (p := p) (k := k) (fun x => c (s ∘ x)) := by
+  refine ⟨hc.1.comp (continuous_pi fun i => hs.comp (continuous_apply i)), fun a x => ?_⟩
+  simpa only [comp_def, map_mul] using hc.2 (s a) (s ∘ x)
 
-section
+omit [CompactSpace A] [T2Space A] [Fact p.Prime] in
+lemma reindex (a : Fin (j+1) →o Fin (k+1)) {c : Bar p j A} (hc : admissible c) :
+    admissible (p := p) (k := k) (fun x => c (x ∘ a)) :=
+  ⟨hc.1.comp (continuous_pi fun i => continuous_apply (a i)), fun b x => hc.2 b (x ∘ a)⟩
 
-variable {p r m : ℕ} {F D G H : Type}
-    [Group F] [Group D] [Group G] [Group H]
-    [TopologicalSpace F] [TopologicalSpace D] [TopologicalSpace G] [TopologicalSpace H]
-    {u v u' v' : D →* F} {q : F →* G} {q' : F →* H}
+variable {u v u' v' : D →* A}
 
-lemma isoFromFibers [CompactSpace F] [T2Space G] (a : F →* G) (b : F →* H)
-    (ha : Continuous a) (hb : Continuous b) (hu : Surjective a) (hv : Surjective b)
-    (he : ∀ x y, a x = a y ↔ b x = b y) : ∃ e : G →* H, iso e := by
-  have hk : a.ker ≤ b.ker := by
-    intro x hx
-    rw [MonoidHom.mem_ker] at hx ⊢
-    simpa using (he x 1).mp (by rw [hx,map_one])
-  let e := a.liftOfSurjective hu ⟨b,hk⟩
-  have h (x) : e (a x) = b x := MonoidHom.liftOfRightInverse_comp_apply _ _ _ _ x
-  refine ⟨e,?_,?_,?_⟩
-  · apply (ha.isClosedMap.isQuotientMap ha hu).continuous_iff.mpr
-    rw [show e ∘ a = b from funext h]
-    exact hb
-  · intro x y
-    obtain ⟨x,rfl⟩ := hu x
-    obtain ⟨y,rfl⟩ := hu y
-    rw [h,h,he]
-    exact id
-  · intro y
-    obtain ⟨x,rfl⟩ := hv y
-    exact ⟨a x,h x⟩
+omit [CompactSpace A] [T2Space A] [Fact p.Prime] in
+lemma opMap (a : Fin (j+1) →o Fin (k+1)) :
+    MapsTo (op a) (cochains p j u v) (cochains p k u v) :=
+  fun _ h => ⟨reindex a h.1, reindex a h.2.1, fun i => reindex a (h.2.2.1 (i.comp a)),
+    fun x => h.2.2.2.1 (x ∘ a), fun x => h.2.2.2.2 (x ∘ a)⟩
 
-lemma recover [CompactSpace F] [T2Space G] (h : presents u v q) (h' : presents u' v' q')
-    (hd : sameDiagram u v u' v') : ∃ e : G →* H, iso e := by
-  obtain ⟨-,-,hq,ho,hr⟩ := h
-  obtain ⟨-,-,hq',ho',hr'⟩ := h'
-  obtain ⟨s,t,hs,ht,hu,hv⟩ := hd
-  apply isoFromFibers q (q'.comp s) hq (hq'.comp hs.1) ho (ho'.comp hs.2.2)
-  intro x y
-  rw [MonoidHom.comp_apply,MonoidHom.comp_apply,hr,hr']
-  constructor
-  · rintro ⟨z,rfl,rfl⟩
-    exact ⟨t z,hu z,hv z⟩
-  · rintro ⟨z,hx,hy⟩
-    obtain ⟨z,rfl⟩ := ht.2.2 z
-    exact ⟨z,hs.2.1 ((hu z).symm.trans hx),hs.2.1 ((hv z).symm.trans hy)⟩
-
-end
-
-/-! ## All operators in the cosimplicial algebra -/
-
-section
-
-variable {p j k : ℕ} {F D : Type} [Group F] [Group D]
-    [TopologicalSpace F] [TopologicalSpace D]
-    {u v u' v' : D →* F}
-
-lemma reindexBar (a : Fin (j+1) →o Fin (k+1)) (c : Bar p j F)
-    (hc : admissible c) : admissible (fun x : Fin (k+1) → F => c (x ∘ a)) := by
-  exact ⟨hc.1.comp (continuous_pi fun i => continuous_apply (a i)),
-    fun g x => hc.2 g (x ∘ a)⟩
-
-lemma opClosed (a : Fin (j+1) →o Fin (k+1)) :
-    MapsTo (op a) (cochains p j u v) (cochains p k u v) := by
-  rintro c ⟨h₀,h₁,h₂,h₃,h₄⟩
-  refine ⟨reindexBar a _ h₀,reindexBar a _ h₁,fun i => reindexBar a _ (h₂ _),
-    fun x => h₃ (x ∘ a),fun x => h₄ (x ∘ a)⟩
-
-lemma pullBar (s : F →* F) (hs : Continuous s) (c : Bar p k F) (hc : admissible c) :
-    admissible (fun x : Fin (k+1) → F => c (s ∘ x)) := by
-  refine ⟨hc.1.comp (continuous_pi fun i => hs.comp (continuous_apply i)),?_⟩
-  intro g x
-  change c (s ∘ fun i => g * x i) = c (s ∘ x)
-  rw [show s ∘ (fun i => g*x i) = fun i => s g * (s ∘ x) i from funext fun i => map_mul s g (x i)]
-  exact hc.2 _ _
-
-end
-
-section
-
-variable {p j k : ℕ} {F D : Type} [Group F] [Group D]
-    [TopologicalSpace F] [TopologicalSpace D]
-    {u v u' v' : D →* F}
-
-lemma pullClosed {s : F →* F} {t : D →* D} (hs : Continuous s) (ht : Continuous t)
-    (hu : ∀ x, u' (t x) = s (u x)) (hv : ∀ x, v' (t x) = s (v x)) :
+omit [CompactSpace A] [T2Space A] [Fact p.Prime] in
+lemma pullMap (s : A →* A) (t : D →* D) (hs : Continuous s) (ht : Continuous t)
+    (hu : ∀ z, u' (t z) = s (u z)) (hv : ∀ z, v' (t z) = s (v z)) :
     MapsTo (pull s t) (cochains p k u' v') (cochains p k u v) := by
-  rintro c ⟨h₀,h₁,h₂,h₃,h₄⟩
-  refine ⟨pullBar _ hs _ h₀,pullBar _ hs _ h₁,fun i => pullBar _ ht _ (h₂ i),?_,?_⟩
+  intro c h
+  refine ⟨pre s hs h.1, pre s hs h.2.1, fun i => pre t ht (h.2.2.1 i), ?_, ?_⟩
   · intro x
-    change c.2.2 (endpoint k 0) (t ∘ x) = c.1 (s ∘ (u ∘ x))
-    exact (h₃ _).trans (congrArg c.1 (funext fun i => hu (x i)))
+    exact (h.2.2.2.1 (t ∘ x)).trans (congrArg c.1 (funext fun i => hu (x i)))
   · intro x
-    change c.2.2 (endpoint k 1) (t ∘ x) = c.2.1 (s ∘ (v ∘ x))
-    exact (h₄ _).trans (congrArg c.2.1 (funext fun i => hv (x i)))
+    exact (h.2.2.2.2 (t ∘ x)).trans (congrArg c.2.1 (funext fun i => hv (x i)))
 
-omit [TopologicalSpace F] [TopologicalSpace D] in
-lemma cancelPull {s s' : F →* F} {t t' : D →* D}
-    (hs : LeftInverse s' s) (ht : LeftInverse t' t) (c : Raw p k F D) :
-    pull s t (pull s' t' c) = c := by
-  have h₁ (x : Fin (k+1) → F) : s' ∘ (s ∘ x) = x := funext fun i => hs (x i)
-  have h₂ (x : Fin (k+1) → D) : t' ∘ (t ∘ x) = x := funext fun i => ht (x i)
-  simp only [pull,h₁,h₂]
-
-end
-
-/-! ## The induced cochain isomorphism -/
-
-section
-
-variable {p j k : ℕ} {F D : Type} [Group F] [Group D]
-    [TopologicalSpace F] [TopologicalSpace D]
-    {u v u' v' : D →* F}
-
-lemma inverseIso [CompactSpace F] [T2Space F] {s : F →* F} (hs : iso s) :
-    ∃ h : F →* F, Continuous h ∧ LeftInverse h s ∧ LeftInverse s h := by
+lemma inverse (s : A →* A) (hs : iso s) :
+    ∃ r : A →* A, Continuous r ∧ LeftInverse r s ∧ RightInverse r s := by
   let e := MulEquiv.ofBijective s hs.2
-  let m := Continuous.homeoOfEquivCompactToT2 (f := e.toEquiv) hs.1
-  exact ⟨e.symm.toMonoidHom,m.symm.continuous,e.symm_apply_apply,e.apply_symm_apply⟩
+  exact ⟨e.symm.toMonoidHom,
+    (Continuous.homeoOfEquivCompactToT2 (f := e.toEquiv) hs.1).symm.continuous,
+    e.symm_apply_apply, e.apply_symm_apply⟩
 
-lemma cochainModel [CompactSpace F] [T2Space F] [CompactSpace D] [T2Space D]
-    (h : sameDiagram u v u' v') : cochainEquiv p u v u' v' := by
+omit [TopologicalSpace A] [Fact p.Prime] [CompactSpace A] [T2Space A] [TopologicalSpace D] in
+lemma pullCancel (s r : A →* A) (t l : D →* D) (hs : LeftInverse r s)
+    (ht : LeftInverse l t) (c : Raw p k A D) : pull s t (pull r l c) = c := by
+  simp only [pull, ← comp_assoc, hs.id, ht.id, id_comp]
+
+omit [Fact p.Prime] in
+lemma coeq [CompactSpace D] [T2Space D] (h : sameDiagram u v u' v') :
+    cochainEquiv p u v u' v' := by
   obtain ⟨s,t,hs,ht,hu,hv⟩ := h
-  obtain ⟨s',hs',hl,hr⟩ := inverseIso hs
-  obtain ⟨t',ht',hl',hr'⟩ := inverseIso ht
-  have h₁ (x) : u (t' x) = s' (u' x) := by
-    have e := congrArg s' (hu (t' x))
-    rw [hr' x,hl _] at e
-    exact e.symm
-  have h₂ (x) : v (t' x) = s' (v' x) := by
-    have e := congrArg s' (hv (t' x))
-    rw [hr' x,hl _] at e
-    exact e.symm
-  refine ⟨s,t,fun k => ⟨?_,fun c d => ⟨rfl,rfl⟩,rfl,
-    fun _ a => ⟨opClosed a,opClosed a,fun _ => rfl⟩⟩⟩
-  refine ⟨pullClosed hs.1 ht.1 hu hv,?_,?_⟩
-  · intro c _ d _ e
-    exact (cancelPull hr hr' c).symm.trans ((congrArg (pull s' t') e).trans (cancelPull hr hr' d))
-  · exact fun c hc => ⟨pull s' t' c,pullClosed hs' ht' h₁ h₂ hc,cancelPull hl hl' c⟩
+  obtain ⟨r,hr,rs,sr⟩ := inverse s hs
+  obtain ⟨l,hl,lt,tl⟩ := inverse t ht
+  refine ⟨s,t, fun k => ⟨⟨pullMap s t hs.1 ht.1 hu hv, ?_, ?_⟩,
+    fun _ _ => ⟨rfl,rfl⟩, rfl, fun _ a => ⟨opMap a, opMap a, fun _ => rfl⟩⟩⟩
+  · intro x _ y _ e
+    simpa only [pullCancel r s l t sr tl] using congrArg (pull r l) e
+  · intro c hc
+    refine ⟨pull r l c, pullMap r l hr hl ?_ ?_ hc, pullCancel s r t l rs lt c⟩
+    · intro z
+      rw [← tl z, lt, hu, rs]
+    · intro z
+      rw [← tl z, lt, hv, rs]
 
-end
+omit [T2Space A] in
+lemma descend {H : Type} [Group H] [TopologicalSpace H]
+    (q : A →* B) (r : A →* H) (hq : Continuous q) (hr : Continuous r)
+    (sq : Surjective q) (sr : Surjective r) (h : ∀ x y, q x = q y ↔ r x = r y) :
+    ∃ e : B →* H, iso e := by
+  choose b hb using fun z => sq z
+  let f := r ∘ b
+  have hf (x) : f (q x) = r x := (h _ _).mp (hb _)
+  let e : B →* H := {
+    toFun := f
+    map_one' := by simpa using hf 1
+    map_mul' := by
+      intro x y
+      obtain ⟨a,rfl⟩ := sq x
+      obtain ⟨c,rfl⟩ := sq y
+      rw [← map_mul, hf, hf, hf, map_mul] }
+  refine ⟨e, ?_, ?_, ?_⟩
+  · apply (hq.isClosedMap.isQuotientMap hq sq).continuous_iff.mpr
+    change Continuous (f ∘ q)
+    rw [show f ∘ q = r from funext hf]
+    exact hr
+  · intro x y he
+    exact (hb x).symm.trans (((h _ _).mpr he).trans (hb y))
+  · intro y
+    obtain ⟨x,rfl⟩ := sr y
+    exact ⟨q x,hf x⟩
 
-end
+end OMA_Helpers
 
-end OMA.S_mo_491768
-
-open OMA.S_mo_491768
+open OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_491768.main := by
   intro p r m F D G H _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hf hd u v u' v' q q' h h'
+  obtain ⟨hu,hv,hq,sq,hp⟩ := h
+  obtain ⟨hu',hv',hq',sq',hp'⟩ := h'
   constructor
   · rintro ⟨e,he⟩
-    have H₁ := changeBoth hf hd h h' e he
-    exact ⟨H₁,cochainModel H₁⟩
-  · exact fun hs => recover h h' hs.1
+    obtain ⟨s,hs,es⟩ := liftIso hf (e.comp q) q' (he.1.comp hq) hq'
+      ((he.2.2.comp sq).range_eq.trans sq'.range_eq.symm)
+    let P := (s.comp u).prod (s.comp v)
+    have hr : range P = range (u'.prod v') := by
+      ext ⟨x,y⟩
+      obtain ⟨a,rfl⟩ := hs.2.2 x
+      obtain ⟨b,rfl⟩ := hs.2.2 y
+      change (∃ z, (s (u z), s (v z)) = (s a,s b)) ↔
+        ∃ z, (u' z,v' z) = (s a,s b)
+      simp only [Prod.mk.injEq, hs.2.1.eq_iff, ← hp, ← hp', es, MonoidHom.comp_apply,
+        he.2.1.eq_iff]
+    obtain ⟨t,ht,et⟩ := liftIso hd P (u'.prod v')
+      ((hs.1.comp hu).prodMk (hs.1.comp hv)) (hu'.prodMk hv') hr
+    have diag : sameDiagram u v u' v' :=
+      ⟨s,t,hs,ht,fun z => congrArg Prod.fst (et z), fun z => congrArg Prod.snd (et z)⟩
+    exact ⟨diag, coeq diag⟩
+  · rintro ⟨⟨s,t,hs,ht,eu,ev⟩,_⟩
+    refine descend q (q'.comp s) hq (hq'.comp hs.1) sq (sq'.comp hs.2.2) ?_
+    intro x y
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hp, hp']
+    constructor
+    · rintro ⟨z,rfl,rfl⟩
+      exact ⟨t z,eu z,ev z⟩
+    · rintro ⟨z,hx,hy⟩
+      obtain ⟨w,rfl⟩ := ht.2.2 z
+      exact ⟨w,hs.2.1 ((eu w).symm.trans hx),hs.2.1 ((ev w).symm.trans hy)⟩
