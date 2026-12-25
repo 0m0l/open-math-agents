@@ -3,44 +3,54 @@ import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_179003.main := by
   refine ⟨?_, ⟨?_, ?_⟩, ?_, ?_⟩
-  · intro A _ ι hinv a
-    exact ⟨by rw [map_sub, hinv a]; abel, fun h ↦ by rw [h, sub_self]⟩
-  · intro M _ c hc
-    rw [two_nsmul]; nth_rw 2 [hc]; exact add_neg_cancel c
-  · intro V _ _ c hc
+  · intro A _ ι h a
+    refine ⟨?_, fun e => by rw [e, sub_self]⟩
+    rw [map_sub, h, neg_sub]
+  · intro M _ c h
+    rw [two_nsmul]
+    nth_rewrite 2 [h]
+    exact add_neg_cancel c
+  · intro V _ _ c h
     have h2 : (2 : ℚ) • c = 0 := by
-      rw [show (2 : ℚ) = 1 + 1 by norm_num, add_smul, one_smul]
-      nth_rw 2 [hc]; exact add_neg_cancel c
-    have := congrArg ((2 : ℚ)⁻¹ • ·) h2
-    simpa [smul_smul] using this
+      rw [two_smul]
+      nth_rewrite 2 [h]
+      exact add_neg_cancel c
+    exact (smul_eq_zero.mp h2).resolve_left (by norm_num)
   · intro g hg
-    have hch : 6 * Nat.choose (2 * g) 3 = 2 * g * (2 * g - 1) * (2 * g - 2) := by
-      have hdesc : Nat.factorial 3 * Nat.choose (2 * g) 3 = Nat.descFactorial (2 * g) 3 :=
-        (Nat.descFactorial_eq_factorial_mul_choose (2 * g) 3).symm
-      have hf3 : Nat.factorial 3 = 6 := by decide
-      have hd3 : Nat.descFactorial (2 * g) 3 = 2 * g * (2 * g - 1) * (2 * g - 2) := by
-        simp [Nat.descFactorial_succ]; ring
-      rw [hf3, hd3] at hdesc; exact hdesc
-    have hle : 2 * g ≤ Nat.choose (2 * g) 3 := by
-      have h1 : 12 * g ≤ 6 * Nat.choose (2 * g) 3 := by
-        rw [hch]
-        have : 3 * 2 ≤ (2 * g - 1) * (2 * g - 2) := Nat.mul_le_mul (by omega) (by omega)
-        calc 12 * g = 2 * g * 6 := by ring
-          _ ≤ 2 * g * ((2 * g - 1) * (2 * g - 2)) := Nat.mul_le_mul_left _ this
-          _ = 2 * g * (2 * g - 1) * (2 * g - 2) := by ring
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hg
+    have h6 : 6 * Nat.choose (2 * (2 + k)) 3 = (2*k+4) * (2*k+3) * (2*k+2) := by
+      have := Nat.descFactorial_eq_factorial_mul_choose (2 * (2 + k)) 3
+      have e : 2 * (2 + k) = 2*k+1+1+1+1 := by ring
+      rw [e] at this ⊢
+      simp [Nat.descFactorial_succ, Nat.factorial] at this
+      rw [← this]
+      have a : 2*k+1+1+1+1 - 2 = 2*k+2 := by omega
+      ring_nf
+    have key : 3 * Nat.choose (2 * (2 + k)) 3 = 3 * (2 * (2+k)) + 2 * (2+k) * k * (2 * (2+k) + 1) := by
+      have : 2 * (3 * Nat.choose (2 * (2 + k)) 3) = 2 * (3 * (2 * (2+k)) + 2 * (2+k) * k * (2 * (2+k) + 1)) := by
+        rw [← mul_assoc]
+        norm_num only
+        rw [h6]
+        ring
       omega
-    have hform : 3 * (Nat.choose (2 * g) 3 - 2 * g) = 2 * g * (g - 2) * (2 * g + 1) := by
-      have h6 : 6 * (Nat.choose (2 * g) 3 - 2 * g) = 4 * g * (g - 2) * (2 * g + 1) := by
-        zify [hle, show 1 ≤ 2 * g by omega, show 2 ≤ 2 * g by omega, show 2 ≤ g by omega] at hch ⊢
-        linarith
-      linarith
-    refine ⟨hle, hform, fun h ↦ by subst h; decide, fun h ↦ by subst h; decide, fun h3 ↦ ?_⟩
-    have hpos : 0 < 2 * g * (g - 2) * (2 * g + 1) := by
-      have : 0 < 2 * g := by omega
-      have : 0 < g - 2 := by omega
-      have : 0 < 2 * g + 1 := by omega
-      positivity
-    have hpos3 : 0 < 3 * (Nat.choose (2 * g) 3 - 2 * g) := hform ▸ hpos
-    omega
+    have hk : 2 + k - 2 = k := by omega
+    have le : 2 * (2 + k) ≤ Nat.choose (2 * (2 + k)) 3 := by omega
+    refine ⟨le, ?_, ?_, ?_, ?_⟩
+    · rw [hk]; omega
+    · intro h
+      have : k = 0 := by omega
+      subst this
+      decide
+    · intro h
+      have : k = 1 := by omega
+      subst this
+      decide
+    · intro h
+      have : 0 < 2 * (2+k) * k * (2 * (2+k) + 1) := by
+        have : 0 < k := by omega
+        positivity
+      omega
   · intro m
-    exact ⟨by rw [pow_succ, pow_mul]; norm_num, by rw [pow_mul]; norm_num⟩
+    constructor
+    · rw [pow_succ, pow_mul]; simp
+    · rw [pow_mul]; simp

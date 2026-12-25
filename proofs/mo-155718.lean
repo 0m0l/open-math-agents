@@ -1,59 +1,51 @@
 import OMAStatements.S_mo_155718
-open OMA.S_mo_155718
+import Mathlib
 
+open OMA.S_mo_155718 in
 theorem OMA.solution : type_of% @OMA.S_mo_155718.main := by
-  intro M _ next R L v up inductionStep bound truth limit mono refute pass cap
-  have uniform (h : Nice (Pulse next L) (fun _ => false)) (n : M) :
-      ∃ t, ∀ i < n, L i t = v i := by
-    obtain ⟨t, ht⟩ := h n
-    refine ⟨t, ?_⟩
-    intro i hi
-    have noChange (s : M) (hs : t ≤ s) : L i (next s) = L i s := by
-      by_contra bad
-      simpa [Pulse, bad] using ht s hs i hi
-    obtain ⟨u, hu⟩ := limit i
-    rcases le_total t u with htu | hut
-    · exact (inductionStep i t noChange u htu).symm.trans (hu u le_rfl)
-    · exact hu t hut
-  have converse : (∀ n, ∃ t, ∀ i < n, L i t = v i) → Nice (Pulse next L) (fun _ => false) := by
-    intro h n
-    obtain ⟨t, ht⟩ := h n
-    refine ⟨t, ?_⟩
-    intro s hs i hi
-    have stable (u : M) (hu : t ≤ u) : L i u = v i :=
-      le_antisymm (cap i u) ((ht i hi).symm.le.trans (mono i t u hu))
-    simp [Pulse, stable s hs, stable (next s) (hs.trans (up s))]
-  refine ⟨?_, ⟨uniform, converse⟩, ⟨?_, ?_⟩, ?_, ?_⟩
+  intro M _ next R L v h1 h2 h3 h4 h5 h6 h7 h8 h9
+  have pf : ∀ i s, Pulse next L i s = false ↔ L i (next s) = L i s := by
+    intro i s
+    unfold Pulse
+    split_ifs with h <;> simp [h]
+  have A : Nice (Pulse next L) (fun _ => false) ↔ ∀ n, ∃ t, ∀ i < n, L i t = v i := by
+    constructor
+    · intro h n
+      obtain ⟨t, ht⟩ := h n
+      refine ⟨t, fun i hi => ?_⟩
+      have hc := h2 i t (fun s hs => (pf i s).1 (ht s hs i hi))
+      obtain ⟨r, hr⟩ := h5 i
+      rw [← hc (max t r) (le_max_left _ _)]
+      exact hr _ (le_max_right _ _)
+    · intro h n
+      obtain ⟨t, ht⟩ := h n
+      refine ⟨t, fun s hs i hi => (pf i s).2 ?_⟩
+      have key : ∀ r, t ≤ r → L i r = v i := fun r hr =>
+        le_antisymm (h9 i r) ((ht i hi).symm.le.trans (h6 i t r hr))
+      rw [key s hs, key _ (le_trans hs (h1 s))]
+  refine ⟨?_, A, ?_, ?_, ?_⟩
   · intro i
-    obtain ⟨t, ht⟩ := limit i
-    refine ⟨t, fun s hs => ?_⟩
-    simp [Pulse, ht s hs, ht (next s) (hs.trans (up s))]
+    obtain ⟨t, ht⟩ := h5 i
+    exact ⟨t, fun s hs => (pf i s).2 ((ht _ (le_trans hs (h1 s))).trans (ht s hs).symm)⟩
+  · rw [A]
+    constructor
+    · intro h n
+      obtain ⟨t, ht⟩ := h n
+      refine ⟨next t, fun i hi => ⟨ht i hi ▸ h3 i t, fun w hw => ?_⟩⟩
+      obtain ⟨u, hu, hr⟩ := h7 i t w (by rw [ht i hi]; exact hw)
+      exact ⟨u, hu.trans (h1 t), hr⟩
+    · intro h n
+      obtain ⟨t, ht⟩ := h n
+      refine ⟨t, fun i hi => ?_⟩
+      obtain ⟨hv, hw⟩ := ht i hi
+      by_contra hne
+      obtain ⟨u, hu, hr⟩ := hw _ (lt_of_le_of_ne (h9 i t) hne)
+      exact hr (h8 i t u ((h9 i t).trans hv) hu)
   · intro h n
-    obtain ⟨t, ht⟩ := uniform h n
-    refine ⟨next t, ?_⟩
-    intro i hi
-    rw [← ht i hi]
-    refine ⟨bound i t, ?_⟩
-    intro w hw
-    obtain ⟨u, hu, bad⟩ := refute i t w hw
-    exact ⟨u, hu.trans (up t), bad⟩
-  · intro h
-    apply converse
-    intro n
+    obtain ⟨t, ht⟩ := A.1 h n
+    exact ⟨next t, fun i hi => ⟨v i, ht i hi ▸ h3 i t, h4 i⟩⟩
+  · intro a b h n
     obtain ⟨t, ht⟩ := h n
-    refine ⟨t, ?_⟩
-    intro i hi
-    obtain ⟨hv, bad⟩ := ht i hi
-    refine le_antisymm (cap i t) (le_of_not_gt ?_)
-    intro lt
-    obtain ⟨u, hu, no⟩ := bad _ lt
-    exact no (pass i t u (lt.le.trans hv) hu)
-  · intro h n
-    obtain ⟨t, ht⟩ := uniform h n
-    exact ⟨next t, fun i hi => ⟨v i, (ht i hi).symm.le.trans (bound i t), truth i⟩⟩
-  · intro a b collect n
-    obtain ⟨t, ht⟩ := collect n
-    refine ⟨t, ?_⟩
-    intro s hs i hi
-    obtain ⟨w, hw, good⟩ := ht i hi
-    exact good s (hw.trans hs)
+    refine ⟨t, fun s hs i hi => ?_⟩
+    obtain ⟨w, hw, hu⟩ := ht i hi
+    exact hu s (hw.trans hs)

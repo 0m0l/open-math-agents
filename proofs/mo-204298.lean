@@ -1,14 +1,17 @@
 import OMAStatements.S_mo_204298
 import Mathlib
-/-- Rewrite with the cancellation and inverse laws for the first two parts; the permutation facts on
-five letters are checked by kernel evaluation. -/
+
+open OMA.S_mo_204298 in
+set_option maxRecDepth 100000 in
 theorem OMA.solution : type_of% @OMA.S_mo_204298.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro G m i U V h1 h2 h3 h4 x y
+    simp only [undo, word]
     constructor
-    · simp only [OMA.S_mo_204298.undo, OMA.S_mo_204298.word, h1, h2, h3, h4]
-    · simp only [OMA.S_mo_204298.undo, OMA.S_mo_204298.word, h1, h2, h3, h4]
+    · rw [h2, h3, h1, h4]
+    · rw [h3, h2, h4, h1]
   · intro A add neg U V h1 h2 h3 x y
-    simp only [OMA.S_mo_204298.word, h2, h3, h1]
-  · decide +kernel
-  · decide +kernel
+    simp only [word]
+    rw [h2, h1, h3]
+  · decide
+  · decide

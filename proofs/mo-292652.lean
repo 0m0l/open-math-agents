@@ -1,618 +1,444 @@
 import OMAStatements.S_mo_292652
 
 /-!
-A countably infinite semi-minimal Boolean group. Credit: @damred.
-Source: Taras Banakh, MathOverflow 292652 (conjecture).
+A counterexample to the countable Boolean semi-minimality conjecture.
 
-Use finite binary strings padded with zeros, written multiplicatively.
-Color them so that if an element first appears at level j+1, the coloring
-on some translate of level j is unchanged while on its mate under this
-element we see any prescribed shift of the level-j coloring. Put the
-orbit topology of the coloring on the group.
+We construct a chain of finite Boolean groups with equivariant retractions
+onto previous levels. At each step, every element outside the previous
+level can be shifted so that the shift itself retracts to the identity
+but the shifted element retracts to any prescribed value.
 
-Here is the finite test forcing minimality. In the target Hausdorff group
-separate the identity and the first bit; let m be sufficiently large for
-both neighborhoods to contain the corresponding m-block cylinders. Then
-separate the identity from every nonidentity element of level m, taking n
-large enough for all these new tests. Each element x has a representative
-p in level n which agrees with its colored n-block. If f(x) is sufficiently
-near the identity and p is in level m then p must be the identity. Otherwise
-p first appears at level j+1 with m ≤ j < n, and some translation z in
-level n sees the identity m-block at z and the first-bit m-block at xz.
-That is impossible for f(x) sufficiently near the identity, since only
-finitely many right translations by f(z) have to be controlled. No joint
-continuity assumption is needed.
+The fibers of the projections define a Hausdorff topology on the union.
+A strictly coarser Hausdorff translation-invariant topology would allow
+a net to converge to the identity while failing to do so at some finite
+level. At the first higher level where a new coordinate appears, the
+shifting property obstructs Hausdorff separation. We give the argument
+using only finite intersections of open sets.
 -/
 
-open Set Filter OMA.S_mo_292652
+namespace Retracts
 noncomputable section
-namespace MinShift
 
-/- Finite windows of the ambient Boolean group. -/
-section
+structure Level where
+  G : Type
+  group : CommGroup G
+  fin : Finite G
+  square : ∀ x : G, x * x = 1
 
-abbrev Bit := Multiplicative (ZMod 2)
-abbrev W := ℕ → Bit
-abbrev Cell := W × Bit
+instance (A : Level) : CommGroup A.G := A.group
+instance (A : Level) : Finite A.G := A.fin
 
-def tick : Bit := Multiplicative.ofAdd 1
+structure Extension (A B : Level) where
+  emb : A.G →* B.G
+  r : B.G → A.G
+  retract : ∀ x, r (emb x) = x
+  action : ∀ a z, r (emb a * z) = a * r z
+  strict : ∃ z, z ∉ Set.range emb
+  shift : ∀ z, z ∉ Set.range emb → ∀ a, ∃ t, r t = 1 ∧ r (t * z) = a
 
-lemma tick_ne : tick ≠ 1 := by decide
-lemma sqBit (b : Bit) : b * b = 1 := by
-  revert b
-  decide
+lemma label_exists (A : Level) :
+    ∃ f : GaloisField 2 (Nat.card A.G) → A.G, f 0 = 1 ∧ Function.Surjective f := by
+  classical
+  let K := GaloisField 2 (Nat.card A.G)
+  let _ := Fintype.ofFinite A.G
+  let _ := Fintype.ofFinite K
+  have h : Fintype.card A.G ≤ Fintype.card K := by
+    rw [← Nat.card_eq_fintype_card,← Nat.card_eq_fintype_card]
+    unfold K
+    rw [GaloisField.card 2 _ Nat.card_pos.ne']
+    exact Nat.lt_two_pow_self.le
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le h
+  let f := Function.invFun e
+  have hs : Function.Surjective f := (Function.leftInverse_invFun e.injective).surjective
+  exact ⟨(Equiv.swap (f 0) 1) ∘ f,Equiv.swap_apply_left _ _,(Equiv.surjective _).comp hs⟩
 
-lemma sq (u : W) : u * u = 1 := by
-  funext i
-  exact sqBit (u i)
+lemma field_shift {K : Type} [Field K] {a b : K} (h : ¬ (a = 0 ∧ b = 0)) (c : K) :
+    ∃ x y : K, x * y = 0 ∧ (x + a) * (y + b) = c := by
+  by_cases ha : a = 0
+  · have hb : b ≠ 0 := fun hb => h ⟨ha,hb⟩
+    exact ⟨c / b,0,mul_zero _,by rw [ha,add_zero,zero_add,div_mul_cancel₀ _ hb]⟩
+  · exact ⟨0,c / a - b,zero_mul _,by rw [zero_add,sub_add_cancel,mul_div_cancel₀ _ ha]⟩
 
-lemma sqCell (a : Cell) : a * a = 1 := by
-  exact Prod.ext (sq a.1) (sqBit a.2)
+def enlarge (A : Level) (K : Type) [Field K] [Finite K] [CharP K 2] : Level where
+  G := A.G × Multiplicative (K × K)
+  group := inferInstance
+  fin := inferInstance
+  square := by
+    rintro ⟨x,a,b⟩
+    exact Prod.ext (A.square x) (Prod.ext (CharTwo.add_self_eq_zero a)
+      (CharTwo.add_self_eq_zero b))
 
-lemma cancel (u v : W) : u * (u * v) = v := by rw [← mul_assoc, sq, one_mul]
+lemma ext_exists (A : Level) : ∃ B, Nonempty (Extension A B) := by
+  let K := GaloisField 2 (Nat.card A.G)
+  obtain ⟨f,hf,hs⟩ := label_exists A
+  let r : (A.G × Multiplicative (K × K)) → A.G :=
+    fun z => z.1 * f (z.2.toAdd.1 * z.2.toAdd.2)
+  refine ⟨enlarge A K,⟨MonoidHom.inl A.G (Multiplicative (K × K)),r,?_,?_,?_,?_⟩⟩
+  · intro x
+    change x * f (0 * 0) = x
+    rw [zero_mul,hf,mul_one]
+  · rintro x ⟨a,b,c⟩
+    change x * a * f ((0+b) * (0+c)) = x * (a * f (b*c))
+    rw [zero_add,zero_add,mul_assoc]
+  · refine ⟨(1,Multiplicative.ofAdd (1,0)),?_⟩
+    rintro ⟨x,h⟩
+    exact zero_ne_one (α := K) (congrArg (fun z : A.G × Multiplicative (K × K) =>
+      z.2.toAdd.1) h)
+  · rintro ⟨x,a,b⟩ h y
+    have hn : ¬ (a = 0 ∧ b = 0) := by
+      rintro ⟨rfl,rfl⟩
+      exact h ⟨x,rfl⟩
+    obtain ⟨c,hc⟩ := hs (x⁻¹ * y)
+    obtain ⟨u,v,hu,hv⟩ := field_shift hn c
+    refine ⟨(1,Multiplicative.ofAdd (u,v)),?_,?_⟩
+    · change 1 * f (u*v) = 1
+      rw [hu,hf,one_mul]
+    · change 1 * x * f ((u+a)*(v+b)) = y
+      rw [one_mul,hv,hc,mul_inv_cancel_left]
 
-def H (k : ℕ) : Set W := {u | ∀ i, k ≤ i → u i = 1}
+def start : Level := ⟨Unit,inferInstance,inferInstance,fun _ => Subsingleton.elim _ _⟩
 
-lemma idH (k : ℕ) : 1 ∈ H k := fun _ _ => rfl
+def tower (n : ℕ) : Level := (fun A => (ext_exists A).choose)^[n] start
 
-lemma mulH {k : ℕ} {u v : W} (hu : u ∈ H k) (hv : v ∈ H k) : u * v ∈ H k := by
-  intro i hi
-  rw [Pi.mul_apply, hu i hi, hv i hi, one_mul]
+abbrev H (n : ℕ) := (tower n).G
 
-lemma subH {k l : ℕ} (h : k ≤ l) : H k ⊆ H l :=
-  fun _ hu i hi => hu i (h.trans hi)
+lemma link_exists (n : ℕ) : Nonempty (Extension (tower n) (tower (n+1))) := by
+  unfold tower
+  rw [Function.iterate_succ_apply']
+  exact (ext_exists _).choose_spec
 
-lemma finiteH (k : ℕ) : (H k).Finite := by
-  let f : H k → (Fin k → Bit) := fun x j => x.val j
-  have hf : Function.Injective f := by
-    intro x y he
-    apply Subtype.ext
-    funext j
-    by_cases hj : j < k
-    · exact congrFun he ⟨j,hj⟩
-    · rw [x.property j (le_of_not_gt hj), y.property j (le_of_not_gt hj)]
-  exact Finite.of_injective f hf
-
-def partAt (k d : ℕ) (u : W) : W := fun i => if i < k then u (d+i) else 1
-
-lemma partH (k d : ℕ) (u : W) : partAt k d u ∈ H k := by
-  intro i h
-  exact if_neg (not_lt.mpr h)
-
-lemma partId {k : ℕ} {u : W} (hu : u ∈ H k) : partAt k 0 u = u := by
-  funext i
-  simp only [partAt, zero_add]
-  split
-  · rfl
-  · exact (hu i (by omega)).symm
-
-lemma partMul (k d : ℕ) (u v : W) :
-    partAt k d (u*v) = partAt k d u * partAt k d v := by
-  funext i
-  simp only [partAt, Pi.mul_apply]
-  split
-  · rfl
-  · exact (one_mul _).symm
-
-def cell (k d : ℕ) (u : W) : Cell := (partAt k d u, u (d+k))
-
-lemma cellMul (k d : ℕ) (u v : W) :
-    cell k d (u*v) = cell k d u * cell k d v :=
-  Prod.ext (partMul k d u v) rfl
-
-lemma cellId {k d : ℕ} {u : W} (hu : u ∈ H k) (hd : k ≤ d) :
-    cell k d u = 1 := by
-  apply Prod.ext
-  · funext i
-    change (if i < k then u (d+i) else 1) = 1
-    rw [hu (d+i) (by omega), ite_self]
-  · exact hu (d+k) (by omega)
-
-lemma cellCoord {k d i : ℕ} {u : W} (hu : cell k d u = 1) (hi : i ≤ k) :
-    u (d+i) = 1 := by
-  rcases hi.eq_or_lt with rfl | hl
-  · exact congrArg Prod.snd hu
-  · have h : partAt k d u i = 1 := congrFun (congrArg Prod.fst hu) i
-    exact (if_pos hl).symm.trans h
-
-def left (k : ℕ) (x : W) : Cell := cell k k x
-def right (k : ℕ) (x : W) : Cell := cell k (2*k+1) x
-
-lemma outer {k : ℕ} {x : W} (hx : x ∈ H (3*k+2)) (hn : x ∉ H k) :
-    left k x ≠ 1 ∨ right k x ≠ 1 := by
-  by_contra! h
-  apply hn
-  intro i hi
-  by_cases hu : i ≤ 2*k
-  · have hl := cellCoord (i := i-k) (d := k) (k := k) (u := x) h.1 (by omega)
-    rwa [Nat.add_sub_of_le hi] at hl
-  by_cases hw : i ≤ 3*k+1
-  · have hr := cellCoord (i := i-(2*k+1)) (d := 2*k+1) (k := k) (u := x) h.2 (by omega)
-    rwa [Nat.add_sub_of_le (by omega : 2*k+1 ≤ i)] at hr
-  exact hx i (by omega)
+def link (n : ℕ) := (link_exists n).some
+def step (n : ℕ) : H n →* H (n+1) := (link n).emb
+def back (n : ℕ) : H (n+1) → H n := (link n).r
 
 end
+end Retracts
 
-/- Assemble a larger window and choose offsets with a prescribed difference. -/
-section
+namespace Retracts
+noncomputable section
 
-def pack (k : ℕ) (u : W) (l r : Cell) : W := fun i =>
-  if i < k then u i
-  else if i < 2*k then l.1 (i-k)
-  else if i = 2*k then l.2
-  else if i ≤ 3*k then r.1 (i-(2*k+1))
-  else if i = 3*k+1 then r.2 else 1
+def up (i j : ℕ) (h : i ≤ j) : H i →* H j :=
+  Nat.leRec (motive := fun k _ => H i →* H k) (MonoidHom.id _) (fun k _ f =>
+    (step k).comp f) h
 
-lemma packH (k : ℕ) (u : W) (l r : Cell) : pack k u l r ∈ H (3*k+2) := by
-  intro i hi
-  unfold pack
-  split_ifs <;> first | rfl | omega
+lemma up_id (i : ℕ) : up i i le_rfl = MonoidHom.id _ := Nat.leRec_self _ _
 
-lemma packPart {k : ℕ} {u : W} (hu : u ∈ H k) (l r : Cell) :
-    partAt k 0 (pack k u l r) = u := by
-  funext i
-  simp only [partAt, zero_add]
-  by_cases h : i < k
-  · rw [if_pos h, pack, if_pos h]
-  · rw [if_neg h, hu i (le_of_not_gt h)]
+lemma up_succ {i j : ℕ} (h : i ≤ j) :
+    up i (j+1) (Nat.le_succ_of_le h) = (step j).comp (up i j h) :=
+  Nat.leRec_succ _ _ h
 
-lemma packLeft {k : ℕ} (u : W) {l : Cell} (hl : l.1 ∈ H k) (r : Cell) :
-    left k (pack k u l r) = l := by
-  apply Prod.ext
-  · funext i
-    change partAt k k (pack k u l r) i = l.1 i
-    by_cases h : i < k
-    · rw [partAt, if_pos h, pack, if_neg (by omega : ¬ k+i < k),
-        if_pos (by omega : k+i < 2*k), Nat.add_sub_cancel_left]
-    · rw [partAt, if_neg h, hl i (le_of_not_gt h)]
-  · change pack k u l r (k+k) = l.2
-    unfold pack
-    split_ifs <;> first | rfl | omega
+instance ds : DirectedSystem H (fun i j h => ⇑(up i j h)) where
+  map_self := by intro i x; rw [up_id]; rfl
+  map_map := by
+    intro k j i hij hjk x
+    induction k, hjk using Nat.le_induction with
+    | base => rw [up_id]; rfl
+    | succ k hk ih =>
+      rw [up_succ hk, up_succ (le_trans hij hk)]
+      simp only [MonoidHom.comp_apply, ih]
 
-lemma packRight {k : ℕ} (u : W) (l : Cell) {r : Cell} (hr : r.1 ∈ H k) :
-    right k (pack k u l r) = r := by
-  apply Prod.ext
-  · funext i
-    change partAt k (2*k+1) (pack k u l r) i = r.1 i
-    by_cases h : i < k
-    · rw [partAt, if_pos h, pack, if_neg (by omega : ¬ 2*k+1+i < k),
-        if_neg (by omega : ¬ 2*k+1+i < 2*k), if_neg (by omega : 2*k+1+i ≠ 2*k),
-        if_pos (by omega : 2*k+1+i ≤ 3*k), Nat.add_sub_cancel_left]
-    · rw [partAt, if_neg h, hr i (le_of_not_gt h)]
-  · change pack k u l r (2*k+1+k) = r.2
-    unfold pack
-    split_ifs <;> first | rfl | omega
+abbrev G := DirectLimit H up
 
-def offset (l r : Cell) : W := by
-  classical
-  exact if l = 1 ∨ r = 1 then 1 else l.1 * r.1
+def inc (i : ℕ) : H i →* G where
+  toFun x := ⟦⟨i,x⟩⟧
+  map_one' := (DirectLimit.one_def _).symm
+  map_mul' x y := (DirectLimit.mul_def i x y).symm
 
-lemma offsetId {l r : Cell} (h : l = 1 ∨ r = 1) : offset l r = 1 := by
-  classical
-  exact if_pos h
+lemma inc_up (i j : ℕ) (h : i ≤ j) (x : H i) :
+    inc j (up i j h x) = inc i x :=
+  DirectLimit.mk_apply (f := up) i j x h
 
-lemma offsetBoth {l r : Cell} (hl : l ≠ 1) (hr : r ≠ 1) :
-    offset l r = l.1 * r.1 := by
-  classical
-  exact if_neg (not_or.mpr ⟨hl,hr⟩)
-
-lemma offsetH {k : ℕ} {l r : Cell} (hl : l.1 ∈ H k) (hr : r.1 ∈ H k) :
-    offset l r ∈ H k := by
-  by_cases h : l = 1 ∨ r = 1
-  · rw [offsetId h]
-    exact idH _
-  · rw [offsetBoth (not_or.mp h).1 (not_or.mp h).2]
-    exact mulH hl hr
-
-lemma offsetPair {k : ℕ} {l r : Cell} (hl : l.1 ∈ H k) (hr : r.1 ∈ H k)
-    (h : l ≠ 1 ∨ r ≠ 1) {w : W} (hw : w ∈ H k) :
-    ∃ a b : Cell, a.1 ∈ H k ∧ b.1 ∈ H k ∧ offset a b = w ∧
-      offset (l*a) (r*b) = 1 := by
-  rcases h with hn | hn
-  · let b : Cell := (l.1*w, tick)
-    have hb : b ≠ 1 := fun e => tick_ne (congrArg Prod.snd e)
-    refine ⟨l,b,hl,mulH hl hw,?_,offsetId (.inl (sqCell l))⟩
-    rw [offsetBoth hn hb]
-    exact cancel _ _
-  · let a : Cell := (r.1*w, tick)
-    have ha : a ≠ 1 := fun e => tick_ne (congrArg Prod.snd e)
-    refine ⟨a,r,mulH hr hw,hr,?_,offsetId (.inr (sqCell r))⟩
-    rw [offsetBoth ha hn, mul_comm]
-    exact cancel _ _
-
-end
-
-/- Each new displacement pairs two copies of the old pattern with arbitrary relative shift. -/
-section
-
-def foldBit (k : ℕ) (u : W) : W := partAt k 0 u * offset (left k u) (right k u)
-
-lemma foldH (k : ℕ) (u : W) : foldBit k u ∈ H k :=
-  mulH (partH _ _ _) (offsetH (partH k k u) (partH k (2*k+1) u))
-
-lemma foldId {k : ℕ} {u : W} (hu : u ∈ H k) : foldBit k u = u := by
-  have h : left k u = 1 := cellId hu le_rfl
-  rw [foldBit, partId hu, offsetId (.inl h), mul_one]
-
-lemma foldMul {k : ℕ} (x : W) {u : W} (hu : u ∈ H k) :
-    foldBit k (x*u) = foldBit k x * u := by
-  have hl : left k (x*u) = left k x := by
-    rw [left, cellMul, cellId hu le_rfl, mul_one]
-    rfl
-  have hr : right k (x*u) = right k x := by
-    rw [right, cellMul, cellId hu (by omega : k ≤ 2*k+1), mul_one]
-    rfl
-  rw [foldBit, hl, hr, partMul, partId hu, foldBit, mul_right_comm]
-
-lemma twoCopies {k : ℕ} {x g : W} (hx : x ∈ H (3*k+2)) (hn : x ∉ H k) (hg : g ∈ H k) :
-    ∃ h ∈ H (3*k+2), foldBit k h = 1 ∧ foldBit k (x*h) = g := by
-  let w := partAt k 0 x * g
-  have hw : w ∈ H k := mulH (partH _ _ _) hg
-  obtain ⟨a,b,ha,hb,habs,hs⟩ :=
-    offsetPair (l := left k x) (r := right k x) (partH k k x) (partH k (2*k+1) x) (outer hx hn) hw
-  let z := pack k w a b
-  have h0 : partAt k 0 z = w := packPart hw _ _
-  have hl : left k z = a := packLeft _ ha _
-  have hr : right k z = b := packRight _ _ hb
-  have hl' : left k (x*z) = left k x * a := (cellMul k k x z).trans (congrArg (left k x * ·) hl)
-  have hr' : right k (x*z) = right k x * b := (cellMul k (2*k+1) x z).trans (congrArg (right k x * ·) hr)
-  refine ⟨z, packH _ _ _ _, ?_, ?_⟩
-  · rw [foldBit, h0, hl, hr, habs, sq]
-  · rw [foldBit, partMul, h0, hl', hr', hs, mul_one]
-    exact cancel _ _
-
-def width : ℕ → ℕ
-  | 0 => 1
-  | n+1 => 3 * width n + 2
-
-def tier (n : ℕ) : Set W := H (width n)
-
-lemma tierMono : Monotone tier := by
-  apply monotone_nat_of_le_succ
-  intro i
-  exact subH (by change width i ≤ 3 * width i + 2; omega : width i ≤ width (i+1))
-
-lemma levelOf {n m : ℕ} (h : m ≤ n) {x : W} (hx : x ∈ tier n) (hy : x ∉ tier m) :
-    ∃ j, m ≤ j ∧ j < n ∧ x ∈ tier (j+1) ∧ x ∉ tier j := by
-  induction n with
-  | zero => exact (hy (tierMono (by omega : 0 ≤ m) hx)).elim
-  | succ n ih =>
-    by_cases hz : x ∈ tier n
-    · obtain ⟨j,hj,hj',ha,hb⟩ := ih (by
-        by_contra! h'
-        exact hy (tierMono h'.le hz)) hz
-      exact ⟨j,hj,by omega,ha,hb⟩
-    · exact ⟨n,by
-        by_contra! h'
-        exact hy (tierMono h' hx),by omega,hx,hz⟩
-
-end
-
-/- Extend the coloring indefinitely, keeping every finite-level window represented. -/
-section
-
-def finiteColor : ℕ → W → Bit
-  | 0, x => x 0
-  | n+1, x => finiteColor n (foldBit (width n) x)
-
-lemma extendColor {m n : ℕ} (hmn : m ≤ n) {x : W} (hx : x ∈ tier m) :
-    finiteColor n x = finiteColor m x := by
-  induction n, hmn using Nat.le_induction with
-  | base => rfl
-  | succ l hl ih =>
-    rw [finiteColor, foldId (tierMono hl hx), ih]
-
-def color (x : W) : Bit := by
-  classical
-  exact if h : ∃ n, x ∈ tier n then finiteColor h.choose x else 1
-
-lemma readColor {n : ℕ} {x : W} (hx : x ∈ tier n) : color x = finiteColor n x := by
-  classical
-  have he : ∃ k, x ∈ tier k := ⟨n,hx⟩
-  rw [color, dif_pos he]
-  rcases le_total n he.choose with h | h
-  · exact extendColor h hx
-  · exact (extendColor h he.choose_spec).symm
-
-lemma colorStep {n : ℕ} {x u : W} (hx : x ∈ tier (n+1)) (hu : u ∈ tier n) :
-    color (x*u) = color (foldBit (width n) x * u) := by
-  have ht : x*u ∈ tier (n+1) := mulH hx (tierMono (Nat.le_succ n) hu)
-  have hz : foldBit (width n) x * u ∈ tier n := mulH (foldH _ _) hu
-  rw [readColor ht, finiteColor, foldMul x hu, readColor hz]
-
-def Near (n : ℕ) (x y : W) : Prop := ∀ u ∈ tier n, color (x*u) = color (y*u)
-
-lemma Near.shrink {m n : ℕ} (h : m ≤ n) {x y : W} (e : Near n x y) :
-    Near m x y := fun u hu => e u (tierMono h hu)
-
-lemma Near.trans {n : ℕ} {x y z : W} (e : Near n x y) (f : Near n y z) :
-    Near n x z := fun u hu => (e u hu).trans (f u hu)
-
-lemma Near.shift {n : ℕ} {x y v : W} (e : Near n x y) (hv : v ∈ tier n) :
-    Near n (x*v) (y*v) := by
-  intro u hu
-  rw [mul_assoc, mul_assoc]
-  exact e (v*u) (mulH hv hu)
-
-lemma representAt {n m : ℕ} (h : n ≤ m) {x : W} (hx : x ∈ tier m) :
-    ∃ p ∈ tier n, Near n x p := by
-  induction m, h using Nat.le_induction generalizing x with
-  | base => exact ⟨x,hx,fun _ _ => rfl⟩
-  | succ l hl ih =>
-    have hq : foldBit (width l) x ∈ tier l := foldH _ _
-    obtain ⟨p,hp,e⟩ := ih hq
-    refine ⟨p,hp,fun u hu => ?_⟩
-    exact (colorStep hx (tierMono hl hu)).trans (e u hu)
-
-lemma mate {n m : ℕ} (h : m ≤ n) {x g : W} (hx : x ∈ tier n)
-    (hy : x ∉ tier m) (hg : g ∈ tier m) :
-    ∃ z ∈ tier n, Near m z 1 ∧ Near m (x*z) g := by
-  obtain ⟨j,hj,hj',ha,hb⟩ := levelOf h hx hy
-  obtain ⟨z,hz,h0,h1⟩ := twoCopies (k := width j) ha hb (tierMono hj hg)
-  have hz' : z ∈ tier (j+1) := hz
-  have hxz : x*z ∈ tier (j+1) := mulH ha hz'
-  refine ⟨z,tierMono hj' hz',fun u hu => ?_,fun u hu => ?_⟩
-  · rw [colorStep hz' (tierMono hj hu),h0]
-  · rw [colorStep hxz (tierMono hj hu),h1]
-
-def flag : W := fun i => if i = 0 then tick else 1
-
-lemma flagTier : flag ∈ tier 0 := by
-  intro i hi
-  change 1 ≤ i at hi
-  exact if_neg (by omega)
-
-lemma flagNe : flag ≠ 1 := by
-  intro h
-  exact tick_ne (congrFun h 0)
-
-lemma tierZero {x : W} (hx : x ∈ tier 0) (hn : x ≠ 1) : color x ≠ color 1 := by
-  rw [readColor hx, readColor (show (1 : W) ∈ tier 0 from idH _)]
-  intro h
-  apply hn
-  funext i
-  cases i with
-  | zero => exact h
-  | succ j => exact hx _ (Nat.succ_pos j)
-
-lemma witness {n : ℕ} {x : W} (hx : x ∈ tier n) (hn : x ≠ 1) :
-    ∃ z ∈ tier n, color z ≠ color (x*z) := by
-  by_cases hb : x ∈ tier 0
-  · refine ⟨1,idH _,?_⟩
-    rw [mul_one]
-    exact (tierZero hb hn).symm
-  obtain ⟨z,hz,h0,h1⟩ := mate (Nat.zero_le n) hx hb flagTier
-  have hz0 := h0 1 (idH _)
-  have hz1 := h1 1 (idH _)
-  simp only [mul_one] at hz0 hz1
-  exact ⟨z,hz,by rw [hz0,hz1]; exact (tierZero flagTier flagNe).symm⟩
-
-end
-
-/- The orbit of the coloring with the topology of finite observations. -/
-section
-
-def small : Subgroup W where
-  carrier := {x | ∃ n, x ∈ tier n}
-  one_mem' := ⟨0,idH _⟩
-  mul_mem' := by
-    rintro x y ⟨n,hx⟩ ⟨m,hy⟩
-    exact ⟨max n m, mulH (tierMono (le_max_left _ _) hx) (tierMono (le_max_right _ _) hy)⟩
-  inv_mem' := by
-    rintro x ⟨n,hx⟩
-    refine ⟨n, fun i hi => ?_⟩
-    rw [Pi.inv_apply, hx i hi, inv_one]
-
-abbrev G := ↥small
-
-lemma booleanG (x : G) : x * x = 1 := Subtype.ext (sq x.1)
-
-lemma countG : Countable G := by
-  have he : (small : Set W) = ⋃ n, tier n := by
-    ext x
-    exact Set.mem_iUnion.symm
-  have hs : (small : Set W).Countable := by
-    rw [he]
-    exact Set.countable_iUnion fun n => (finiteH (width n)).countable
-  exact hs.to_subtype
-
-lemma widthGt (n : ℕ) : n < width n := by
-  induction n with
-  | zero => exact Nat.zero_lt_one
-  | succ n ih => rw [width]; omega
-
-def singleBit (n : ℕ) : G :=
-  ⟨fun i => if i = n then tick else 1, n, fun _ hi => if_neg (ne_of_gt ((widthGt n).trans_le hi))⟩
-
-lemma infiniteG : Infinite G := by
-  apply Infinite.of_injective singleBit
-  intro i j h
-  by_contra hn
-  have e := congrFun (congrArg Subtype.val h) i
-  apply tick_ne
-  change (if i = i then tick else 1) = (if i = j then tick else 1) at e
-  rwa [if_pos rfl, if_neg hn] at e
-
-def layer (n : ℕ) : Set G := {x | x.1 ∈ tier n}
-
-lemma finiteLayer (n : ℕ) : (layer n).Finite := by
-  exact (finiteH (width n)).preimage (show Set.InjOn (fun x : G => x.1) (layer n) from
-    Subtype.val_injective.injOn)
-
-lemma inLayer (x : G) : ∃ n, x.1 ∈ tier n := x.2
-
-lemma represent (x : G) (n : ℕ) : ∃ p ∈ layer n, Near n x.1 p.1 := by
-  obtain ⟨j,hj⟩ := inLayer x
-  obtain ⟨p,hp,e⟩ := representAt (le_max_left n j) (tierMono (le_max_right n j) hj)
-  exact ⟨⟨p,n,hp⟩,hp,e⟩
-
-lemma distinguish {x y : G} (hne : x ≠ y) :
-    ∃ v : G, color (x.1*v.1) ≠ color (y.1*v.1) := by
-  have hh : y.1*x.1 ≠ 1 := by
-    intro he
-    apply hne
-    apply Subtype.ext
-    have hz := congrArg (y.1 * ·) he
-    rwa [cancel, mul_one] at hz
-  obtain ⟨n,hn⟩ := inLayer (y*x)
-  obtain ⟨z,hz,h⟩ := witness (x := y.1*x.1) hn hh
-  let z' : G := ⟨z,n,hz⟩
-  refine ⟨x*z', ?_⟩
-  change color (x.1 * (x.1*z)) ≠ color (y.1 * (x.1*z))
-  rw [cancel, ← mul_assoc]
+lemma inc_step (i : ℕ) (x : H i) :
+    inc (i+1) (step i x) = inc i x := by
+  have h := inc_up i (i+1) (Nat.le_succ i) x
+  rw [up_succ le_rfl, up_id] at h
   exact h
 
-abbrev topo : TopologicalSpace G where
-  IsOpen U := ∀ x ∈ U, ∃ n, ∀ y : G, Near n y.1 x.1 → y ∈ U
+lemma reprG (z : G) : ∃ i x, z = inc i x :=
+  DirectLimit.exists_eq_mk _ z
+
+lemma later (z : G) (i : ℕ) : ∃ j ≥ i, ∃ x, z = inc j x := by
+  obtain ⟨k,x,rfl⟩ := reprG z
+  exact ⟨max i k, le_max_left _ _, _, (inc_up k _ (le_max_right i k) x).symm⟩
+
+lemma inc_inj (i : ℕ) : Function.Injective (inc i) := by
+  apply DirectLimit.mk_injective up _ i
+  intro k j h
+  induction j,h using Nat.le_induction with
+  | base => rw [up_id]; exact Function.injective_id
+  | succ j hj ih =>
+    rw [up_succ hj]
+    exact (Function.LeftInverse.injective (show Function.LeftInverse (back j) (step j)
+      from (link j).retract)).comp ih
+
+lemma boolean (z : G) : z * z = 1 := by
+  obtain ⟨i,a,rfl⟩ := reprG z
+  rw [← map_mul,(tower i).square a,map_one]
+
+lemma count : Countable G := by
+  apply Function.Surjective.countable (f := fun t : Σ i, H i => inc t.1 t.2)
+  intro z
+  obtain ⟨i,x,rfl⟩ := reprG z
+  exact ⟨⟨i,x⟩,rfl⟩
+
+lemma infinite : Infinite G := by
+  have hs (i : ℕ) : ∃ z : H (i+1), z ∉ Set.range (step i) := (link i).strict
+  choose z hz using hs
+  let f (i : ℕ) := inc (i+1) (z i)
+  have hn {i j : ℕ} (h : i < j) : f i ≠ f j := by
+    intro he
+    apply hz j
+    exact ⟨up _ _ h (z i), inc_inj _ (by rw [inc_step,inc_up]; exact he)⟩
+  apply Infinite.of_injective f
+  intro i j he
+  exact le_antisymm (le_of_not_gt fun h => hn h he.symm) (le_of_not_gt fun h => hn h he)
+
+/- The projection at level n is obtained by applying the retractions
+down to n to any sufficiently late representative. -/
+def down (i j : ℕ) (h : i ≤ j) : H j → H i :=
+  Nat.leRec (motive := fun k _ => H k → H i) id (fun k _ f => f ∘ back k) h
+
+lemma down_id (i : ℕ) : down i i le_rfl = id := Nat.leRec_self _ _
+
+lemma down_succ {i j : ℕ} (h : i ≤ j) :
+    down i (j+1) (Nat.le_succ_of_le h) = down i j h ∘ back j :=
+  Nat.leRec_succ _ _ h
+
+lemma down_up {i j k : ℕ} (h : i ≤ j) (l : j ≤ k) (x : H j) :
+    down i k (h.trans l) (up j k l x) = down i j h x := by
+  induction k,l using Nat.le_induction with
+  | base => rw [up_id]; rfl
+  | succ k hk ih =>
+    rw [down_succ (h.trans hk),up_succ hk,Function.comp_apply,MonoidHom.comp_apply]
+    exact (congrArg (down i k _) ((link k).retract _)).trans ih
+
+lemma value_exists (i : ℕ) (z : G) :
+    ∃ a : H i, ∀ j (h : i ≤ j) (x : H j), z = inc j x → down i j h x = a := by
+  obtain ⟨k,hk,u,rfl⟩ := later z i
+  refine ⟨down i k hk u,?_⟩
+  intro j hj x he
+  have hs : up j (max j k) (le_max_left _ _) x = up k (max j k) (le_max_right _ _) u :=
+    inc_inj _ (by rw [inc_up,inc_up,he])
+  rw [← down_up hj (le_max_left j k),hs,down_up]
+
+def πG (i : ℕ) (z : G) : H i := (value_exists i z).choose
+
+lemma at_level {i j : ℕ} (h : i ≤ j) (x : H j) :
+    πG i (inc j x) = down i j h x := ((value_exists i (inc j x)).choose_spec j h x rfl).symm
+
+lemma proj_inc (i : ℕ) (x : H i) : πG i (inc i x) = x := by
+  rw [at_level le_rfl,down_id]; rfl
+
+lemma proj_one (i : ℕ) : πG i 1 = 1 := by
+  rw [← map_one (inc i),proj_inc]
+
+end
+end Retracts
+
+namespace Retracts
+noncomputable section
+open OMA.S_mo_292652
+
+lemma down_trans {i j k : ℕ} (h : i ≤ j) (l : j ≤ k) (x : H k) :
+    down i k (h.trans l) x = down i j h (down j k l x) := by
+  induction k,l using Nat.le_induction with
+  | base => rw [down_id]; rfl
+  | succ k hk ih =>
+    rw [down_succ (h.trans hk),down_succ hk]
+    exact ih (back k x)
+
+lemma proj_down {i j : ℕ} (h : i ≤ j) (x : G) : πG i x = down i j h (πG j x) := by
+  obtain ⟨k,hk,z,rfl⟩ := later x j
+  rw [at_level (h.trans hk),at_level hk,down_trans h hk]
+
+lemma proj_back (i : ℕ) (x : G) : πG i x = back i (πG (i+1) x) := by
+  rw [proj_down (Nat.le_succ i),down_succ le_rfl,down_id]
+  rfl
+
+lemma lower {i j : ℕ} (h : i ≤ j) {x y : G} (he : πG j x = πG j y) :
+    πG i x = πG i y := by
+  rw [proj_down h,he,← proj_down h]
+
+lemma down_mul {i j : ℕ} (h : i ≤ j) (u : H i) (x : H j) :
+    down i j h (up i j h u * x) = u * down i j h x := by
+  induction j,h using Nat.le_induction with
+  | base => rw [up_id,down_id]; rfl
+  | succ j hj ih =>
+    rw [up_succ hj,MonoidHom.comp_apply,down_succ hj,Function.comp_apply,Function.comp_apply]
+    have he : back j (step j (up i j hj u) * x) = up i j hj u * back j x :=
+      (link j).action _ _
+    rw [he,ih]
+
+lemma proj_mul (i : ℕ) (u : H i) (x : G) :
+    πG i (inc i u * x) = u * πG i x := by
+  obtain ⟨j,hj,v,rfl⟩ := later x i
+  rw [← inc_up i j hj,← map_mul,at_level hj,at_level hj,down_mul]
+
+instance topo : TopologicalSpace G where
+  IsOpen s := ∀ x ∈ s, ∃ i, ∀ y, πG i y = πG i x → y ∈ s
   isOpen_univ := fun _ _ => ⟨0,fun _ _ => Set.mem_univ _⟩
   isOpen_inter := by
-    intro U V hU hV x hx
-    obtain ⟨m,hm⟩ := hU x hx.1
-    obtain ⟨n,hn⟩ := hV x hx.2
-    exact ⟨max m n,fun y e => ⟨hm y (e.shrink (le_max_left _ _)),
-      hn y (e.shrink (le_max_right _ _))⟩⟩
+    intro s t hs ht x hx
+    obtain ⟨i,hi⟩ := hs x hx.1
+    obtain ⟨j,hj⟩ := ht x hx.2
+    exact ⟨max i j,fun y h =>
+      ⟨hi y (lower (le_max_left _ _) h),hj y (lower (le_max_right _ _) h)⟩⟩
   isOpen_sUnion := by
-    intro S hS x hx
-    obtain ⟨U,hU,hxU⟩ := Set.mem_sUnion.mp hx
-    obtain ⟨n,hn⟩ := hS U hU x hxU
-    exact ⟨n,fun y e => Set.mem_sUnion.mpr ⟨U,hU,hn y e⟩⟩
+    intro s hs x hx
+    obtain ⟨t,ht,hx⟩ := Set.mem_sUnion.mp hx
+    obtain ⟨i,hi⟩ := hs t ht x hx
+    exact ⟨i,fun y h => Set.mem_sUnion.mpr ⟨_,ht,hi _ h⟩⟩
 
-lemma colorOpen (v : G) (b : Bit) : @IsOpen G topo {x : G | color (x.1*v.1) = b} := by
-  intro x hx
-  obtain ⟨n,hv⟩ := inLayer v
-  exact ⟨n,fun _ e => (e _ hv).trans hx⟩
+lemma cylinder (x : G) (i : ℕ) : IsOpen {y | πG i y = πG i x} :=
+  fun _ h => ⟨i,fun _ he => he.trans h⟩
 
-lemma topoT2 : @T2Space G topo := by
-  let : TopologicalSpace G := topo
-  refine ⟨?_⟩
-  intro x y hxy
-  obtain ⟨v,hv⟩ := distinguish hxy
-  refine ⟨_,_,colorOpen v (color (x.1*v.1)),colorOpen v (color (y.1*v.1)),rfl,rfl,?_⟩
-  exact Set.disjoint_left.mpr fun _ h₁ h₂ =>
-    hv ((show color (_ * v.1) = _ from h₁).symm.trans h₂)
+lemma open_at {s : Set G} (hs : IsOpen s) {x : G} (hx : x ∈ s) :
+    ∃ i, ∀ y, πG i y = πG i x → y ∈ s := hs x hx
 
-lemma moveRight (v : G) : @Continuous G G topo topo (fun x : G => x*v) := by
-  let : TopologicalSpace G := topo
+lemma haus : T2Space G := by
+  apply (t2Space_iff _).mpr
+  intro x y h
+  obtain ⟨i,u,rfl⟩ := reprG x
+  obtain ⟨j,hj,v,rfl⟩ := later y i
+  refine ⟨_,_,cylinder (inc i u) j,cylinder (inc j v) j,rfl,rfl,Set.disjoint_left.mpr ?_⟩
+  intro z hx hy
+  apply h
+  rw [← inc_up i j hj]
+  have he : πG j (inc i u) = πG j (inc j v) := Eq.trans (Eq.symm hx) hy
+  rw [← inc_up i j hj,proj_inc,proj_inc] at he
+  rw [he]
+
+lemma translation (x : G) : Continuous (fun y => x * y) := by
   apply continuous_def.mpr
-  intro U hU x hx
-  obtain ⟨n,hn⟩ := hU (x*v) hx
-  obtain ⟨m,hm⟩ := inLayer v
-  refine ⟨max n m,fun y e => hn (y*v) ?_⟩
-  exact (e.shift (tierMono (le_max_right n m) hm)).shrink (le_max_left n m)
+  intro s hs z hz
+  obtain ⟨i,hi⟩ := open_at hs (show x * z ∈ s from hz)
+  obtain ⟨j,hj,u,rfl⟩ := later x i
+  refine ⟨j,fun y he => hi _ (lower hj ?_)⟩
+  change πG j (inc j u * y) = πG j (inc j u * z)
+  rw [proj_mul,proj_mul,he]
 
-lemma semiTopo : @IsSemitopologicalGroup G _ topo := by
-  refine ⟨topoT2, fun v => ⟨?_,moveRight v⟩⟩
-  rw [show (fun x : G => v*x) = fun x => x*v from funext (mul_comm v)]
-  exact moveRight v
-
-end
-
-/- Finitely many separation and translation tests recover each cylinder. -/
-section
-
-open scoped Topology
-
-variable {Y : Type} [Group Y] [TopologicalSpace Y]
-
-lemma separateAt (hY : IsSemitopologicalGroup Y) (f : G →* Y) (hf : Function.Injective f)
-    (hc : @Continuous G Y topo _ f) {g : G} (hg : g ≠ 1) :
-    ∃ k, ∀ z : G, Near k z.1 1 →
-      ∀ᶠ y in 𝓝 (1 : Y), ∀ x : G, f x = y → ¬ Near k (x.1*z.1) g.1 := by
-  let : T2Space Y := hY.1
-  let : TopologicalSpace G := topo
-  obtain ⟨U,V,hU,hV,h₁,h₂,hd⟩ := t2_separation (hf.ne hg.symm)
-  obtain ⟨m,hm⟩ := (hU.preimage hc) 1 h₁
-  obtain ⟨n,hn⟩ := (hV.preimage hc) g h₂
-  refine ⟨max m n,fun z hz => ?_⟩
-  have hzu : f z ∈ U := hm z (hz.shrink (le_max_left m n))
-  have ev : ∀ᶠ y in 𝓝 (1 : Y), y * f z ∈ U :=
-    ((hY.2 (f z)).2.tendsto 1).eventually (hU.eventually_mem (by simpa using hzu))
-  filter_upwards [ev] with y hy x hxy e
-  have hxz : f (x*z) ∈ V := hn (x*z) (e.shrink (le_max_right m n))
-  rw [map_mul,hxy] at hxz
-  exact Set.disjoint_left.mp hd hy hxz
-
-lemma smallTests (hY : IsSemitopologicalGroup Y) (f : G →* Y) (hf : Function.Injective f)
-    (hc : @Continuous G Y topo _ f) (m : ℕ) :
-    ∃ n ≥ m, ∀ᶠ y in 𝓝 (1 : Y), ∀ p ∈ layer m,
-      ∀ x : G, f x = y → Near n x.1 p.1 → p = 1 := by
-  have hall : ∀ᶠ n in atTop, ∀ p ∈ layer m, ∀ᶠ y in 𝓝 (1 : Y),
-      ∀ x : G, f x = y → Near n x.1 p.1 → p = 1 := by
-    refine (eventually_all_finite (finiteLayer m)).2 (fun p _ => ?_)
-    by_cases hp : p = 1
-    · exact Eventually.of_forall fun _ => Eventually.of_forall fun _ _ _ _ => hp
-    obtain ⟨k,hk⟩ := separateAt hY f hf hc hp
-    filter_upwards [eventually_ge_atTop k] with n hn
-    filter_upwards [hk 1 (fun _ _ => rfl)] with y hy x hx e
-    apply (hy x hx ?_).elim
-    rw [show (1 : G).1 = (1 : W) from rfl, mul_one]
-    exact e.shrink hn
-  obtain ⟨n,hn,e⟩ := ((eventually_ge_atTop m).and hall).exists
-  exact ⟨n,hn,(eventually_all_finite (finiteLayer m)).2 e⟩
-
-def marker : G := ⟨flag,0,flagTier⟩
-
-lemma markerNe : marker ≠ 1 := fun e => flagNe (congrArg Subtype.val e)
-
-lemma markedTest (hY : IsSemitopologicalGroup Y) (f : G →* Y) (hf : Function.Injective f)
-    (hc : @Continuous G Y topo _ f) (r : ℕ) :
-    ∀ᶠ y in 𝓝 (1 : Y), ∀ x : G, f x = y → Near r x.1 1 := by
-  obtain ⟨k,hk⟩ := separateAt hY f hf hc markerNe
-  let m := max r k
-  obtain ⟨n,hm,hn⟩ := smallTests hY f hf hc m
-  have hkn : k ≤ n := (le_max_right r k).trans hm
-  have hall : ∀ᶠ y in 𝓝 (1 : Y), ∀ z ∈ layer n, Near k z.1 1 →
-      ∀ x : G, f x = y → ¬ Near k (x.1*z.1) flag := by
-    refine (eventually_all_finite (finiteLayer n)).2 (fun z _ => ?_)
-    by_cases hz : Near k z.1 1
-    · filter_upwards [hk z hz] with y hy _
-      exact hy
-    · exact Eventually.of_forall fun _ h => (hz h).elim
-  filter_upwards [hn,hall] with y hsmall hlarge x hx
-  obtain ⟨p,hp,e⟩ := represent x n
-  by_cases hs : p ∈ layer m
-  · have he := hsmall p hs x hx e
-    subst p
-    exact e.shrink ((le_max_left r k).trans hm)
-  · obtain ⟨z,hz,h0,h1⟩ := mate hm (x := p.1) hp hs (tierMono (Nat.zero_le m) flagTier)
-    let z' : G := ⟨z,n,hz⟩
-    have hkm : k ≤ m := le_max_right _ _
-    apply (hlarge z' hz (h0.shrink hkm) x hx ?_).elim
-    exact ((e.shift hz).shrink hkn).trans (h1.shrink hkm)
+lemma semi : IsSemitopologicalGroup G :=
+  ⟨haus,fun x => ⟨translation x,by simpa only [mul_comm x] using translation x⟩⟩
 
 end
+end Retracts
 
-/- A continuous bijective homomorphism has to be open. -/
-section
+namespace Retracts
+noncomputable section
+open OMA.S_mo_292652 Filter Topology
 
-open scoped Topology
+variable {Y : Type} [Group Y] [TopologicalSpace Y] (sy : IsSemitopologicalGroup Y)
+  (f : G →* Y) (fi : Function.Injective f) (fc : Continuous f)
 
-lemma minimalTopo : @IsSemiMinimal G _ topo := by
-  let : TopologicalSpace G := topo
-  intro Y _ _ hY f hf hc U hU
-  refine isOpen_iff_mem_nhds.mpr ?_
+lemma tend_shift {l : Filter G} {x : G} (hf : Tendsto f l (𝓝 (f x))) (t : G)
+    (ht : Continuous (fun y => f t * y)) :
+    Tendsto (fun z => f (t * z)) l (𝓝 (f (t*x))) := by
+  simpa only [map_mul, Function.comp_def] using (ht.tendsto (f x)).comp hf
+
+include sy fi fc
+
+lemma no_new {l : Filter G} (hf : Tendsto f l (𝓝 (f 1))) :
+    ∃ N : ℕ, ∀ n ≥ N, ∀ᶠ z in l, πG (n+1) z = step n (πG n z) := by
+  let _ := sy.1
+  let _ := infinite
+  obtain ⟨g,hg⟩ := exists_ne (1 : G)
+  obtain ⟨U,V,hU,hV,h1,h2,hd⟩ := t2_separation (fi.ne hg.symm)
+  obtain ⟨i,hi⟩ := open_at (fc.isOpen_preimage U hU) (x := 1) h1
+  obtain ⟨j,hj⟩ := open_at (fc.isOpen_preimage V hV) (x := g) h2
+  refine ⟨max i j,?_⟩
+  intro n hn
+  have hh : ∀ᶠ z in l, ∀ t : H (n+1),
+      back n t = 1 → f (inc (n+1) t * z) ∈ U := by
+    rw [eventually_all]
+    intro t
+    by_cases ht : back n t = 1
+    · have hmem : f (inc (n+1) t * 1) ∈ U := by
+        rw [mul_one]
+        apply hi
+        apply lower ((le_max_left i j).trans hn)
+        rw [proj_one,proj_back n (inc _ _),proj_inc,ht]
+      exact ((tend_shift f hf (inc _ t) (sy.2 _).1).eventually
+        (hU.mem_nhds hmem)).mono (fun _ h _ => h)
+    · exact Eventually.of_forall fun _ h => (ht h).elim
+  filter_upwards [hh] with z hz
+  by_cases he : πG (n+1) z ∈ Set.range (step n)
+  · obtain ⟨a,ha⟩ := he
+    rw [proj_back n z,← ha]
+    exact congrArg (step n) ((link n).retract a).symm
+  · obtain ⟨t,ht,htz⟩ := (link n).shift (πG (n+1) z) he (πG n g)
+    exfalso
+    apply Set.disjoint_left.mp hd (hz t ht)
+    apply hj
+    apply lower ((le_max_right i j).trans hn)
+    rw [proj_back n (inc _ _ * z),proj_mul]
+    exact htz
+
+lemma level_limit {l : Filter G} (hf : Tendsto f l (𝓝 (f 1))) (i : ℕ) :
+    ∀ᶠ z in l, πG i z = 1 := by
+  let _ := sy.1
+  obtain ⟨N,hN⟩ := no_new sy f fi fc hf
+  let j := max N i
+  have hj : N ≤ j := le_max_left _ _
+  have he (k : ℕ) (hk : j ≤ k) :
+      ∀ᶠ z in l, πG k z = up j k hk (πG j z) := by
+    induction k,hk using Nat.le_induction with
+    | base => rw [up_id]; exact Eventually.of_forall fun _ => rfl
+    | succ k hk ih =>
+      filter_upwards [ih,hN k (hj.trans hk)] with z hz hw
+      rw [hw,hz,up_succ hk,MonoidHom.comp_apply]
+  have hh : ∀ᶠ z in l, ∀ a : H j, πG j z = a → a = 1 := by
+    rw [eventually_all]
+    intro a
+    by_cases ha : a = 1
+    · exact Eventually.of_forall fun _ _ => ha
+    have hn : (1 : G) ≠ inc j a := by
+      intro h
+      exact ha (inc_inj j (h.symm.trans (map_one _).symm))
+    obtain ⟨U,V,hU,hV,h1,h2,hd⟩ := t2_separation (fi.ne hn)
+    obtain ⟨m,hm⟩ := open_at (fc.isOpen_preimage V hV) (x := inc j a) h2
+    filter_upwards [he (max j m) (le_max_left _ _),hf.eventually (hU.mem_nhds h1)]
+      with z hz hu h
+    exfalso
+    apply Set.disjoint_left.mp hd hu
+    apply hm
+    apply lower (le_max_right j m)
+    rw [hz,h,← inc_up j (max j m) (le_max_left _ _) a,proj_inc]
+  filter_upwards [hh] with z hz
+  exact (lower (show i ≤ j from le_max_right _ _) ((hz _ rfl).trans
+    (proj_one j).symm)).trans (proj_one i)
+
+lemma reflect {l : Filter G} {x : G} (hf : Tendsto f l (𝓝 (f x))) {s : Set G}
+    (hs : IsOpen s) (hx : x ∈ s) : ∀ᶠ z in l, z ∈ s := by
+  obtain ⟨i,hi⟩ := open_at hs hx
+  obtain ⟨j,hj,u,rfl⟩ := later x i
+  have ht : Tendsto f (map (fun z => inc j u * z) l) (𝓝 (f 1)) := by
+    rw [tendsto_map'_iff]
+    have ht := tend_shift f hf (inc j u) (sy.2 _).1
+    rw [boolean] at ht
+    exact ht
+  have he : ∀ᶠ z in l, πG j (inc j u * z) = 1 :=
+    eventually_map.mp (level_limit sy f fi fc ht j)
+  filter_upwards [he] with z hz
+  apply hi
+  apply lower hj
+  rw [proj_mul] at hz
+  rw [proj_inc]
+  exact mul_left_cancel (hz.trans ((tower j).square u).symm)
+
+lemma opened (fs : Function.Surjective f) : IsOpenMap f := by
+  intro s hs
+  apply isOpen_iff_mem_nhds.mpr
   rintro _ ⟨x,hx,rfl⟩
-  obtain ⟨n,hn⟩ := hU x hx
-  obtain ⟨j,hj⟩ := inLayer x
-  let m := max n j
-  have he : ∀ᶠ y in 𝓝 (f x * (f x)⁻¹), ∀ z : G, f z = y → Near m z.1 1 := by
-    rw [mul_inv_cancel]
-    exact markedTest hY f hf.1 hc m
-  have ht := ((hY.2 (f x)⁻¹).2.tendsto (f x)).eventually he
-  change ∀ᶠ y in 𝓝 (f x), y ∈ f '' U
-  filter_upwards [ht] with y hy
-  obtain ⟨z,hz⟩ := hf.2 (y * (f x)⁻¹)
-  have hc' := (hy z hz).shift (tierMono (le_max_right n j) hj)
-  rw [one_mul] at hc'
-  refine ⟨z*x, hn _ (hc'.shrink (le_max_left n j)), ?_⟩
-  rw [map_mul,hz,inv_mul_cancel_right]
+  have he := reflect sy f fi fc (l := comap f (𝓝 (f x))) tendsto_comap hs hx
+  filter_upwards [eventually_comap.mp he] with y hy
+  obtain ⟨z,rfl⟩ := fs y
+  exact ⟨z,hy z rfl,rfl⟩
 
 end
-
-end MinShift
-end
+end Retracts
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_292652.main) := by
   intro h
-  exact @h MinShift.G _ MinShift.topo MinShift.countG MinShift.infiniteG
-    MinShift.booleanG MinShift.semiTopo MinShift.minimalTopo
+  apply h Retracts.G Retracts.count Retracts.infinite Retracts.boolean Retracts.semi
+  intro Y _ _ sy f hf fc
+  exact Retracts.opened sy f hf.1 fc hf.2
