@@ -1,45 +1,33 @@
 import OMAStatements.S_mo_450502
-import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Topology.Order.IntermediateValue
+import Mathlib
 
-open OMA.S_mo_450502
-open Set
+-- Problem: mo-450502
+-- Upstream: https://mathoverflow.net/questions/450502
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 theorem OMA.solution : type_of% @OMA.S_mo_450502.main := by
-  intro t b₁ b₂ f g _ hlt hf hg ht s hs
-  by_contra! hsg
-  have hsub : Icc s t ⊆ Icc 0 t := fun _ hx => ⟨hs.1.trans hx.1, hx.2⟩
-  have hfc : ContinuousOn f (Icc s t) :=
-    fun x hx => (hf x (hsub hx)).continuousAt.continuousWithinAt
-  have hgc : ContinuousOn g (Icc s t) :=
-    fun x hx => (hg x (hsub hx)).continuousAt.continuousWithinAt
-  obtain ⟨u, hu, hleast⟩ :=
-    (isCompact_Icc.of_isClosed_subset (isClosed_Icc.isClosed_eq hfc hgc)
-      (fun _ hx => hx.1)).exists_isLeast
-      ⟨t, right_mem_Icc.mpr hs.2, ht⟩
-  have huI : u ∈ Icc s t := hu.1
-  have hue : f u = g u := hu.2
-  have hsu : s < u := lt_of_le_of_ne huI.1 (fun h => hsg.ne (h.symm ▸ hue))
-  have hder := (hf u (hsub huI)).sub (hg u (hsub huI))
-  have hneg : b₁ u (f u) - b₂ u (g u) < 0 := by
-    rw [← hue]
-    exact sub_neg.mpr (hlt u (f u))
-  have hnear := (hder.hasDerivWithinAt (s := Iio u)).limsup_slope_le'
-    (show u ∉ Iio u from lt_irrefl u) hneg
-  obtain ⟨v, hv, hvslope⟩ := Filter.nonempty_of_mem
-    (Filter.inter_mem (Ioo_mem_nhdsLT hsu) hnear)
-  have hvpos : 0 < f v - g v := by
-    change slope (f - g) u v < 0 at hvslope
-    rw [slope_def_field] at hvslope
-    change ((f v - g v) - (f u - g u)) / (v - u) < 0 at hvslope
-    rw [sub_eq_zero.mpr hue, sub_zero] at hvslope
-    exact lt_of_not_ge (fun h =>
-      (not_lt_of_ge (div_nonneg_of_nonpos h (sub_nonpos.mpr hv.2.le))) hvslope)
-  have hvc : ContinuousOn (fun x => f x - g x) (Icc s v) :=
-    (hfc.sub hgc).mono (Icc_subset_Icc_right (hv.2.le.trans huI.2))
-  obtain ⟨w, hw, hwe⟩ := intermediate_value_Icc hv.1.le hvc
-    (show (0 : ℝ) ∈ Icc (f s - g s) (f v - g v) from
-      ⟨sub_nonpos.mpr hsg.le, hvpos.le⟩)
-  exact (not_le_of_gt (lt_of_le_of_lt hw.2 hv.2))
-    (hleast ⟨⟨hw.1, hw.2.trans (hv.2.le.trans huI.2)⟩, sub_eq_zero.mp hwe⟩)
+  intro t b₁ b₂ f g _ hlt hf hg heq s hs
+  have rev (u : ℝ → ℝ) (b : ℝ → ℝ → ℝ)
+      (hu : ∀ x ∈ Set.Icc (0 : ℝ) t, HasDerivAt u (b x (u x)) x)
+      (x : ℝ) (hx : x ∈ Set.Icc (-t) 0) :
+      HasDerivAt (fun y => u (-y)) (-(b (-x) (u (-x)))) x := by
+    have hm : -x ∈ Set.Icc (0 : ℝ) t :=
+      ⟨neg_nonneg.mpr hx.2, neg_le.mp hx.1⟩
+    simpa [Function.comp_def] using
+      (hu (-x) hm).comp x (hasDerivAt_id' x).neg
+  have cmp := image_le_of_deriv_right_lt_deriv_boundary'
+    (f := fun x => g (-x)) (f' := fun x => -(b₂ (-x) (g (-x))))
+    (B := fun x => f (-x)) (B' := fun x => -(b₁ (-x) (f (-x))))
+    (a := -t) (b := 0)
+    (fun x hx => (rev g b₂ hg x hx).continuousAt.continuousWithinAt)
+    (fun x hx => (rev g b₂ hg x (Set.Ico_subset_Icc_self hx)).hasDerivWithinAt)
+    (by simpa only [neg_neg] using heq.ge)
+    (fun x hx => (rev f b₁ hf x hx).continuousAt.continuousWithinAt)
+    (fun x hx => (rev f b₁ hf x (Set.Ico_subset_Icc_self hx)).hasDerivWithinAt)
+    (by
+      intro x _ h
+      rw [h]
+      exact neg_lt_neg (hlt _ _))
+  simpa only [neg_neg] using cmp (x := -s) ⟨neg_le_neg hs.2, neg_nonpos.mpr hs.1⟩

@@ -1,360 +1,299 @@
 import OMAStatements.S_mo_366399
+
+/-!
+The criterion is due to the work discussed in Stacks Project 08WE,
+cited by the comment on MathOverflow 366399. We use Beck's theorem
+and an injective-module variant of the dual splitting argument.
+
+For a difference d of a pair split after extension, write D = B ⊗ d.
+Choose t with D t D = D. For each injective I, purity gives a retraction
+r of I → B ⊗ I. The operator q(g) = r (B ⊗ g) t (1 ⊗ -) satisfies
+q(g) d = g whenever g vanishes on ker d. Thus g - q(g) d depends only
+on the restriction of g to ker d and extends it linearly. Currying
+transfers these two identities to the tensor kernel and its cokernel.
+-/
+
 open CategoryTheory CategoryTheory.Limits TensorProduct
 universe u
-namespace OMA.PureDescent
-open OMA.S_mo_366399
+namespace OMA.S_mo_366399
 
-section
 variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
-variable {X Y E : Type u} [AddCommGroup X] [Module A X]
-  [AddCommGroup Y] [Module A Y] [AddCommGroup E] [Module A E]
 
-private def unitMap (X : Type u) [AddCommGroup X] [Module A X] :
-    X →ₗ[A] B ⊗[A] X := TensorProduct.mk A B X 1
+variable {X Y I : Type u} [AddCommGroup X] [Module A X] [AddCommGroup Y] [Module A Y]
+  [AddCommGroup I] [Module A I]
 
-private theorem embedInjective (X : Type u) [AddCommGroup X] [Module A X] :
-    ∃ (E : ModuleCat.{u} A), Module.Injective A E ∧
-      ∃ j : X →ₗ[A] E, Function.Injective j := by
-  letI := ModuleCat.enoughInjectives (R := A)
-  obtain ⟨E, hE, j, hj⟩ := EnoughInjectives.presentation (ModuleCat.of A X)
-  exact ⟨E, (Module.injective_iff_injective_object A E).mpr hE, j.hom,
-    (ModuleCat.mono_iff_injective j).mp hj⟩
-
-private theorem factorThrough [Module.Injective A E] (d : X →ₗ[A] Y) (l : X →ₗ[A] E)
-    (h : d.ker ≤ l.ker) : ∃ q : Y →ₗ[A] E, q.comp d = l := by
-  let e := d.rangeRestrict.quotKerEquivOfSurjective (fun ⟨_, x, hx⟩ => ⟨x, Subtype.ext hx⟩)
-  have h' : d.rangeRestrict.ker ≤ l.ker := by rwa [LinearMap.ker_rangeRestrict]
-  let l' : d.range →ₗ[A] E :=
-    (d.rangeRestrict.ker.liftQ l h').comp e.symm.toLinearMap
-  obtain ⟨q, hq⟩ := Module.Injective.out d.range.subtype Subtype.val_injective l'
-  refine ⟨q, LinearMap.ext fun x => ?_⟩
-  have he : e.symm (d.rangeRestrict x) = d.rangeRestrict.ker.mkQ x :=
-    e.symm_apply_eq.mpr rfl
-  change q (d.range.subtype (d.rangeRestrict x)) = l x
-  rw [hq]
-  change d.rangeRestrict.ker.liftQ l h' (e.symm (d.rangeRestrict x)) = l x
-  rw [he]
+private lemma factorThrough (d : X →ₗ[A] Y) (g : X →ₗ[A] I) (hg : d.ker ≤ g.ker) :
+    ∃ k : d.range →ₗ[A] I, ∀ x, k (d.rangeRestrict x) = g x := by
+  refine ⟨(d.ker.liftQ g hg).comp d.quotKerEquivRange.symm.toLinearMap, fun x => ?_⟩
+  change d.ker.liftQ g hg (d.quotKerEquivRange.symm ⟨d x, _⟩) = _
+  rw [LinearMap.quotKerEquivRange_symm_apply_image]
   rfl
 
-private def dualOp (U V : Type u) [AddCommGroup U] [Module A U]
-    [AddCommGroup V] [Module A V] (r : B ⊗[A] E →ₗ[A] E)
-    (p : B ⊗[A] V →ₗ[A] B ⊗[A] U) :
-    (U →ₗ[A] E) →ₗ[A] (V →ₗ[A] E) where
-  toFun l := r.comp ((l.lTensor B).comp (p.comp (unitMap V)))
-  map_add' l m := by
+private lemma injEmbed (A X : Type u) [CommRing A] [AddCommGroup X] [Module A X] :
+    ∃ (I : Type u) (_ : AddCommGroup I) (_ : Module A I) (_ : Module.Injective A I)
+      (e : X →ₗ[A] I), Function.Injective e := by
+  let M := ModuleCat.of A X
+  let J := Injective.under M
+  exact ⟨J, inferInstance, inferInstance, (Module.injective_iff_injective_object A J).mpr
+    (inferInstanceAs (Injective J)), (Injective.ι M).hom,
+    (ModuleCat.mono_iff_injective _).mp inferInstance⟩
+
+private lemma dualStep (hp : PureMap A B) (d : X →ₗ[A] Y)
+    (t : B ⊗[A] Y →ₗ[A] B ⊗[A] X)
+    (ht : ∀ z, d.lTensor B (t (d.lTensor B z)) = d.lTensor B z)
+    (hi : Module.Injective A I) :
+    ∃ q : (X →ₗ[A] I) →ₗ[A] (Y →ₗ[A] I),
+      ∀ g : X →ₗ[A] I, d.ker ≤ g.ker → (q g).comp d = g := by
+  obtain ⟨r, hr⟩ := hi.out (mk A B I 1) (hp I) LinearMap.id
+  let q : (X →ₗ[A] I) →ₗ[A] (Y →ₗ[A] I) :=
+    { toFun := fun g => r.comp ((g.lTensor B).comp (t.comp (mk A B Y 1)))
+      map_add' := by intros; ext; simp [LinearMap.lTensor_add]
+      map_smul' := by intros; ext; simp [LinearMap.lTensor_smul] }
+  refine ⟨q, fun g hg => ?_⟩
+  obtain ⟨k,hk⟩ := factorThrough d g hg
+  obtain ⟨l,hl⟩ := hi.out d.range.subtype
+    d.range.injective_subtype k
+  have he : g = l.comp d := by
     ext x
-    simp [LinearMap.lTensor_add]
-  map_smul' a l := by
+    exact ((hl (d.rangeRestrict x)).trans (hk x)).symm
+  rw [he]
+  ext x
+  change r (((l.comp d).lTensor B) (t (1 ⊗ₜ[A] d x))) = l (d x)
+  rw [LinearMap.lTensor_comp, LinearMap.comp_apply,
+    ← LinearMap.lTensor_tmul B d 1 x, ht, LinearMap.lTensor_tmul, LinearMap.lTensor_tmul]
+  exact hr _
+
+private lemma tensorMono (hp : PureMap A B) (d : X →ₗ[A] Y)
+    (t : B ⊗[A] Y →ₗ[A] B ⊗[A] X)
+    (ht : ∀ z, d.lTensor B (t (d.lTensor B z)) = d.lTensor B z) :
+    Function.Injective (d.ker.subtype.lTensor B) := by
+  obtain ⟨I, _, _, hi, e, he⟩ := injEmbed A (B ⊗[A] d.ker)
+  obtain ⟨q, hq⟩ := dualStep hp d t ht hi
+  let res := d.ker.subtype.lcomp A I
+  let p := LinearMap.id - (d.lcomp A I).comp q
+  have hker : res.ker ≤ p.ker := by
+    intro g hg
+    change res g = 0 at hg
+    apply sub_eq_zero.mpr
+    exact (hq g (fun x hx => DFunLike.congr_fun hg (⟨x,hx⟩ : d.ker))).symm
+  obtain ⟨k,hk⟩ := factorThrough res p hker
+  have hs : Function.Surjective res := by
+    intro g
+    obtain ⟨l,hl⟩ := hi.out d.ker.subtype d.ker.injective_subtype g
+    exact ⟨l, LinearMap.ext hl⟩
+  let c := (curry e).codRestrict res.range (fun b => hs _)
+  have hs' (b : B) : res (k (c b)) = curry e b := by
+    obtain ⟨g,hg⟩ := hs (curry e b)
+    have heq : c b = res.rangeRestrict g := Subtype.ext hg.symm
+    rw [heq, hk, ← hg]
     ext x
-    change r ((LinearMap.lTensorHom B (a • l)) (p (unitMap V x))) =
-      a • r ((LinearMap.lTensorHom B l) (p (unitMap V x)))
-    rw [map_smul]
-    exact r.map_smul a _
+    change g x - q g (d x) = g x
+    rw [show d x = 0 from x.property, map_zero, sub_zero]
+  have h : (lift (k.comp c)).comp (d.ker.subtype.lTensor B) = e := by
+    ext b x
+    exact DFunLike.congr_fun (hs' b) x
+  exact Function.Injective.of_comp (f := lift (k.comp c)) (by rw [← LinearMap.coe_comp, h]; exact he)
 
--- The split equalizer argument uses duality with injective modules (Stacks Project, Tag 08WE).
-private theorem dualSplit (hp : PureMap A B) [Module.Injective A E] (d : X →ₗ[A] Y)
-    (s : B ⊗[A] Y →ₗ[A] B ⊗[A] X)
-    (hs : ∀ x, d.lTensor B (s (d.lTensor B x)) = d.lTensor B x) :
-    ∃ (S : (d.ker →ₗ[A] E) →ₗ[A] (X →ₗ[A] E))
-      (H : (X →ₗ[A] E) →ₗ[A] (Y →ₗ[A] E)),
-      (∀ l (k : d.ker), S l k = l k) ∧
-      (∀ l x, S (l.comp d.ker.subtype) x + H l (d x) = l x) := by
-  obtain ⟨r, hr⟩ := Module.Injective.out (unitMap (A := A) (B := B) E) (hp E) (LinearMap.id)
-  let p : B ⊗[A] X →ₗ[A] B ⊗[A] X := LinearMap.id - s.comp (d.lTensor B)
-  let P := dualOp X X r p
-  let H := dualOp X Y r s
-  let c : (X →ₗ[A] E) →ₗ[A] (d.ker →ₗ[A] E) := LinearMap.lcomp A E d.ker.subtype
-  have hc : Function.Surjective c := by
-    intro l
-    obtain ⟨m, hm⟩ := Module.Injective.out d.ker.subtype Subtype.val_injective l
-    exact ⟨m, LinearMap.ext hm⟩
-  have hker : c.ker ≤ P.ker := by
-    intro l hl
-    have hh : d.ker ≤ l.ker := by
-      intro x hx
-      exact LinearMap.congr_fun (LinearMap.mem_ker.mp hl) ⟨x, hx⟩
-    obtain ⟨q, hq⟩ := factorThrough d l hh
-    have hz : (d.lTensor B).comp p = 0 := by
-      apply LinearMap.ext
-      intro z
-      simpa only [LinearMap.comp_apply, p, LinearMap.sub_apply, LinearMap.id_apply, map_sub,
-        LinearMap.zero_apply, sub_eq_zero] using (hs z).symm
-    apply LinearMap.mem_ker.mpr
-    change r.comp ((l.lTensor B).comp (p.comp (unitMap X))) = 0
-    rw [← hq, LinearMap.lTensor_comp]
-    apply LinearMap.ext
-    intro x
-    have hh := LinearMap.congr_fun hz (unitMap X x)
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply] at hh ⊢
-    rw [hh, map_zero, map_zero]
-  let e := c.quotKerEquivOfSurjective hc
-  let S := (c.ker.liftQ P hker).comp e.symm.toLinearMap
-  have hS (l : X →ₗ[A] E) : S (c l) = P l := by
-    have he : e.symm (c l) = c.ker.mkQ l := e.symm_apply_eq.mpr rfl
-    change c.ker.liftQ P hker (e.symm (c l)) = P l
-    rw [he]
-    rfl
-  refine ⟨S, H, ?_, ?_⟩
-  · intro l k
-    obtain ⟨m, rfl⟩ := hc l
-    rw [hS]
-    change r (m.lTensor B (p ((1 : B) ⊗ₜ[A] (k : X)))) = m k
-    have hk : d (k : X) = 0 := k.property
-    simpa [p, hk, unitMap] using hr (m k)
-  · intro l x
-    change S (c l) x + H l (d x) = l x
-    rw [hS]
-    change r (l.lTensor B (p ((1 : B) ⊗ₜ[A] x))) +
-      r (l.lTensor B (s ((1 : B) ⊗ₜ[A] d x))) = l x
-    simpa [p, unitMap] using hr (l x)
-
-private theorem tensorKer (hp : PureMap A B) (d : X →ₗ[A] Y)
-    (s : B ⊗[A] Y →ₗ[A] B ⊗[A] X)
-    (hs : ∀ x, d.lTensor B (s (d.lTensor B x)) = d.lTensor B x) :
-    Function.Injective (d.ker.subtype.lTensor B) ∧
-      Function.Exact (d.ker.subtype.lTensor B) (d.lTensor B) := by
-  let k := d.ker.subtype
-  constructor
-  · obtain ⟨E, hE, j, hj⟩ := embedInjective (A := A) (B ⊗[A] d.ker)
-    letI := hE
-    obtain ⟨S, _, hS, _⟩ := dualSplit (E := E) hp d s hs
-    let j' := TensorProduct.uncurry (RingHom.id A) B X E (S.comp (TensorProduct.curry j))
-    have he : j'.comp (k.lTensor B) = j := by
-      apply TensorProduct.ext'
-      intro b x
-      exact hS (TensorProduct.curry j b) x
-    intro x y h
-    apply hj
-    simpa only [← he, LinearMap.comp_apply] using congrArg j' h
-  · rw [LinearMap.exact_iff]
-    apply le_antisymm
-    · let q := (LinearMap.range (k.lTensor B)).mkQ
-      obtain ⟨E, hE, j, hj⟩ := embedInjective (A := A) (B ⊗[A] X ⧸ LinearMap.range (k.lTensor B))
-      letI := hE
-      obtain ⟨S, H, _, hH⟩ := dualSplit (E := E) hp d s hs
-      let l := TensorProduct.curry (j.comp q)
-      have hl (b : B) : (l b).comp k = 0 := by
-        ext x
-        change j (q (b ⊗ₜ[A] (x : X))) = 0
-        rw [show q (b ⊗ₜ[A] (x : X)) = 0 from (Submodule.Quotient.mk_eq_zero _).mpr
-          ⟨b ⊗ₜ[A] x, LinearMap.lTensor_tmul B k b x⟩, map_zero]
-      let m := TensorProduct.uncurry (RingHom.id A) B Y E (H.comp l)
-      have he : m.comp (d.lTensor B) = j.comp q := by
-        apply TensorProduct.ext'
-        intro b x
-        have hh := hH (l b) x
-        rw [hl, map_zero, LinearMap.zero_apply, zero_add] at hh
-        exact hh
-      intro x hx
-      have hh := LinearMap.congr_fun he x
-      change m (d.lTensor B x) = j (q x) at hh
-      rw [LinearMap.mem_ker.mp hx, map_zero] at hh
-      exact (Submodule.Quotient.mk_eq_zero _).mp (hj (hh.symm.trans (map_zero j).symm))
-    · rintro x ⟨z, rfl⟩
-      change (d.lTensor B).comp (k.lTensor B) z = 0
-      rw [← LinearMap.lTensor_comp, show d.comp k = 0 from LinearMap.ext fun x => x.property,
-        LinearMap.lTensor_zero, LinearMap.zero_apply]
-end
-
-section
-variable {A B : Type u} [CommRing A] [CommRing B]
-variable (i : A →+* B)
-include i
-
-
-private theorem extendFaithful (hp : @PureMap.{u} A B _ _ i.toAlgebra) :
-    (ModuleCat.extendScalars i : ModuleCat.{u} A ⥤ ModuleCat.{u} B).Faithful where
-  map_injective {X Y} f g h := by
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro x
-    letI : Algebra A B := i.toAlgebra
-    apply hp (↑Y)
-    have hh := ConcreteCategory.congr_hom h ((1 : B) ⊗ₜ[A] x)
-    exact hh
-
-private theorem effectivePure (h : @Effective.{u} A B _ _ i.toAlgebra) : @PureMap.{u} A B _ _ i.toAlgebra := by
-  let ad := ModuleCat.extendRestrictScalarsAdj.{u} i
-  letI : (Comonad.comparison ad).IsEquivalence := h
-  letI : (ModuleCat.extendScalars i : ModuleCat.{u} A ⥤ ModuleCat.{u} B).Faithful :=
-    inferInstanceAs ((Comonad.comparison ad ⋙ Comonad.forget ad.toComonad).Faithful)
-  intro X _ _
-  have hx := (ModuleCat.mono_iff_injective (ad.unit.app (ModuleCat.of A X))).mp
-    (by infer_instance)
-  intro x y hxy
-  apply hx
-  exact ((ModuleCat.extendRestrictScalarsAdj_unit_app_apply i (ModuleCat.of A X) x).trans hxy).trans
-    (ModuleCat.extendRestrictScalarsAdj_unit_app_apply i (ModuleCat.of A X) y).symm
-
-private theorem pureEffective (hp : @PureMap.{u} A B _ _ i.toAlgebra) : @Effective.{u} A B _ _ i.toAlgebra := by
-  letI : Algebra A B := i.toAlgebra
-  let F : ModuleCat.{u} A ⥤ ModuleCat.{u} B := ModuleCat.extendScalars i
-  let ad := ModuleCat.extendRestrictScalarsAdj.{u} i
-  haveI : F.Faithful := extendFaithful i hp
-  haveI : Comonad.HasEqualizerOfIsCosplitPair F := ⟨fun _ _ => inferInstance⟩
-  letI : Comonad.PreservesLimitOfIsCosplitPair F := ⟨by
-    intro X Y f g hfg
-    let d := f.hom - g.hom
-    let K := ModuleCat.of A d.ker
-    let k : K ⟶ X := ModuleCat.ofHom d.ker.subtype
-    have w : k ≫ f = k ≫ g := by
-      apply ModuleCat.hom_ext
-      apply LinearMap.ext
-      intro x
-      exact sub_eq_zero.mp x.property
-    let t := HasSplitEqualizer.isSplitEqualizer (F.map f) (F.map g)
-    let r : B ⊗[A] Y →ₗ[B] B ⊗[A] X := t.rightRetraction.hom
-    let s : B ⊗[A] Y →ₗ[A] B ⊗[A] X := r.restrictScalars A
-    let ff : B ⊗[A] X →ₗ[B] B ⊗[A] Y := (F.map f).hom
-    let gg : B ⊗[A] X →ₗ[B] B ⊗[A] Y := (F.map g).hom
-    have hf (x : B ⊗[A] X) : d.lTensor B x = ff x - gg x := by
-      rw [LinearMap.lTensor_sub]
-      rfl
-    have hs' (x : B ⊗[A] X) : d.lTensor B (s (d.lTensor B x)) = -(d.lTensor B x) := by
-      have ha := ConcreteCategory.congr_hom t.top_rightRetraction x
-      have hb := ConcreteCategory.congr_hom t.bottom_rightRetraction x
-      have hc := ConcreteCategory.congr_hom t.condition (t.leftRetraction x)
-      let y : B ⊗[A] X := (t.leftRetraction ≫ HasSplitEqualizer.equalizerι (F.map f) (F.map g)) x
-      change s (ff x) = y at ha
-      change s (gg x) = x at hb
-      change ff y = gg y at hc
-      rw [hf (s _), hf x, map_sub, ha, hb, map_sub, map_sub, hc]
-      abel
-    have hs (x : B ⊗[A] X) : d.lTensor B ((-s) (d.lTensor B x)) = d.lTensor B x := by
-      simp only [LinearMap.neg_apply, map_neg, hs', neg_neg]
-    obtain ⟨hi, he⟩ := tensorKer hp d (-s) hs
-    have build {R : Type u} [CommRing R] {U V W : ModuleCat.{u} R}
-        (a b : U ⟶ V) (l : W ⟶ U) (wl : l ≫ a = l ≫ b)
-        (hl : Function.Injective l)
-        (hex : ∀ x : U, a x = b x → ∃ z : W, l z = x) :
-        IsLimit (Fork.ofι l wl) := by
-      classical
-      refine Fork.IsLimit.mk' _ fun c => ?_
-      have hx (x : c.pt) : ∃ z : W, l z = c.ι x :=
-        hex _ (ConcreteCategory.congr_hom c.condition x)
-      let m : c.pt →ₗ[R] W :=
-        { toFun := fun x => (hx x).choose
-          map_add' := fun x y => hl (by
-            calc
-              l (hx (x + y)).choose = c.ι (x + y) := (hx (x + y)).choose_spec
-              _ = c.ι x + c.ι y := map_add c.ι.hom x y
-              _ = l ((hx x).choose + (hx y).choose) := by
-                exact ((map_add l.hom _ _).trans
-                  (congrArg₂ (· + ·) (hx x).choose_spec (hx y).choose_spec)).symm)
-          map_smul' := fun r x => hl (by
-            calc
-              l (hx (r • x)).choose = c.ι (r • x) := (hx (r • x)).choose_spec
-              _ = r • c.ι x := c.ι.hom.map_smul r x
-              _ = l (r • (hx x).choose) :=
-                ((l.hom.map_smul r _).trans (congrArg (r • ·) (hx x).choose_spec)).symm) }
-      refine ⟨ModuleCat.ofHom m, ?_, ?_⟩
-      · apply ModuleCat.hom_ext
-        exact LinearMap.ext fun x => (hx x).choose_spec
-      · intro n hn
-        apply ModuleCat.hom_ext
-        apply LinearMap.ext
-        intro x
-        exact hl ((ConcreteCategory.congr_hom hn x).trans (hx x).choose_spec.symm)
-    apply preservesLimit_of_preserves_limit_cone
-      (build f g k w Subtype.val_injective fun x hx => ⟨⟨x, sub_eq_zero.mpr hx⟩, rfl⟩)
-    refine (isLimitMapConeForkEquiv F w).symm ?_
-    apply build _ _ _ _ hi
+private lemma tensorExact (hp : PureMap A B) (d : X →ₗ[A] Y)
+    (t : B ⊗[A] Y →ₗ[A] B ⊗[A] X)
+    (ht : ∀ z, d.lTensor B (t (d.lTensor B z)) = d.lTensor B z) :
+    Function.Exact (d.ker.subtype.lTensor B) (d.lTensor B) := by
+  let i := d.ker.subtype.lTensor B
+  obtain ⟨I, _, _, hi, e, he⟩ := injEmbed A ((B ⊗[A] X) ⧸ i.range)
+  obtain ⟨q, hq⟩ := dualStep hp d t ht hi
+  let a := e.comp i.range.mkQ
+  have h (b : B) : (q (curry a b)).comp d = curry a b := by
+    apply hq
     intro x hx
-    exact (he x).mp ((hf x).trans (sub_eq_zero.mpr hx))⟩
-  let c := Comonad.comonadicOfHasPreservesFSplitEqualizersOfReflectsIsomorphisms ad
-  letI := c
-  exact ComonadicLeftAdjoint.eqv (L := F)
-end
+    change e (i.range.mkQ (b ⊗ₜ[A] x)) = 0
+    rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).mpr
+      (show b ⊗ₜ[A] x ∈ i.range from ⟨b ⊗ₜ[A] (⟨x,hx⟩ : d.ker), rfl⟩), map_zero]
+  have ha : (lift (q.comp (curry a))).comp (d.lTensor B) = a := by
+    ext b x
+    exact DFunLike.congr_fun (h b) x
+  intro z
+  constructor
+  · intro hz
+    apply (Submodule.Quotient.mk_eq_zero i.range).mp
+    apply he
+    change a z = e 0
+    rw [← ha, LinearMap.comp_apply, hz, map_zero, map_zero]
+  · rintro ⟨w,rfl⟩
+    change (d.lTensor B ∘ₗ i) w = 0
+    have hz : d.lTensor B ∘ₗ i = 0 := by
+      ext b x
+      change b ⊗ₜ[A] d x = 0
+      rw [show d x = 0 from x.property, tmul_zero]
+    rw [hz]; rfl
 
-private theorem regularNotPure :
-    ∃ (f g : ℤ × ℤ →+* ZMod 2),
-      IsRegularMono (CommRingCat.ofHom (algebraMap (f.eqLocus g) (ℤ × ℤ))) ∧
-      ¬ PureMap (f.eqLocus g) (ℤ × ℤ) := by
+omit [Algebra A B] in
+private lemma preserve (f : A →+* B) (hp : letI := f.toAlgebra; PureMap A B)
+    {M N : ModuleCat.{u} A} (a b : M ⟶ N)
+    [hs : (ModuleCat.extendScalars f).IsCosplitPair a b] :
+    PreservesLimit (parallelPair a b) (ModuleCat.extendScalars f) := by
+  let := f.toAlgebra
+  let F := ModuleCat.extendScalars.{u,u,u} f
+  obtain ⟨W,j,⟨s⟩⟩ := hs.splittable
+  let d := (a - b).hom
+  let t : B ⊗[A] N →ₗ[A] B ⊗[A] M := -(show B ⊗[A] N →ₗ[B] B ⊗[A] M from s.rightRetraction.hom).restrictScalars A
+  have hd (z : B ⊗[A] M) : d.lTensor B z = (F.map a).hom z - (F.map b).hom z := by
+    change (a.hom - b.hom).lTensor B z = _
+    rw [LinearMap.lTensor_sub]
+    rfl
+  have ht (z) : d.lTensor B (t (d.lTensor B z)) = d.lTensor B z := by
+    have ht' : t (d.lTensor B z) = z - (show B ⊗[A] M from j.hom (s.leftRetraction.hom z)) := by
+      rw [hd]
+      change -s.rightRetraction.hom (_ - _) = _
+      rw [map_sub, neg_sub]
+      exact congrArg₂ (· - ·) (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
+        s.bottom_rightRetraction) z) (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
+        s.top_rightRetraction) z)
+    rw [ht', map_sub, sub_eq_self, hd]
+    exact sub_eq_zero.mpr (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom s.condition) _)
+  let i := ModuleCat.ofHom d.ker.subtype
+  have hi := ModuleCat.isLimitKernelFork i (a - b) (LinearMap.exact_subtype_ker_map d)
+    d.ker.injective_subtype
+  have hi' := ModuleCat.isLimitKernelFork (F.map i) (F.map a - F.map b)
+    (show Function.Exact (F.map i).hom (F.map a - F.map b).hom from by
+      intro z
+      have hz : (F.map a - F.map b).hom z = d.lTensor B z := (hd z).symm
+      rw [hz]
+      exact tensorExact hp d t ht z)
+    (tensorMono hp d t ht)
+  apply preservesLimit_of_preserves_limit_cone (Preadditive.isLimitForkOfKernelFork
+    (f := a) (g := b) hi)
+  exact (isLimitMapConeForkEquiv F _).symm
+    (Preadditive.isLimitForkOfKernelFork (f := F.map a) (g := F.map b) hi')
+
+omit [Algebra A B] in
+private lemma criterionAux (f : A →+* B) :
+    let := f.toAlgebra
+    Effective A B ↔ PureMap A B := by
+  let := f.toAlgebra
+  let F := ModuleCat.extendScalars.{u,u,u} f
+  let adj := ModuleCat.extendRestrictScalarsAdj.{u} f
+  constructor
+  · intro h
+    let : (Comonad.comparison adj).IsEquivalence := h
+    let : F.Faithful := CategoryTheory.Functor.Faithful.of_iso (Comonad.comparisonForget adj)
+    intro X _ _
+    exact (ModuleCat.mono_iff_injective _).mp (adj.unit_mono_of_L_faithful (ModuleCat.of A X))
+  · intro hp
+    let : F.Faithful := ⟨by
+      intro M N a b hab
+      apply ModuleCat.hom_ext
+      ext x
+      apply hp N
+      exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom hab) ((1 : B) ⊗ₜ[A] x)⟩
+    let : F.ReflectsIsomorphisms := ⟨by
+      intro M N a ha
+      have : Mono a := F.mono_of_mono_map (f := a) inferInstance
+      have : Epi a := F.epi_of_epi_map (f := a) inferInstance
+      exact isIso_of_mono_of_epi a⟩
+    let : Comonad.HasEqualizerOfIsCosplitPair F := ⟨by intros; infer_instance⟩
+    let : Comonad.PreservesLimitOfIsCosplitPair F := ⟨fun a b _ => preserve f hp a b⟩
+    exact (Comonad.comonadicOfHasPreservesFSplitEqualizersOfReflectsIsomorphisms adj).eqv
+
+private lemma criterion : Effective A B ↔ PureMap A B := by
+  have h := criterionAux (algebraMap A B)
+  have he : (algebraMap A B).toAlgebra = (inferInstance : Algebra A B) :=
+    Algebra.algebra_ext _ _ (fun _ => rfl)
+  rw [he] at h
+  exact h
+
+private lemma divReflect (hp : PureMap A B) (a b : A)
+    (h : algebraMap A B a ∣ algebraMap A B b) : a ∣ b := by
+  let J := Ideal.span ({a} : Set A)
+  let q := Ideal.Quotient.mkₐ A J
+  have ha : q a = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr dvd_rfl)
+  obtain ⟨c,hc⟩ := h
+  have hz : (1 : B) ⊗ₜ[A] q b = 0 := by
+    calc
+      _ = (b • (1 : B)) ⊗ₜ[A] q 1 := by
+        rw [TensorProduct.smul_tmul, ← map_smul, smul_eq_mul, mul_one]
+      _ = (a • c) ⊗ₜ[A] q 1 := by rw [Algebra.smul_def, mul_one, hc, Algebra.smul_def]
+      _ = 0 := by rw [TensorProduct.smul_tmul, ← map_smul, smul_eq_mul, mul_one, ha, tmul_zero]
+  have hb : q b = 0 := hp (A ⧸ J) (hz.trans (tmul_zero (A ⧸ J) (1 : B)).symm)
+  exact Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hb)
+
+private lemma regularExample :
+    ∃ (f g : ℤ × ℤ →+* ZMod 2), ¬ Effective (f.eqLocus g) (ℤ × ℤ) := by
   let f := (Int.castRingHom (ZMod 2)).comp (RingHom.fst ℤ ℤ)
   let g := (Int.castRingHom (ZMod 2)).comp (RingHom.snd ℤ ℤ)
-  refine ⟨f, g, ?_, ?_⟩
-  · exact ⟨⟨⟨CommRingCat.of (ZMod 2), CommRingCat.ofHom f, CommRingCat.ofHom g,
-      by
-        ext x
-        exact x.property,
-      CommRingCat.equalizerForkIsLimit (CommRingCat.ofHom f) (CommRingCat.ofHom g)⟩⟩⟩
-  · intro hp
-    let R := f.eqLocus g
-    let a : R := 2
-    let b : R := ⟨(2, 0), by
-      change ((2 : ℤ) : ZMod 2) = ((0 : ℤ) : ZMod 2)
-      decide⟩
-    let I : Ideal R := Ideal.span {a}
-    let q := Ideal.Quotient.mk I
-    have ha : q a = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp))
-    have ht : (1 : ℤ × ℤ) ⊗ₜ[R] q b = 0 := by
-      change (1 : ℤ × ℤ) ⊗ₜ[R] (b • (1 : R ⧸ I)) = 0
-      rw [← TensorProduct.smul_tmul, show b • (1 : ℤ × ℤ) = a • ((1, 0) : ℤ × ℤ) from by
-        change ((2, 0) : ℤ × ℤ) * 1 = ((2, 2) : ℤ × ℤ) * (1, 0)
-        norm_num]
-      rw [TensorProduct.smul_tmul]
-      change ((1, 0) : ℤ × ℤ) ⊗ₜ[R] q a = 0
-      rw [ha, TensorProduct.tmul_zero]
-    have hq : q b = 0 := hp (R ⧸ I) (ht.trans (TensorProduct.tmul_zero _ _).symm)
-    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hq)
-    have h₁ : 2 = 2 * c.val.1 := congrArg (fun z : R => z.val.1) hc
-    have h₂ : 0 = 2 * c.val.2 := congrArg (fun z : R => z.val.2) hc
-    have hc₁ : c.val.1 = 1 := by omega
-    have hc₂ : c.val.2 = 0 := by omega
-    have he : (c.val.1 : ZMod 2) = (c.val.2 : ZMod 2) := c.property
-    rw [hc₁, hc₂] at he
-    exact (by decide : ((1 : ℤ) : ZMod 2) ≠ ((0 : ℤ) : ZMod 2)) he
+  refine ⟨f,g, fun h => ?_⟩
+  let R := f.eqLocus g
+  let a : R := ⟨(2,2), show f (2,2) = g (2,2) from rfl⟩
+  let b : R := ⟨(2,0), show f (2,0) = g (2,0) from by decide⟩
+  obtain ⟨c,hc⟩ := divReflect (criterion.mp h) a b ⟨(1,0), by rfl⟩
+  have h₁ : (2 : ℤ) = 2 * c.val.1 := congrArg (fun x : R => x.val.1) hc
+  have h₂ : (0 : ℤ) = 2 * c.val.2 := congrArg (fun x : R => x.val.2) hc
+  have he : c.val = (1,0) := Prod.ext (by change c.val.1 = 1; omega)
+    (by change c.val.2 = 0; omega)
+  have hfg : f c.val = g c.val := c.property
+  rw [he] at hfg
+  exact (by decide : f (1,0) ≠ g (1,0)) hfg
 
-private theorem productPure : PureMap ℤ (ℤ × ZMod 2) := by
-  intro X _ _
-  let p := TensorProduct.map (LinearMap.fst ℤ ℤ (ZMod 2)) (LinearMap.id : X →ₗ[ℤ] X)
-  intro x y h
-  have hh := congrArg (fun z => TensorProduct.lid ℤ X (p z)) h
-  simp only [p, TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.lid_tmul] at hh
-  rw [show LinearMap.fst ℤ ℤ (ZMod 2) (1 : ℤ × ZMod 2) = 1 from rfl] at hh
-  have hOne (z : X) := @one_smul ℤ X _ (‹Module ℤ X›.toDistribMulAction.toMulAction) z
-  exact ((hOne x).symm.trans hh).trans (hOne y)
+private lemma regularInclusion (f g : ℤ × ℤ →+* ZMod 2) :
+    IsRegularMono (CommRingCat.ofHom (algebraMap (f.eqLocus g) (ℤ × ℤ))) := by
+  refine ⟨⟨⟨CommRingCat.of (ZMod 2), CommRingCat.ofHom f, CommRingCat.ofHom g,
+    CommRingCat.hom_ext (RingHom.ext (fun x => x.property)), ?_⟩⟩⟩
+  apply Fork.IsLimit.mk'
+  intro s
+  have h (x : s.pt) : s.ι.hom x ∈ f.eqLocus g :=
+    DFunLike.congr_fun (congrArg CommRingCat.Hom.hom s.condition) x
+  refine ⟨CommRingCat.ofHom (s.ι.hom.codRestrict (f.eqLocus g) h), ?_, ?_⟩
+  · exact CommRingCat.hom_ext (RingHom.ext (fun x => rfl))
+  · intro m hm
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    exact Subtype.ext (DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hm) x)
 
-private theorem productKillsInjection :
+private lemma pureFF (h : Module.FaithfullyFlat A B) : PureMap A B := by
+  intro M _ _ x y hxy
+  apply sub_eq_zero.mp
+  apply (Module.FaithfullyFlat.one_tmul_eq_zero_iff A M (A := B) _).mp
+  rw [tmul_sub, sub_eq_zero]
+  exact hxy
+
+private lemma splitPure (p : B →ₗ[A] A) (h1 : p 1 = 1) : PureMap A B := by
+  intro M _ _ x y h
+  have he := congrArg (fun z => (TensorProduct.lid A M) (p.rTensor M z)) h
+  change TensorProduct.lid A M (p.rTensor M ((1 : B) ⊗ₜ[A] x)) =
+    TensorProduct.lid A M (p.rTensor M ((1 : B) ⊗ₜ[A] y)) at he
+  rw [LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, TensorProduct.lid_tmul,
+    TensorProduct.lid_tmul, h1, one_smul, one_smul] at he
+  exact he
+
+private lemma badTensor :
     ∃ f : ℤ →ₗ[ℤ] ℤ, Function.Injective f ∧
       ¬ Function.Injective (f.lTensor (ℤ × ZMod 2)) := by
-  let f : ℤ →ₗ[ℤ] ℤ := (2 : ℤ) • LinearMap.id
-  refine ⟨f, ?_, ?_⟩
-  · intro x y h
-    change 2 * x = 2 * y at h
-    omega
-  · intro h
-    let b : ℤ × ZMod 2 := (0, 1)
-    have hz : (f.lTensor (ℤ × ZMod 2)) (b ⊗ₜ[ℤ] (1 : ℤ)) = 0 := by
-      rw [LinearMap.lTensor_tmul]
-      change b ⊗ₜ[ℤ] ((2 : ℤ) • (1 : ℤ)) = 0
-      rw [← TensorProduct.smul_tmul, show (2 : ℤ) • b = 0 by decide, TensorProduct.zero_tmul]
-    have hh := h (hz.trans (map_zero _).symm)
-    have hb := congrArg (TensorProduct.rid ℤ (ℤ × ZMod 2)) hh
-    exact (by decide : b ≠ 0) (by simpa using hb)
+  let f := LinearMap.mul ℤ ℤ 2
+  refine ⟨f, fun x y h => mul_left_cancel₀ (by decide : (2 : ℤ) ≠ 0) h, ?_⟩
+  intro h
+  let b : ℤ × ZMod 2 := (0,1)
+  have hb : (2 : ℤ) • b = 0 := by decide
+  have hz : b ⊗ₜ[ℤ] (1 : ℤ) = 0 := by
+    apply h
+    rw [LinearMap.lTensor_tmul, map_zero]
+    change b ⊗ₜ[ℤ] ((2 : ℤ) • (1 : ℤ)) = 0
+    rw [← TensorProduct.smul_tmul, hb, zero_tmul]
+  have hb' := congrArg (TensorProduct.rid ℤ (ℤ × ZMod 2)) hz
+  rw [TensorProduct.rid_tmul, one_smul, map_zero] at hb'
+  exact (by decide : b ≠ 0) hb'
 
-private theorem effectiveIffPure (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] :
-    Effective A B ↔ PureMap A B := by
-  let P (a : Algebra A B) := @Effective.{u} A B _ _ a ↔ @PureMap.{u} A B _ _ a
-  have h : (algebraMap A B).toAlgebra = ‹Algebra A B› := toAlgebra_algebraMap
-  exact Eq.mp (congrArg P h)
-    ⟨effectivePure (algebraMap A B), pureEffective (algebraMap A B)⟩
+end OMA.S_mo_366399
 
-end OMA.PureDescent
+open OMA.S_mo_366399
 
 theorem OMA.solution : type_of% @OMA.S_mo_366399.main := by
-  open OMA.PureDescent in
-  refine ⟨?_, ?_, (effectiveIffPure _ _).mpr productPure, ?_, productKillsInjection⟩
+  refine ⟨?_, ?_, criterion.mpr (splitPure (LinearMap.fst ℤ ℤ (ZMod 2)) rfl), ?_, badTensor⟩
   · intro A B _ _ _
-    have h := effectiveIffPure A B
-    refine ⟨h, fun hf => ?_⟩
-    letI := hf
-    refine ⟨h.mpr (fun X _ _ => Module.FaithfullyFlat.tensorProduct_mk_injective X), ?_⟩
+    refine ⟨criterion, fun h => ⟨criterion.mpr (pureFF h), ?_⟩⟩
     intro X Y Z _ _ _ _ _ _ f g
     exact Module.FaithfullyFlat.lTensor_exact_iff_exact A B f g
-  · obtain ⟨f, g, hg, hp⟩ := regularNotPure
-    exact ⟨f, g, hg, fun h => hp ((effectiveIffPure _ _).mp h)⟩
-  · intro hf
-    letI := hf
-    obtain ⟨f, hi, hn⟩ := productKillsInjection
-    exact hn (Module.Flat.lTensor_preserves_injective_linearMap f hi)
+  · obtain ⟨f,g,h⟩ := regularExample
+    exact ⟨f,g,regularInclusion f g,h⟩
+  · intro h
+    obtain ⟨f,hf,hn⟩ := badTensor
+    exact hn (Module.Flat.lTensor_preserves_injective_linearMap f hf)
