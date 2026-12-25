@@ -1,109 +1,86 @@
 import OMAStatements.S_mo_365581
+open CategoryTheory AlgebraicGeometry Limits Opposite OMA.S_mo_365581
 
-open CategoryTheory CategoryTheory.Limits CategoryTheory.Category Opposite
-open AlgebraicGeometry Set
+namespace OMA_Helpers
 
-namespace OMA.P_mo_365581
+lemma avoid {X : Type} [TopologicalSpace X] {K : Set (X × X)}
+    (hc : IsCompact K)
+    (hs : ∀ z ∈ K, ∃ A : Set X, IsClopen A ∧ z.1 ∈ A ∧ z.2 ∉ A) (x : X) :
+    ∃ V : TopologicalSpace.Opens X, x ∈ V ∧ ∀ z ∈ K, z.1 ∈ V → z.2 ∉ V := by
+  refine hc.induction_on (p := fun s => ∃ V : TopologicalSpace.Opens X,
+    x ∈ V ∧ ∀ z ∈ s, z.1 ∈ V → z.2 ∉ V) ⟨⊤, trivial, by simp⟩ ?_ ?_ ?_
+  · rintro s t h ⟨V, hx, hV⟩
+    exact ⟨V, hx, fun z hz => hV z (h hz)⟩
+  · rintro s t ⟨V, hx, hV⟩ ⟨W, hy, hW⟩
+    refine ⟨V ⊓ W, ⟨hx, hy⟩, ?_⟩
+    rintro z (hz | hz) ha hb
+    · exact hV z hz ha.1 hb.1
+    · exact hW z hz ha.2 hb.2
+  · intro z hz
+    obtain ⟨A, hA, ha, hb⟩ := hs z hz
+    refine ⟨A ×ˢ Aᶜ, mem_nhdsWithin_of_mem_nhds
+      ((hA.isOpen.prod hA.isClosed.isOpen_compl).mem_nhds ⟨ha, hb⟩), ?_⟩
+    by_cases h : x ∈ A
+    · exact ⟨⟨A, hA.isOpen⟩, h, fun _ hw _ => hw.2⟩
+    · exact ⟨⟨Aᶜ, hA.isClosed.isOpen_compl⟩, h, fun _ hw hu => False.elim (hu hw.1)⟩
 
-lemma smallOpen {X : Scheme.{0}} {K : Set (X × X)} (hK : IsCompact K)
-    (hsep : ∀ z ∈ K, ∃ A : Set X, IsClopen A ∧ z.1 ∈ A ∧ z.2 ∉ A)
-    (x : X) : ∃ V : X.Opens, x ∈ V ∧ ∀ z ∈ K, ¬ (z.1 ∈ V ∧ z.2 ∈ V) := by
-  classical
-  have h (z : K) : ∃ A : Set X, IsClopen A ∧ z.val.1 ∈ A ∧ z.val.2 ∉ A :=
-    hsep z.val z.property
-  choose A hA h₁ h₂ using h
-  obtain ⟨s, hs⟩ := hK.elim_finite_subcover (fun z => A z ×ˢ (A z)ᶜ)
-    (fun z => (hA z).2.prod (hA z).1.isOpen_compl)
-    (fun z hz => mem_iUnion.mpr ⟨⟨z, hz⟩, h₁ ⟨z, hz⟩, h₂ ⟨z, hz⟩⟩)
-  let B (z : K) := if x ∈ A z then A z else (A z)ᶜ
-  have hB (z : K) : IsOpen (B z) := by
-    dsimp [B]
-    split
-    · exact (hA z).2
-    · exact (hA z).1.isOpen_compl
-  refine ⟨⟨⋂ z ∈ s, B z, isOpen_biInter_finset (fun z _ => hB z)⟩, ?_, ?_⟩
-  · change x ∈ ⋂ z ∈ s, B z
-    simp only [mem_iInter]
-    intro z _
-    by_cases hx : x ∈ A z <;> simp [B, hx]
-  · intro z hz hzV
-    obtain ⟨w, hw⟩ := mem_iUnion.mp (hs hz)
-    obtain ⟨hws, hwz⟩ := mem_iUnion.mp hw
-    change z.1 ∈ A w ∧ z.2 ∉ A w at hwz
-    change z.1 ∈ (⋂ w ∈ s, B w) ∧ z.2 ∈ (⋂ w ∈ s, B w) at hzV
-    simp only [mem_iInter] at hzV
-    by_cases hx : x ∈ A w
-    · exact hwz.2 (by simpa [B, hx] using hzV.2 w hws)
-    · exact (show z.1 ∉ A w by simpa [B, hx] using hzV.1 w hws) hwz.1
-
-end OMA.P_mo_365581
-
-open OMA.S_mo_365581 OMA.P_mo_365581
-
-theorem OMA.solution : type_of% @OMA.S_mo_365581.main := by
-  classical
-  intro F I U f K hopen het hcover hcompact hrel hsep
-  choose V hx havoid using fun i x => smallOpen (hcompact i) (hsep i) x
-  let J := Σ i, U i
-  let W (j : J) := (V j.1 j.2).toScheme
-  let e (j : J) : yoneda.obj (W j) ⟶ F.obj := chart (F := F) (f j.1) (V j.1 j.2)
-  have emono (j : J) : Mono (e j) := by
-    constructor
-    intro P α β h
-    apply hom_ext_yoneda
-    intro T γ
-    obtain ⟨a, ha⟩ := yoneda.map_surjective (γ ≫ α)
-    obtain ⟨b, hb⟩ := yoneda.map_surjective (γ ≫ β)
-    have hmaps : yoneda.map a ≫ e j = yoneda.map b ≫ e j := by
-      rw [ha, hb, assoc, assoc, h]
-    let ι := (V j.1 j.2).ι
-    change yoneda.map a ≫ yoneda.map ι ≫ f j.1 =
-      yoneda.map b ≫ yoneda.map ι ≫ f j.1 at hmaps
-    rw [← assoc, ← assoc, ← Functor.map_comp, ← Functor.map_comp] at hmaps
-    have heq : (f j.1).app (op T) (a ≫ ι) = (f j.1).app (op T) (b ≫ ι) := by
-      simpa only [yonedaEquiv_comp, yonedaEquiv_yoneda_map] using
-        congrArg (fun k => yonedaEquiv k) hmaps
-    have hab : a ≫ ι = b ≫ ι := by
-      by_contra hn
-      obtain ⟨t, ht⟩ := hrel j.1 T _ _ heq hn
-      apply havoid j.1 j.2 _ ht
-      change (a t).val ∈ V j.1 j.2 ∧ (b t).val ∈ V j.1 j.2
-      exact ⟨(a t).property, (b t).property⟩
-    have : Mono ι := inferInstanceAs (Mono (V j.1 j.2).ι)
-    rw [← ha, ← hb, (cancel_mono ι).mp hab]
-  have eopen (j : J) : IsOpenImmersion.presheaf (e j) := by
-    have hj : (show MorphismProperty Scheme from @Etale).presheaf (e j) :=
-      het j.1 (V j.1 j.2)
-    refine ⟨hj.rep, ?_⟩
-    intro A B g p q hp
-    haveI : Mono (e j) := emono j
-    exact hopen q (hj.property g p q hp) (yoneda.mono_of_mono_map hp.mono_snd_of_mono)
-  haveI loc : Presheaf.IsLocallySurjective Scheme.zariskiTopology (Sigma.desc e) := by
+lemma localRep (F : Sheaf Scheme.zariskiTopology.{0} (Type 0))
+    {J : Type} {X : J → Scheme.{0}} (f : ∀ j, yoneda.obj (X j) ⟶ F.obj)
+    (hf : ∀ j, IsOpenImmersion.presheaf (f j))
+    (hc : ∀ (T : Scheme.{0}) (g : yoneda.obj T ⟶ F.obj) (t : T),
+      ∃ (j : J) (S : Scheme.{0}) (a : S ⟶ X j) (b : S ⟶ T) (s : S),
+        b s = t ∧ yoneda.map a ≫ f j = yoneda.map b ≫ g) :
+    F.obj.IsRepresentable := by
+  have : Presheaf.IsLocallySurjective Scheme.zariskiTopology (Sigma.desc f) := by
     constructor
     intro T u
     let g : yoneda.obj T ⟶ F.obj := yonedaEquiv.symm u
-    let rep (j : J) := (eopen j).rep
-    let P (j : J) := (rep j).pullback g
-    let p (j : J) : P j ⟶ T := (rep j).snd g
-    have surj (t : T) : ∃ j s, p j s = t := by
-      obtain ⟨i, x, S, a, b, s, hs, h⟩ := hcover V hx T g t
-      let j : J := ⟨i, x⟩
-      have hl : (rep j).lift' a b h ≫ p j = b := (rep j).lift'_snd a b h
-      refine ⟨j, ((rep j).lift' a b h) s, ?_⟩
-      rw [← Scheme.Hom.comp_apply, hl, hs]
-    let cov : T.OpenCover := Scheme.Cover.mkOfCovers J P p surj
-      (fun j => (eopen j).property_snd g)
-    refine Scheme.zariskiTopology.superset_covering ?_ cov.mem_grothendieckTopology
+    let family := fun j => (hf j).rep.pullback g
+    let p : ∀ j, family j ⟶ T := fun j => (hf j).rep.snd g
+    have hm : Presieve.ofArrows family p ∈ Scheme.precoverage IsOpenImmersion T := by
+      rw [Scheme.ofArrows_mem_precoverage_iff]
+      refine ⟨?_, fun j => (hf j).property_snd g⟩
+      intro t
+      obtain ⟨j, S, a, b, s, ht, h⟩ := hc T g t
+      refine ⟨j, (hf j).rep.lift' a b h s, ?_⟩
+      rw [← Scheme.Hom.comp_apply, show _ ≫ p j = b from (hf j).rep.lift'_snd a b h, ht]
+    refine Scheme.zariskiTopology.superset_covering ?_
+      (Precoverage.generate_mem_toGrothendieck hm)
     rw [Sieve.generate_le_iff]
     rintro _ _ ⟨j⟩
-    change (Presheaf.imageSieve (Sigma.desc e) u) (p j)
-    let a := (rep j).fst' g
-    refine ⟨(Sigma.ι (fun j => yoneda.obj (W j)) j).app _ a, ?_⟩
-    have hleft : (Sigma.desc e).app (op (P j))
-        ((Sigma.ι (fun j => yoneda.obj (W j)) j).app (op (P j)) a) =
-        (e j).app (op (P j)) a := by
-      exact congrArg (fun k => k.app (op (P j)) a) (Sigma.ι_desc e j)
-    rw [hleft, ← map_yonedaEquiv (e j) a, yonedaEquiv_naturality,
-      ((rep j).isPullback' g).w, ← yonedaEquiv_naturality]
-    simp only [g, Equiv.apply_symm_apply, p]
-  exact Scheme.LocalRepresentability.isRepresentable eopen
+    let a := (hf j).rep.fst' g
+    refine ⟨(Sigma.ι (fun j => yoneda.obj (X j)) j).app _ a, ?_⟩
+    have h : yoneda.map a ≫ f j = yoneda.map (p j) ≫ g := ((hf j).rep.isPullback' g).w
+    rw [← NatTrans.comp_app_apply, Sigma.ι_desc]
+    have e := ConcreteCategory.congr_hom (NatTrans.congr_app h (op (family j))) (𝟙 (family j))
+    simp only [NatTrans.comp_app_apply, yoneda_map_app] at e
+    exact e
+  exact Scheme.LocalRepresentability.isRepresentable hf
+
+end OMA_Helpers
+
+theorem OMA.solution : type_of% @OMA.S_mo_365581.main := by
+  intro F I U f K ho he hc hk hd hs
+  choose V hx hv using fun i x => OMA_Helpers.avoid (hk i) (hs i) x
+  refine OMA_Helpers.localRep F (J := Σ i, U i)
+    (X := fun j => (show (U j.1).Opens from V j.1 j.2).toScheme)
+    (fun j => chart (F := F) (f j.1) (V j.1 j.2)) ?_ ?_
+  · rintro ⟨i, x⟩
+    let W : (U i).Opens := V i x
+    have hm : Mono (chart (F := F) (f i) W) := by
+      refine @NatTrans.mono_of_mono_app _ _ _ _ _ _ _ ?_
+      intro T
+      apply (CategoryTheory.mono_iff_injective _).mpr
+      intro a b hab
+      change T.unop ⟶ W.toScheme at a b
+      apply (cancel_mono W.ι).mp
+      by_contra hn
+      obtain ⟨t, ht⟩ := hd i T.unop (a ≫ W.ι) (b ≫ W.ι) hab hn
+      rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply] at ht
+      exact hv i x _ ht (a t).property (b t).property
+    refine ⟨(he i W).1, ?_⟩
+    intro A B g l r h
+    exact ho r ((he i W).2 g l r h) (yoneda.mono_of_mono_map (h.mono_snd_of_mono hm))
+  · intro T g t
+    obtain ⟨i, x, S, a, b, s, ht, h⟩ := hc V hx T g t
+    exact ⟨⟨i, x⟩, S, a, b, s, ht, h⟩
