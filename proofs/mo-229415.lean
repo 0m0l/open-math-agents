@@ -1,63 +1,39 @@
 import OMAStatements.S_mo_229415
 import Mathlib
 
-namespace OMA.MO229415
-
 open OMA.S_mo_229415
-
-open OMA.S_mo_229415
-
-theorem main' : 
-    ∀ (c : ℤ → ℂ) (M : ℕ), 1 ≤ M →
-      ∃ n : ℝ → ℕ, Measurable n ∧
-        ∀ x : ℝ, 1 ≤ n x ∧ n x ≤ M ∧
-          ∀ N : ℕ, 1 ≤ N → N ≤ M →
-            ‖fourierPartialSum c N x‖ ≤ ‖fourierPartialSum c (n x) x‖
-    := by
-  intro c M hM
-  have hS : ∀ N : ℕ, Measurable (fun x : ℝ => ‖OMA.S_mo_229415.fourierPartialSum c N x‖) := by
-    intro N
-    refine Continuous.measurable ?_
-    unfold OMA.S_mo_229415.fourierPartialSum
-    fun_prop
-  have key : ∀ (S : ℕ → ℝ → ℝ), (∀ N, Measurable (S N)) → ∀ M : ℕ, 1 ≤ M → ∃ n : ℝ → ℕ,
-      Measurable n ∧ Measurable (fun x => S (n x) x) ∧
-      ∀ x, 1 ≤ n x ∧ n x ≤ M ∧ ∀ N, 1 ≤ N → N ≤ M → S N x ≤ S (n x) x := by
-    intro S hS M hM
-    induction M, hM using Nat.le_induction with
-    | base =>
-      refine ⟨fun _ => 1, measurable_const, hS 1, fun x => ⟨le_refl 1, le_refl 1, fun N h1 h2 => ?_⟩⟩
-      obtain rfl : N = 1 := le_antisymm h2 h1
-      exact le_refl _
-    | succ M hM ih =>
-      obtain ⟨n, hn, hv, hp⟩ := ih
-      have hset : MeasurableSet {x : ℝ | S (n x) x < S (M + 1) x} := measurableSet_lt hv (hS (M + 1))
-      refine ⟨fun x => if S (n x) x < S (M + 1) x then M + 1 else n x,
-        Measurable.ite hset measurable_const hn, ?_, fun x => ?_⟩
-      · have he : (fun x => S (if S (n x) x < S (M + 1) x then M + 1 else n x) x) =
-            fun x => if S (n x) x < S (M + 1) x then S (M + 1) x else S (n x) x := by
-          funext x
-          split_ifs <;> rfl
-        rw [he]
-        exact Measurable.ite hset (hS (M + 1)) hv
-      · obtain ⟨h1, h2, h3⟩ := hp x
-        by_cases hlt : S (n x) x < S (M + 1) x
-        · simp only [if_pos hlt]
-          refine ⟨Nat.le_add_left 1 M, le_refl _, fun N hN1 hN2 => ?_⟩
-          rcases Nat.lt_or_ge M N with h | h
-          · obtain rfl : N = M + 1 := le_antisymm hN2 h
-            exact le_refl _
-          · exact (h3 N hN1 h).trans hlt.le
-        · simp only [if_neg hlt]
-          refine ⟨h1, Nat.le_succ_of_le h2, fun N hN1 hN2 => ?_⟩
-          rcases Nat.lt_or_ge M N with h | h
-          · obtain rfl : N = M + 1 := le_antisymm hN2 h
-            exact not_lt.mp hlt
-          · exact h3 N hN1 h
-  obtain ⟨n, hn, -, hp⟩ := key (fun N x => ‖OMA.S_mo_229415.fourierPartialSum c N x‖) hS M hM
-  exact ⟨n, hn, hp⟩
-
-end OMA.MO229415
 
 theorem OMA.solution : type_of% @OMA.S_mo_229415.main := by
-  exact OMA.MO229415.main'
+  classical
+  intro c M hM
+  have hcont : ∀ N : ℕ, Continuous (fun x : ℝ => ‖fourierPartialSum c N x‖) := by
+    intro N
+    unfold fourierPartialSum
+    first
+      | fun_prop
+      | exact continuous_norm.comp (continuous_finset_sum _ (fun k _ => continuous_const.mul
+          (Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal))))
+  have hmeas : ∀ N : ℕ, Measurable (fun x : ℝ => ‖fourierPartialSum c N x‖) :=
+    fun N => (hcont N).measurable
+  have hex : ∀ x : ℝ, ∃ n : ℕ, 1 ≤ n ∧ n ≤ M ∧ ∀ N : ℕ, 1 ≤ N → N ≤ M →
+      ‖fourierPartialSum c N x‖ ≤ ‖fourierPartialSum c n x‖ := by
+    intro x
+    obtain ⟨n, hn, hmax⟩ := Finset.exists_max_image (Finset.Icc 1 M)
+      (fun N => ‖fourierPartialSum c N x‖) ⟨1, Finset.mem_Icc.mpr ⟨le_refl 1, hM⟩⟩
+    rw [Finset.mem_Icc] at hn
+    exact ⟨n, hn.1, hn.2, fun N h1 h2 => hmax N (Finset.mem_Icc.mpr ⟨h1, h2⟩)⟩
+  refine ⟨_, measurable_find hex (fun k => ?_), fun x => Nat.find_spec (hex x)⟩
+  show MeasurableSet {x : ℝ | 1 ≤ k ∧ k ≤ M ∧ ∀ N : ℕ, 1 ≤ N → N ≤ M →
+      ‖fourierPartialSum c N x‖ ≤ ‖fourierPartialSum c k x‖}
+  have hset : {x : ℝ | 1 ≤ k ∧ k ≤ M ∧ ∀ N : ℕ, 1 ≤ N → N ≤ M →
+      ‖fourierPartialSum c N x‖ ≤ ‖fourierPartialSum c k x‖} =
+      {_x : ℝ | 1 ≤ k ∧ k ≤ M} ∩ ⋂ N : ℕ, ⋂ (_ : 1 ≤ N), ⋂ (_ : N ≤ M),
+        {x : ℝ | ‖fourierPartialSum c N x‖ ≤ ‖fourierPartialSum c k x‖} := by
+    ext x
+    simp only [Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_iInter]
+    tauto
+  rw [hset]
+  refine MeasurableSet.inter (MeasurableSet.const _) ?_
+  refine MeasurableSet.iInter fun N => MeasurableSet.iInter fun _ =>
+    MeasurableSet.iInter fun _ => ?_
+  exact measurableSet_le (hmeas N) (hmeas k)

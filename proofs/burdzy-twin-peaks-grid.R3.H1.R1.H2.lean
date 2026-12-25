@@ -1,5 +1,8 @@
 import OMAReductions.R_burdzy_twin_peaks_grid_R3_H1_R1
 
+-- Credit: @pankajarm
+-- Shorter proof by KoaOkano.
+
 open OMA.S_burdzy_twin_peaks_grid
 
 theorem OMA.solution : OMA.R_burdzy_twin_peaks_grid_R3_H1_R1.H2 := by
