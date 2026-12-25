@@ -2,103 +2,82 @@ import OMAStatements.S_mo_221224
 import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_221224.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · -- 1. Constrained quadratic energy minimization: W⁻¹ <= sum w_i c_i^2 with exact equality iff
-    intro n hn w c hw hsum W
-    have hW_pos : 0 < W := Finset.sum_pos (fun i _ ↦ inv_pos.mpr (hw i))
-      ⟨⟨0, hn⟩, Finset.mem_univ _⟩
-    have hW_ne : W ≠ 0 := hW_pos.ne'
-    have hdiff : ∑ i : Fin n, w i * c i ^ 2 - W⁻¹ =
-        ∑ i : Fin n, w i * (c i - (w i)⁻¹ / W) ^ 2 := by
-      symm
-      have hexp : ∀ i : Fin n, w i * (c i - (w i)⁻¹ / W) ^ 2 =
-          w i * c i ^ 2 - 2 * c i / W + (w i)⁻¹ / W ^ 2 := fun i ↦ by
-        have hwi : w i ≠ 0 := (hw i).ne'
-        field_simp [hwi, hW_ne]; ring
-      calc ∑ i : Fin n, w i * (c i - (w i)⁻¹ / W) ^ 2
-          = ∑ i : Fin n, (w i * c i ^ 2 - 2 * c i / W + (w i)⁻¹ / W ^ 2) :=
-            Finset.sum_congr rfl fun i _ ↦ hexp i
-        _ = (∑ i : Fin n, w i * c i ^ 2) - (∑ i : Fin n, 2 * c i) / W +
-            (∑ i : Fin n, (w i)⁻¹) / W ^ 2 := by
-            rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_div, ← Finset.sum_div]
-        _ = ∑ i : Fin n, w i * c i ^ 2 - W⁻¹ := by
-            rw [← Finset.mul_sum, hsum, show ∑ i : Fin n, (w i)⁻¹ = W from rfl]
-            field_simp [hW_ne]; ring
-    have hnn : 0 ≤ ∑ i : Fin n, w i * (c i - (w i)⁻¹ / W) ^ 2 :=
-      Finset.sum_nonneg fun i _ ↦ mul_nonneg (hw i).le (sq_nonneg _)
-    refine ⟨by linarith, ?_⟩
-    constructor
-    · intro heq
-      have h0 : ∑ i : Fin n, w i * (c i - (w i)⁻¹ / W) ^ 2 = 0 := by linarith
+  have key : ∀ (n : ℕ) (w c h : Fin n → ℝ),
+      ∑ i : Fin n, w i * c i * h i = 0 →
+      ∑ i : Fin n, w i * (c i + h i) ^ 2 =
+        ∑ i : Fin n, w i * c i ^ 2 + ∑ i : Fin n, w i * h i ^ 2 := by
+    intro n w c h H
+    have : ∀ i, w i * (c i + h i) ^ 2 = w i * c i ^ 2 + w i * h i ^ 2 + 2 * (w i * c i * h i) := by
+      intro i; ring
+    simp_rw [this]
+    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, H]
+    ring
+  have pos : ∀ (n : ℕ) (w h : Fin n → ℝ), (∀ i, 0 < w i) → h ≠ 0 → 0 < ∑ i, w i * h i ^ 2 := by
+    intro n w h hw hh
+    obtain ⟨j, hj⟩ := Function.ne_iff.1 hh
+    refine Finset.sum_pos' (fun i _ => mul_nonneg (hw i).le (sq_nonneg _)) ⟨j, Finset.mem_univ _, ?_⟩
+    exact mul_pos (hw j) (lt_of_le_of_ne (sq_nonneg _) (Ne.symm (pow_ne_zero 2 hj)))
+  refine ⟨?_, ?_, ?_, key⟩
+  · intro n hn w c hw hc W
+    have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+    have hW : 0 < W := Finset.sum_pos (fun i _ => inv_pos.2 (hw i)) Finset.univ_nonempty
+    set d : Fin n → ℝ := fun i => (w i)⁻¹ / W with hd
+    have hds : ∑ i, d i = 1 := by
+      simp only [hd]
+      rw [← Finset.sum_div]
+      exact div_self hW.ne'
+    have hwd : ∀ i, w i * d i = W⁻¹ := by
       intro i
-      have hi := (Finset.sum_eq_zero_iff_of_nonneg
-        (fun j _ ↦ mul_nonneg (hw j).le (sq_nonneg _))).mp h0 i (Finset.mem_univ i)
-      have hsq0 : (c i - (w i)⁻¹ / W) ^ 2 = 0 :=
-        (mul_eq_zero.mp hi).resolve_left (hw i).ne'
-      exact sub_eq_zero.mp (eq_zero_of_pow_eq_zero hsq0)
-    · intro hopt
-      have h0 : ∑ i : Fin n, w i * (c i - (w i)⁻¹ / W) ^ 2 = 0 :=
-        Finset.sum_eq_zero fun i _ ↦ by rw [hopt i, sub_self]; ring
+      simp only [hd]
+      have := (hw i).ne'
+      field_simp
+    have horth : ∑ i, w i * d i * (c i - d i) = 0 := by
+      simp_rw [hwd]
+      rw [← Finset.mul_sum, Finset.sum_sub_distrib, hc, hds]
+      ring
+    have h1 := key n w d (fun i => c i - d i) horth
+    have h2 : ∑ i, w i * d i ^ 2 = W⁻¹ := by
+      have : ∀ i, w i * d i ^ 2 = W⁻¹ * d i := by
+        intro i; rw [← hwd i]; ring
+      simp_rw [this]
+      rw [← Finset.mul_sum, hds, mul_one]
+    have h3 : ∀ i, d i + (c i - d i) = c i := fun i => by ring
+    simp only [h3, h2] at h1
+    have h4 : 0 ≤ ∑ i, w i * (c i - d i) ^ 2 :=
+      Finset.sum_nonneg (fun i _ => mul_nonneg (hw i).le (sq_nonneg _))
+    refine ⟨by linarith, ?_, ?_⟩
+    · intro he i
+      by_contra hne
+      have := pos n w (fun i => c i - d i) hw (fun h => hne (sub_eq_zero.1 (congrFun h i)))
       linarith
-  · -- 2. Euler-Lagrange optimality and strict uniqueness
-    intro n w x y lam hw hel h hh
-    have hexp : ∑ i : Fin n, w i * (x i + h i - y i) ^ 2 =
-        ∑ i : Fin n, w i * (x i - y i) ^ 2 + ∑ i : Fin n, w i * h i ^ 2 := by
-      calc ∑ i : Fin n, w i * (x i + h i - y i) ^ 2
-          = ∑ i : Fin n, (w i * (x i - y i) ^ 2 + 2 * (w i * (x i - y i)) * h i + w i * h i ^ 2) :=
-            Finset.sum_congr rfl fun i _ ↦ by ring
-        _ = (∑ i : Fin n, w i * (x i - y i) ^ 2) +
-            (2 * lam) * (∑ i : Fin n, h i) + (∑ i : Fin n, w i * h i ^ 2) := by
-            rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.mul_sum]
-            congr 1; congr 1
-            refine Finset.sum_congr rfl fun i _ ↦ by rw [hel i]
-        _ = ∑ i : Fin n, w i * (x i - y i) ^ 2 + ∑ i : Fin n, w i * h i ^ 2 := by
-            rw [hh, mul_zero, add_zero]
-    refine ⟨hexp, fun hne ↦ ?_⟩
-    rw [hexp]
-    have hex : ∃ i : Fin n, h i ≠ 0 := by
-      by_contra hall; push Not at hall; exact hne (funext hall)
-    obtain ⟨i0, hi0⟩ := hex
-    have hpos : 0 < ∑ i : Fin n, w i * h i ^ 2 :=
-      lt_of_lt_of_le (mul_pos (hw i0) (sq_pos_of_ne_zero hi0))
-        (Finset.single_le_sum (fun j _ ↦ mul_nonneg (hw j).le (sq_nonneg _)) (Finset.mem_univ i0))
+    · intro he
+      have : c = d := funext he
+      rw [this, h2]
+  · intro n w x y lam hw hl h hh
+    have horth : ∑ i, w i * (x i - y i) * h i = 0 := by
+      simp_rw [hl]
+      rw [← Finset.mul_sum, hh, mul_zero]
+    have h1 := key n w (fun i => x i - y i) h horth
+    have h3 : ∀ i, x i + h i - y i = x i - y i + h i := fun i => by ring
+    simp only [h3]
+    refine ⟨h1, fun hne => ?_⟩
+    have := pos n w h hw hne
     linarith
-  · -- 3. Heat-trace positivity, monotonicity, and convexity
-    intro n hn lam Z
-    have hne : (Finset.univ : Finset (Fin n)).Nonempty := ⟨⟨0, hn⟩, Finset.mem_univ _⟩
-    refine ⟨fun t ↦ Finset.sum_pos (fun i _ ↦ Real.exp_pos _) hne, ?_, ?_⟩
-    · intro hlam t₁ t₂ ht
-      refine Finset.sum_lt_sum (fun i _ ↦ ?_) ⟨⟨0, hn⟩, Finset.mem_univ _, ?_⟩
-      · exact (Real.exp_lt_exp.mpr (by nlinarith [hlam i])).le
-      · exact Real.exp_lt_exp.mpr (by nlinarith [hlam ⟨0, hn⟩])
+  · intro n hn lam Z
+    have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+    refine ⟨fun t => Finset.sum_pos (fun i _ => Real.exp_pos _) Finset.univ_nonempty, ?_, ?_⟩
+    · intro hl t₁ t₂ ht
+      refine Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty (fun i _ => ?_)
+      apply Real.exp_lt_exp.2
+      have := mul_lt_mul_of_pos_right ht (hl i)
+      linarith
     · intro t₁ t₂
-      have hterm : ∀ i : Fin n,
-          Real.exp (-((t₁ + t₂) / 2) * lam i) ≤
-          (Real.exp (-t₁ * lam i) + Real.exp (-t₂ * lam i)) / 2 := fun i ↦ by
-        have hmid : -((t₁ + t₂) / 2) * lam i =
-            (-t₁ * lam i + (-t₂ * lam i)) / 2 := by ring
-        rw [hmid]
-        let u : ℝ := Real.exp (-t₁ * lam i / 2)
-        let v : ℝ := Real.exp (-t₂ * lam i / 2)
-        have hu2 : u ^ 2 = Real.exp (-t₁ * lam i) := by
-          dsimp [u]; rw [sq, ← Real.exp_add]; congr 1; ring
-        have hv2 : v ^ 2 = Real.exp (-t₂ * lam i) := by
-          dsimp [v]; rw [sq, ← Real.exp_add]; congr 1; ring
-        have huv : u * v = Real.exp ((-t₁ * lam i + (-t₂ * lam i)) / 2) := by
-          dsimp [u, v]; rw [← Real.exp_add]; congr 1; ring
-        rw [← huv, ← hu2, ← hv2]
-        nlinarith [sq_nonneg (u - v)]
-      calc ∑ i : Fin n, Real.exp (-((t₁ + t₂) / 2) * lam i)
-          ≤ ∑ i : Fin n, (Real.exp (-t₁ * lam i) + Real.exp (-t₂ * lam i)) / 2 :=
-            Finset.sum_le_sum fun i _ ↦ hterm i
-        _ = (Z t₁ + Z t₂) / 2 := by rw [← Finset.sum_div, Finset.sum_add_distrib]
-  · -- 4. Pythagorean energy orthogonality
-    intro n w c h horth
-    calc ∑ i : Fin n, w i * (c i + h i) ^ 2
-        = ∑ i : Fin n, (w i * c i ^ 2 + 2 * (w i * c i * h i) + w i * h i ^ 2) :=
-          Finset.sum_congr rfl fun i _ ↦ by ring
-      _ = (∑ i : Fin n, w i * c i ^ 2) + 2 * (∑ i : Fin n, w i * c i * h i) +
-          (∑ i : Fin n, w i * h i ^ 2) := by
-          rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.mul_sum]
-      _ = ∑ i : Fin n, w i * c i ^ 2 + ∑ i : Fin n, w i * h i ^ 2 := by
-          rw [horth, mul_zero, add_zero]
+      simp only [Z]
+      rw [← Finset.sum_add_distrib, Finset.sum_div]
+      refine Finset.sum_le_sum (fun i _ => ?_)
+      have e : ∀ t : ℝ, Real.exp (-t * lam i) = Real.exp (-(t/2) * lam i) ^ 2 := by
+        intro t; rw [sq, ← Real.exp_add]; congr 1; ring
+      have m : Real.exp (-((t₁ + t₂) / 2) * lam i) = Real.exp (-(t₁/2) * lam i) * Real.exp (-(t₂/2) * lam i) := by
+        rw [← Real.exp_add]; congr 1; ring
+      rw [m, e t₁, e t₂]
+      nlinarith [sq_nonneg (Real.exp (-(t₁/2) * lam i) - Real.exp (-(t₂/2) * lam i))]

@@ -1,19 +1,17 @@
 import OMAStatements.S_mo_409690
 import Mathlib.Algebra.Category.Grp.Injective
-import Mathlib.GroupTheory.Divisible
 
-private noncomputable instance : DivisibleBy (ℚ ⧸ AddSubgroup.zmultiples (1 : ℚ)) ℤ where
-  div x n := QuotientAddGroup.mk (Quotient.out x / (n : ℚ))
-  div_zero x := by simp
-  div_cancel {n} x hn := by
-    have hn' : (n : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hn
-    rw [← QuotientAddGroup.mk_zsmul, zsmul_eq_mul, mul_div_cancel₀ _ hn']
-    exact Quotient.out_eq x
+open OMA.S_mo_409690
 
 theorem OMA.solution : type_of% @OMA.S_mo_409690.main := by
-  have hinj : Module.Injective ℤ (ℚ ⧸ AddSubgroup.zmultiples (1 : ℚ)) :=
-    (Module.Baer.of_divisible (A := ℚ ⧸ AddSubgroup.zmultiples (1 : ℚ))).injective
-  refine ⟨hinj, ?_⟩
+  letI : DivisibleBy (ℚ ⧸ AddSubgroup.zmultiples (1 : ℚ)) ℤ :=
+    divisibleByOfSMulRightSurj _ _ fun {n} hn x => by
+      refine QuotientAddGroup.induction_on x fun q => ?_
+      refine ⟨QuotientAddGroup.mk (q / (n : ℚ)), ?_⟩
+      change QuotientAddGroup.mk (n • (q / (n : ℚ))) = QuotientAddGroup.mk q
+      rw [zsmul_eq_mul, mul_div_cancel₀ q (Int.cast_ne_zero.mpr hn)]
+  have hbaer : Module.Baer ℤ (ℚ ⧸ AddSubgroup.zmultiples (1 : ℚ)) :=
+    Module.Baer.of_divisible _
+  refine ⟨hbaer.injective, ?_⟩
   intro A B _ _ f hf g
-  obtain ⟨h, hh⟩ := hinj.out f hf g
-  exact ⟨h, LinearMap.ext hh⟩
+  exact hbaer.extension_property f hf g

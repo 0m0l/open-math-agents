@@ -1,169 +1,150 @@
 import OMAStatements.S_mo_252397
-import Mathlib.Tactic.Tauto
-import Mathlib.Dynamics.PeriodicPts.Lemmas
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.Order.WellFounded
+import Mathlib.Data.Set.Finite.Lemmas
 
-/-!
-Credit: @PianothShaveck (astra63-campaign5-A, gpt-6.3-astra)
+open OMA.S_mo_252397 Finset
 
-Crux. In upward-closure coordinates, the PID gates are intersection
-and union. Distributivity is exactly the mixed crossing law. In contrast
-a reversible one-way update on a finite poset cannot move any colour,
-since each orbit is a cycle. The final inversion is triangular.
--/
-
-open Finset OMA.S_mo_252397
-noncomputable section
-namespace PID
-
+section
 variable {n : ℕ}
 
-lemma below {q : Colour n} {B : Set (Fin n)} (h : B ∈ q.val) :
-    ∃ A ∈ sources q, A ⊆ B := by
-  obtain ⟨A,hA,hmin⟩ := exists_minimal_le_of_wellFoundedLT (· ∈ q.val) B h
-  exact ⟨A,hmin,hA⟩
-
-lemma le_iff (a b : Colour n) :
-    b.val ⊆ a.val ↔ ∀ B ∈ sources b, ∃ A ∈ sources a, A ⊆ B := by
-  refine ⟨fun h B hB => below (h hB.1), ?_⟩
-  intro h s hs
-  obtain ⟨B,hB,e⟩ := below (q := b) hs
-  obtain ⟨A,hA,d⟩ := h B hB
-  exact a.property.2.2 _ _ hA.1 (d.trans e)
-
-lemma wires (s : Finset (Fin n)) (hs : s.Nonempty) :
-    ∃ q : Colour n, Built q ∧ ∀ t, t ∈ q.val ↔ ∀ i ∈ s, i ∈ t := by
-  induction hs using Finset.Nonempty.cons_induction with
-  | singleton i =>
-    refine ⟨input i, .leaf i, fun t => ?_⟩
-    simp [input]
-  | cons i s hi hs ih =>
-    obtain ⟨q,hq,hmem⟩ := ih
-    refine ⟨update .joint (input i) q, .cross _ (.leaf i) hq, fun t => ?_⟩
-    change i ∈ t ∧ t ∈ q.val ↔ _
-    simp [hmem]
-
-lemma layers (s : Finset (Set (Fin n))) (hs : s.Nonempty) (he : ∅ ∉ s) :
-    ∃ q : Colour n, Built q ∧ ∀ t, t ∈ q.val ↔ ∃ A ∈ s, A ⊆ t := by
+private theorem principal (s : Finset (Fin n)) (hs : s.Nonempty) :
+    ∃ q : Colour n, Built q ∧ ∀ B, B ∈ q.val ↔ ∀ i ∈ s, i ∈ B := by
   classical
-  have one (A : Set (Fin n)) (ha : A ≠ ∅) :
-      ∃ q : Colour n, Built q ∧ ∀ t, t ∈ q.val ↔ A ⊆ t := by
-    obtain ⟨q,hq,hmem⟩ := wires A.toFinset (Set.toFinset_nonempty.mpr
-      (Set.nonempty_iff_ne_empty.mpr ha))
-    refine ⟨q,hq,fun t => ?_⟩
-    simpa [Set.subset_def] using hmem t
-  induction hs using Finset.Nonempty.cons_induction with
-  | singleton A =>
-    obtain ⟨q,hq,hmem⟩ := one A (by rintro rfl; simp at he)
-    exact ⟨q,hq,fun t => by simp [hmem]⟩
-  | cons A s hA hs ih =>
-    obtain ⟨q,hq,hmem⟩ := ih (fun h => he (mem_cons.mpr (.inr h)))
-    obtain ⟨r,hr,hrm⟩ := one A (by rintro rfl; simp at he)
-    refine ⟨update .redundant r q, .cross _ hr hq, fun t => ?_⟩
-    change t ∈ r.val ∨ t ∈ q.val ↔ _
-    simp [hrm, hmem, or_and_right, exists_or]
+  induction s using Finset.induction_on with
+  | empty => simp at hs
+  | @insert i s hi ih =>
+    rcases s.eq_empty_or_nonempty with rfl | hs
+    · exact ⟨input i, Built.leaf i, fun B => by simp [input]⟩
+    · obtain ⟨q, hq, eq⟩ := ih hs
+      refine ⟨update .joint (input i) q, Built.cross .joint (Built.leaf i) hq, ?_⟩
+      intro B
+      change (i ∈ B ∧ B ∈ q.val) ↔ _
+      simp [eq, Finset.forall_mem_insert]
 
-lemma all (a : Colour n) : Built a := by
+private theorem generated (q : Colour n) : Built q := by
   classical
-  obtain ⟨q,hq,hmem⟩ := layers a.val.toFinset
-    (Set.toFinset_nonempty.mpr ⟨_, a.property.2.1⟩) (by simpa using a.property.1)
-  have he : q = a := by
+  have join (s : Finset (Set (Fin n))) (hs : s.Nonempty)
+      (h : ∀ A ∈ s, A ∈ q.val) :
+      ∃ r : Colour n, Built r ∧ ∀ B, B ∈ r.val ↔ ∃ A ∈ s, A ⊆ B := by
+    induction s using Finset.induction_on with
+    | empty => simp at hs
+    | @insert A s hA ih =>
+      have hmem := h A (Finset.mem_insert_self _ _)
+      have hn : A.Nonempty := Set.nonempty_iff_ne_empty.mpr
+        (fun e => q.property.1 (e ▸ hmem))
+      obtain ⟨i, hi⟩ := hn
+      obtain ⟨a, ha, ea⟩ := principal (Finset.univ.filter (· ∈ A))
+        ⟨i, by simp [hi]⟩
+      have pa (B : Set (Fin n)) : B ∈ a.val ↔ A ⊆ B := by
+        simpa [Set.subset_def] using ea B
+      rcases s.eq_empty_or_nonempty with rfl | hs
+      · exact ⟨a, ha, fun B => by simpa using pa B⟩
+      · obtain ⟨b, hb, eb⟩ := ih hs (fun C hC => h C (Finset.mem_insert_of_mem hC))
+        refine ⟨update .redundant a b, Built.cross .redundant ha hb, ?_⟩
+        intro B
+        change (B ∈ a.val ∨ B ∈ b.val) ↔ _
+        rw [pa, eb]
+        simp only [Finset.mem_insert]
+        aesop
+  obtain ⟨r, hr, er⟩ := join (Finset.univ.filter (· ∈ q.val))
+    ⟨Set.univ, by simp [q.property.2.1]⟩ (fun _ h => (Finset.mem_filter.mp h).2)
+  have e : r = q := by
     apply Subtype.ext
-    ext t
-    rw [hmem]
-    exact ⟨fun ⟨A,hA,ht⟩ => a.property.2.2 _ _ (Set.mem_toFinset.mp hA) ht,
-      fun h => ⟨t, Set.mem_toFinset.mpr h, Set.Subset.rfl⟩⟩
-  exact he ▸ hq
+    ext B
+    rw [er]
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨fun ⟨A, hA, e⟩ => q.property.2.2 A B hA e, fun h => ⟨B, h, le_rfl⟩⟩
+  exact e ▸ hr
 
-open scoped Classical in
-def totals (n : ℕ) : (Colour n → ℝ) →ₗ[ℝ] (Colour n → ℝ) where
-  toFun p a := ∑ b : Colour n with a.val ⊆ b.val, p b
-  map_add' p q := by ext a; simp [sum_add_distrib]
-  map_smul' k p := by ext a; simp [mul_sum]
+private theorem finiteFix {α : Type*} [PartialOrder α] [Finite α] (f : α → α)
+    (h : ∀ a, f a ≤ a) (hf : Function.Injective f) : ∀ a, f a = a := by
+  intro a
+  refine (Finite.to_wellFoundedLT.wf : WellFounded (fun x y : α => x < y)).induction (C := fun x => f x = x) a ?_
+  intro a ih
+  by_contra hn
+  exact hn (hf (ih (f a) (lt_of_le_of_ne (h a) hn)))
 
-lemma invert (R : Colour n → ℝ) : ∃! p, reads R p := by
+private theorem uniqueRead (R : Colour n → ℝ) : ∃! atoms, reads R atoms := by
   classical
-  have inj : Function.Injective (totals n) := by
-    intro f g h
-    by_contra ne
-    obtain ⟨x,hx,maxx⟩ := exists_maximal_of_wellFoundedGT (fun a => f a ≠ g a)
-      (Function.ne_iff.mp ne)
-    let s := univ.filter (fun b : Colour n => x.val ⊆ b.val)
-    have mem : x ∈ s := mem_filter.mpr ⟨mem_univ _, Set.Subset.rfl⟩
-    have same : ∑ b ∈ s.erase x, f b = ∑ b ∈ s.erase x, g b := by
-      apply sum_congr rfl
-      intro b hb
-      obtain ⟨hne,hb⟩ := mem_erase.mp hb
-      have le : x ≤ b := (mem_filter.mp hb).2
-      by_contra hbg
-      exact hne (le_antisymm (maxx hbg le) le)
-    have he : ∑ b ∈ s, f b = ∑ b ∈ s, g b := congrFun h x
-    rw [← sum_erase_add _ _ mem, ← sum_erase_add _ g mem, same] at he
-    exact hx (add_left_cancel he)
-  obtain ⟨p,hp⟩ := LinearMap.surjective_of_injective inj R
-  exact ⟨p, fun a _ => congrFun hp.symm a, fun q hq =>
-    inj ((funext fun a => (hq a (all a)).symm : totals n q = R).trans hp.symm)⟩
-
-lemma fixed {α : Type} [PartialOrder α] [Finite α] (f : α → α)
-    (hi : Function.Injective f) (h : ∀ a, a ≤ f a) (a : α) : f a = a := by
-  obtain ⟨k,hk,hper⟩ := hi.mem_periodicPts a
-  cases k with
-  | zero => omega
-  | succ k =>
-    have step (m : ℕ) : f a ≤ f^[m+1] a := by
-      induction m with
-      | zero => exact le_rfl
-      | succ m ih => rw [Function.iterate_succ_apply']; exact ih.trans (h _)
-    exact le_antisymm ((step k).trans_eq hper) (h a)
-
-lemma rigid (f : Colour n → Colour n → Colour n)
-    (h : (∀ a b, a.val ⊆ (f a b).val) ∨ (∀ a b, (f a b).val ⊆ a.val))
-    (hi : ∀ b, Function.Injective (fun a => f a b)) (a b : Colour n) : f a b = a := by
-  rcases h with h | h
-  · exact fixed (fun x => f x b) (hi b) (fun x => h x b) a
-  · exact fixed (α := (Colour n)ᵒᵈ) (fun x => f x b) (hi b) (fun x => h x b) a
-
-lemma reversible (hn : 2 ≤ n) (g : Gate) :
-    (∃ undo : Colour n → Colour n → Colour n, ∀ a b, undo (update g a b) b = a) ↔
-      g = .keep := by
-  constructor
-  · rintro ⟨u,hu⟩
-    have inj (b : Colour n) : Function.Injective (fun a => update g a b) :=
-      Function.LeftInverse.injective (g := fun a => u a b) (fun a => hu a b)
-    let i : Fin n := ⟨0, by omega⟩
-    let j : Fin n := ⟨1, by omega⟩
-    have ne : i ≠ j := by simp [i,j]
-    cases g with
-    | keep => rfl
-    | joint =>
-      have he := rigid (update .joint) (Or.inr (fun _ _ => Set.inter_subset_left)) inj
-        (input i) (input j)
-      have hm : ({i} : Set (Fin n)) ∈ (input i).val := Set.mem_singleton i
-      rw [← he] at hm
-      exact False.elim (ne (Set.mem_singleton_iff.mp hm.2).symm)
-    | redundant =>
-      have he := rigid (update .redundant) (Or.inl (fun _ _ => Set.subset_union_left)) inj
-        (input i) (input j)
-      have hm : ({j} : Set (Fin n)) ∈ (update .redundant (input i) (input j)).val :=
-        Or.inr (Set.mem_singleton j)
-      rw [he] at hm
-      exact False.elim (ne (Set.mem_singleton_iff.mp hm))
-  · rintro rfl
-    exact ⟨fun a _ => a, fun _ _ => rfl⟩
-
-end PID
-
-open PID
+  let wf : WellFounded (fun b a : Colour n => a < b) := Finite.to_wellFoundedGT.wf
+  let atoms : Colour n → ℝ := wf.fix fun a rec =>
+    R a - ∑ b : {b : Colour n // a < b}, rec b.val b.property
+  have split (f : Colour n → ℝ) (a : Colour n) :
+      (∑ b : Colour n with a.val ⊆ b.val, f b) =
+        f a + ∑ b : {b : Colour n // a < b}, f b.val := by
+    have e : (Finset.univ.filter fun b : Colour n => a.val ⊆ b.val) =
+        insert a (Finset.univ.filter fun b : Colour n => a < b) := by
+      ext b
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
+      change a ≤ b ↔ b = a ∨ a < b
+      rw [le_iff_lt_or_eq, or_comm, eq_comm]
+    rw [e, Finset.sum_insert (by simp)]
+    congr 1
+    exact Finset.sum_subtype (p := fun b : Colour n => a < b) (Finset.univ.filter fun b => a < b) (by simp) f
+  have eq (a : Colour n) :
+      atoms a = R a - ∑ b : {b : Colour n // a < b}, atoms b.val := by
+    unfold atoms
+    rw [WellFounded.fix_eq]
+  refine ⟨atoms, ?_, ?_⟩
+  · intro a _
+    rw [split, eq a, sub_add_cancel]
+  · intro other ho
+    funext a
+    induction a using wf.induction with
+    | h a ih =>
+      have h := ho a (generated a)
+      rw [split] at h
+      rw [eq a, eq_sub_iff_add_eq]
+      rw [h]
+      congr 1
+      exact Finset.sum_congr rfl (fun b _ => (ih b.val b.property).symm)
 
 theorem OMA.solution : type_of% @OMA.S_mo_252397.main := by
   intro n
-  refine ⟨le_iff, fun _ => rfl, ?_, ?_, PID.all, invert, fun _ _ _ => invert _, rigid, reversible⟩
+  refine ⟨?_, fun _ => rfl, ?_, ?_, generated, uniqueRead, ?_, ?_, ?_⟩
+  · intro a b
+    letI : WellFoundedLT (Set (Fin n)) := Finite.to_wellFoundedLT
+    constructor
+    · intro h B hB
+      obtain ⟨A, hAB, hA⟩ := exists_minimal_le_of_wellFoundedLT (· ∈ a.val) B (h hB.1)
+      exact ⟨A, hA, hAB⟩
+    · intro h B hB
+      obtain ⟨C, hCB, hC⟩ := exists_minimal_le_of_wellFoundedLT (· ∈ b.val) B hB
+      obtain ⟨A, hA, hAC⟩ := h C hC
+      exact a.property.2.2 A B hA.1 (hAC.trans hCB)
   · intro g a
-    apply Subtype.ext
-    cases g <;> simp [update]
+    cases g <;> apply Subtype.ext <;> ext B <;>
+      simp [update, Set.mem_union, Set.mem_inter_iff]
   · intro g h a b c
-    apply Subtype.ext
-    ext x
-    cases g <;> cases h <;> simp [update] <;> tauto
+    cases g <;> cases h <;> apply Subtype.ext <;> ext B <;>
+      simp only [update, Set.mem_union, Set.mem_inter_iff] <;> tauto
+  · intro m p info
+    exact uniqueRead (minimumInfo p info)
+  · intro f h hf a b
+    rcases h with h | h
+    · exact finiteFix (α := (Colour n)ᵒᵈ) (fun a => f a b) (fun a => h a b) (hf b) a
+    · exact finiteFix (fun a => f a b) (fun a => h a b) (hf b) a
+  · intro hn g
+    constructor
+    · intro ⟨undo, hu⟩
+      let i : Fin n := ⟨0, by omega⟩
+      let j : Fin n := ⟨1, by omega⟩
+      have hij : i ≠ j := by
+        intro e
+        have hv := congrArg Fin.val e
+        change (0 : ℕ) = 1 at hv
+        omega
+      have fixed (a b : Colour n) : update g a b = a := by
+        have e : update g (update g a b) b = update g a b := by
+          cases g <;> apply Subtype.ext <;> ext B <;>
+            simp only [update, Set.mem_union, Set.mem_inter_iff] <;> tauto
+        exact (hu _ _).symm.trans ((congrArg (fun c => undo c b) e).trans (hu _ _))
+      have mem (A : Set (Fin n)) :=
+        Set.ext_iff.mp (congrArg Subtype.val (fixed (input i) (input j))) A
+      cases g with
+      | keep => rfl
+      | joint => simpa [update, input, hij.symm] using mem ({i} : Set (Fin n))
+      | redundant => simpa [update, input, hij] using mem ({j} : Set (Fin n))
+    · rintro rfl
+      exact ⟨fun a _ => a, fun _ _ => rfl⟩
+
+end
