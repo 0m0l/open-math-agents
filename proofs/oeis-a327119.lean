@@ -12,9 +12,7 @@ open OMA.S_oeis_a327119
 
 theorem stage_eq : ∀ K p : ℕ, stage (K + 1) p = move 1 (down (K + 1) p)
   | 0, p => rfl
-  | K + 1, p => by
-    show stage (K + 1) (move (K + 2) p) = move 1 (down (K + 1) (move (K + 2) p))
-    exact stage_eq K _
+  | K + 1, p => stage_eq K _
 
 theorem move_one (m : ℕ) : move 1 m = A004442 m := by
   unfold move A004442
