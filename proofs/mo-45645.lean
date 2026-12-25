@@ -1,171 +1,92 @@
 import OMAStatements.S_mo_45645
-import Mathlib
 
-private lemma strip_convex (f : ℂ → ℂ) (ML MR : ℝ) (hML : 0 < ML) (hMR : 0 < MR)
-    (hfd : DiffContOnCl ℂ f (Complex.re ⁻¹' Set.Ioo (1 / 2 : ℝ) (3 / 2 : ℝ)))
-    (hB : ∃ c < Real.pi, ∃ B : ℝ,
-      Asymptotics.IsBigO
-        (Filter.comap (fun z : ℂ ↦ |z.im|) Filter.atTop ⊓
-          Filter.principal (Complex.re ⁻¹' Set.Ioo (1 / 2 : ℝ) (3 / 2 : ℝ)))
-        f (fun z ↦ Real.exp (B * Real.exp (c * |z.im|))))
-    (hL : ∀ z : ℂ, z.re = 1 / 2 → ‖f z‖ ≤ ML)
-    (hR : ∀ z : ℂ, z.re = 3 / 2 → ‖f z‖ ≤ MR)
-    (z : ℂ) (hz1 : 1 / 2 ≤ z.re) (hz2 : z.re ≤ 3 / 2) :
-    ‖f z‖ ≤ ML ^ (3 / 2 - z.re) * MR ^ (z.re - 1 / 2) := by
-  let w : ℂ → ℂ := fun s ↦
-    Complex.exp (-((3 / 2 : ℂ) - s) * (Real.log ML : ℂ) - (s - (1 / 2 : ℂ)) * (Real.log MR : ℂ))
-  have hw_norm : ∀ s : ℂ, ‖w s‖ = ML ^ (s.re - 3 / 2) * MR ^ (1 / 2 - s.re) := by
-    intro s
-    rw [Complex.norm_exp]
-    have hre : (-((3 / 2 : ℂ) - s) * (Real.log ML : ℂ) - (s - (1 / 2 : ℂ)) * (Real.log MR : ℂ)).re =
-        (s.re - 3 / 2) * Real.log ML + (1 / 2 - s.re) * Real.log MR := by
-      simp [Complex.sub_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im]
-      ring
-    rw [hre, Real.exp_add, Real.rpow_def_of_pos hML, Real.rpow_def_of_pos hMR]
-    ring_nf
-  have hw_diff : Differentiable ℂ w := by
-    fun_prop
-  let g : ℂ → ℂ := fun s ↦ f s * w s
-  have hg_fd : DiffContOnCl ℂ g (Complex.re ⁻¹' Set.Ioo (1 / 2 : ℝ) (3 / 2 : ℝ)) :=
-    ⟨hfd.differentiableOn.mul hw_diff.differentiableOn,
-     hfd.continuousOn.mul hw_diff.continuous.continuousOn⟩
-  have hg_B : ∃ c < Real.pi / ((3 / 2 : ℝ) - (1 / 2 : ℝ)), ∃ B : ℝ,
-      Asymptotics.IsBigO
-        (Filter.comap (_root_.abs ∘ Complex.im) Filter.atTop ⊓
-          Filter.principal (Complex.re ⁻¹' Set.Ioo (1 / 2 : ℝ) (3 / 2 : ℝ)))
-        g (fun s ↦ Real.exp (B * Real.exp (c * |s.im|))) := by
-    obtain ⟨c, hc, B, hO⟩ := hB
-    refine ⟨c, by norm_num; exact hc, B, ?_⟩
-    let K : ℝ := max (ML⁻¹) 1 * max (MR⁻¹) 1
-    have hw_bd : Asymptotics.IsBigO
-        (Filter.comap (_root_.abs ∘ Complex.im) Filter.atTop ⊓
-          Filter.principal (Complex.re ⁻¹' Set.Ioo (1 / 2 : ℝ) (3 / 2 : ℝ)))
-        w (fun _ : ℂ ↦ (1 : ℝ)) := by
-      refine Asymptotics.IsBigO.of_bound K ?_
-      filter_upwards [Filter.mem_inf_of_right (Filter.mem_principal_self _)] with s hs
-      rw [hw_norm, norm_one, mul_one]
-      have hs1 : (1 / 2 : ℝ) < s.re := hs.1
-      have hs2 : s.re < (3 / 2 : ℝ) := hs.2
-      have h1 : ML ^ (s.re - 3 / 2) ≤ max ML⁻¹ 1 := by
-        have hlo : -1 ≤ s.re - 3 / 2 := by linarith
-        have hhi : s.re - 3 / 2 ≤ 0 := by linarith
-        by_cases hm : 1 ≤ ML
-        · calc ML ^ (s.re - 3 / 2) ≤ ML ^ (0 : ℝ) := Real.rpow_le_rpow_of_exponent_le hm hhi
-            _ = 1 := Real.rpow_zero ML
-            _ ≤ max ML⁻¹ 1 := le_max_right _ _
-        · push Not at hm
-          calc ML ^ (s.re - 3 / 2) ≤ ML ^ (-1 : ℝ) :=
-                Real.rpow_le_rpow_of_exponent_ge hML hm.le hlo
-            _ = ML⁻¹ := Real.rpow_neg_one ML
-            _ ≤ max ML⁻¹ 1 := le_max_left _ _
-      have h2 : MR ^ (1 / 2 - s.re) ≤ max MR⁻¹ 1 := by
-        have hlo : -1 ≤ 1 / 2 - s.re := by linarith
-        have hhi : 1 / 2 - s.re ≤ 0 := by linarith
-        by_cases hm : 1 ≤ MR
-        · calc MR ^ (1 / 2 - s.re) ≤ MR ^ (0 : ℝ) := Real.rpow_le_rpow_of_exponent_le hm hhi
-            _ = 1 := Real.rpow_zero MR
-            _ ≤ max MR⁻¹ 1 := le_max_right _ _
-        · push Not at hm
-          calc MR ^ (1 / 2 - s.re) ≤ MR ^ (-1 : ℝ) :=
-                Real.rpow_le_rpow_of_exponent_ge hMR hm.le hlo
-            _ = MR⁻¹ := Real.rpow_neg_one MR
-            _ ≤ max MR⁻¹ 1 := le_max_left _ _
-      exact mul_le_mul h1 h2 (Real.rpow_nonneg hMR.le _) (le_trans zero_le_one (le_max_right _ _))
-    obtain ⟨C, hC⟩ := hO.bound
-    refine Asymptotics.IsBigO.of_bound (C * K) ?_
-    filter_upwards [hC, Filter.mem_inf_of_right (Filter.mem_principal_self _)] with s hs hsm
-    have hw_le : ‖w s‖ ≤ K := by
-      rw [hw_norm]
-      have hs1 : (1 / 2 : ℝ) < s.re := hsm.1
-      have hs2 : s.re < (3 / 2 : ℝ) := hsm.2
-      have h1 : ML ^ (s.re - 3 / 2) ≤ max ML⁻¹ 1 := by
-        have hlo : -1 ≤ s.re - 3 / 2 := by linarith
-        have hhi : s.re - 3 / 2 ≤ 0 := by linarith
-        by_cases hm : 1 ≤ ML
-        · calc ML ^ (s.re - 3 / 2) ≤ ML ^ (0 : ℝ) := Real.rpow_le_rpow_of_exponent_le hm hhi
-            _ = 1 := Real.rpow_zero ML
-            _ ≤ max ML⁻¹ 1 := le_max_right _ _
-        · push Not at hm
-          calc ML ^ (s.re - 3 / 2) ≤ ML ^ (-1 : ℝ) := Real.rpow_le_rpow_of_exponent_ge hML hm.le hlo
-            _ = ML⁻¹ := Real.rpow_neg_one ML
-            _ ≤ max ML⁻¹ 1 := le_max_left _ _
-      have h2 : MR ^ (1 / 2 - s.re) ≤ max MR⁻¹ 1 := by
-        have hlo : -1 ≤ 1 / 2 - s.re := by linarith
-        have hhi : 1 / 2 - s.re ≤ 0 := by linarith
-        by_cases hm : 1 ≤ MR
-        · calc MR ^ (1 / 2 - s.re) ≤ MR ^ (0 : ℝ) := Real.rpow_le_rpow_of_exponent_le hm hhi
-            _ = 1 := Real.rpow_zero MR
-            _ ≤ max MR⁻¹ 1 := le_max_right _ _
-        · push Not at hm
-          calc MR ^ (1 / 2 - s.re) ≤ MR ^ (-1 : ℝ) := Real.rpow_le_rpow_of_exponent_ge hMR hm.le hlo
-            _ = MR⁻¹ := Real.rpow_neg_one MR
-            _ ≤ max MR⁻¹ 1 := le_max_left _ _
-      exact mul_le_mul h1 h2 (Real.rpow_nonneg hMR.le _) (le_trans zero_le_one (le_max_right _ _))
-    have hK_nn : 0 ≤ K := mul_nonneg (le_trans zero_le_one (le_max_right _ _))
-      (le_trans zero_le_one (le_max_right _ _))
-    calc ‖g s‖ = ‖f s‖ * ‖w s‖ := norm_mul _ _
-      _ ≤ (C * ‖Real.exp (B * Real.exp (c * |s.im|))‖) * K :=
-            mul_le_mul hs hw_le (norm_nonneg _) (le_trans (norm_nonneg _) hs)
-      _ = C * K * ‖Real.exp (B * Real.exp (c * |s.im|))‖ := by ring
-  have hg_L : ∀ s : ℂ, s.re = 1 / 2 → ‖g s‖ ≤ 1 := by
-    intro s hs
-    simp only [g, norm_mul, hw_norm, hs]
-    norm_num
-    rw [Real.rpow_neg_one]
-    calc ‖f s‖ * ML⁻¹ ≤ ML * ML⁻¹ := mul_le_mul_of_nonneg_right (hL s hs) (inv_nonneg.mpr hML.le)
-      _ = 1 := mul_inv_cancel₀ hML.ne'
-  have hg_R : ∀ s : ℂ, s.re = 3 / 2 → ‖g s‖ ≤ 1 := by
-    intro s hs
-    simp only [g, norm_mul, hw_norm, hs]
-    norm_num
-    rw [Real.rpow_neg_one]
-    calc ‖f s‖ * MR⁻¹ ≤ MR * MR⁻¹ := mul_le_mul_of_nonneg_right (hR s hs) (inv_nonneg.mpr hMR.le)
-      _ = 1 := mul_inv_cancel₀ hMR.ne'
-  have hle1 : ‖g z‖ ≤ 1 :=
-    PhragmenLindelof.vertical_strip hg_fd hg_B hg_L hg_R hz1 hz2
-  simp only [g, norm_mul, hw_norm] at hle1
-  have hpos : 0 < ML ^ (3 / 2 - z.re) * MR ^ (z.re - 1 / 2) :=
-    mul_pos (Real.rpow_pos_of_pos hML _) (Real.rpow_pos_of_pos hMR _)
-  have hinv : (ML ^ (z.re - 3 / 2) * MR ^ (1 / 2 - z.re)) *
-      (ML ^ (3 / 2 - z.re) * MR ^ (z.re - 1 / 2)) = 1 := by
-    rw [show ML ^ (z.re - 3 / 2) * MR ^ (1 / 2 - z.re) *
-          (ML ^ (3 / 2 - z.re) * MR ^ (z.re - 1 / 2)) =
-        (ML ^ (z.re - 3 / 2) * ML ^ (3 / 2 - z.re)) *
-          (MR ^ (1 / 2 - z.re) * MR ^ (z.re - 1 / 2)) by ring]
-    rw [← Real.rpow_add hML, ← Real.rpow_add hMR]
-    norm_num
-  calc ‖f z‖
-      = ‖f z‖ * ((ML ^ (z.re - 3 / 2) * MR ^ (1 / 2 - z.re)) *
-          (ML ^ (3 / 2 - z.re) * MR ^ (z.re - 1 / 2))) := by rw [hinv, mul_one]
-    _ = (‖f z‖ * (ML ^ (z.re - 3 / 2) * MR ^ (1 / 2 - z.re))) *
-          (ML ^ (3 / 2 - z.re) * MR ^ (z.re - 1 / 2)) := by ring
-    _ ≤ 1 * (ML ^ (3 / 2 - z.re) * MR ^ (z.re - 1 / 2)) :=
-          mul_le_mul_of_nonneg_right hle1 hpos.le
-    _ = ML ^ (3 / 2 - z.re) * MR ^ (z.re - 1 / 2) := one_mul _
+open OMA.S_mo_45645
+open Complex Filter Set Asymptotics
 
 theorem OMA.solution : type_of% @OMA.S_mo_45645.main := by
-  refine ⟨strip_convex, ?_, ?_⟩
-  · intro f N k hN hfd hB hL hR
+  have strip : ∀ (f : ℂ → ℂ) (ML MR : ℝ), 0 < ML → 0 < MR →
+      DiffContOnCl ℂ f (Complex.re ⁻¹' Set.Ioo (1 / 2 : ℝ) (3 / 2 : ℝ)) →
+      (∃ c < Real.pi, ∃ B : ℝ, Asymptotics.IsBigO
+        (Filter.comap (fun z : ℂ ↦ |z.im|) Filter.atTop ⊓
+          Filter.principal (Complex.re ⁻¹' Set.Ioo (1 / 2 : ℝ) (3 / 2 : ℝ)))
+        f (fun z ↦ Real.exp (B * Real.exp (c * |z.im|)))) →
+      (∀ z : ℂ, z.re = 1 / 2 → ‖f z‖ ≤ ML) →
+      (∀ z : ℂ, z.re = 3 / 2 → ‖f z‖ ≤ MR) →
+      ∀ z : ℂ, 1 / 2 ≤ z.re → z.re ≤ 3 / 2 →
+        ‖f z‖ ≤ ML ^ (3 / 2 - z.re) * MR ^ (z.re - 1 / 2) := by
+    intro f ML MR hML hMR hf hg hl hr z hz₁ hz₂
+    let w : ℂ → ℂ := fun x ↦ Complex.exp (-((3 / 2 - x) * (Real.log ML : ℂ) +
+      (x - 1 / 2) * (Real.log MR : ℂ)))
+    let A : ℂ → ℝ := fun x ↦ (3 / 2 - x.re) * Real.log ML +
+      (x.re - 1 / 2) * Real.log MR
+    have hw : ∀ x, ‖w x‖ = Real.exp (-A x) := by
+      intro x
+      dsimp [w, A]
+      rw [Complex.norm_exp]
+      simp [Complex.mul_re, Complex.div_re]
+    have hratio (x : ℂ) :
+        ‖w x * f x‖ ≤ 1 ↔ ‖f x‖ ≤ Real.exp (A x) := by
+      rw [norm_mul, hw, Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _), mul_one]
+    have hwD : Differentiable ℂ w := by
+      dsimp [w]
+      fun_prop
+    have hwB (x : ℂ) (hx₁ : 1 / 2 ≤ x.re) (hx₂ : x.re ≤ 3 / 2) :
+        ‖w x‖ ≤ Real.exp (|Real.log ML| + |Real.log MR|) := by
+      rw [hw, Real.exp_le_exp]
+      have h₁ := mul_le_mul_of_nonneg_left (neg_le_abs (Real.log ML))
+        (sub_nonneg.mpr hx₂)
+      have h₂ := mul_le_mul_of_nonneg_left (neg_le_abs (Real.log MR))
+        (sub_nonneg.mpr hx₁)
+      have h₃ := mul_le_mul_of_nonneg_right (show 3 / 2 - x.re ≤ 1 by linarith)
+        (abs_nonneg (Real.log ML))
+      have h₄ := mul_le_mul_of_nonneg_right (show x.re - 1 / 2 ≤ 1 by linarith)
+        (abs_nonneg (Real.log MR))
+      dsimp [A]
+      linarith
+    have hgrowth : ∃ c < Real.pi / ((3 / 2 : ℝ) - 1 / 2), ∃ B : ℝ,
+        IsBigO (comap (fun x : ℂ ↦ |x.im|) atTop ⊓
+          𝓟 (Complex.re ⁻¹' Ioo (1 / 2 : ℝ) (3 / 2 : ℝ)))
+          (fun x ↦ w x * f x) (fun x ↦ Real.exp (B * Real.exp (c * |x.im|))) := by
+      obtain ⟨c, hc, B, hB⟩ := hg
+      refine ⟨c, by convert hc using 1 <;> ring, B, ?_⟩
+      obtain ⟨C, hC⟩ := isBigO_iff.mp hB
+      let K := Real.exp (|Real.log ML| + |Real.log MR|)
+      refine isBigO_iff.mpr ⟨K * C, ?_⟩
+      rw [eventually_inf_principal] at hC ⊢
+      filter_upwards [hC] with x hx hx'
+      have hxI : x.re ∈ Ioo (1 / 2 : ℝ) (3 / 2 : ℝ) := hx'
+      rw [norm_mul, mul_assoc]
+      exact (mul_le_mul_of_nonneg_right (hwB x hxI.1.le hxI.2.le) (norm_nonneg _)).trans
+        (mul_le_mul_of_nonneg_left (hx hx') (Real.exp_pos _).le)
+    have hn : ‖w z * f z‖ ≤ 1 := by
+      apply PhragmenLindelof.vertical_strip (hwD.diffContOnCl.smul hf) hgrowth _ _ hz₁ hz₂
+      · intro x hx
+        apply (hratio x).2
+        norm_num [A, hx, Real.exp_log hML]
+        exact hl x hx
+      · intro x hx
+        apply (hratio x).2
+        norm_num [A, hx, Real.exp_log hMR]
+        exact hr x hx
+    have h := (hratio z).1 hn
+    simpa [A, Real.rpow_def_of_pos hML, Real.rpow_def_of_pos hMR, ← Real.exp_add,
+      mul_comm (Real.log ML), mul_comm (Real.log MR)] using h
+  refine ⟨strip, ?_, ?_⟩
+  · intro f N k hN hf hg hl hr
     have hN0 : 0 < N := by linarith
-    have hlog : 0 < Real.log N := Real.log_pos hN
-    have hML : 0 < Real.sqrt N * Real.log N ^ k := mul_pos (Real.sqrt_pos.mpr hN0) (pow_pos hlog k)
-    have hMR : 0 < Real.log N ^ k := pow_pos hlog k
-    have h := strip_convex f (Real.sqrt N * Real.log N ^ k) (Real.log N ^ k) hML hMR hfd hB hL hR 1
+    have hp : 0 < Real.log N ^ k := pow_pos (Real.log_pos hN) _
+    have h := strip f (Real.sqrt N * Real.log N ^ k) (Real.log N ^ k)
+      (mul_pos (Real.sqrt_pos.2 hN0) hp) hp hf hg hl hr 1
       (by norm_num) (by norm_num)
-    have heq : (Real.sqrt N * Real.log N ^ k) ^ (3 / 2 - (1 : ℂ).re) *
-        (Real.log N ^ k) ^ ((1 : ℂ).re - 1 / 2) = N ^ (1 / 4 : ℝ) * Real.log N ^ k := by
-      have hre : (1 : ℂ).re = 1 := rfl
-      rw [hre]
-      norm_num
-      rw [Real.mul_rpow (Real.sqrt_nonneg N) (pow_nonneg hlog.le k), mul_assoc,
-        ← Real.rpow_add hMR]
-      norm_num
-      rw [Real.sqrt_eq_rpow, ← Real.rpow_mul hN0.le]
-      norm_num
-    rwa [heq] at h
-  · intro f N B m hN hfd hsp
-    have hlog : 0 < Real.log N := Real.log_pos hN
-    have hR : 0 < 1 / Real.log N := div_pos one_pos hlog
-    have h := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le m hR hfd hsp
-    rw [one_div, inv_pow, div_inv_eq_mul] at h
-    exact h
+    norm_num [Complex.one_re] at h
+    convert h using 1
+    rw [Real.mul_rpow (Real.sqrt_nonneg _) hp.le, mul_assoc, ← Real.rpow_add hp]
+    norm_num
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul hN0.le]
+    norm_num
+  · intro f N B m hN hf hb
+    have hp := Real.log_pos hN
+    have hr : 0 < 1 / Real.log N := one_div_pos.2 hp
+    have h : ‖iteratedDeriv m f 1‖ ≤ (m.factorial : ℝ) * B / (1 / Real.log N) ^ m := by
+      exact Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le m hr hf hb
+    simpa [one_div, inv_pow, div_inv_eq_mul] using h
