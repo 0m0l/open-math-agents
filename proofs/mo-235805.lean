@@ -1,145 +1,122 @@
 import OMAStatements.S_mo_235805
-import Mathlib
 
 open OMA.S_mo_235805
 
-private lemma stdHolSymp_skew (n : ℕ) (u v : Fin (2 * n) → ℂ) :
+private theorem skew (n : ℕ) (u v : Fin (2 * n) → ℂ) :
     stdHolSymp n v u = -stdHolSymp n u v := by
-  unfold stdHolSymp
-  simp only [LinearMap.coe_mk, AddHom.coe_mk, ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun i _ => by ring
+  change (∑ i : Fin n, _) = -(∑ i : Fin n, _)
+  rw [← Finset.sum_neg_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
 
-private lemma stdHolSymp_nondeg (n : ℕ) (u : Fin (2 * n) → ℂ)
+private theorem nondeg (n : ℕ) (u : Fin (2 * n) → ℂ)
     (h : ∀ w, stdHolSymp n u w = 0) : u = 0 := by
-  ext k
-  have hk : k.val < 2 * n := k.isLt
-  let i : Fin n := ⟨k.val / 2, by omega⟩
-  by_cases hev : k.val % 2 = 0
-  · let e1 : Fin (2 * n) := ⟨2 * i.val + 1, by omega⟩
-    let v1 : Fin (2 * n) → ℂ := Pi.single e1 1
-    have hval := h v1
-    unfold stdHolSymp at hval
-    simp only [LinearMap.coe_mk, AddHom.coe_mk] at hval
-    have hsum : (∑ j : Fin n,
-        (u ⟨2 * j.val, by omega⟩ * v1 ⟨2 * j.val + 1, by omega⟩ -
-         u ⟨2 * j.val + 1, by omega⟩ * v1 ⟨2 * j.val, by omega⟩)) =
-        u ⟨2 * i.val, by omega⟩ := by
-      rw [Finset.sum_eq_single i]
-      · simp [v1, e1, Fin.ext_iff]
-      · intro j _ hji
-        have h1 : (2 * j.val + 1 : ℕ) ≠ 2 * i.val + 1 := by intro h; exact hji (by ext; omega)
-        have h2 : (2 * j.val : ℕ) ≠ 2 * i.val + 1 := by omega
-        simp [v1, e1, Pi.single_apply, Fin.ext_iff, h2, show j.val ≠ i.val from fun hj => hji (Fin.ext hj)]
-      · intro hi; exact absurd (Finset.mem_univ i) hi
-    rw [hsum] at hval
-    have hidx : (⟨2 * i.val, by omega⟩ : Fin (2 * n)) = k := by ext; dsimp [i]; omega
-    rwa [hidx] at hval
-  · let e0 : Fin (2 * n) := ⟨2 * i.val, by omega⟩
-    let v0 : Fin (2 * n) → ℂ := Pi.single e0 1
-    have hval := h v0
-    unfold stdHolSymp at hval
-    simp only [LinearMap.coe_mk, AddHom.coe_mk] at hval
-    have hsum : (∑ j : Fin n,
-        (u ⟨2 * j.val, by omega⟩ * v0 ⟨2 * j.val + 1, by omega⟩ -
-         u ⟨2 * j.val + 1, by omega⟩ * v0 ⟨2 * j.val, by omega⟩)) =
-        -u ⟨2 * i.val + 1, by omega⟩ := by
-      rw [Finset.sum_eq_single i]
-      · simp [v0, e0, Fin.ext_iff]
-      · intro j _ hji
-        have h1 : (2 * j.val + 1 : ℕ) ≠ 2 * i.val := by omega
-        have h2 : (2 * j.val : ℕ) ≠ 2 * i.val := by intro h; exact hji (by ext; omega)
-        simp [v0, e0, Fin.ext_iff, h1, h2]
-      · intro hi; exact absurd (Finset.mem_univ i) hi
-    rw [hsum] at hval
-    have hidx : (⟨2 * i.val + 1, by omega⟩ : Fin (2 * n)) = k := by ext; dsimp [i]; omega
-    rw [hidx] at hval
-    exact neg_eq_zero.mp hval
+  let ev (i : Fin n) : Fin (2 * n) := ⟨2 * i.val, by omega⟩
+  let od (i : Fin n) : Fin (2 * n) := ⟨2 * i.val + 1, by omega⟩
+  have heo (i j : Fin n) : ev i ≠ od j := by
+    intro hh
+    have hh' := congrArg Fin.val hh
+    change 2 * i.val = 2 * j.val + 1 at hh'
+    omega
+  have hev {i j : Fin n} (hh : ev i = ev j) : i = j := by
+    apply Fin.ext
+    have hh' := congrArg Fin.val hh
+    change 2 * i.val = 2 * j.val at hh'
+    omega
+  have hod {i j : Fin n} (hh : od i = od j) : i = j := by
+    apply Fin.ext
+    have hh' := congrArg Fin.val hh
+    change 2 * i.val + 1 = 2 * j.val + 1 at hh'
+    omega
+  have hEven (j : Fin n) : u (ev j) = 0 := by
+    let w (k : Fin (2 * n)) : ℂ := if k = od j then 1 else 0
+    have hw := h w
+    change (∑ i : Fin n, (u (ev i) * w (od i) - u (od i) * w (ev i))) = 0 at hw
+    rw [Finset.sum_eq_single j] at hw
+    · simpa [w, heo] using hw
+    · intro i _ hij
+      simp [w, heo, show od i ≠ od j from fun hh => hij (hod hh)]
+    · simp
+  have hOdd (j : Fin n) : u (od j) = 0 := by
+    let w (k : Fin (2 * n)) : ℂ := if k = ev j then 1 else 0
+    have hw := h w
+    change (∑ i : Fin n, (u (ev i) * w (od i) - u (od i) * w (ev i))) = 0 at hw
+    rw [Finset.sum_eq_single j] at hw
+    · simpa [w, Ne.symm (heo j j)] using hw
+    · intro i _ hij
+      simp [w, Ne.symm (heo j i), show ev i ≠ ev j from fun hh => hij (hev hh)]
+    · simp
+  funext k
+  let j : Fin n := ⟨k.val / 2, by omega⟩
+  change u k = 0
+  by_cases hk : k.val % 2 = 0
+  · have hke : k = ev j := Fin.ext (by change k.val = 2 * (k.val / 2); omega)
+    rw [hke, hEven]
+  · have hko : k = od j := Fin.ext (by change k.val = 2 * (k.val / 2) + 1; omega)
+    rw [hko, hOdd]
 
-private lemma finrank_add_sympOrth (n : ℕ) (L : Submodule ℂ (Fin (2 * n) → ℂ)) :
+private theorem orth_dim (n : ℕ) (L : Submodule ℂ (Fin (2 * n) → ℂ)) :
     Module.finrank ℂ L + Module.finrank ℂ (sympOrth n L) = 2 * n := by
-  let φ : (Fin (2 * n) → ℂ) →ₗ[ℂ] Module.Dual ℂ (Fin (2 * n) → ℂ) := stdHolSymp n
-  have hφ_inj : Function.Injective φ := by
-    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-    intro u hu
-    exact stdHolSymp_nondeg n u fun w => congr_arg (fun f => f w) hu
-  have hfr_dual : Module.finrank ℂ (Module.Dual ℂ (Fin (2 * n) → ℂ)) =
-      Module.finrank ℂ (Fin (2 * n) → ℂ) := Subspace.dual_finrank_eq
-  have hφ_bij : Function.Bijective φ :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfr_dual.symm).mp hφ_inj |> fun hs =>
-      ⟨hφ_inj, hs⟩
-  let res : Module.Dual ℂ (Fin (2 * n) → ℂ) →ₗ[ℂ] Module.Dual ℂ L :=
-    L.subtype.dualMap
-  have hres_surj : Function.Surjective res := by
-    intro g
-    obtain ⟨C, hC⟩ := Submodule.exists_isCompl L
-    let eqT : (L × C) ≃ₗ[ℂ] (Fin (2 * n) → ℂ) := Submodule.prodEquivOfIsCompl L C hC
-    let gext : Module.Dual ℂ (Fin (2 * n) → ℂ) :=
-      (g.coprod 0).comp eqT.symm.toLinearMap
-    refine ⟨gext, ?_⟩
-    ext u
-    have hs : eqT.symm u.1 = (u, 0) := eqT.symm_apply_eq.mpr (by simp [eqT])
-    simp [res, gext, hs]
-  let ψ : (Fin (2 * n) → ℂ) →ₗ[ℂ] Module.Dual ℂ L :=
-    ((stdHolSymp n).flip.comp L.subtype |>.flip)
-  have hψ_eq : ψ = res.comp φ :=
-    LinearMap.ext fun _ => LinearMap.ext fun _ => rfl
-  have hψ_surj : Function.Surjective ψ := by
-    rw [hψ_eq]; exact hres_surj.comp hφ_bij.2
-  have hrn := LinearMap.finrank_range_add_finrank_ker ψ
-  rw [LinearMap.range_eq_top.mpr hψ_surj, finrank_top, Subspace.dual_finrank_eq,
-    Module.finrank_fin_fun] at hrn
-  exact hrn
+  let B := stdHolSymp n
+  have hinj : Function.Injective B := by
+    apply LinearMap.ker_eq_bot.mp
+    rw [LinearMap.ker_eq_bot']
+    intro v hv
+    apply nondeg n v
+    intro w
+    exact LinearMap.congr_fun hv w
+  have hsur : Function.Surjective B := by
+    apply LinearMap.range_eq_top.mp
+    apply Submodule.eq_top_of_finrank_eq
+    rw [LinearMap.finrank_range_of_inj hinj, Subspace.dual_finrank_eq]
+  let R := (B.flip.comp L.subtype).flip
+  have hR : Function.Surjective R := by
+    intro f
+    obtain ⟨g, hg⟩ := LinearMap.exists_extend f
+    obtain ⟨v, hv⟩ := hsur g
+    refine ⟨v, LinearMap.ext fun u => ?_⟩
+    change B v u = f u
+    rw [hv]
+    exact LinearMap.congr_fun hg u
+  have hr := R.finrank_range_add_finrank_ker
+  rw [LinearMap.range_eq_top.mpr hR, finrank_top] at hr
+  change Module.finrank ℂ (Module.Dual ℂ L) + Module.finrank ℂ (sympOrth n L) =
+    Module.finrank ℂ (Fin (2 * n) → ℂ) at hr
+  simpa [Subspace.dual_finrank_eq] using hr
 
 theorem OMA.solution : type_of% @OMA.S_mo_235805.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · -- (1) Skew-symmetry, alternating, nondegeneracy
-    intro n u v
-    refine ⟨stdHolSymp_skew n u v, ?_, stdHolSymp_nondeg n u⟩
-    unfold stdHolSymp; simp only [LinearMap.coe_mk, AddHom.coe_mk]
-    exact Finset.sum_eq_zero fun i _ => by ring
-  · -- (2) Orthogonal dimension formula and Lagrangian characterization
-    intro n L
-    have hsum := finrank_add_sympOrth n L
-    have hle_imp : L ≤ sympOrth n L → Module.finrank ℂ L ≤ n := fun hle => by
-      have h1 := Submodule.finrank_mono hle
+  have hlag (n : ℕ) (L : Submodule ℂ (Fin (2 * n) → ℂ)) :
+      L = sympOrth n L ↔ L ≤ sympOrth n L ∧ Module.finrank ℂ L = n := by
+    have hd := orth_dim n L
+    constructor
+    · intro h
+      refine ⟨h.le, ?_⟩
+      rw [← h] at hd
       omega
-    have hiff : L = sympOrth n L ↔ L ≤ sympOrth n L ∧ Module.finrank ℂ L = n := by
-      constructor
-      · intro heq
-        have hfr_eq : Module.finrank ℂ L = Module.finrank ℂ (sympOrth n L) :=
-          congr_arg (fun S : Submodule ℂ (Fin (2 * n) → ℂ) => Module.finrank ℂ S) heq
-        exact ⟨heq.le, by omega⟩
-      · rintro ⟨hle, hfr⟩
-        exact Submodule.eq_of_le_of_finrank_eq hle (by omega)
-    exact ⟨hsum, hle_imp, hiff⟩
-  · -- (3) Linear Matsushita Lagrangian fibration theorem
-    intro n b π hsurj hiso hfr
-    have hsum := finrank_add_sympOrth n (LinearMap.ker π)
-    have hrn := LinearMap.finrank_range_add_finrank_ker π
-    rw [LinearMap.range_eq_top.mpr hsurj, finrank_top, Module.finrank_fin_fun,
-      Module.finrank_fin_fun] at hrn
-    exact ⟨hfr, by omega, Submodule.eq_of_le_of_finrank_eq hiso (by omega)⟩
-  · -- (4) 4×4 skew-symmetric Pfaffian determinant formula
-    intro a b c d e f
-    dsimp only
-    have hdet : (Matrix.of ![![0, a, b, c], ![-a, 0, d, e], ![-b, -d, 0, f], ![-c, -e, -f, 0]]).det =
-        (a * f - b * e + c * d) ^ 2 := by
-      rw [Matrix.det_succ_row_zero, Fin.sum_univ_four]
-      simp only [Matrix.det_fin_three, Matrix.submatrix_apply, Matrix.of_apply,
-        Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Fin.isValue, Fin.succAbove_zero,
-        Fin.val_zero, Fin.val_one, Fin.val_two]
-      have h1 : (Fin.succAbove (1 : Fin 4) 0 : Fin 4) = 0 := by decide
-      have h2 : (Fin.succAbove (1 : Fin 4) 1 : Fin 4) = 2 := by decide
-      have h3 : (Fin.succAbove (1 : Fin 4) 2 : Fin 4) = 3 := by decide
-      have h4 : (Fin.succAbove (2 : Fin 4) 0 : Fin 4) = 0 := by decide
-      have h5 : (Fin.succAbove (2 : Fin 4) 1 : Fin 4) = 1 := by decide
-      have h6 : (Fin.succAbove (2 : Fin 4) 2 : Fin 4) = 3 := by decide
-      have h7 : (Fin.succAbove (3 : Fin 4) 0 : Fin 4) = 0 := by decide
-      have h8 : (Fin.succAbove (3 : Fin 4) 1 : Fin 4) = 1 := by decide
-      have h9 : (Fin.succAbove (3 : Fin 4) 2 : Fin 4) = 2 := by decide
-      have hv3 : ((3 : Fin 4) : ℕ) = 3 := rfl
-      have hs2 : Fin.succ (2 : Fin 3) = (3 : Fin 4) := rfl
-      rw [h1, h2, h3, h4, h5, h6, h7, h8, h9, hv3, hs2]
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-      ring
-    exact ⟨hdet, by rw [hdet]; exact ⟨fun h hz => h (by simp [hz]), fun h hz => h (sq_eq_zero_iff.mp hz)⟩⟩
+    · rintro ⟨hle, hf⟩
+      exact Submodule.eq_of_le_of_finrank_le hle (by omega)
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro n u v
+    refine ⟨skew n u v, ?_, nondeg n u⟩
+    change (∑ i : Fin n, _) = 0
+    simp [mul_comm]
+  · intro n L
+    refine ⟨orth_dim n L, ?_, hlag n L⟩
+    intro h
+    have hm := Submodule.finrank_mono h
+    have hd := orth_dim n L
+    omega
+  · intro n b π hsur hle hf
+    have hd := π.finrank_range_add_finrank_ker
+    rw [LinearMap.range_eq_top.mpr hsur, finrank_top] at hd
+    have hdim : Module.finrank ℂ (Fin b → ℂ) = b := by simp
+    have hamb : Module.finrank ℂ (Fin (2 * n) → ℂ) = 2 * n := by simp
+    exact ⟨hf, by omega, (hlag n _).2 ⟨hle, hf⟩⟩
+  · intro a b c d e f M
+    have hdet : M.det = (a * f - b * e + c * d) ^ 2 := by
+      dsimp [M]
+      simp [Matrix.det_succ_row_zero, Fin.sum_univ_succ, Matrix.submatrix_apply,
+        Matrix.of_apply, Fin.succAbove]
+      <;> ring
+    exact ⟨hdet, by rw [hdet]; simp⟩
