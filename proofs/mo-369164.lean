@@ -4,42 +4,25 @@ import Mathlib
 namespace OMA_H_S
 open MvPolynomial
 
-theorem irr {k : ℕ} (T : Fin k → Prop) [DecidablePred T] (S : Set (Fin k → ℂ))
-    (hS : ∀ x, x ∈ S ↔ ∀ i, T i → x i = 0) (P Q : MvPolynomial (Fin k) ℂ)
-    (h : ∀ x ∈ S, eval x (P * Q) = 0) :
-    (∀ x ∈ S, eval x P = 0) ∨ (∀ x ∈ S, eval x Q = 0) := by
-  let g : Fin k → MvPolynomial (Fin k) ℂ := fun i => if T i then 0 else X i
+theorem irr {k : ℕ} (S : Set (Fin k → ℂ)) (s : Finset (Fin k))
+    (hS : ∀ x, x ∈ S ↔ ∀ i ∈ s, x i = 0) :
+    S.Nonempty ∧ ∀ P Q : MvPolynomial (Fin k) ℂ, (∀ x ∈ S, eval x (P * Q) = 0) →
+      (∀ x ∈ S, eval x P = 0) ∨ (∀ x ∈ S, eval x Q = 0) := by
+  let g : Fin k → MvPolynomial (Fin k) ℂ := fun i => if i ∈ s then 0 else X i
   have ev : ∀ (R : MvPolynomial (Fin k) ℂ) x,
-      eval x (bind₁ g R) = eval (fun i => eval x (g i)) R := by
-    intro R x
-    exact eval₂Hom_bind₁ _ _ _ _
-  have mem : ∀ x, (fun i => eval x (g i)) ∈ S := by
-    intro x
-    rw [hS]
-    intro i hi
-    simp [g, hi]
+      eval x (bind₁ g R) = eval (fun i => eval x (g i)) R := fun R x => eval₂Hom_bind₁ _ _ _ _
+  have mem : ∀ x, (fun i => eval x (g i)) ∈ S := fun x => (hS _).2 fun i hi => by simp [g, hi]
   have fix : ∀ x ∈ S, (fun i => eval x (g i)) = x := by
     intro x hx
     funext i
-    by_cases hi : T i
-    · simp [g, hi, (hS x).1 hx i hi]
-    · simp [g, hi]
+    by_cases hi : i ∈ s <;> simp [g, hi, (hS x).1 hx i]
+  refine ⟨⟨_, mem 0⟩, fun P Q h => ?_⟩
   have h0 : bind₁ g P * bind₁ g Q = 0 := by
     apply MvPolynomial.funext
     intro x
     rw [← map_mul, ev, map_zero]
     exact h _ (mem x)
-  rcases mul_eq_zero.1 h0 with h1 | h1
-  · left
-    intro x hx
-    have := ev P x
-    rw [h1, map_zero, fix x hx] at this
-    exact this.symm
-  · right
-    intro x hx
-    have := ev Q x
-    rw [h1, map_zero, fix x hx] at this
-    exact this.symm
+  refine (mul_eq_zero.1 h0).imp ?_ ?_ <;> intro h1 x hx <;> rw [← fix x hx, ← ev, h1, map_zero]
 
 end OMA_H_S
 
@@ -64,27 +47,21 @@ theorem OMA.solution : type_of% @OMA.S_mo_369164.main := by
       ![d 0, 2 * p 0 * p 2 * d 0 + p 0 ^ 2 * d 2 + 2 * p 1 * d 1] := by
     intro p d
     let pr : Fin 3 → ((Fin 3 → ℂ) →L[ℂ] ℂ) := fun i => ContinuousLinearMap.proj i
-    have h : ∀ i, HasFDerivAt (fun p : Fin 3 → ℂ => p i) (pr i) p := fun i => (pr i).hasFDerivAt
+    have h := fun i => hasFDerivAt_apply (𝕜 := ℂ) i p
     have H : HasFDerivAt f (ContinuousLinearMap.pi ![pr 0,
         (2 * p 0 * p 2) • pr 0 + (p 0 ^ 2) • pr 2 + (2 * p 1) • pr 1]) p := by
       apply hasFDerivAt_pi''
       intro i
       fin_cases i
       · simpa [f] using h 0
-      · have := (((h 0).pow 2).mul (h 2)).add ((h 1).pow 2)
-        refine (this.congr_fderiv ?_).congr_of_eventuallyEq ?_
-        · apply ContinuousLinearMap.ext
-          intro v
-          simp [pr]
-          ring
-        · exact Filter.Eventually.of_forall (fun q => by simp [f])
+      · exact ((((h 0).pow 2).mul (h 2)).add ((h 1).pow 2)).congr_fderiv (by ext; simp [pr]; ring)
     rw [H.fderiv]
     funext i; fin_cases i <;> simp [pr]
   have D1 : ∀ p d : Fin 5 → ℂ, fderiv ℂ f₁ p d =
       ![d 0, d 1, p 0 * d 2 + p 2 * d 0 + p 1 * d 3 + p 3 * d 1 + 2 * p 4 * d 4] := by
     intro p d
     let pr : Fin 5 → ((Fin 5 → ℂ) →L[ℂ] ℂ) := fun i => ContinuousLinearMap.proj i
-    have h : ∀ i, HasFDerivAt (fun p : Fin 5 → ℂ => p i) (pr i) p := fun i => (pr i).hasFDerivAt
+    have h := fun i => hasFDerivAt_apply (𝕜 := ℂ) i p
     have H : HasFDerivAt f₁ (ContinuousLinearMap.pi ![pr 0, pr 1,
         p 0 • pr 2 + p 2 • pr 0 + p 1 • pr 3 + p 3 • pr 1 + (2 * p 4) • pr 4]) p := by
       apply hasFDerivAt_pi''
@@ -92,13 +69,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_369164.main := by
       fin_cases i
       · simpa [f₁] using h 0
       · simpa [f₁] using h 1
-      · have := (((h 0).mul (h 2)).add ((h 1).mul (h 3))).add ((h 4).pow 2)
-        refine (this.congr_fderiv ?_).congr_of_eventuallyEq ?_
-        · apply ContinuousLinearMap.ext
-          intro v
-          simp [pr]
-          ring
-        · exact Filter.Eventually.of_forall (fun q => by simp [f₁])
+      · exact ((((h 0).mul (h 2)).add ((h 1).mul (h 3))).add ((h 4).pow 2)).congr_fderiv
+          (by ext; simp [pr]; ring)
     rw [H.fderiv]
     funext i; fin_cases i <;> simp [pr]
   have sub : ∀ p : Fin 3 → ℂ, Function.Surjective (fderiv ℂ f p) ↔ p 0 ≠ 0 ∨ p 1 ≠ 0 := by
@@ -158,18 +130,23 @@ theorem OMA.solution : type_of% @OMA.S_mo_369164.main := by
       ring
   · intro b
     ext p
-    constructor
-    · intro hp
-      have h0 := congrFun (show f p = ![0, b] from hp) 0
-      have h1 := congrFun (show f p = ![0, b] from hp) 1
-      simp [f] at h0 h1
-      simp [h0] at h1
-      exact ⟨h0, h1⟩
-    · rintro ⟨h0, h1⟩
-      show f p = ![0, b]
-      funext i; fin_cases i <;> simp [f, h0, h1]
+    simp +contextual [f, funext_iff, Fin.forall_fin_two]
   · intro Z₀ Z₁ Z₀c Z₁c W₁
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    have h1 : Module.finrank ℂ W₁ = 1 := by
+      have hW : W₁ = Submodule.span ℂ {Pi.single 3 1} := by
+        apply le_antisymm
+        · intro x hx
+          obtain ⟨a, b, c⟩ := (show x 0 = 0 ∧ x 1 = 0 ∧ x 2 = 0 from hx)
+          rw [Submodule.mem_span_singleton]
+          refine ⟨x 3, ?_⟩
+          funext i; fin_cases i <;> simp [a, b, c]
+        · rw [Submodule.span_le, Set.singleton_subset_iff]
+          show _ ∧ _ ∧ _
+          simp
+      rw [hW]; exact finrank_span_singleton (by simp)
+    refine ⟨?_, fun h => ?_, fun h => ?_, OMA_H_S.irr Z₀c {2, 3} (by simp [Z₀c]),
+      OMA_H_S.irr Z₁c {0, 1, 2} (by simp [Z₁c]), ⟨{MvPolynomial.X 2, MvPolynomial.X 3}, ?_⟩,
+      ⟨{MvPolynomial.X 0, MvPolynomial.X 1, MvPolynomial.X 2}, ?_⟩, h1, by simp [h1]⟩
     · ext ⟨a, ω⟩
       constructor
       · rintro ⟨p, hp, hω⟩
@@ -207,58 +184,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_369164.main := by
             show ω (fderiv ℂ f 0 d) = 0
             rw [D, dec2]
             simp [h']
-    · intro h
-      have m : ((0 : Fin 2 → ℂ), (ContinuousLinearMap.proj 1 : (Fin 2 → ℂ) →L[ℂ] ℂ)) ∈ Z₁ :=
-        ⟨rfl, by show (Pi.single 0 1 : Fin 2 → ℂ) 1 = 0; simp⟩
-      have h' := (h m).2
-      have := DFunLike.congr_fun (show (ContinuousLinearMap.proj 1 : (Fin 2 → ℂ) →L[ℂ] ℂ) = 0 from h') (Pi.single 1 1)
-      simp at this
-    · intro h
-      have m : ((fun _ => 1 : Fin 2 → ℂ), (0 : (Fin 2 → ℂ) →L[ℂ] ℂ)) ∈ Z₀ := ⟨trivial, rfl⟩
-      have h' := (h m).1
-      have := congrFun (show (fun _ => 1 : Fin 2 → ℂ) = 0 from h') 0
-      simp at this
-    · refine ⟨⟨0, by simp [Z₀c]⟩, OMA_H_S.irr (fun i => i = 2 ∨ i = 3) Z₀c (fun x => ?_)⟩
-      constructor
-      · rintro ⟨a, b⟩ i (rfl | rfl) <;> assumption
-      · intro h; exact ⟨h 2 (Or.inl rfl), h 3 (Or.inr rfl)⟩
-    · refine ⟨⟨0, by simp [Z₁c]⟩, OMA_H_S.irr (fun i => i = 0 ∨ i = 1 ∨ i = 2) Z₁c (fun x => ?_)⟩
-      constructor
-      · rintro ⟨a, b, c⟩ i (rfl | rfl | rfl) <;> assumption
-      · intro h; exact ⟨h 0 (Or.inl rfl), h 1 (Or.inr (Or.inl rfl)), h 2 (Or.inr (Or.inr rfl))⟩
-    · refine ⟨{MvPolynomial.X 2, MvPolynomial.X 3}, ?_⟩
-      ext x; simp [Z₀c]
-    · refine ⟨{MvPolynomial.X 0, MvPolynomial.X 1, MvPolynomial.X 2}, ?_⟩
-      ext x; simp [Z₁c]
-    all_goals
-      have hW : W₁ = Submodule.span ℂ {Pi.single 3 1} := by
-        apply le_antisymm
-        · intro x hx
-          obtain ⟨a, b, c⟩ := (show x 0 = 0 ∧ x 1 = 0 ∧ x 2 = 0 from hx)
-          rw [Submodule.mem_span_singleton]
-          refine ⟨x 3, ?_⟩
-          funext i; fin_cases i <;> simp [a, b, c]
-        · rw [Submodule.span_le, Set.singleton_subset_iff]
-          show _ ∧ _ ∧ _
-          simp
-      have h1 : Module.finrank ℂ W₁ = 1 := by
-        rw [hW]; exact finrank_span_singleton (by simp)
-    · exact h1
-    · rw [h1, Module.finrank_fin_fun]; norm_num
+    · simpa using DFunLike.congr_fun (@h (0, .proj 1) ⟨rfl, by simp⟩).2 1
+    · simpa using congrFun (@h (1, 0) ⟨trivial, rfl⟩).1 0
+    · ext x; simp [Z₀c]
+    · ext x; simp [Z₁c]
   · apply contDiff_pi.2
     intro i
     fin_cases i <;> simp [f₁] <;> fun_prop
   · intro W Wc Wbar Mbar
-    have irrW : zarIrred Wbar := by
-      refine ⟨⟨0, by simp [Wbar]⟩, OMA_H_S.irr (fun i => i = 0 ∨ i = 1 ∨ i = 2) Wbar (fun x => ?_)⟩
-      constructor
-      · rintro ⟨a, b, c⟩ i (rfl | rfl | rfl) <;> assumption
-      · intro h; exact ⟨h 0 (Or.inl rfl), h 1 (Or.inr (Or.inl rfl)), h 2 (Or.inr (Or.inr rfl))⟩
+    have irrW : zarIrred Wbar := OMA_H_S.irr Wbar {0, 1, 2} (by simp [Wbar])
     have h3 : Module.finrank ℂ Mbar = 3 := by
       let e : Mbar ≃ₗ[ℂ] (Fin 3 → ℂ) :=
         { toFun := fun x => ![x.1 3, x.1 4, x.1 5]
-          map_add' := fun x y => by funext i; fin_cases i <;> simp
-          map_smul' := fun c x => by funext i; fin_cases i <;> simp
+          map_add' := fun x y => by simp
+          map_smul' := fun c x => by simp
           invFun := fun y => ⟨![0, 0, 0, y 0, y 1, y 2], by
             show _ ∧ _ ∧ _
             simp⟩
@@ -268,7 +207,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_369164.main := by
             funext i; fin_cases i <;> simp [a, b, c]
           right_inv := fun y => by funext i; fin_cases i <;> simp }
       rw [e.finrank_eq, Module.finrank_fin_fun]
-    refine ⟨?_, ?_, irrW, h3, by rw [h3, Module.finrank_fin_fun]⟩
+    refine ⟨?_, fun P => ⟨fun h => ?_, fun h x hx => h x ⟨hx.1, hx.2.1, hx.2.2.1⟩⟩, irrW, h3,
+      by rw [h3, Module.finrank_fin_fun]⟩
     · ext ⟨a, ω⟩
       constructor
       · rintro ⟨p, hp, hω⟩
@@ -316,17 +256,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_369164.main := by
             simp
             field_simp
             ring
-    · intro P
-      constructor
-      · intro h
-        have : ∀ x ∈ Wbar, MvPolynomial.eval x (MvPolynomial.X 5 * P) = 0 := by
-          intro x hx
-          by_cases h5 : x 5 = 0
-          · simp [h5]
-          · rw [map_mul, h x ⟨hx.1, hx.2.1, hx.2.2, h5⟩, mul_zero]
-        rcases irrW.2 _ _ this with h' | h'
-        · have := h' (Pi.single 5 1) (by show _ ∧ _ ∧ _; simp)
-          simp at this
-        · exact h'
-      · intro h x hx
-        exact h x ⟨hx.1, hx.2.1, hx.2.2.1⟩
+    · refine (irrW.2 (MvPolynomial.X 5) P fun x hx => ?_).resolve_left fun h' => ?_
+      · by_cases h5 : x 5 = 0
+        · simp [h5]
+        · rw [map_mul, h x ⟨hx.1, hx.2.1, hx.2.2, h5⟩, mul_zero]
+      · simpa using h' (Pi.single 5 1) (by simp [Wbar])

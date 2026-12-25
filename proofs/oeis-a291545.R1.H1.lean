@@ -1,6 +1,12 @@
 import OMAReductions.R_oeis_a291545_R1
 import Mathlib
 
+-- Step oeis-a291545.R1.H1: hypothesis H1 of reduction oeis-a291545.R1
+-- Credit: @vavo
+-- H1 := ∀ n : ℕ, 6 < n → (A104138 ((n + 1) / 2) + (n + 1) / 2) ∈ {k : ℕ | Admissible n k}
+
+-- Nagura, factorial valuation and gap existence lemmas adapted from the merged
+-- A291545 proof by @RoaringRagnar (blob de24656fa6dc7a8a6b53ad3d93a2e634491d204c).
 /-! Nagura’s bound, as formalized by TheLittleOne1234 in
 `proofs/OeisA110835.conjecture.R2.H1.lean` and preserved in
 `proofs/oeis-a102237.lean`. -/
@@ -699,28 +705,6 @@ private lemma admissible_of_no_prime {n k : ℕ} (hk : 3*n ≤ k) (hk₀ : 36 �
     exact valuation_sum_bound hp hk hk₀ hnp (by dsimp [b]; omega)
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 
-private lemma no_prime_of_admissible {n k p : ℕ} (had : Admissible n k) (hp : p.Prime) :
-    ¬ exceptional n k p := by
-  rintro ⟨hlo,hhi⟩
-  obtain ⟨hk,hdiv⟩ := had
-  have hin : p ∈ Icc (k-n+1) k := Finset.mem_Icc.mpr ⟨by omega,hhi⟩
-  have hd := (Finset.dvd_prod_of_mem (fun x : ℕ => x) hin).trans hdiv
-  obtain ⟨x,hx,hpD⟩ := (hp.prime.dvd_finsetProd_iff (fun x : ℕ => x)).mp hd
-  obtain ⟨hx₀,hx₁⟩ := Finset.mem_Icc.mp hx
-  obtain ⟨t,ht⟩ := hpD
-  have ht₂ : 2 ≤ t := by
-    by_contra! h
-    have ht' : t = 0 ∨ t = 1 := by omega
-    rcases ht' with h₀ | h₁ <;> simp_all <;> omega
-  have hb := Nat.mul_le_mul_left p ht₂
-  rw [← ht] at hb
-  omega
-
-end OMA.A291545
-
-namespace OMA.A291545
-open OMA.S_oeis_a291545 Finset
-
 private lemma greatest_prime_le (x : ℕ) (hx : 2 ≤ x) :
     ∃ p, p.Prime ∧ p ≤ x ∧ ∀ q, q.Prime → q ≤ x → q ≤ p := by
   have hs : x.primesLE.Nonempty := ⟨2, Nat.mem_primesLE.mpr ⟨hx,Nat.prime_two⟩⟩
@@ -753,79 +737,44 @@ private lemma gap_nonempty (j : ℕ) : (gapSet j).Nonempty := by
 private lemma first_gap_mem (j : ℕ) : A104138 j ∈ gapSet j :=
   Nat.sInf_mem (gap_nonempty j)
 
-private lemma lower_bound {n k : ℕ} (hn : 6 < n) (hk : Admissible n k) :
-    A104138 ((n+1)/2) + (n+1)/2 ≤ k := by
-  let j := (n+1)/2
-  have hk₀ := hk.1
-  obtain ⟨p,hp,hpL,hpmax⟩ := greatest_prime_le (k-j) (by dsimp [j]; omega)
-  have hgap : p ∈ gapSet j := by
-    refine ⟨hp,fun i hi hpi => ?_⟩
-    have hib := Finset.mem_Icc.mp hi
-    by_cases hh : p+i ≤ k-j
-    · have he := hpmax _ hpi hh
-      omega
-    · exact no_prime_of_admissible hk hpi ⟨by dsimp [j] at hh; omega,by omega⟩
-  have hmin : A104138 j ≤ p := Nat.sInf_le (s := gapSet j) hgap
-  change A104138 j + j ≤ k
-  omega
 
-private lemma next_prime_within_six (p : ℕ) (hp : p.Prime) (hb : p < 36) :
-    ∃ t, 1 ≤ t ∧ t ≤ 6 ∧ (p+t).Prime := by
-  have h : ∀ q : Fin 36, q.val.Prime → ∃ t : Fin 7, 1 ≤ t.val ∧ (q.val+t.val).Prime := by
-    decide +kernel
-  obtain ⟨t,ht,hprime⟩ := h ⟨p,hb⟩ hp
-  exact ⟨t.val,ht,by have := t.isLt; omega,hprime⟩
+private lemma down {n m k : ℕ} (le : n ≤ m) (h : Admissible m k) : Admissible n k := by
+  refine ⟨le.trans_lt h.1, ?_⟩
+  have sub {i j r s : ℕ} (hi : r ≤ i) (hj : j ≤ s) :
+      (∏ x ∈ Icc i j, x) ∣ ∏ x ∈ Icc r s, x := by
+    apply Finset.prod_dvd_prod_of_subset
+    exact Finset.Icc_subset_Icc hi hj
+  exact (sub (by omega) le_rfl).trans (h.2.trans (sub le_rfl (by omega)))
 
-private lemma small_gap_admissible {n p : ℕ} (hn₀ : 6 < n) (hp₀ : p < 36)
-    (hp : p ∈ gapSet ((n+1)/2)) : Admissible n (p+(n+1)/2) := by
-  obtain ⟨t,ht₀,ht₁,htp⟩ := next_prime_within_six p hp.1 hp₀
-  have hj : (n+1)/2 < t := by
-    by_contra! h
-    exact hp.2 t (Finset.mem_Icc.mpr ⟨ht₀,h⟩) htp
-  have hn₁ : n < 11 := by omega
-  have hpress : ∀ q : Fin 36, q.val.Prime →
-      (∀ i : Fin 5, 1 ≤ i.val → ¬ (q.val+i.val).Prime) → q.val = 23 ∨ q.val = 31 := by
-    decide +kernel
-  have hfour : 4 ≤ (n+1)/2 := by omega
-  have hpe := hpress ⟨p,hp₀⟩ hp.1 (fun i hi => hp.2 _ (Finset.mem_Icc.mpr ⟨hi,by omega⟩))
-  rcases hpe with he | he <;> change p = _ at he <;> subst p <;>
-    interval_cases n <;> simp only [Admissible] <;> decide +kernel
-
-end OMA.A291545
-
-namespace OMA.A291545
-open OMA.S_oeis_a291545 Finset
-
-private lemma candidate_admissible (n : ℕ) (hn : 6 < n) :
-    Admissible n (A104138 ((n+1)/2)+(n+1)/2) := by
-  let j := (n+1)/2
-  let p := A104138 j
-  have hp : p ∈ gapSet j := first_gap_mem j
-  change Admissible n (p+j)
-  by_cases hsmall : p < 36
-  · exact small_gap_admissible hn hsmall hp
-  obtain ⟨q,hq,hqp,hq5⟩ := OMA.A102237Nagura.Nagura.nagura p (by omega)
-  have qfar : p+j < q := by
-    by_contra! h
-    have bad := hp.2 (q-p) (Finset.mem_Icc.mpr ⟨by omega,by omega⟩)
-    rw [show p+(q-p)=q by omega] at bad
-    exact bad hq
-  have hn2j : n ≤ 2*j := by dsimp [j]; omega
+private lemma from_gap {p j n : ℕ} (hj : 4 ≤ j) (hp : p ∈ gapSet j)
+    (hn : n ≤ 2*j) : Admissible n (p+j) := by
+  apply down hn
+  by_cases small : p < 36
+  · have classify : ∀ t : Fin 36, t.val.Prime →
+        (∀ i : Fin 5, 1 ≤ i.val → ¬ (t.val+i.val).Prime) →
+        (t.val = 23 ∨ t.val = 31) ∧ (t.val+6).Prime := by decide +kernel
+    obtain ⟨h, six⟩ := classify ⟨p,small⟩ hp.1
+      (fun i hi => hp.2 _ (mem_Icc.mpr ⟨hi, by omega⟩))
+    have lt : j < 6 := by
+      by_contra! ge
+      exact hp.2 6 (mem_Icc.mpr ⟨by decide,ge⟩) six
+    change p = 23 ∨ p = 31 at h
+    rcases h with rfl | rfl <;> interval_cases j <;> unfold Admissible <;> decide +kernel
+  have no (x : ℕ) (hx : x.Prime) (lo : p < x) : p+j < x := by
+    by_contra! le
+    apply hp.2 (x-p) (mem_Icc.mpr ⟨by omega,by omega⟩)
+    rwa [Nat.add_sub_of_le lo.le]
+  obtain ⟨q,hq,lt,bound⟩ := OMA.A102237Nagura.Nagura.nagura p (by omega)
+  have far := no q hq lt
   apply admissible_of_no_prime (by omega) (by omega)
-  intro t ht
-  rintro ⟨hlo,hhi⟩
-  change p+j-j < t at hlo
-  have bad := hp.2 (t-p) (Finset.mem_Icc.mpr ⟨by omega,by omega⟩)
-  rw [show p+(t-p)=t by omega] at bad
-  exact bad ht
+  intro x prime ex
+  unfold exceptional at ex
+  exact (no x prime (by omega)).not_ge ex.2
 
 end OMA.A291545
 
-theorem OMA.oeis_a291545_root_proof : type_of% @OMA.S_oeis_a291545.main := by
-  intro n hn
-  exact ⟨OMA.A291545.candidate_admissible n hn,
-    fun _ hk => OMA.A291545.lower_bound hn hk⟩
+open OMA.A291545
 
--- Step H1 (membership): the first component of IsLeast in the root statement above.
-theorem OMA.solution : OMA.R_oeis_a291545_R1.H1 :=
-  fun n hn => (OMA.oeis_a291545_root_proof n hn).1
+theorem OMA.solution : OMA.R_oeis_a291545_R1.H1 := by
+  intro n hn
+  exact from_gap (by omega) (first_gap_mem ((n+1)/2)) (by omega)

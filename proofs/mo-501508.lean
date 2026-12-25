@@ -1,75 +1,59 @@
 import OMAStatements.S_mo_501508
+import Mathlib
 
-open OMA.S_mo_501508
+namespace OMA_Helpers
 
-namespace OMA.P_mo_501508
-
-def lift : ℕ → ℤ
+def U : ℕ → ℤ
   | 0 => 2
-  | n + 1 => lift n + (lift n ^ 2 + 1)
+  | n + 1 => U n + (U n ^ 2 + 1)
 
-lemma lift_dvd (n : ℕ) :
-    ((5 : ℤ) ^ (n + 1) ∣ lift n ^ 2 + 1) ∧ (5 : ℤ) ∣ lift n - 2 := by
+theorem U_prop (n : ℕ) : (5 : ℤ) ^ (n + 1) ∣ U n ^ 2 + 1 ∧ (5 : ℤ) ∣ U n - 2 := by
   induction n with
-  | zero =>
-    exact ⟨⟨1, by decide⟩, ⟨0, by decide⟩⟩
+  | zero => norm_num [U]
   | succ n ih =>
-    obtain ⟨⟨k, hk⟩, ⟨t, ht⟩⟩ := ih
-    have hu : lift n = 2 + 5 * t := by linarith
-    have hf : lift n ^ 2 + 2 * lift n + 2 = 5 * (2 + 6 * t + 5 * t ^ 2) := by
-      rw [hu]
-      ring
-    constructor
-    · refine ⟨k * (2 + 6 * t + 5 * t ^ 2), ?_⟩
-      calc
-        lift (n + 1) ^ 2 + 1 =
-            (lift n ^ 2 + 1) * (lift n ^ 2 + 2 * lift n + 2) := by
-          rw [lift]
-          ring
-        _ = 5 ^ (n + 1 + 1) * (k * (2 + 6 * t + 5 * t ^ 2)) := by
-          rw [hk, hf, pow_succ]
-          ring
-    · refine ⟨t + 5 ^ n * k, ?_⟩
-      change lift n + (lift n ^ 2 + 1) - 2 = _
-      rw [hk, pow_succ, hu]
-      ring
+    obtain ⟨h1, k, hk⟩ := ih
+    refine ⟨?_, ?_⟩
+    · have e : U (n+1) ^ 2 + 1 = (U n ^ 2 + 1) * ((U n + 1) ^ 2 + 1) := by
+        simp only [U]; ring
+      rw [e, pow_succ]
+      refine mul_dvd_mul h1 ⟨2 + 6 * k + 5 * k ^ 2, ?_⟩
+      have : U n = 5 * k + 2 := by linarith
+      rw [this]; ring
+    · have e : U (n+1) - 2 = (U n - 2) + (U n ^ 2 + 1) := by simp only [U]; ring
+      rw [e]
+      exact dvd_add ⟨k, hk⟩ (dvd_trans (dvd_pow_self 5 (by omega)) h1)
 
-end OMA.P_mo_501508
+end OMA_Helpers
 
-open OMA.P_mo_501508
-
+open OMA_Helpers in
 theorem OMA.solution : type_of% @OMA.S_mo_501508.main := by
-  refine ⟨?_, ?_, lift, rfl, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · rintro ⟨x, y, z⟩ h
-    change x ^ 2 + y ^ 2 + z ^ 2 = 0 at h
-    have hx : x ^ 2 = 0 := by linarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]
-    have hy : y ^ 2 = 0 := by linarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]
-    have hz : z ^ 2 = 0 := by linarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]
-    rw [sq_eq_zero_iff.mp hx, sq_eq_zero_iff.mp hy, sq_eq_zero_iff.mp hz]
-    rfl
-  · refine ⟨(1, 0, 1), ?_, by norm_num [minus]⟩
-    intro h
-    have h1 : (1 : ℚ) = 0 := congrArg Prod.fst h
-    exact one_ne_zero h1
-  · intro n
-    have hd := (lift_dvd n).1
-    constructor
-    · convert hd using 1
-      change lift n + (lift n ^ 2 + 1) - lift n = _
-      ring
-    · intro A _ hA
-      obtain ⟨k, hk⟩ := hd
-      have hcast : (lift n : A) ^ 2 + 1 = 0 := by
-        have h := congrArg (fun b : ℤ => (b : A)) hk
-        simpa only [Int.cast_add, Int.cast_pow, Int.cast_one, Int.cast_mul,
-          Int.cast_ofNat, hA, zero_mul] using h
-      let a : A := (lift n : A)
-      have ha : a ^ 2 = -1 := eq_neg_of_add_eq_zero_left hcast
-      intro b p
-      rcases p with ⟨x, y, z⟩
-      change (x, y, -a * (a * z)) = (x, y, z) ∧
-        (x, y, a * (-a * z)) = (x, y, z) ∧
-        x ^ 2 + y ^ 2 - (a * z) ^ 2 = x ^ 2 + y ^ 2 + z ^ 2 ∧
-        x ^ 2 + y ^ 2 + (-a * z) ^ 2 = x ^ 2 + y ^ 2 - z ^ 2
-      have hm : a * a = -1 := by simpa only [pow_two] using ha
-      simp [neg_mul, ← mul_assoc, hm, mul_pow, ha, sub_eq_add_neg]
+    simp only [OMA.S_mo_501508.plus] at h
+    have hx : x = 0 := by nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]
+    have hy : y = 0 := by nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]
+    have hz : z = 0 := by nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg z]
+    simp [hx, hy, hz]
+  · refine ⟨(1, 0, 1), by simp, ?_⟩
+    simp [OMA.S_mo_501508.minus]
+  · refine ⟨U, rfl, fun n => ⟨?_, ?_⟩⟩
+    · have e : U (n+1) - U n = U n ^ 2 + 1 := by simp only [U]; ring
+      rw [e]; exact (U_prop n).1
+    · intro A _ h5
+      obtain ⟨k, hk⟩ := (U_prop n).1
+      have ha : ((U n : A)) ^ 2 + 1 = 0 := by
+        have := congrArg (fun t : ℤ => (t : A)) hk
+        push_cast at this
+        rw [this, h5, zero_mul]
+      intro a p
+      obtain ⟨x, y, z⟩ := p
+      have ha' : a ^ 2 = -1 := by
+        show (U n : A) ^ 2 = -1
+        linear_combination ha
+      simp only [OMA.S_mo_501508.scaleZ, OMA.S_mo_501508.plus, OMA.S_mo_501508.minus,
+        Prod.mk.injEq, true_and]
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · linear_combination (-z) * ha'
+      · linear_combination (-z) * ha'
+      · linear_combination (-z ^ 2) * ha'
+      · linear_combination (z ^ 2) * ha'

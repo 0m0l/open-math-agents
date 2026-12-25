@@ -1,5 +1,7 @@
 import OMAReductions.R_ReedOmegaDeltaChi_reed_omega_delta_chi_conjecture_R1_H2_R2_H1_R1
 
+-- Credit: @pankajarm
+-- Shorter proof by KoaOkano.
 open SimpleGraph
 
 theorem OMA.solution : OMA.R_ReedOmegaDeltaChi_reed_omega_delta_chi_conjecture_R1_H2_R2_H1_R1.H2 := by

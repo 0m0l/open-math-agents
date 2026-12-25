@@ -1,91 +1,95 @@
 import OMAStatements.S_mo_260371
-import Mathlib
+
+open OMA.S_mo_260371
+
+private def matrixToEnd {A : Type} [AddCommGroup A]
+    (M : Matrix (Fin 2) (Fin 2) (AddMonoid.End A)) : AddMonoid.End (A × A) where
+  toFun p := (M 0 0 p.1 + M 0 1 p.2, M 1 0 p.1 + M 1 1 p.2)
+  map_zero' := by simp
+  map_add' p q := by
+    rcases p with ⟨x, y⟩
+    rcases q with ⟨u, v⟩
+    simp only [Prod.mk_add_mk, map_add, Prod.mk.injEq]
+    exact ⟨add_add_add_comm _ _ _ _, add_add_add_comm _ _ _ _⟩
+
+private def endToMatrix {A : Type} [AddCommGroup A]
+    (f : AddMonoid.End (A × A)) : Matrix (Fin 2) (Fin 2) (AddMonoid.End A) :=
+  fun i j =>
+    let out := if i = 0 then AddMonoidHom.fst A A else AddMonoidHom.snd A A
+    let inp := if j = 0 then AddMonoidHom.inl A A else AddMonoidHom.inr A A
+    (out.comp f).comp inp
+
+private theorem endMulApply {A : Type} [AddCommGroup A]
+    (f g : AddMonoid.End A) (x : A) : (f * g) x = f (g x) := rfl
 
 theorem OMA.solution : type_of% @OMA.S_mo_260371.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · -- 1. M_2(End A) ≃+* End(A × A)
-    intro A _
-    let toF : Matrix (Fin 2) (Fin 2) (AddMonoid.End A) → AddMonoid.End (A × A) := fun M ↦
-      { toFun := fun p ↦ (M 0 0 p.1 + M 0 1 p.2, M 1 0 p.1 + M 1 1 p.2)
-        map_zero' := by simp
-        map_add' := fun p q ↦ by ext <;> simp <;> abel }
-    let invF : AddMonoid.End (A × A) → Matrix (Fin 2) (Fin 2) (AddMonoid.End A) := fun f i j ↦
-      match i, j with
-      | 0, 0 => (AddMonoidHom.fst A A).comp (f.comp (AddMonoidHom.inl A A))
-      | 0, 1 => (AddMonoidHom.fst A A).comp (f.comp (AddMonoidHom.inr A A))
-      | 1, 0 => (AddMonoidHom.snd A A).comp (f.comp (AddMonoidHom.inl A A))
-      | 1, 1 => (AddMonoidHom.snd A A).comp (f.comp (AddMonoidHom.inr A A))
-    refine ⟨{ toFun := toF
-              invFun := invF
-              left_inv := fun M ↦ by
-                ext i j a
-                fin_cases i <;> fin_cases j
-                · change M 0 0 a + M 0 1 0 = M 0 0 a; simp
-                · change M 0 0 0 + M 0 1 a = M 0 1 a; simp
-                · change M 1 0 a + M 1 1 0 = M 1 0 a; simp
-                · change M 1 0 0 + M 1 1 a = M 1 1 a; simp
-              right_inv := fun f ↦ by
-                ext ⟨x, y⟩
-                · change (f (x, 0)).1 + (f (0, y)).1 = (f (x, y)).1
-                  have : (x, y) = (x, (0 : A)) + (0, y) := by ext <;> simp
-                  rw [this, map_add]; rfl
-                · change (f (x, 0)).2 + (f (0, y)).2 = (f (x, y)).2
-                  have : (x, y) = (x, (0 : A)) + (0, y) := by ext <;> simp
-                  rw [this, map_add]; rfl
-              map_mul' := fun M N ↦ by
-                ext ⟨x, y⟩
-                · have hl : (toF (M * N) (x, y)).1 =
-                      (M 0 0 (N 0 0 x) + M 0 1 (N 1 0 x)) + (M 0 0 (N 0 1 y) + M 0 1 (N 1 1 y)) := by
-                    change (M * N) 0 0 x + (M * N) 0 1 y = _
-                    simp only [Matrix.mul_apply, Fin.sum_univ_two, AddMonoidHom.add_apply]
-                    rfl
-                  have hr : ((toF M * toF N) (x, y)).1 =
-                      (M 0 0 (N 0 0 x) + M 0 0 (N 0 1 y)) + (M 0 1 (N 1 0 x) + M 0 1 (N 1 1 y)) := by
-                    change M 0 0 (N 0 0 x + N 0 1 y) + M 0 1 (N 1 0 x + N 1 1 y) = _
-                    simp only [map_add]
-                  rw [hl, hr]; abel
-                · have hl : (toF (M * N) (x, y)).2 =
-                      (M 1 0 (N 0 0 x) + M 1 1 (N 1 0 x)) + (M 1 0 (N 0 1 y) + M 1 1 (N 1 1 y)) := by
-                    change (M * N) 1 0 x + (M * N) 1 1 y = _
-                    simp only [Matrix.mul_apply, Fin.sum_univ_two, AddMonoidHom.add_apply]
-                    rfl
-                  have hr : ((toF M * toF N) (x, y)).2 =
-                      (M 1 0 (N 0 0 x) + M 1 0 (N 0 1 y)) + (M 1 1 (N 1 0 x) + M 1 1 (N 1 1 y)) := by
-                    change M 1 0 (N 0 0 x + N 0 1 y) + M 1 1 (N 1 0 x + N 1 1 y) = _
-                    simp only [map_add]
-                  rw [hl, hr]; abel
-              map_add' := fun M N ↦ by
-                ext ⟨x, y⟩
-                · change (M 0 0 x + N 0 0 x) + (M 0 1 y + N 0 1 y) =
-                    (M 0 0 x + M 0 1 y) + (N 0 0 x + N 0 1 y)
-                  abel
-                · change (M 1 0 x + N 1 0 x) + (M 1 1 y + N 1 1 y) =
-                    (M 1 0 x + M 1 1 y) + (N 1 0 x + N 1 1 y)
-                  abel }⟩
-  · -- 2. Non-commutativity of End(A × A) when A is nontrivial
-    intro A _ ⟨a, ha⟩
-    let φ : AddMonoid.End (A × A) := (AddMonoidHom.inl A A).comp (AddMonoidHom.snd A A)
-    let ψ : AddMonoid.End (A × A) := (AddMonoidHom.inr A A).comp (AddMonoidHom.fst A A)
-    refine ⟨φ, ψ, fun heq ↦ ?_⟩
-    have h : (φ (ψ (a, 0))).1 = (ψ (φ (a, 0))).1 :=
-      congrArg (fun f : AddMonoid.End (A × A) ↦ (f (a, 0)).1) heq
-    exact ha (by change a = 0 at h; exact h)
-  · -- 3. det(K) = H => G = ker(det) * K
-    intro G H _ _ det K hsurj g
-    obtain ⟨k, hk, hdet⟩ := hsurj (det g)
-    refine ⟨k, hk, g * k⁻¹, ?_, by group⟩
-    rw [MonoidHom.mem_ker, map_mul, map_inv, hdet, mul_inv_cancel]
-  · -- 4. Subring generated by pairwise commuting elements is commutative
-    intro R _ S hcomm
-    have hstep1 : ∀ a ∈ S, ∀ y ∈ Subring.closure S, a * y = y * a := fun a ha y hy ↦ by
-      refine Subring.closure_induction ?_ (by simp) (by simp)
-        (fun u v _ _ hu hv ↦ by rw [mul_add, add_mul, hu, hv])
-        (fun u _ hu ↦ by rw [mul_neg, neg_mul, hu])
-        (fun u v _ _ hu hv ↦ by rw [← mul_assoc, hu, mul_assoc, hv, ← mul_assoc]) hy
-      intro b hb; exact hcomm a ha b hb
-    intro x hx y hy
-    refine Subring.closure_induction ?_ (by simp) (by simp)
-      (fun u v _ _ hu hv ↦ by rw [add_mul, mul_add, hu, hv])
-      (fun u _ hu ↦ by rw [neg_mul, mul_neg, hu])
-      (fun u v _ _ hu hv ↦ by rw [mul_assoc, hv, ← mul_assoc, hu, mul_assoc]) hx
-    intro a ha; exact hstep1 a ha y hy
+  · intro A _
+    refine ⟨{
+      toFun := matrixToEnd
+      invFun := endToMatrix
+      left_inv := ?_
+      right_inv := ?_
+      map_mul' := ?_
+      map_add' := ?_ }⟩
+    · intro M
+      ext i j x
+      fin_cases i <;> fin_cases j
+      · change M 0 0 x + M 0 1 0 = M 0 0 x
+        simp
+      · change M 0 0 0 + M 0 1 x = M 0 1 x
+        simp
+      · change M 1 0 x + M 1 1 0 = M 1 0 x
+        simp
+      · change M 1 0 0 + M 1 1 x = M 1 1 x
+        simp
+    · intro f
+      apply AddMonoidHom.ext
+      rintro ⟨x, y⟩
+      have h := map_add f (x, 0) (0, y)
+      simp only [Prod.mk_add_mk, add_zero, zero_add] at h
+      change ((f (x, 0)).1 + (f (0, y)).1, (f (x, 0)).2 + (f (0, y)).2) =
+        f (x, y)
+      exact h.symm
+    · intro M N
+      apply AddMonoidHom.ext
+      rintro ⟨x, y⟩
+      change
+        ((M * N) 0 0 x + (M * N) 0 1 y, (M * N) 1 0 x + (M * N) 1 1 y) =
+        (M 0 0 (N 0 0 x + N 0 1 y) + M 0 1 (N 1 0 x + N 1 1 y),
+         M 1 0 (N 0 0 x + N 0 1 y) + M 1 1 (N 1 0 x + N 1 1 y))
+      simp only [Matrix.mul_apply, Fin.sum_univ_two, AddMonoidHom.add_apply,
+        endMulApply, map_add, Prod.mk.injEq]
+      exact ⟨add_add_add_comm _ _ _ _, add_add_add_comm _ _ _ _⟩
+    · intro M N
+      apply AddMonoidHom.ext
+      rintro ⟨x, y⟩
+      change
+        (((M + N) 0 0) x + ((M + N) 0 1) y, ((M + N) 1 0) x + ((M + N) 1 1) y) =
+        (M 0 0 x + M 0 1 y + (N 0 0 x + N 0 1 y),
+         M 1 0 x + M 1 1 y + (N 1 0 x + N 1 1 y))
+      simp only [Matrix.add_apply, AddMonoidHom.add_apply, Prod.mk.injEq]
+      exact ⟨add_add_add_comm _ _ _ _, add_add_add_comm _ _ _ _⟩
+  · intro A _ ⟨a, ha⟩
+    refine ⟨(AddMonoidHom.inl A A).comp (AddMonoidHom.snd A A),
+      (AddMonoidHom.inr A A).comp (AddMonoidHom.fst A A), ?_⟩
+    intro h
+    exact ha (congrArg (fun f : AddMonoid.End (A × A) => (f (a, 0)).1) h)
+  · intro G H _ _ det K h g
+    obtain ⟨k, hk, he⟩ := h (det g)
+    refine ⟨k, hk, g * k⁻¹, ?_, ?_⟩
+    · change det (g * k⁻¹) = 1
+      simp [he]
+    · simp [mul_assoc]
+  · intro R _ S h x hx y hy
+    have step (z : R) (hz : ∀ a ∈ S, Commute a z) :
+        ∀ w ∈ Subring.closure S, Commute w z := by
+      intro w hw
+      induction hw using Subring.closure_induction with
+      | mem a ha => exact hz a ha
+      | zero => exact Commute.zero_left z
+      | one => exact Commute.one_left z
+      | add a b ha hb ia ib => exact ia.add_left ib
+      | neg a ha ia => exact ia.neg_left
+      | mul a b ha hb ia ib => exact ia.mul_left ib
+    exact step y (fun a ha => (step a (fun b hb => h b hb a ha) y hy).symm) x hx
