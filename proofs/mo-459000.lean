@@ -46,12 +46,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_459000.main := by
     by
       rw [hu]
       exact MonoidalClosed.unitNatIso.app N
-  have az (M : C) : IsZero (T.obj₃ ⟶[C] (T.obj₁ ⟶[C] M)) := by
-    exact (zeroIhom hab M).of_iso
-      (MonoidalClosed.ihomCurryIso _ _ _).symm
-  have bz (M : C) : IsZero (T.obj₁ ⟶[C] (T.obj₃ ⟶[C] M)) := by
-    exact (zeroIhom hba M).of_iso
-      (MonoidalClosed.ihomCurryIso _ _ _).symm
+  have az (M : C) : IsZero (T.obj₃ ⟶[C] (T.obj₁ ⟶[C] M)) :=
+    (zeroIhom hab M).of_iso (MonoidalClosed.ihomCurryIso _ _ _).symm
+  have bz (M : C) : IsZero (T.obj₁ ⟶[C] (T.obj₃ ⟶[C] M)) :=
+    (zeroIhom hba M).of_iso (MonoidalClosed.ihomCurryIso _ _ _).symm
   have ac (M : C) := (facts (T.obj₁ ⟶[C] M)).2.1 (az M)
   have bc (M : C) := (facts (T.obj₃ ⟶[C] M)).2.2.2 (bz M)
   refine ⟨hab, hba, hb, hb', ⟨(asIso (T.obj₃ ◁ T.mor₂)).symm ≪≫ eqToIso (congrArg (T.obj₃ ⊗ ·) hu)
@@ -63,26 +61,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_459000.main := by
     letI := bc M
     exact ⟨bc M, ⟨asIso ((MonoidalClosed.pre T.mor₂).app (T.obj₃ ⟶[C] M)) ≪≫ (e _).symm⟩, bz M⟩
   · intro N
-    have h : IsIso ((MonoidalClosed.pre T.mor₁).app N) ↔ IsZero (T.obj₃ ⟶[C] N) :=
-      ⟨(facts N).2.2.1, (facts N).2.1⟩
-    have j : (∃ M : C, Nonempty (N ≅ (T.obj₁ ⟶[C] M))) ↔
-        IsZero (T.obj₃ ⟶[C] N) := by
-      constructor
-      · rintro ⟨M, ⟨i⟩⟩
-        exact (az M).of_iso ((ihom T.obj₃).mapIso i)
-      · intro hz
+    have h : _ ↔ _ := ⟨(facts N).2.2.1, (facts N).2.1⟩
+    have j : (∃ M : C, Nonempty (N ≅ (T.obj₁ ⟶[C] M))) ↔ _ :=
+      ⟨fun ⟨M, ⟨i⟩⟩ => (az M).of_iso ((ihom T.obj₃).mapIso i), fun hz => by
         letI := h.mpr hz
-        exact ⟨N, ⟨e N ≪≫ asIso ((MonoidalClosed.pre T.mor₁).app N)⟩⟩
+        exact ⟨N, ⟨e N ≪≫ asIso ((MonoidalClosed.pre T.mor₁).app N)⟩⟩⟩
     exact ⟨h.trans j.symm, j⟩
   · intro N
-    have h : IsIso ((MonoidalClosed.pre T.mor₂).app N) ↔ IsZero (T.obj₁ ⟶[C] N) :=
-      ⟨(facts N).1, (facts N).2.2.2⟩
-    have j : (∃ M : C, Nonempty (N ≅ (T.obj₃ ⟶[C] M))) ↔
-        IsZero (T.obj₁ ⟶[C] N) := by
-      constructor
-      · rintro ⟨M, ⟨i⟩⟩
-        exact (bz M).of_iso ((ihom T.obj₁).mapIso i)
-      · intro hz
+    have h : _ ↔ _ := ⟨(facts N).1, (facts N).2.2.2⟩
+    have j : (∃ M : C, Nonempty (N ≅ (T.obj₃ ⟶[C] M))) ↔ _ :=
+      ⟨fun ⟨M, ⟨i⟩⟩ => (bz M).of_iso ((ihom T.obj₁).mapIso i), fun hz => by
         letI := h.mpr hz
-        exact ⟨N, ⟨e N ≪≫ (asIso ((MonoidalClosed.pre T.mor₂).app N)).symm⟩⟩
+        exact ⟨N, ⟨e N ≪≫ (asIso ((MonoidalClosed.pre T.mor₂).app N)).symm⟩⟩⟩
     exact ⟨h.trans j.symm, j⟩
