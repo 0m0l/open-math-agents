@@ -1,5 +1,8 @@
 import OMAReductions.R_oeis_a085068_R3_H1_R1
 
+-- Credit: @pankajarm. Strict growth and an exponential upper bound.
+-- Shorter proof by KoaOkano.
+
 theorem OMA.solution : OMA.R_oeis_a085068_R3_H1_R1.H3 := by
   intro u b hu hb he
   constructor

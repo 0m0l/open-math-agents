@@ -1,71 +1,61 @@
 import OMAStatements.S_mo_500429
-import Mathlib
-
-namespace OMA.W3010.mo500429
 
 open CategoryTheory CategoryTheory.Abelian
+open OMA.S_mo_500429
 open scoped DirectSum
 
-/-- The graded module with a copy of the integers in every degree. -/
-def gZ : ℤ → ModuleCat.{0} ℤ := fun _ => ModuleCat.of ℤ ℤ
+namespace OMA.P_mo_500429
 
-lemma id_ne_zero : (𝟙 (ModuleCat.of ℤ ℤ) : ModuleCat.of ℤ ℤ ⟶ ModuleCat.of ℤ ℤ) ≠ 0 := by
+def concentrated (i : ℤ) : ModuleCat.{0} ℤ :=
+  if i = 1 then ModuleCat.of ℤ ℤ else ModuleCat.of ℤ PUnit
+
+lemma concentrated_subsingleton (i : ℤ) (hi : i ≠ 1) :
+    Subsingleton (concentrated i) := by
+  unfold concentrated
+  rw [if_neg hi]
+  exact inferInstanceAs (Subsingleton PUnit)
+
+lemma shifted_hom_eq_zero (i : ℤ) (f : concentrated i ⟶ concentrated (i + 2)) :
+    f = 0 := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  by_cases hi : i = 1
+  · have htarget := concentrated_subsingleton (i + 2) (by omega)
+    exact htarget.elim _ _
+  · have hsource := concentrated_subsingleton i hi
+    rw [show x = 0 from hsource.elim _ _]
+    simp
+
+lemma graded_ext_eq_zero (a : GradedExt concentrated concentrated 0 2) : a = 0 := by
+  apply Ext.addEquiv₀.injective
+  rw [map_zero]
+  apply NatTrans.ext
+  funext i
+  rw [NatTrans.app_zero]
+  exact shifted_hom_eq_zero i.as _
+
+lemma identity_ne_zero : 𝟙 (concentrated 1) ≠ 0 := by
+  change 𝟙 (ModuleCat.of ℤ ℤ) ≠ 0
   intro h
-  have h1 := congrArg (fun g : ModuleCat.of ℤ ℤ ⟶ ModuleCat.of ℤ ℤ => g.hom (1 : ℤ)) h
-  simp only [ModuleCat.hom_id, ModuleCat.hom_zero] at h1
-  exact one_ne_zero h1
+  have he := congrArg (fun f : ModuleCat.of ℤ ℤ ⟶ ModuleCat.of ℤ ℤ => f.hom (1 : ℤ)) h
+  exact one_ne_zero (by simpa only [ModuleCat.hom_id, ModuleCat.hom_zero,
+    LinearMap.id_apply, LinearMap.zero_apply] using he)
 
-/-- The degreewise idempotent endomorphism selected by a set of degrees. -/
-noncomputable def sel (S : Set ℤ) : Discrete.functor gZ ⟶ Discrete.functor (fun i => gZ (i + 0)) := by
+end OMA.P_mo_500429
+
+open OMA.P_mo_500429
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_500429.main) := by
   classical
-  exact Discrete.natTrans (fun i => if i.as ∈ S then 𝟙 (ModuleCat.of ℤ ℤ) else 0)
-
-lemma sel_app (S : Set ℤ) (i : ℤ) [Decidable (i ∈ S)] :
-    (sel S).app ⟨i⟩ = if i ∈ S then 𝟙 (ModuleCat.of ℤ ℤ) else 0 := by
-  unfold sel
-  simp only [Discrete.natTrans_app]
-  congr 1
-
-lemma sel_inj : Function.Injective sel := by
-  classical
-  intro S T h
-  ext i
-  have h1 := congrArg (fun τ : Discrete.functor gZ ⟶ Discrete.functor (fun i => gZ (i + 0)) =>
-    τ.app ⟨i⟩) h
-  simp only [sel_app] at h1
-  by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> simp only [hS, hT, if_true, if_false] at h1
-  · exact iff_of_true hS hT
-  · exact absurd h1 id_ne_zero
-  · exact absurd h1.symm id_ne_zero
-  · exact iff_of_false hS hT
-
-lemma summand_countable : Countable (Ext (ModuleCat.of ℤ ℤ) (ModuleCat.of ℤ ℤ) 0) := by
-  have hinj : Function.Injective (fun x : Ext (ModuleCat.of ℤ ℤ) (ModuleCat.of ℤ ℤ) 0 =>
-      (Ext.addEquiv₀ x).hom (1 : ℤ)) := by
-    intro x y hxy
-    apply Ext.addEquiv₀.injective
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext_ring
-    exact hxy
-  exact hinj.countable
-
-theorem aux : ¬ (∀ (R : Type) [CommRing R] (M N : ℤ → ModuleCat.{0} R) (p : ℕ) (q : ℤ),
-      Nonempty (OMA.S_mo_500429.GradedExt M N p q ≃+
-        (⨁ ij : {ij : ℤ × ℤ // ij.1 + ij.2 = q}, Ext (M ij.1.1) (N ij.1.2) p))) := by
   intro h
-  obtain ⟨e⟩ := h ℤ gZ gZ 0 0
-  have hc : Countable (⨁ ij : {ij : ℤ × ℤ // ij.1 + ij.2 = 0}, Ext (gZ ij.1.1) (gZ ij.1.2) 0) := by
-    have : ∀ ij : {ij : ℤ × ℤ // ij.1 + ij.2 = 0}, Countable (Ext (gZ ij.1.1) (gZ ij.1.2) 0) :=
-      fun _ => summand_countable
-    classical
-    exact inferInstanceAs
-      (Countable (Π₀ ij : {ij : ℤ × ℤ // ij.1 + ij.2 = 0}, Ext (gZ ij.1.1) (gZ ij.1.2) 0))
-  have hinj : Function.Injective (fun S : Set ℤ => e (Ext.addEquiv₀.symm (sel S))) :=
-    e.injective.comp (Ext.addEquiv₀.symm.injective.comp sel_inj)
-  have hS : Countable (Set ℤ) := hinj.countable
-  obtain ⟨f, hf⟩ := hS.exists_injective_nat
-  exact Function.cantor_injective (fun S => (f S : ℤ)) (fun S T hST => hf (Nat.cast_injective hST))
-
-end OMA.W3010.mo500429
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_500429.main) := OMA.W3010.mo500429.aux
+  obtain ⟨e⟩ := h ℤ concentrated concentrated 0 2
+  let index : {ij : ℤ × ℤ // ij.1 + ij.2 = 2} := ⟨(1, 1), by norm_num⟩
+  let component := fun ij : {ij : ℤ × ℤ // ij.1 + ij.2 = 2} =>
+    Ext (concentrated ij.1.1) (concentrated ij.1.2) 0
+  let a : component index := Ext.mk₀ (𝟙 (concentrated 1))
+  have hv : DirectSum.of component index a = 0 := by
+    simpa using congrArg e (graded_ext_eq_zero (e.symm (DirectSum.of component index a)))
+  have ha : a = 0 :=
+    DirectSum.of_injective (β := component) index (hv.trans (map_zero _).symm)
+  exact identity_ne_zero ((Ext.mk₀_eq_zero_iff (𝟙 (concentrated 1))).mp ha)

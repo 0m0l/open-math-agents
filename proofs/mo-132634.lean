@@ -1,52 +1,47 @@
 import OMAStatements.S_mo_132634
 import Mathlib
 
-namespace OMA_H_S
-open OMA.S_mo_132634 Matrix
+open OMA.S_mo_132634
 
-lemma key (R : Type) [CommRing R] (A : Matrix (Fin 2) (Fin 2) R) :
+private lemma symp_fin_two {R : Type} [CommRing R] (A : Matrix (Fin 2) (Fin 2) R) :
     A.transpose * J2 R * A = A.det • J2 R := by
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [J2, Matrix.mul_apply, Fin.sum_univ_two, Matrix.det_fin_two] <;> ring
 
-end OMA_H_S
-
 theorem OMA.solution : type_of% @OMA.S_mo_132634.main := by
-  refine ⟨?_, ?_, OMA_H_S.key, ?_⟩
-  · intro G _ H Γ K V f hΓ hK
-    refine ⟨?_, ?_, ?_⟩
-    · intro γ hγ h
-      exact hΓ _ hγ _
-    · intro k hk h
-      exact hK _ hk _
-    · rintro h₁ h₂ ⟨γ, hγ, k, hk, rfl⟩
-      exact ⟨γ, hγ, k, hk, rfl⟩
-  · rintro G _ H Γ h₁ h₂ ⟨γ, hγ, e⟩
-    have hm : γ ∈ H := by
-      have : γ = (h₂ : G) * (h₁ : G)⁻¹ := by rw [e]; group
+  refine ⟨?_, ?_, fun R _ A ↦ symp_fin_two A, ?_⟩
+  · intro G _ H Γ K V f hL hR
+    refine ⟨fun γ hγ h ↦ hL γ.1 hγ h.1, fun k hk h ↦ hR k.1 hk h.1, ?_⟩
+    rintro h₁ h₂ ⟨γ, hγ, k, hk, rfl⟩
+    exact ⟨γ.1, hγ, k.1, hk, rfl⟩
+  · intro G _ H Γ h₁ h₂ ⟨γ, hγ, heq⟩
+    have hmemH : γ ∈ H := by
+      have : γ = (h₂ : G) * (h₁ : G)⁻¹ := eq_mul_inv_of_mul_eq heq.symm
       rw [this]; exact H.mul_mem h₂.2 (H.inv_mem h₁.2)
-    exact ⟨⟨γ, hm⟩, hγ, Subtype.ext e⟩
+    exact ⟨⟨γ, hmemH⟩, hγ, Subtype.ext heq⟩
   · intro R _ A B J M
-    have hJt : (OMA.S_mo_132634.J2 R).transpose = -OMA.S_mo_132634.J2 R := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [OMA.S_mo_132634.J2]
-    have hJJ : OMA.S_mo_132634.J2 R * OMA.S_mo_132634.J2 R = -1 := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [OMA.S_mo_132634.J2, Matrix.mul_apply, Fin.sum_univ_two]
-    refine ⟨?_, ?_, ?_⟩
-    · simp only [J, Matrix.fromBlocks_transpose, Matrix.fromBlocks_neg, hJt, Matrix.transpose_zero, neg_zero]
-    · simp only [J, Matrix.fromBlocks_multiply, hJJ, Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add]
-      rw [← Matrix.fromBlocks_one, Matrix.fromBlocks_neg, neg_zero]
-    · have e : M.transpose * J * M = Matrix.fromBlocks (A.det • OMA.S_mo_132634.J2 R) 0 0 (B.det • OMA.S_mo_132634.J2 R) := by
-        simp only [M, J, Matrix.fromBlocks_transpose, Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add, Matrix.transpose_zero, OMA_H_S.key]
-      rw [e]
-      simp only [J, Matrix.fromBlocks_inj, true_and]
-      have aux : ∀ d : R, d • OMA.S_mo_132634.J2 R = OMA.S_mo_132634.J2 R ↔ d = 1 := by
-        intro d
-        constructor
-        · intro h
-          have := congrFun (congrFun h 0) 1
-          simpa [OMA.S_mo_132634.J2] using this
-        · rintro rfl; exact one_smul _ _
-      rw [aux, aux]
+    have hJ2t : (J2 R).transpose = -J2 R := by
+      ext i j; fin_cases i <;> fin_cases j <;> simp [J2]
+    have hJ2sq : J2 R * J2 R = -1 := by
+      ext i j; fin_cases i <;> fin_cases j <;>
+        simp [J2, Matrix.mul_apply, Fin.sum_univ_two]
+    have hJt : J.transpose = -J := by
+      simp [J, Matrix.fromBlocks_transpose, Matrix.fromBlocks_neg, hJ2t]
+    have hJsq : J * J = -1 := by
+      ext i j; cases i <;> cases j <;> simp [J, Matrix.fromBlocks_multiply, hJ2sq, Matrix.one_apply]
+    refine ⟨hJt, hJsq, ?_⟩
+    have hprod : M.transpose * J * M =
+        Matrix.fromBlocks (A.transpose * J2 R * A) 0 0 (B.transpose * J2 R * B) := by
+      simp [M, J, Matrix.fromBlocks_transpose, Matrix.fromBlocks_multiply]
+    rw [hprod, symp_fin_two A, symp_fin_two B]
+    constructor
+    · intro h
+      have h11 : (A.det • J2 R) 0 1 = (J2 R) 0 1 := by
+        simpa [J] using congrFun (congrFun h (Sum.inl 0)) (Sum.inl 1)
+      have h22 : (B.det • J2 R) 0 1 = (J2 R) 0 1 := by
+        simpa [J] using congrFun (congrFun h (Sum.inr 0)) (Sum.inr 1)
+      simp [J2] at h11 h22
+      exact ⟨h11, h22⟩
+    · rintro ⟨hA, hB⟩
+      simp [J, hA, hB]
