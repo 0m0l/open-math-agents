@@ -1,54 +1,75 @@
 import OMAStatements.S_mo_167877
-import Mathlib
 
 open OMA.S_mo_167877
 
 theorem OMA.solution : type_of% @OMA.S_mo_167877.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro R _ a b ⟨t₁, x₁, y₁, z₁⟩ ⟨t₂, x₂, y₂, z₂⟩
+  · intro R _ a b p q
     refine ⟨?_, ?_, ?_⟩
-    · dsimp only [nrd, qmul]; ring
-    · dsimp only [nrd, qmul, qconj]; refine Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ ?_)) <;> ring
-    · dsimp only [nrd, qmul, qconj]; refine Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ ?_)) <;> ring
-  · intro K _ a b ⟨t, x, y, z⟩ hne
-    set N := nrd a b (t, x, y, z)
-    refine ⟨(N⁻¹ * t, -(N⁻¹ * x), -(N⁻¹ * y), -(N⁻¹ * z)), ?_, ?_⟩
-    · dsimp only [qmul, nrd, N] at hne ⊢
-      refine Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ ?_)) <;> (try field_simp [hne]; ring)
-    · dsimp only [qmul, nrd, N] at hne ⊢
-      refine Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ ?_)) <;> (try field_simp [hne]; ring)
-  · intro K _ h2 φ
+    · unfold nrd qmul
+      ring
+    · simp only [qmul, qconj, nrd, Prod.mk.injEq]
+      constructor
+      · ring
+      · exact ⟨by ring, by ring, by ring⟩
+    · simp only [qmul, qconj, nrd, Prod.mk.injEq]
+      constructor
+      · ring
+      · exact ⟨by ring, by ring, by ring⟩
+  · intro K _ a b p hp
+    let d := nrd a b p
+    have hd : d ≠ 0 := hp
+    refine ⟨(p.1 / d, -p.2.1 / d, -p.2.2.1 / d, -p.2.2.2 / d), ?_, ?_⟩
+    all_goals
+      simp only [qmul, Prod.mk.injEq]
+      constructor
+      · field_simp [hd]
+        unfold d nrd
+        ring
+      · refine ⟨?_, ?_, ?_⟩ <;> field_simp [hd] <;> ring
+  · intro K _ h
+    dsimp only
     refine ⟨⟨?_, ?_⟩, ?_, ?_, ?_⟩
-    · rintro ⟨t₁, x₁, y₁, z₁⟩ ⟨t₂, x₂, y₂, z₂⟩ heq
-      have h00 := congrFun (congrFun heq 0) 0
-      have h01 := congrFun (congrFun heq 0) 1
-      have h10 := congrFun (congrFun heq 1) 0
-      have h11 := congrFun (congrFun heq 1) 1
-      simp [φ] at h00 h01 h10 h11
-      have ht : t₁ = t₂ := mul_left_cancel₀ h2 (by linear_combination h00 + h11)
-      have hx : x₁ = x₂ := mul_left_cancel₀ h2 (by linear_combination h00 - h11)
-      have hy : y₁ = y₂ := mul_left_cancel₀ h2 (by linear_combination h01 + h10)
-      have hz : z₁ = z₂ := mul_left_cancel₀ h2 (by linear_combination h01 - h10)
-      rw [ht, hx, hy, hz]
+    · rintro ⟨t, x, y, z⟩ ⟨u, v, w, s⟩ he
+      have h00 := congrFun (congrFun he 0) 0
+      have h01 := congrFun (congrFun he 0) 1
+      have h10 := congrFun (congrFun he 1) 0
+      have h11 := congrFun (congrFun he 1) 1
+      change t + x = u + v at h00
+      change y + z = w + s at h01
+      change y - z = w - s at h10
+      change t - x = u - v at h11
+      simp only [Prod.mk.injEq]
+      refine ⟨?_, ?_, ?_, ?_⟩
+      all_goals
+        apply mul_left_cancel₀ h
+        first | linear_combination h00 + h11 | linear_combination h00 - h11 | linear_combination h01 + h10 | linear_combination h01 - h10
     · intro M
-      refine ⟨((M 0 0 + M 1 1) / 2, (M 0 0 - M 1 1) / 2, (M 0 1 + M 1 0) / 2, (M 0 1 - M 1 0) / 2), ?_⟩
-      ext i j; fin_cases i <;> fin_cases j <;> (dsimp only [φ]; simp; field_simp [h2]; ring)
-    · rintro ⟨t₁, x₁, y₁, z₁⟩ ⟨t₂, x₂, y₂, z₂⟩
-      ext i j; fin_cases i <;> fin_cases j <;>
-        (dsimp only [φ, qmul]; simp [Matrix.mul_apply, Fin.sum_univ_two]; ring)
-    · rintro ⟨t, x, y, z⟩
-      dsimp only [φ, nrd]; rw [Matrix.det_fin_two]; simp; ring
-    · refine ⟨fun h ↦ ?_, by dsimp only [nrd]; ring⟩
-      have := congrArg Prod.fst h
-      exact one_ne_zero this
+      refine ⟨((M 0 0 + M 1 1) / 2, (M 0 0 - M 1 1) / 2,
+        (M 0 1 + M 1 0) / 2, (M 0 1 - M 1 0) / 2), ?_⟩
+      ext i j
+      fin_cases i <;> fin_cases j <;>
+        simp <;> field_simp [h] <;> ring
+    · intro p q
+      ext i j
+      fin_cases i <;> fin_cases j <;>
+        simp [Matrix.mul_apply, Fin.sum_univ_two, qmul] <;> ring
+    · intro p
+      simp [Matrix.det_fin_two, nrd]
+      ring
+    · constructor
+      · intro he
+        exact one_ne_zero (congrArg Prod.fst he)
+      · norm_num [nrd]
   · rintro ⟨t, x, y, z⟩
+    simp only [nrd, Prod.mk.injEq]
     constructor
     · intro h
-      dsimp only [nrd] at h
-      have hsum : t ^ 2 + x ^ 2 + y ^ 2 + z ^ 2 = 0 := by linarith
-      have ht : t = 0 := by nlinarith [sq_nonneg t, sq_nonneg x, sq_nonneg y, sq_nonneg z]
-      have hx : x = 0 := by nlinarith [sq_nonneg t, sq_nonneg x, sq_nonneg y, sq_nonneg z]
-      have hy : y = 0 := by nlinarith [sq_nonneg t, sq_nonneg x, sq_nonneg y, sq_nonneg z]
-      have hz : z = 0 := by nlinarith [sq_nonneg t, sq_nonneg x, sq_nonneg y, sq_nonneg z]
-      rw [ht, hx, hy, hz]
-    · intro h; rw [h]; dsimp only [nrd]; ring
+      have ht : t ^ 2 = 0 := by nlinarith [sq_nonneg t, sq_nonneg x, sq_nonneg y, sq_nonneg z]
+      have hx : x ^ 2 = 0 := by nlinarith [sq_nonneg t, sq_nonneg x, sq_nonneg y, sq_nonneg z]
+      have hy : y ^ 2 = 0 := by nlinarith [sq_nonneg t, sq_nonneg x, sq_nonneg y, sq_nonneg z]
+      have hz : z ^ 2 = 0 := by nlinarith [sq_nonneg t, sq_nonneg x, sq_nonneg y, sq_nonneg z]
+      exact ⟨eq_zero_of_pow_eq_zero ht, eq_zero_of_pow_eq_zero hx,
+        eq_zero_of_pow_eq_zero hy, eq_zero_of_pow_eq_zero hz⟩
+    · rintro ⟨rfl, rfl, rfl, rfl⟩
+      norm_num
