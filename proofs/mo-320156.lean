@@ -3,46 +3,57 @@ import OMAStatements.S_mo_320156
 open OMA.S_mo_320156
 
 theorem OMA.solution : type_of% @OMA.S_mo_320156.main := by
-  have half (n : ℕ) (x : ℤ) (h : (2 : ℤ)^(n+1) ∣ 2*x) : (2 : ℤ)^n ∣ x := by
-    rw [pow_succ', mul_dvd_mul_iff_left (by decide : (2 : ℤ) ≠ 0)] at h
-    exact h
   refine ⟨?_, ?_, ?_⟩
   · intro a ha
     let r := a 1 % 2
-    have par (n : ℕ) : (2 : ℤ) ∣ a (n+1) - r := by
+    have hr : r = 0 ∨ r = 1 := by unfold r; omega
+    let z := fun n : ℕ => (a (n+1) - r) / 2
+    have hz (n : ℕ) : a (n+1) - r = 2 * z n := by
+      unfold z r
       induction n with
       | zero =>
-        refine ⟨a 1 / 2, ?_⟩
-        change a 1 - a 1 % 2 = 2 * (a 1 / 2)
+        change a 1 - a 1 % 2 = 2 * ((a 1 - a 1 % 2) / 2)
+        have := Int.emod_add_mul_ediv (a 1) 2
         omega
       | succ n ih =>
-        have h := dvd_trans (dvd_pow_self (2 : ℤ) (Nat.succ_ne_zero n)) (ha (n+1))
-        obtain ⟨u, hu⟩ := h
-        obtain ⟨v, hv⟩ := ih
-        exact ⟨u+v, by omega⟩
-    choose z hz using par
-    refine ⟨r, by unfold r; omega, z, ?_, ?_⟩
+        obtain ⟨q, hq⟩ := ha (n+1)
+        rw [pow_succ, mul_comm _ (2 : ℤ), mul_assoc] at hq
+        omega
+    refine ⟨r, hr, z, ?_, ?_⟩
     · intro n
-      apply half
-      rw [mul_sub, ← hz, ← hz, sub_sub_sub_cancel_right]
-      exact ha (n+1)
+      obtain ⟨q, hq⟩ := ha (n+1)
+      rw [pow_succ, mul_comm _ (2 : ℤ), mul_assoc] at hq
+      refine ⟨q, ?_⟩
+      have := hz n
+      have := hz (n+1)
+      omega
     · intro n
-      rw [← hz, sub_sub_sub_cancel_right]
-      obtain ⟨u, hu⟩ := ha n
-      exact ⟨-u, by rw [mul_neg, ← hu, neg_sub]⟩
-  · rintro a b z ⟨ht, hz⟩
-    have h := hz 1
-    rw [pow_one] at h
-    obtain ⟨u, hu⟩ := h
-    change b - a - 2 * z 1 = 2 * u at hu
-    obtain ⟨k,hk⟩ : ∃ k : ℤ, b = a + 2*k := by
-      exact ⟨u + z 1, by omega⟩
-    refine ⟨k, ⟨hk, ?_⟩, fun l hl => by have := hl.1; omega⟩
-    intro n
-    have d := hz (n+1)
-    rw [hk, add_sub_cancel_left, ← mul_sub] at d
-    obtain ⟨v, hv⟩ := ht n
-    obtain ⟨w, hw⟩ := half n _ d
-    exact ⟨-(w+v), by rw [mul_neg, mul_add, ← hw, ← hv]; ring⟩
-  · rintro a b k rfl
-    exact ⟨fun n => by simp, fun n => by simp⟩
+      rw [← hz n, sub_sub_sub_cancel_right]
+      obtain ⟨q, hq⟩ := ha n
+      refine ⟨-q, ?_⟩
+      rw [mul_neg]
+      omega
+  · intro a b z h
+    obtain ⟨q, hq⟩ := h.2 1
+    change b - a - 2 * z 1 = 2 ^ 1 * q at hq
+    rw [pow_one] at hq
+    let k := z 1 + q
+    have hk : b = a + 2*k := by unfold k; omega
+    refine ⟨k, ⟨hk, ?_⟩, ?_⟩
+    · intro n
+      obtain ⟨t, ht⟩ := h.2 (n+1)
+      change b - a - 2 * z (n+1) = 2 ^ (n+1) * t at ht
+      rw [pow_succ, mul_comm _ (2 : ℤ), mul_assoc] at ht
+      obtain ⟨s, hs⟩ := h.1 n
+      refine ⟨-t - s, ?_⟩
+      rw [mul_sub, mul_neg]
+      omega
+    · intro l hl
+      have := hl.1
+      omega
+  · intro a b k hk
+    constructor
+    · intro n
+      simp
+    · intro n
+      simp [hk]

@@ -1,5 +1,8 @@
 import OMAReductions.R_oeis_a267970_R2_H1_R1
 
+-- Credit: @pankajarm
+-- Shorter proof by KoaOkano.
+
 theorem OMA.solution : OMA.R_oeis_a267970_R2_H1_R1.H1 := by
   intro x hx
   suffices (5*x+1)^10 * (x-2) + (5*x+1)^10 * 2 ≤ (5*x)^10 * x + (5*x+1)^10 * 2 from
