@@ -1,90 +1,63 @@
 import OMAStatements.S_mo_134345
 
-private lemma isOpenMap_symProd_mk (m n : ℕ) :
-    IsOpenMap (Quotient.mk (OMA.S_mo_134345.symProdSetoid m n)) := by
-  intro U hU
-  rw [isOpen_coinduced]
-  have hpre : Quotient.mk (OMA.S_mo_134345.symProdSetoid m n) ⁻¹'
-      (Quotient.mk (OMA.S_mo_134345.symProdSetoid m n) '' U) =
-      ⋃ σ : Equiv.Perm (Fin m), (fun x : Fin m → Fin n → ℂ => fun i => x (σ i)) ⁻¹' U := by
-    ext x
-    simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion]
-    constructor
-    · rintro ⟨y, hy, hyx⟩
-      rcases Quotient.exact hyx with ⟨σ, hσ⟩
-      refine ⟨σ⁻¹, ?_⟩
-      have heq : (fun i => x (σ⁻¹ i)) = y := by
-        funext i
-        simpa using (hσ (σ⁻¹ i)).symm
-      rw [heq]
-      exact hy
-    · rintro ⟨σ, hσ⟩
-      refine ⟨fun i => x (σ i), hσ, Quotient.sound ⟨σ⁻¹, fun i => by simp⟩⟩
-  change IsOpen (Quotient.mk (OMA.S_mo_134345.symProdSetoid m n) ⁻¹' _)
-  rw [hpre]
-  refine isOpen_iUnion fun σ => hU.preimage ?_
-  exact continuous_pi fun i => continuous_apply (σ i)
-
-private lemma contractible_sym_prod (m n : ℕ) :
-    ContractibleSpace (Quotient (OMA.S_mo_134345.symProdSetoid m n)) := by
-  let r := OMA.S_mo_134345.symProdSetoid m n
-  let Q := Quotient r
-  let H_raw : unitInterval × (Fin m → Fin n → ℂ) → Q :=
-    fun p => Quotient.mk r (fun i j => ((p.1 : ℝ) : ℂ) * p.2 i j)
-  have hH_resp : ∀ (t : unitInterval) (x y : Fin m → Fin n → ℂ),
-      r x y → H_raw (t, x) = H_raw (t, y) := by
-    intro t x y hxy
-    rcases hxy with ⟨σ, hσ⟩
-    apply Quotient.sound
-    refine ⟨σ, fun i => ?_⟩
-    funext j
-    simp [hσ i]
-  let H_fn : unitInterval × Q → Q :=
-    fun p => Quotient.liftOn p.2 (fun x => H_raw (p.1, x)) (fun x y h => hH_resp p.1 x y h)
-  have hH_cont : Continuous H_fn := by
-    have hopen : IsOpenMap (Prod.map (id : unitInterval → unitInterval) (Quotient.mk r)) :=
-      IsOpenMap.id.prodMap (isOpenMap_symProd_mk m n)
-    have hsurj : Function.Surjective (Prod.map (id : unitInterval → unitInterval) (Quotient.mk r)) :=
-      Function.surjective_id.prodMap Quotient.mk_surjective
-    have hq : Topology.IsQuotientMap (Prod.map (id : unitInterval → unitInterval) (Quotient.mk r)) :=
-      hopen.isQuotientMap (continuous_id.prodMap continuous_quotient_mk') hsurj
-    rw [hq.continuous_iff]
-    change Continuous H_raw
-    apply Continuous.comp continuous_quotient_mk'
-    refine continuous_pi fun i => continuous_pi fun j => ?_
-    have h1 : Continuous (fun p : unitInterval × (Fin m → Fin n → ℂ) => ((p.1 : ℝ) : ℂ)) :=
-      Complex.continuous_ofReal.comp (continuous_subtype_val.comp continuous_fst)
-    have h2 : Continuous (fun p : unitInterval × (Fin m → Fin n → ℂ) => p.2 i j) :=
-      (continuous_apply j).comp ((continuous_apply i).comp continuous_snd)
-    exact h1.mul h2
-  refine ⟨⟨{
-    toFun := ContinuousMap.const Q ()
-    invFun := ContinuousMap.const Unit (Quotient.mk r 0)
-    left_inv := ⟨{
-      toFun := H_fn
-      continuous_toFun := hH_cont
-      map_zero_left := fun q => by
-        refine Quotient.inductionOn q fun x => ?_
-        change Quotient.mk r (fun i j => ((0 : ℝ) : ℂ) * x i j) = Quotient.mk r 0
-        congr 1
-        funext i j
-        simp
-      map_one_left := fun q => by
-        refine Quotient.inductionOn q fun x => ?_
-        change Quotient.mk r (fun i j => ((1 : ℝ) : ℂ) * x i j) = Quotient.mk r x
-        congr 1
-        funext i j
-        simp
-    }⟩
-    right_inv := ⟨by
-      have h : (ContinuousMap.const Q ()).comp (ContinuousMap.const Unit (Quotient.mk r 0)) =
-          ContinuousMap.id Unit := by
-        ext u
-      rw [h]
-      exact ContinuousMap.Homotopy.refl _⟩
-  }⟩⟩
+open OMA.S_mo_134345
 
 theorem OMA.solution : type_of% @OMA.S_mo_134345.main := by
   intro m n _
-  have := contractible_sym_prod m n
+  letI : Setoid (Fin m → Fin n → ℂ) := symProdSetoid m n
+  let s := symProdSetoid m n
+  let mk : (Fin m → Fin n → ℂ) → Quotient s := @Quotient.mk' _ s
+  have hopen : IsOpenMap mk := by
+    intro U hU
+    rw [← (isQuotientMap_quotient_mk' (s := s)).isOpen_preimage]
+    have hpre : mk ⁻¹' (mk '' U) = ⋃ σ : Equiv.Perm (Fin m), (fun (x : Fin m → Fin n → ℂ) i => x (σ i)) ⁻¹' U := by
+      ext x
+      simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion]
+      constructor
+      · rintro ⟨y, hy, hEq⟩
+        obtain ⟨σ, hσ⟩ := Quotient.exact hEq
+        refine ⟨σ⁻¹, ?_⟩
+        have hfun : (fun i => x (σ⁻¹ i)) = y := by
+          funext i
+          exact (hσ (σ⁻¹ i)).symm.trans (by simp)
+        exact hfun.symm ▸ hy
+      · rintro ⟨σ, hσ⟩
+        refine ⟨fun i => x (σ i), hσ, Quotient.sound ⟨σ⁻¹, fun i => by simp⟩⟩
+    rw [hpre]
+    exact isOpen_iUnion fun σ => hU.preimage (continuous_pi fun i => continuous_apply (σ i))
+  have hopenQ : IsOpenQuotientMap mk :=
+    ⟨Quotient.mk_surjective, continuous_quotient_mk', hopen⟩
+  have hprodQ : Topology.IsQuotientMap (Prod.map (id : unitInterval → unitInterval) mk) :=
+    (IsOpenQuotientMap.id.prodMap hopenQ).isQuotientMap
+  let scale : unitInterval → (Fin m → Fin n → ℂ) → (Fin m → Fin n → ℂ) :=
+    fun t x i j => ((1 - (t : ℝ) : ℝ) : ℂ) * x i j
+  have hwd : ∀ t : unitInterval, ∀ x y : Fin m → Fin n → ℂ,
+      s.r x y → mk (scale t x) = mk (scale t y) := by
+    rintro t x y ⟨σ, hσ⟩
+    exact Quotient.sound ⟨σ, fun i => by
+      funext j
+      show ((1 - (t : ℝ) : ℝ) : ℂ) * x (σ i) j = ((1 - (t : ℝ) : ℝ) : ℂ) * y i j
+      rw [hσ i]⟩
+  let Hfun : unitInterval × Quotient s → Quotient s :=
+    fun p => Quotient.liftOn p.2 (fun x => mk (scale p.1 x)) (hwd p.1)
+  have hHcont : Continuous Hfun := by
+    rw [hprodQ.continuous_iff]
+    exact continuous_quotient_mk'.comp <| continuous_pi fun i => continuous_pi fun j =>
+      (Complex.continuous_ofReal.comp (continuous_const.sub (continuous_subtype_val.comp continuous_fst))).mul
+        ((continuous_apply j).comp ((continuous_apply i).comp continuous_snd))
+  haveI : ContractibleSpace (Quotient s) := by
+    rw [contractible_iff_id_nullhomotopic]
+    refine ⟨mk 0, ⟨{ toFun := Hfun, continuous_toFun := hHcont, map_zero_left := ?_, map_one_left := ?_ }⟩⟩
+    · intro q
+      refine Quotient.inductionOn q fun x => ?_
+      change mk (scale 0 x) = mk x
+      congr 1
+      funext i j
+      simp [scale]
+    · intro q
+      refine Quotient.inductionOn q fun x => ?_
+      change mk (scale 1 x) = mk 0
+      congr 1
+      funext i j
+      simp [scale]
   infer_instance
