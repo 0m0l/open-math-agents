@@ -1,219 +1,182 @@
 import OMAStatements.S_mo_233908
-import Mathlib
 
 open OMA.S_mo_233908
+open Filter Finset
+open scoped Topology
 
-private lemma lap2_log_normSq (x y : ℝ) (hpos : 0 < x ^ 2 + y ^ 2) :
-    lap2 (fun a b => Real.log (a ^ 2 + b ^ 2)) x y = 0 := by
-  have hd_x : ∀ a b : ℝ, 0 < a ^ 2 + b ^ 2 →
-      HasDerivAt (fun t : ℝ => Real.log (t ^ 2 + b ^ 2)) (2 * a / (a ^ 2 + b ^ 2)) a :=
-    fun a b hab => (by simpa using (hasDerivAt_pow 2 a).add_const (b ^ 2) :
-      HasDerivAt (fun t : ℝ => t ^ 2 + b ^ 2) (2 * a) a).log hab.ne'
-  have hxx : deriv (fun s => deriv (fun t => Real.log (t ^ 2 + y ^ 2)) s) x =
-      (2 * (x ^ 2 + y ^ 2) - 4 * x ^ 2) / (x ^ 2 + y ^ 2) ^ 2 := by
-    have hopen : IsOpen {s : ℝ | 0 < s ^ 2 + y ^ 2} :=
-      isOpen_lt continuous_const ((continuous_pow 2).add continuous_const)
-    have hev : (fun s => deriv (fun t => Real.log (t ^ 2 + y ^ 2)) s) =ᶠ[nhds x]
-        fun s => 2 * s / (s ^ 2 + y ^ 2) := by
-      filter_upwards [hopen.mem_nhds hpos] with s hs; exact (hd_x s y hs).deriv
-    have hnum : HasDerivAt (fun s : ℝ => (2 : ℝ) * s) 2 x := by
-      simpa using (hasDerivAt_id' x).const_mul (2 : ℝ)
-    have hden : HasDerivAt (fun s : ℝ => s ^ 2 + y ^ 2) (2 * x) x := by
-      simpa using (hasDerivAt_pow 2 x).add_const (y ^ 2)
-    rw [hev.deriv_eq, (hnum.fun_div hden hpos.ne').deriv]; ring
-  have hyy : deriv (fun s => deriv (fun t => Real.log (x ^ 2 + t ^ 2)) s) y =
-      (2 * (x ^ 2 + y ^ 2) - 4 * y ^ 2) / (x ^ 2 + y ^ 2) ^ 2 := by
-    have hopen : IsOpen {s : ℝ | 0 < s ^ 2 + x ^ 2} :=
-      isOpen_lt continuous_const ((continuous_pow 2).add continuous_const)
-    have hev : (fun s => deriv (fun t => Real.log (x ^ 2 + t ^ 2)) s) =ᶠ[nhds y]
-        fun s => 2 * s / (s ^ 2 + x ^ 2) := by
-      filter_upwards [hopen.mem_nhds (by linarith : 0 < y ^ 2 + x ^ 2)] with s hs
-      have hfn : (fun t => Real.log (x ^ 2 + t ^ 2)) = fun t => Real.log (t ^ 2 + x ^ 2) :=
-        funext fun t => by congr 1; ring
-      rw [hfn]; exact (hd_x s x hs).deriv
-    have hnum : HasDerivAt (fun s : ℝ => (2 : ℝ) * s) 2 y := by
-      simpa using (hasDerivAt_id' y).const_mul (2 : ℝ)
-    have hden : HasDerivAt (fun s : ℝ => s ^ 2 + x ^ 2) (2 * y) y := by
-      simpa using (hasDerivAt_pow 2 y).add_const (x ^ 2)
-    rw [hev.deriv_eq, (hnum.fun_div hden (by linarith)).deriv]; ring
-  unfold lap2; rw [hxx, hyy]; field_simp [hpos.ne']; ring
+private theorem second_congr {f g : ℝ → ℝ} {t : ℝ}
+    (h : f =ᶠ[𝓝 t] g) : deriv (deriv f) t = deriv (deriv g) t :=
+  h.deriv.deriv_eq
 
-private lemma deriv2_add_at {f g : ℝ → ℝ} {x : ℝ}
-    (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt ℝ 2 g x) :
-    deriv (fun s => deriv (fun t => f t + g t) s) x =
-      deriv (fun s => deriv f s) x + deriv (fun s => deriv g s) x := by
-  have hfev : ∀ᶠ s in nhds x, DifferentiableAt ℝ f s :=
-    (hf.eventually (by norm_num)).mono fun s hs => hs.differentiableAt (by norm_num)
-  have hgev : ∀ᶠ s in nhds x, DifferentiableAt ℝ g s :=
-    (hg.eventually (by norm_num)).mono fun s hs => hs.differentiableAt (by norm_num)
-  have hev : (fun s => deriv (fun t => f t + g t) s) =ᶠ[nhds x] fun s => deriv f s + deriv g s := by
-    filter_upwards [hfev, hgev] with s hs1 hs2
-    exact deriv_add hs1 hs2
-  have hd_diff : ∀ {u : ℝ → ℝ}, ContDiffAt ℝ 2 u x → DifferentiableAt ℝ (deriv u) x := fun {u} hu => by
-    have h1 : ContDiffAt ℝ ((1 : ℕ) + 1) u x := hu
-    obtain ⟨f', ⟨U, hU, hf'⟩, hcd1⟩ := (contDiffAt_succ_iff_hasFDerivAt (n := 1)).mp h1
-    have heq : deriv u =ᶠ[nhds x] fun s => f' s 1 := by
-      filter_upwards [hU] with s hs
-      exact (hf' s hs).hasDerivAt.deriv
-    have hdiff_ev : DifferentiableAt ℝ (fun s => f' s 1) x :=
-      (ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)).differentiableAt.comp x
-        (hcd1.differentiableAt (by norm_num))
-    exact hdiff_ev.congr_of_eventuallyEq heq
-  have hdf : DifferentiableAt ℝ (deriv f) x := hd_diff hf
-  have hdg : DifferentiableAt ℝ (deriv g) x := hd_diff hg
-  rw [hev.deriv_eq, (hdf.hasDerivAt.fun_add hdg.hasDerivAt).deriv]
+private theorem log_second {f : ℝ → ℝ} {t u v : ℝ}
+    (hn : f t ≠ 0) (hf : ∀ᶠ s in 𝓝 t, DifferentiableAt ℝ f s)
+    (h₁ : HasDerivAt f u t) (h₂ : HasDerivAt (deriv f) v t) :
+    deriv (deriv (fun s => Real.log (f s))) t = (v * f t - u * u) / (f t)^2 := by
+  have he : deriv (fun s => Real.log (f s)) =ᶠ[𝓝 t]
+      (fun s => deriv f s / f s) := by
+    filter_upwards [hf, h₁.continuousAt.eventually_ne hn] with s hs hne
+    exact (hs.hasDerivAt.log hne).deriv
+  rw [he.deriv_eq]
+  simpa only [h₁.deriv] using (h₂.fun_div h₁ hn).deriv
+
+private theorem quad_log (t c : ℝ) (hn : t^2 + c^2 ≠ 0) :
+    deriv (deriv (fun s : ℝ => Real.log (s^2 + c^2))) t =
+      (2 * (t^2 + c^2) - (2*t)*(2*t)) / (t^2+c^2)^2 := by
+  have hd (s : ℝ) : HasDerivAt (fun r : ℝ => r^2+c^2) (2*s) s := by
+    convert ((hasDerivAt_id s).pow 2).add_const (c^2) using 1 <;> (try simp only [id_eq]) <;> (first | rfl | ring)
+  have he : deriv (fun r : ℝ => r^2+c^2) = fun s => 2*s :=
+    funext fun s => (hd s).deriv
+  apply log_second (f := fun s : ℝ => s^2+c^2) hn
+    (Eventually.of_forall fun s => (hd s).differentiableAt) (hd t)
+  rw [he]
+  simpa using (hasDerivAt_id t).const_mul (2 : ℝ)
+
+private theorem gauge_slice (h : ℝ → ℝ) (t c : ℝ)
+    (hn : t^2+c^2 ≠ 0) (hp : 0 < h t) (hs : ContDiffAt ℝ 2 h t) :
+    deriv (deriv (fun s => Real.log ((s^2+c^2)*h s))) t =
+      deriv (deriv (fun s => Real.log (s^2+c^2))) t +
+      deriv (deriv (fun s => Real.log (h s))) t := by
+  let q : ℝ → ℝ := fun s => s^2+c^2
+  have hq : ContDiff ℝ 2 q := (contDiff_id.pow 2).add contDiff_const
+  have hh : ContDiffAt ℝ 2 (fun s => Real.log (h s)) t :=
+    hs.log hp.ne'
+  have hq' : ContDiffAt ℝ 2 (fun s => Real.log (q s)) t :=
+    hq.contDiffAt.log hn
+  have he : (fun s => Real.log (q s * h s)) =ᶠ[𝓝 t]
+      (fun s => Real.log (q s) + Real.log (h s)) := by
+    filter_upwards [hq.continuous.continuousAt.eventually_ne hn,
+      hs.continuousAt.eventually_ne hp.ne'] with s hqs hhs
+    exact Real.log_mul hqs hhs
+  rw [second_congr he]
+  have he' : deriv (fun s => Real.log (q s) + Real.log (h s)) =ᶠ[𝓝 t]
+      (fun s => deriv (fun r => Real.log (q r)) s + deriv (fun r => Real.log (h r)) s) := by
+    filter_upwards [hq'.eventually (by decide),
+      hh.eventually (by decide)] with s hqs hhs
+    exact deriv_fun_add (hqs.differentiableAt (by decide)) (hhs.differentiableAt (by decide))
+  rw [he'.deriv_eq]
+  have hqd : ContDiffAt ℝ 1 (deriv (fun s => Real.log (q s))) t :=
+    hq'.derivWithin (by decide)
+  have hhd : ContDiffAt ℝ 1 (deriv (fun s => Real.log (h s))) t :=
+    hh.derivWithin (by decide)
+  exact deriv_fun_add hqd.differentiableAt_one hhd.differentiableAt_one
+
+private theorem berg_deriv (m : ℕ) (w a : Fin m → ℝ) (t : ℝ) :
+    HasDerivAt (bergMetric m w a) (bergMetric m (fun j => w j * a j) a t) t := by
+  unfold bergMetric
+  refine HasDerivAt.fun_sum (u := univ) (A := fun j s => w j * Real.exp (a j * s))
+    (A' := fun j => w j * a j * Real.exp (a j * t)) fun j _ => ?_
+  convert (((hasDerivAt_id t).const_mul (a j)).exp.const_mul (w j)) using 1 <;> (try simp only [id_eq]) <;> (first | rfl | ring)
+
+private theorem weighted_var {m : ℕ} (b a : Fin m → ℝ) (hb : ∀ j, 0 < b j)
+    (hB : 0 < ∑ j, b j) :
+    let N := (∑ j, b j * (a j * a j)) * (∑ j, b j) - (∑ j, b j * a j)^2
+    0 ≤ N ∧ (0 < N ↔ ∃ i j, a i ≠ a j) := by
+  let B := ∑ j, b j
+  let A := ∑ j, b j * a j
+  let M := A / B
+  let C := ∑ j, b j * (a j - M)^2
+  have hC : 0 ≤ C := sum_nonneg fun j _ => mul_nonneg (hb j).le (sq_nonneg _)
+  have hEq : C * B = (∑ j, b j * (a j * a j)) * B - A^2 := by
+    have ht : C = (∑ j, b j * (a j * a j)) - 2*M*A + M^2*B := by
+      dsimp only [C, A, B]
+      simp_rw [show ∀ j, b j * (a j - M)^2 =
+        b j * (a j * a j) - (2*M)*(b j*a j) + M^2*b j by intro j; ring,
+        sum_add_distrib, sum_sub_distrib, ← mul_sum]
+    have hMB : M * B = A := div_mul_cancel₀ A hB.ne'
+    calc
+      C * B = ((∑ j, b j * (a j * a j)) - 2*M*A + M^2*B) * B := by rw [ht]
+      _ = (∑ j, b j * (a j * a j)) * B - 2*(M*B)*A + (M*B)^2 := by ring
+      _ = _ := by rw [hMB]; ring
+  change 0 ≤ _ ∧ (0 < _ ↔ _)
+  rw [← hEq]
+  refine ⟨mul_nonneg hC hB.le, ?_⟩
+  rw [mul_pos_iff_of_pos_right hB]
+  constructor
+  · intro hc
+    by_contra hn
+    push_neg at hn
+    have hz : A = a ⟨0, Nat.pos_of_ne_zero (by
+        intro hz
+        subst m
+        simpa [B] using hB)⟩ * B := by
+      simp only [A, B, mul_sum]
+      apply sum_congr rfl
+      intro j _
+      rw [hn j]
+      ring
+    have hm : ∀ j, a j = M := by
+      intro j
+      dsimp only [M]
+      rw [hz, mul_div_cancel_right₀ _ hB.ne']
+      exact hn _ _
+    simpa [C, hm] using hc
+  · rintro ⟨i, j, hij⟩
+    have hk : ∃ k, a k ≠ M := by
+      by_contra hn
+      push_neg at hn
+      exact hij ((hn i).trans (hn j).symm)
+    obtain ⟨k, hk⟩ := hk
+    exact lt_of_lt_of_le (mul_pos (hb k) (sq_pos_of_ne_zero (sub_ne_zero.mpr hk)))
+      (single_le_sum (fun j _ => mul_nonneg (hb j).le (sq_nonneg (a j - M))) (mem_univ k))
 
 theorem OMA.solution : type_of% @OMA.S_mo_233908.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · -- (1) Chern curvature of h = exp(-φ)
-    intro φ x y _ _
-    simp_rw [Real.log_exp]
+  · intro φ x y _ _
+    simp [lap2, Real.log_exp, add_comm]
+  · intro h x y hn hp hx hy
+    have hn' : y^2+x^2 ≠ 0 := by rwa [add_comm]
+    have hy' : (fun t => Real.log ((x^2+t^2)*h x t)) =
+        fun t => Real.log ((t^2+x^2)*h x t) := by simp_rw [add_comm (x^2)]
     unfold lap2
-    have hneg : ∀ (f : ℝ → ℝ) (z : ℝ),
-        deriv (fun s => deriv (fun t => -f t) s) z = -deriv (fun s => deriv f s) z := fun f z => by
-      have h1 : (fun s => deriv (fun t => -f t) s) = fun s => -deriv f s :=
-        funext fun s => deriv.neg (f := f) (x := s)
-      rw [h1]
-      exact deriv.neg (f := deriv f) (x := z)
-    rw [hneg (fun t => φ t y) x, hneg (fun t => φ x t) y]; ring
-  · -- (2) Holomorphic gauge invariance under h ↦ |z|² h
-    intro h x y hne hh hx hy
-    have hpos : 0 < x ^ 2 + y ^ 2 := lt_of_le_of_ne (by positivity) (Ne.symm hne)
-    have hsplit_x : (fun t => Real.log ((t ^ 2 + y ^ 2) * h t y)) =ᶠ[nhds x]
-        fun t => Real.log (t ^ 2 + y ^ 2) + Real.log (h t y) := by
-      have h1 : ∀ᶠ t in nhds x, 0 < t ^ 2 + y ^ 2 :=
-        (isOpen_lt continuous_const ((continuous_pow 2).add continuous_const)).mem_nhds hpos
-      have h2 : ∀ᶠ t in nhds x, 0 < h t y := hx.continuousAt.eventually (lt_mem_nhds hh)
-      filter_upwards [h1, h2] with t ht1 ht2
-      exact Real.log_mul ht1.ne' ht2.ne'
-    have hsplit_y : (fun t => Real.log ((x ^ 2 + t ^ 2) * h x t)) =ᶠ[nhds y]
-        fun t => Real.log (x ^ 2 + t ^ 2) + Real.log (h x t) := by
-      have h1 : ∀ᶠ t in nhds y, 0 < x ^ 2 + t ^ 2 :=
-        (isOpen_lt continuous_const (continuous_const.add (continuous_pow 2))).mem_nhds hpos
-      have h2 : ∀ᶠ t in nhds y, 0 < h x t := hy.continuousAt.eventually (lt_mem_nhds hh)
-      filter_upwards [h1, h2] with t ht1 ht2
-      exact Real.log_mul ht1.ne' ht2.ne'
-    have hdx_eq : deriv (fun s => deriv (fun t => Real.log ((t ^ 2 + y ^ 2) * h t y)) s) x =
-        deriv (fun s => deriv (fun t => Real.log (t ^ 2 + y ^ 2)) s) x +
-        deriv (fun s => deriv (fun t => Real.log (h t y)) s) x := by
-      have h1 : (fun s => deriv (fun t => Real.log ((t ^ 2 + y ^ 2) * h t y)) s) =ᶠ[nhds x]
-          fun s => deriv (fun t => Real.log (t ^ 2 + y ^ 2) + Real.log (h t y)) s :=
-        hsplit_x.eventuallyEq_nhds.mono fun s hs => hs.deriv_eq
-      rw [h1.deriv_eq]
-      exact deriv2_add_at
-        ((contDiffAt_id.pow 2 |>.add contDiffAt_const).log hpos.ne')
-        (hx.log hh.ne')
-    have hdy_eq : deriv (fun s => deriv (fun t => Real.log ((x ^ 2 + t ^ 2) * h x t)) s) y =
-        deriv (fun s => deriv (fun t => Real.log (x ^ 2 + t ^ 2)) s) y +
-        deriv (fun s => deriv (fun t => Real.log (h x t)) s) y := by
-      have h1 : (fun s => deriv (fun t => Real.log ((x ^ 2 + t ^ 2) * h x t)) s) =ᶠ[nhds y]
-          fun s => deriv (fun t => Real.log (x ^ 2 + t ^ 2) + Real.log (h x t)) s :=
-        hsplit_y.eventuallyEq_nhds.mono fun s hs => hs.deriv_eq
-      rw [h1.deriv_eq]
-      exact deriv2_add_at
-        ((contDiffAt_const.add (contDiffAt_id.pow 2)).log hpos.ne')
-        (hy.log hh.ne')
-    have hlap0 := lap2_log_normSq x y hpos
-    unfold lap2 at hlap0 ⊢
-    rw [hdx_eq, hdy_eq]; linarith
-  · -- (3) Bergman/pushforward curvature positivity and strictness criterion
-    intro m w a t hm hw
-    dsimp only
-    have hpos : ∀ s : ℝ, 0 < bergMetric m w a s := fun s =>
-      Finset.sum_pos (fun j _ => mul_pos (hw j) (Real.exp_pos _)) ⟨⟨0, hm⟩, Finset.mem_univ _⟩
-    have hd1_fn : ∀ s : ℝ, HasDerivAt (bergMetric m w a)
-        (∑ j : Fin m, w j * a j * Real.exp (a j * s)) s := fun s => by
+    change -(deriv (deriv (fun s => Real.log ((s^2+y^2)*h s y))) x +
+      deriv (deriv (fun s => Real.log ((x^2+s^2)*h x s))) y) / 4 = _
+    rw [hy', gauge_slice _ _ _ hn hp hx, gauge_slice _ _ _ hn' hp hy,
+      quad_log _ _ hn, quad_log _ _ hn']
+    rw [add_comm (y^2) (x^2)]
+    ring
+  · intro m w a t hm hw
+    let b : Fin m → ℝ := fun j => w j * Real.exp (a j * t)
+    have hb (j : Fin m) : 0 < b j := mul_pos (hw j) (Real.exp_pos _)
+    have hp : 0 < ∑ j, b j :=
+      sum_pos (fun j _ => hb j) ⟨⟨0, hm⟩, mem_univ _⟩
+    refine ⟨hp, ?_⟩
+    have he : deriv (bergMetric m w a) = bergMetric m (fun j => w j * a j) a :=
+      funext fun s => (berg_deriv m w a s).deriv
+    have h₂ := berg_deriv m (fun j => w j * a j) a t
+    rw [← he] at h₂
+    rw [log_second hp.ne' (Eventually.of_forall fun s => (berg_deriv m w a s).differentiableAt)
+      (berg_deriv m w a t) h₂]
+    have hA : bergMetric m (fun j => w j * a j) a t = ∑ j, b j * a j := by
       unfold bergMetric
-      refine HasDerivAt.fun_sum fun j _ => ?_
-      have hin : HasDerivAt (fun x : ℝ => a j * x) (a j) s := by
-        simpa using (hasDerivAt_id' s).const_mul (a j)
-      have h := hin.exp.const_mul (w j)
-      have hv : w j * (Real.exp (a j * s) * a j) = w j * a j * Real.exp (a j * s) := by ring
-      rwa [hv] at h
-    have hd2 : HasDerivAt (fun s => ∑ j : Fin m, w j * a j * Real.exp (a j * s))
-        (∑ j : Fin m, w j * (a j) ^ 2 * Real.exp (a j * t)) t := by
-      refine HasDerivAt.fun_sum fun j _ => ?_
-      have hin : HasDerivAt (fun x : ℝ => a j * x) (a j) t := by
-        simpa using (hasDerivAt_id' t).const_mul (a j)
-      have h := hin.exp.const_mul (w j * a j)
-      have hv : w j * a j * (Real.exp (a j * t) * a j) = w j * (a j) ^ 2 * Real.exp (a j * t) := by ring
-      rwa [hv] at h
-    have hlog_d1 : deriv (fun s => Real.log (bergMetric m w a s)) =
-        fun s => (∑ j : Fin m, w j * a j * Real.exp (a j * s)) / bergMetric m w a s :=
-      funext fun s => ((hd1_fn s).log (hpos s).ne').deriv
-    have hlog_d2 : deriv (deriv (fun s => Real.log (bergMetric m w a s))) t =
-        ((∑ j : Fin m, w j * (a j) ^ 2 * Real.exp (a j * t)) * bergMetric m w a t -
-          (∑ j : Fin m, w j * a j * Real.exp (a j * t)) ^ 2) / (bergMetric m w a t) ^ 2 := by
-      rw [hlog_d1]
-      have hq := hd2.fun_div (hd1_fn t) (hpos t).ne'
-      have hv : ((∑ j : Fin m, w j * (a j) ^ 2 * Real.exp (a j * t)) * bergMetric m w a t -
-          (∑ j : Fin m, w j * a j * Real.exp (a j * t)) * (∑ j : Fin m, w j * a j * Real.exp (a j * t))) /
-          (bergMetric m w a t) ^ 2 =
-          ((∑ j : Fin m, w j * (a j) ^ 2 * Real.exp (a j * t)) * bergMetric m w a t -
-          (∑ j : Fin m, w j * a j * Real.exp (a j * t)) ^ 2) / (bergMetric m w a t) ^ 2 := by ring
-      exact (hv ▸ hq).deriv
-    set p : Fin m → ℝ := fun j => w j * Real.exp (a j * t)
-    have hp_pos : ∀ j, 0 < p j := fun j => mul_pos (hw j) (Real.exp_pos _)
-    have hlag : 2 * ((∑ j : Fin m, p j * (a j) ^ 2) * (∑ j : Fin m, p j) -
-        (∑ j : Fin m, p j * a j) ^ 2) =
-        ∑ i : Fin m, ∑ j : Fin m, p i * p j * (a i - a j) ^ 2 := by
-      have hsub : ∀ i j : Fin m, p i * p j * (a i - a j) ^ 2 =
-          (p i * (a i) ^ 2) * p j - 2 * ((p i * a i) * (p j * a j)) + p i * (p j * (a j) ^ 2) :=
-        fun i j => by ring
-      simp_rw [hsub, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-        ← Finset.mul_sum, ← Finset.sum_mul]
+      apply sum_congr rfl
+      intro j _
+      dsimp [b]
       ring
-    have hnum_eq : (∑ j : Fin m, w j * (a j) ^ 2 * Real.exp (a j * t)) * bergMetric m w a t -
-        (∑ j : Fin m, w j * a j * Real.exp (a j * t)) ^ 2 =
-        (∑ j : Fin m, p j * (a j) ^ 2) * (∑ j : Fin m, p j) - (∑ j : Fin m, p j * a j) ^ 2 := by
-      unfold bergMetric; congr 1
-      · congr 1; exact Finset.sum_congr rfl fun j _ => by dsimp only [p]; ring
-      · congr 1; exact Finset.sum_congr rfl fun j _ => by dsimp only [p]; ring
-    have hnn_sum : 0 ≤ ∑ i : Fin m, ∑ j : Fin m, p i * p j * (a i - a j) ^ 2 :=
-      Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ =>
-        mul_nonneg (mul_nonneg (hp_pos i).le (hp_pos j).le) (sq_nonneg _)
-    refine ⟨hpos t, ?_, ?_⟩
-    · rw [hlog_d2, hnum_eq]
-      exact div_nonneg (by linarith) (sq_nonneg _)
-    · rw [hlog_d2, hnum_eq, div_pos_iff_of_pos_right (pow_pos (hpos t) 2)]
-      constructor
-      · intro hgt
-        by_contra hall; push Not at hall
-        have hz : ∑ i : Fin m, ∑ j : Fin m, p i * p j * (a i - a j) ^ 2 = 0 :=
-          Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ => by rw [hall i j]; simp
-        linarith
-      · rintro ⟨i₀, j₀, hij⟩
-        have hpos_ij : 0 < p i₀ * p j₀ * (a i₀ - a j₀) ^ 2 :=
-          mul_pos (mul_pos (hp_pos i₀) (hp_pos j₀)) (sq_pos_of_ne_zero (sub_ne_zero.mpr hij))
-        have hle_j : p i₀ * p j₀ * (a i₀ - a j₀) ^ 2 ≤ ∑ j : Fin m, p i₀ * p j * (a i₀ - a j) ^ 2 :=
-          Finset.single_le_sum (f := fun j : Fin m => p i₀ * p j * (a i₀ - a j) ^ 2)
-            (fun j _ => mul_nonneg (mul_nonneg (hp_pos i₀).le (hp_pos j).le) (sq_nonneg _))
-            (Finset.mem_univ j₀)
-        have hle_i : (∑ j : Fin m, p i₀ * p j * (a i₀ - a j) ^ 2) ≤
-            ∑ i : Fin m, ∑ j : Fin m, p i * p j * (a i - a j) ^ 2 :=
-          Finset.single_le_sum (f := fun i : Fin m => ∑ j : Fin m, p i * p j * (a i - a j) ^ 2)
-            (fun i _ => Finset.sum_nonneg fun j _ =>
-              mul_nonneg (mul_nonneg (hp_pos i).le (hp_pos j).le) (sq_nonneg _)) (Finset.mem_univ i₀)
-        linarith
-  · -- (4) Explicit Fubini-Study / Weil-Petersson example 1 + exp(2t)
-    intro t
-    have h1 : deriv (fun s => Real.log (1 + Real.exp (2 * s))) =
-        fun s => 2 * Real.exp (2 * s) / (1 + Real.exp (2 * s)) := funext fun s => by
-      have hin : HasDerivAt (fun x : ℝ => 1 + Real.exp (2 * x)) (2 * Real.exp (2 * s)) s := by
-        have h := (((hasDerivAt_id' s).const_mul (2 : ℝ)).exp).const_add 1
-        have hv : Real.exp (2 * s) * (2 * 1) = 2 * Real.exp (2 * s) := by ring
-        rwa [hv] at h
-      exact (hin.log (by positivity)).deriv
-    have h2 : deriv (deriv (fun s => Real.log (1 + Real.exp (2 * s)))) t =
-        4 * Real.exp (2 * t) / (1 + Real.exp (2 * t)) ^ 2 := by
-      rw [h1]
-      have hnum : HasDerivAt (fun s : ℝ => 2 * Real.exp (2 * s)) (4 * Real.exp (2 * t)) t := by
-        have h := (((hasDerivAt_id' t).const_mul (2 : ℝ)).exp).const_mul 2
-        have hv : 2 * (Real.exp (2 * t) * (2 * 1)) = 4 * Real.exp (2 * t) := by ring
-        rwa [hv] at h
-      have hden : HasDerivAt (fun s : ℝ => 1 + Real.exp (2 * s)) (2 * Real.exp (2 * t)) t := by
-        have h := (((hasDerivAt_id' t).const_mul (2 : ℝ)).exp).const_add 1
-        have hv : Real.exp (2 * t) * (2 * 1) = 2 * Real.exp (2 * t) := by ring
-        rwa [hv] at h
-      rw [(hnum.fun_div hden (by positivity)).deriv]; ring
-    exact ⟨h2, by rw [h2]; positivity⟩
+    have hQ : bergMetric m (fun j => (w j * a j) * a j) a t =
+        ∑ j, b j * (a j * a j) := by
+      unfold bergMetric
+      apply sum_congr rfl
+      intro j _
+      dsimp [b]
+      ring
+    rw [hA, hQ, ← sq, show bergMetric m w a t = ∑ j, b j from rfl]
+    rw [le_div_iff₀ (sq_pos_of_pos hp), zero_mul,
+      div_pos_iff_of_pos_right (sq_pos_of_pos hp)]
+    exact weighted_var b a hb hp
+  · intro t
+    have hd (s : ℝ) : HasDerivAt (fun r : ℝ => 1 + Real.exp (2*r))
+        (2*Real.exp (2*s)) s := by
+      simpa [mul_comm] using (((hasDerivAt_id s).const_mul (2 : ℝ)).exp).const_add 1
+    have h₂ : HasDerivAt (deriv (fun r : ℝ => 1 + Real.exp (2*r)))
+        (4*Real.exp (2*t)) t := by
+      rw [show deriv (fun r : ℝ => 1 + Real.exp (2*r)) = fun s => 2*Real.exp (2*s) from
+        funext fun s => (hd s).deriv]
+      convert (((hasDerivAt_id t).const_mul (2 : ℝ)).exp.const_mul (2 : ℝ)) using 1 <;> (try simp only [id_eq]) <;> (first | rfl | ring)
+    have hp : 0 < 1 + Real.exp (2*t) := by positivity
+    rw [log_second (f := fun s : ℝ => 1 + Real.exp (2*s)) hp.ne'
+      (Eventually.of_forall fun s => (hd s).differentiableAt) (hd t) h₂]
+    constructor
+    · congr 1
+      ring
+    · apply div_pos _ (sq_pos_of_pos hp)
+      nlinarith [Real.exp_pos (2*t)]
