@@ -1,55 +1,63 @@
 import OMAStatements.S_mo_199110
-import Mathlib.Data.Set.Finite.Basic
+import Mathlib
 
 open OMA.S_mo_199110
-open Lean.Grind.Semiring (natCast_zero natCast_succ natCast_add right_distrib zero_mul one_mul mul_one mul_assoc add_assoc)
-open Lean.Grind.AddCommMonoid (zero_add)
 
 theorem OMA.solution : type_of% @OMA.S_mo_199110.main := by
-  intro K E _ add e f hzero hadd hleft hkernel htors hunbounded hsurj
-  letI : NatCast K := Lean.Grind.Semiring.natCast
-  obtain ⟨a, n, ha, hn, hna⟩ := htors
-  obtain ⟨x, hx⟩ := hsurj a
-  have hrep (z : K) (m : ℕ) :
-      f ((m : K) * z) = rep add e (f z) m := by
-    induction m with
-    | zero => simpa [natCast_zero, zero_mul, rep] using hzero
-    | succ m ih =>
-        rw [natCast_succ, right_distrib, one_mul, hadd, ih, rep]
-  have hcast (m : ℕ) (hm : 0 < m) : (m : K) ≠ 0 := by
-    intro hz
-    obtain ⟨b, hb⟩ := hunbounded m hm
-    obtain ⟨z, hz'⟩ := hsurj b
-    apply hb
-    rw [← hz', ← hrep, hz, zero_mul, hzero]
-  have hle (i j : ℕ) (hle : i ≤ j) (he : (i : K) = (j : K)) : i = j := by
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hle
-    rw [natCast_add] at he
-    have h := congrArg (fun t : K => -(i : K) + t) he
-    rw [← add_assoc, Lean.Grind.Ring.neg_add_cancel, zero_add] at h
-    have : k = 0 := Nat.eq_zero_of_not_pos (fun hp => hcast k hp h.symm)
-    omega
-  have hx0 : x ≠ 0 := by
-    intro he
-    exact ha (hx.symm.trans (he ▸ hzero))
-  rcases hkernel with hall | ⟨l, hl⟩
+  intro K E inst add e f h0 hf he hk ht hu sur
+  classical
+  obtain ⟨a, n, ha, hn, hper⟩ := ht
+  obtain ⟨x, hx⟩ := sur a
+  rcases hk with hall | ⟨l, hl⟩
   · exact ha (hx.symm.trans (hall x))
-  let y : K := (n : K) * x
-  have hy0 : y ≠ 0 := fun h =>
-    (Lean.Grind.Field.of_mul_eq_zero h).elim (hcast n hn) hx0
-  have hy : f y = e := by
-    change f ((n : K) * x) = e
-    rwa [hrep, hx]
-  have hmul (m : ℕ) : f ((m : K) * y) = e := by
-    induction m with
-    | zero => simpa [natCast_zero, zero_mul] using hzero
-    | succ m ih => rw [natCast_succ, right_distrib, one_mul, hadd, ih, hy, hleft]
-  let orbit : ℕ → {z : K // z ∈ l} := fun m => ⟨(m : K) * y, hl _ (hmul m)⟩
-  have hi : Function.Injective orbit := by
+  have hcancel (w : K) (hw : w ≠ 0) : Function.Injective (fun y : K => y * w) := by
+    intro y z hy
+    change y * w = z * w at hy
+    grind
+  let r : ℕ → K := rep (· + ·) 0 1
+  have rs (i : ℕ) : r (i+1) = r i + 1 := rfl
+  have rz : r 0 = 0 := rfl
+  have hr (y : K) (i : ℕ) : f (r i * y) = rep add e (f y) i := by
+    induction i with
+    | zero =>
+      rw [rz, show (0 : K) * y = 0 by grind, h0, rep]
+    | succ i ih =>
+      rw [rs, show (r i + 1) * y = r i * y + y by grind, hf, ih, rep]
+  have hpos (i : ℕ) (hi : 0 < i) : r i ≠ 0 := by
+    intro hi0
+    obtain ⟨b, hb⟩ := hu i hi
+    obtain ⟨y, rfl⟩ := sur b
+    apply hb
+    rw [← hr, hi0, show (0 : K) * y = 0 by grind, h0]
+  have ra (i j : ℕ) : r (i+j) = r i + r j := by
+    induction j with
+    | zero => rw [Nat.add_zero, rz]; grind
+    | succ j ih => rw [Nat.add_succ, rs, ih, rs]; grind
+  have hlt (i j : ℕ) (h : i < j) : r i ≠ r j := by
+    intro hij
+    have H := ra i (j-i)
+    rw [Nat.add_sub_of_le h.le] at H
+    exact hpos (j-i) (by omega) (by grind)
+  have hinj : Function.Injective r := by
     intro i j hij
-    have h : (i : K) * y = (j : K) * y := congrArg Subtype.val hij
-    have he := congrArg (fun t : K => t * y⁻¹) h
-    simp only [mul_assoc, Lean.Grind.Field.mul_inv_cancel hy0, mul_one] at he
-    exact (Nat.le_total i j).elim (fun hij => hle i j hij he)
-      (fun hji => (hle j i hji he.symm).symm)
-  exact (Infinite.of_injective orbit hi).not_finite l.finite_toSet
+    rcases lt_trichotomy i j with h | h | h
+    · exact (hlt i j h hij).elim
+    · exact h
+    · exact (hlt j i h hij.symm).elim
+  let w := r n * x
+  have hw : w ≠ 0 := by
+    intro hw0
+    have h : r n * x = 0 * x := by unfold w at hw0; grind
+    have hx0 : x ≠ 0 := fun h => ha (hx.symm.trans (h ▸ h0))
+    exact hpos n hn (hcancel x hx0 h)
+  have fw : f w = e := by unfold w; rw [hr, hx, hper]
+  have mem (i : ℕ) : r i * w ∈ l := by
+    apply hl
+    rw [hr, fw]
+    induction i with
+    | zero => rfl
+    | succ i ih => rw [rep, ih, he]
+  let g : ℕ → ↥l.toFinset := fun i => ⟨r i * w, List.mem_toFinset.mpr (mem i)⟩
+  have hg : Function.Injective g := fun i j h =>
+    hinj (hcancel w hw (congrArg Subtype.val h))
+  exact Infinite.not_finite (Finite.of_injective g hg)

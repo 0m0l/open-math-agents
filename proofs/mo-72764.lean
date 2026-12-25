@@ -1,126 +1,137 @@
 import OMAStatements.S_mo_72764
+open Filter Topology OMA.S_mo_72764
 
-open OMA.S_mo_72764
-open Set Filter Topology
-
-namespace OMA.P_mo_72764
-
+namespace OMA_Helpers
 variable {X T : Type} [TopologicalSpace X] [TopologicalSpace T]
 
-lemma eventually_connected_slice {f : X → T} {o : T} {W D : Set X}
-    (hf : Continuous f) (hclosed : IsClosedMap f) (harcs : LocalArcs f o)
-    (hW : IsOpen W) (hD : IsOpen D) (hdis : Disjoint W D)
-    (hcover : f ⁻¹' {o} ⊆ W ∪ D) (hcentral : IsConnected (slice f W o)) :
-    ∀ᶠ t in 𝓝 o, IsConnected (slice f W t) := by
-  classical
-  obtain ⟨a, ha⟩ := hcentral.nonempty
-  obtain ⟨A, hA, haA, hAW, hAconn⟩ := harcs a (mem_singleton_iff.mp ha.2) W hW ha.1
-  let pick (t : T) : X :=
-    if h : (slice f A t).Nonempty then h.some else a
-  have hpick (t : T) (h : (slice f A t).Nonempty) : pick t ∈ slice f A t := by
-    simpa only [pick, dif_pos h] using h.some_mem
-  let C (t : T) := connectedComponentIn (slice f W t) (pick t)
-  have anchor : ∀ᶠ t in 𝓝 o, slice f A t ⊆ C t :=
-    hAconn.mono fun t ht =>
-      ht.isPreconnected.subset_connectedComponentIn (hpick t ht.nonempty)
-        (fun _ hy => ⟨hAW hy.1, hy.2⟩)
-  let G : Set X := {x | ∃ U : Set X, IsOpen U ∧ x ∈ U ∧
-    ∀ᶠ t in 𝓝 o, slice f U t ⊆ C t}
-  have hopen : IsOpen G := isOpen_iff_mem_nhds.2 fun _ ⟨U, hU, hxU, hsub⟩ =>
-    mem_of_superset (hU.mem_nhds hxU) fun _ hy => ⟨U, hU, hy, hsub⟩
-  have hstable : closure (slice f W o ∩ G) ∩ slice f W o ⊆ G := by
-    rintro x ⟨hxcl, hx⟩
-    obtain ⟨V, hV, hxV, hVW, hVconn⟩ := harcs x (mem_singleton_iff.mp hx.2) W hW hx.1
-    obtain ⟨z, hzV, hz, hzG⟩ := mem_closure_iff.1 hxcl V hV hxV
-    obtain ⟨U, hU, hzU, hsub⟩ := hzG
-    have hnear : ∀ᶠ t in 𝓝 o, (slice f (V ∩ U) t).Nonempty := by
-      obtain ⟨E, _, _, hEsub, hEconn⟩ :=
-        harcs z (mem_singleton_iff.mp hz.2) (V ∩ U) (hV.inter hU) ⟨hzV, hzU⟩
-      exact hEconn.mono fun _ h => h.nonempty.mono fun _ hy => ⟨hEsub hy.1, hy.2⟩
-    refine ⟨V, hV, hxV, ?_⟩
-    filter_upwards [hVconn, hsub, hnear] with t ht htU ⟨y, hy, hyt⟩
-    have hyC : y ∈ C t := htU ⟨hy.2, hyt⟩
-    have hEq : C t = connectedComponentIn (slice f W t) y :=
-      connectedComponentIn_eq hyC
-    rw [hEq]
-    exact ht.isPreconnected.subset_connectedComponentIn ⟨hy.1, hyt⟩
-      (fun _ hv => ⟨hVW hv.1, hv.2⟩)
-  have hG : slice f W o ⊆ G := by
-    let H := (closure (slice f W o ∩ G))ᶜ
-    have hH : IsOpen H := isClosed_closure.isOpen_compl
-    have hcover' : slice f W o ⊆ G ∪ H := by
-      intro x hx
-      by_cases hxcl : x ∈ closure (slice f W o ∩ G)
-      · exact Or.inl (hstable ⟨hxcl, hx⟩)
-      · exact Or.inr hxcl
-    intro x hx
-    by_contra hxG
-    have hxH : x ∈ H := fun hxcl => hxG (hstable ⟨hxcl, hx⟩)
-    obtain ⟨y, hy, hyG, hyH⟩ := hcentral.isPreconnected G H hopen hH hcover'
-      ⟨a, ha, A, hA, haA, anchor⟩ ⟨x, hx, hxH⟩
-    exact hyH (subset_closure ⟨hy, hyG⟩)
-  have hall := hclosed.eventually_nhds_fiber (p := fun x => x ∈ W → x ∈ C (f x)) o (by
-    intro x hx
-    rcases hcover hx with hxW | hxD
-    · obtain ⟨U, hU, hxU, hsub⟩ := hG ⟨hxW, hx⟩
-      have hlim : Tendsto f (𝓝 x) (𝓝 o) :=
-        (mem_singleton_iff.mp hx) ▸ hf.continuousAt
-      filter_upwards [hU.mem_nhds hxU, hlim.eventually hsub] with y hy hyt _
-      exact hyt ⟨hy, rfl⟩
-    · filter_upwards [hD.mem_nhds hxD] with y hy hyW
-      exact (Set.disjoint_left.1 hdis hyW hy).elim)
-  filter_upwards [hall, hAconn] with t ht htA
-  have heq : C t = slice f W t := by
-    refine (connectedComponentIn_subset _ _).antisymm ?_
-    intro x hx
-    have hxt := mem_singleton_iff.mp hx.2
-    rw [← hxt]
-    exact ht x hx.2 hx.1
-  rw [← heq]
-  exact isConnected_connectedComponentIn_iff.2
-    ⟨hAW (hpick t htA.nonempty).1, (hpick t htA.nonempty).2⟩
+lemma tube {f : X → T} {o : T} (hf : IsClosedMap f) (P : X → Prop)
+    (h : ∀ x, f x = o → ∀ᶠ y in 𝓝 x, P y) :
+    ∀ᶠ t in 𝓝 o, ∀ x, f x = t → P x := by
+  let U := interior {x | P x}
+  have ho : o ∈ (f '' Uᶜ)ᶜ := by
+    rintro ⟨x, hx, he⟩
+    exact hx (mem_interior_iff_mem_nhds.mpr (h x he))
+  filter_upwards [((hf _ isOpen_interior.isClosed_compl).isOpen_compl.mem_nhds ho)]
+    with t ht x he
+  exact interior_subset (show x ∈ U from by
+    by_contra hn
+    exact ht ⟨x, hn, he⟩)
 
-end OMA.P_mo_72764
+lemma reach {f : X → T} {o : T} (hf : Continuous f) (ha : LocalArcs f o)
+    {W : Set X} (hw : IsOpen W) (hc : IsConnected (slice f W o)) :
+    ∃ a : T → X, (∀ᶠ t in 𝓝 o, a t ∈ slice f W t) ∧
+      ∀ x ∈ slice f W o, ∀ᶠ y in 𝓝 x,
+        y ∈ connectedComponentIn (slice f W (f y)) (a (f y)) := by
+  classical
+  obtain ⟨b, hb⟩ := hc.1
+  obtain ⟨B, hB, hbB, hBW, hBc⟩ := ha b hb.2 W hw hb.1
+  let _ : Nonempty X := ⟨b⟩
+  let a := fun t => Classical.epsilon (fun x => x ∈ slice f B t)
+  have hab : ∀ᶠ t in 𝓝 o, a t ∈ slice f B t :=
+    hBc.mono fun t ht => Classical.epsilon_spec ht.1
+  refine ⟨a, hab.mono fun t ht => ⟨hBW ht.1, ht.2⟩, ?_⟩
+  let C := fun t => connectedComponentIn (slice f W t) (a t)
+  let G := {y | y ∈ C (f y)}
+  let P := interior G
+  have liftArc (U : Set X) (hu : IsOpen U) (x : X) (hx : f x = o) (hxu : x ∈ U)
+      (hs : ∀ᶠ t in 𝓝 o, slice f U t ⊆ C t) : x ∈ P := by
+    rw [← hx] at hs
+    apply mem_interior_iff_mem_nhds.mpr
+    change ∀ᶠ y in 𝓝 x, y ∈ C (f y)
+    filter_upwards [hu.mem_nhds hxu, (hf.tendsto x).eventually hs] with y hy hy'
+    exact hy' ⟨hy, rfl⟩
+  have hbp : b ∈ P := by
+    apply liftArc B hB b hb.2 hbB
+    filter_upwards [hBc, hab] with t ht hat
+    exact ht.2.subset_connectedComponentIn hat (fun _ hz => ⟨hBW hz.1, hz.2⟩)
+  let S := slice f W o
+  let Q := interior (S ∩ P)ᶜ
+  have cov : S ⊆ P ∪ Q := by
+    intro x hx
+    by_cases hp : x ∈ P
+    · exact Or.inl hp
+    obtain ⟨U, hu, hxu, huw, huc⟩ := ha x hx.2 W hw hx.1
+    right
+    refine interior_maximal (show U ⊆ (S ∩ P)ᶜ from ?_) hu hxu
+    rintro y hy ⟨hys, hyp⟩
+    apply hp
+    apply liftArc U hu x hx.2 hxu
+    obtain ⟨V, _, _, huv, hvc⟩ :=
+      ha y hys.2 (U ∩ P) (hu.inter isOpen_interior) ⟨hy, hyp⟩
+    filter_upwards [huc, hvc] with t ht hv
+    obtain ⟨z, hz⟩ := hv.1
+    have he : f z = t := hz.2
+    have hzC : z ∈ G := interior_subset (huv hz.1).2
+    change z ∈ C (f z) at hzC
+    rw [he] at hzC
+    unfold C at hzC ⊢
+    rw [connectedComponentIn_eq hzC]
+    exact ht.2.subset_connectedComponentIn ⟨(huv hz.1).1, hz.2⟩
+      (fun _ hw' => ⟨huw hw'.1, hw'.2⟩)
+  intro x hx
+  change G ∈ 𝓝 x
+  apply mem_interior_iff_mem_nhds.mp
+  change x ∈ P
+  by_contra hn
+  obtain ⟨z, hz, hp, hq⟩ := hc.2 P Q isOpen_interior isOpen_interior cov
+    ⟨b, hb, hbp⟩ ⟨x, hx, (cov hx).resolve_left hn⟩
+  exact (interior_subset hq) ⟨hz, hp⟩
+
+end OMA_Helpers
+
+open OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_72764.main := by
-  classical
-  intro X T _ _ f o n W hf hclosed harcs hW hdis hcover hcentral
-  let D (i : Fin n) : Set X := ⋃ j : {j : Fin n // j ≠ i}, W j.val
-  have hD (i : Fin n) : IsOpen (D i) := isOpen_iUnion fun j => hW j.val
-  have hsplit (i : Fin n) {t : T} (ht : ∀ x, f x = t → ∃ j, x ∈ W j) :
-      f ⁻¹' {t} ⊆ W i ∪ D i := by
+  intro X T _ _ f o n W hf hfcl ha hw hd hcov hc
+  have cover := tube (o := o) hfcl (fun x => ∃ i, x ∈ W i) (by
     intro x hx
-    obtain ⟨j, hxj⟩ := ht x (mem_singleton_iff.mp hx)
-    by_cases hji : j = i
-    · exact Or.inl (hji ▸ hxj)
-    · exact Or.inr (mem_iUnion.2 ⟨⟨j, hji⟩, hxj⟩)
-  have hsep (i : Fin n) : Disjoint (W i) (D i) := by
-    refine Set.disjoint_left.2 ?_
-    intro x hxi hxD
-    obtain ⟨j, hxj⟩ := mem_iUnion.1 hxD
-    exact j.property (hdis j.val i x hxj hxi)
-  have hnear := hclosed.eventually_nhds_fiber (p := fun x => ∃ i, x ∈ W i) o (by
-    intro x hx
-    obtain ⟨i, hxi⟩ := hcover x (mem_singleton_iff.mp hx)
-    exact mem_of_superset ((hW i).mem_nhds hxi) fun _ hy => ⟨i, hy⟩)
-  have hconn : ∀ᶠ t in 𝓝 o, ∀ i, IsConnected (slice f (W i) t) :=
-    eventually_all.2 fun i => OMA.P_mo_72764.eventually_connected_slice hf hclosed harcs
-      (hW i) (hD i) (hsep i) (hsplit i hcover) (hcentral i)
-  filter_upwards [hnear, hconn] with t ht hc
-  have hcov : ∀ x, f x = t → ∃ i, x ∈ W i := fun x hx => ht x (mem_singleton_iff.mpr hx)
-  refine ⟨hcov, hc, ?_, ?_⟩
+    obtain ⟨i, hi⟩ := hcov x hx
+    filter_upwards [(hw i).mem_nhds hi] with y hy
+    exact ⟨i, hy⟩)
+  have conn : ∀ᶠ t in 𝓝 o, ∀ i, IsConnected (slice f (W i) t) := by
+    refine eventually_all.mpr fun i => ?_
+    obtain ⟨a, hat, har⟩ := reach hf ha (hw i) (hc i)
+    have h := tube (o := o) hfcl (fun y => y ∈ W i →
+        y ∈ connectedComponentIn (slice f (W i) (f y)) (a (f y))) (by
+      intro x hx
+      obtain ⟨j, hj⟩ := hcov x hx
+      by_cases he : j = i
+      · subst j
+        exact (har x ⟨hj, hx⟩).mono fun _ hy _ => hy
+      filter_upwards [(hw j).mem_nhds hj] with y hy hi
+      exact (he (hd j i y hy hi)).elim)
+    filter_upwards [hat, h] with t ht ht'
+    have eq : connectedComponentIn (slice f (W i) t) (a t) = slice f (W i) t := by
+      refine Set.Subset.antisymm (connectedComponentIn_subset _ _) ?_
+      intro y hy
+      have he : f y = t := hy.2
+      have hm := ht' y he hy.1
+      rwa [he] at hm
+    exact eq ▸ (isConnected_connectedComponentIn_iff.mpr ht :
+      IsConnected (connectedComponentIn (slice f (W i) t) (a t)))
+  filter_upwards [cover, conn] with t ht hconn
+  refine ⟨ht, hconn, ?_, ?_⟩
   · intro i x hx
-    apply Set.Subset.antisymm
-    · have hxs := mem_connectedComponentIn hx.2
-      have hsub := connectedComponentIn_subset (f ⁻¹' {t}) x
-      have hleft := isPreconnected_connectedComponentIn.subset_left_of_subset_union
-        (hW i) (hD i) (hsep i) (hsub.trans (hsplit i hcov)) ⟨x, hxs, hx.1⟩
-      exact fun _ hy => ⟨hleft hy, hsub hy⟩
-    · exact (hc i).isPreconnected.subset_connectedComponentIn hx (fun _ hy => hy.2)
-  · intro c g hcn hχ
-    unfold chi at hχ ⊢
-    by_cases he : c = n
-    · by_cases hg : g = 0
-      · exact Or.inl ⟨he, hg, by omega⟩
-      · exact Or.inr (Or.inr ⟨he, by omega, by omega⟩)
-    · exact Or.inr (Or.inl ⟨by omega, by omega, by omega⟩)
+    let V := ⋃ j, ⋃ (_ : j ≠ i), W j
+    have hv : IsOpen V := isOpen_iUnion fun j => isOpen_iUnion fun _ => hw j
+    have hdv : Disjoint (W i) V := by
+      apply Set.disjoint_left.mpr
+      intro y hy hyv
+      obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hyv
+      obtain ⟨hne, hyj⟩ := Set.mem_iUnion.mp hj
+      exact hne (hd j i y hyj hy)
+    let F := f ⁻¹' {t}
+    have hs := connectedComponentIn_subset F x
+    have hu : connectedComponentIn F x ⊆ W i ∪ V := by
+      intro y hy
+      obtain ⟨j, hj⟩ := ht y (hs hy)
+      by_cases he : j = i
+      · exact Or.inl (he ▸ hj)
+      exact Or.inr (Set.mem_iUnion.mpr ⟨j, Set.mem_iUnion.mpr ⟨he, hj⟩⟩)
+    have hl := isPreconnected_connectedComponentIn.subset_left_of_subset_union
+      (hw i) hv hdv hu ⟨x, mem_connectedComponentIn hx.2, hx.1⟩
+    exact Set.Subset.antisymm (Set.subset_inter hl hs)
+      ((hconn i).2.subset_connectedComponentIn hx Set.inter_subset_right)
+  · intro c g hle hchi
+    unfold chi at *
+    omega

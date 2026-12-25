@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos891_erdos_891_variants_case_k_2_R1_H2_R1_H1_R1
 
+-- Credit: @pankajarm
+-- Shorter proof by KoaOkano.
 private theorem excludeResidue {u x n m t r : ℕ}
     (h₁ : x^t ≡ 1 [MOD m]) (h₂ : u*x^r ≡ 1 [MOD m])
     (he : n = t * (n/t) + r) (hm : 1 < m)
