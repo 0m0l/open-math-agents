@@ -1,53 +1,55 @@
 import OMAReductions.R_wp_what_is_the_perfect_value_of_komi_R1_H2_R1
-import Mathlib
 
 -- Credit: @pankajarm
+-- Shorter proof by KoaOkano.
 
 open OMA.S_wp_what_is_the_perfect_value_of_komi
 
 theorem OMA.solution : OMA.R_wp_what_is_the_perfect_value_of_komi_R1_H2_R1.H3 := by
-  intro e hplace hmargin
-  let T : Board → Board := fun b => b ∘ e.symm
-  let R : Position → Position := fun s => ⟨T s.board, s.toMove, s.seen.map T, s.passes⟩
-  -- Positional superko compares colorings against the entire history.
-  have hinj : Function.Injective T := by
-    intro b b' h
+  intro e place_map score_map
+  let f (b : Board) : Board := b ∘ e.symm
+  let F (s : Position) : Position := ⟨f s.board, s.toMove, s.seen.map f, s.passes⟩
+  have inj : Function.Injective f := by
+    intro b c h
     funext p
-    simpa only [T, Function.comp_apply, Equiv.symm_apply_apply] using congrFun h (e p)
-  have hfresh (s : Position) (p : Point) :
-      place (R s).board (R s).toMove (e p) ∉ (R s).seen ↔
-        place s.board s.toMove p ∉ s.seen := by
-    change place (s.board ∘ e.symm) s.toMove (e p) ∉ s.seen.map T ↔ _
-    rw [hplace]
-    change T (place s.board s.toMove p) ∉ s.seen.map T ↔ _
-    rw [List.mem_map_of_injective hinj]
-  have forward {s t : Position} (h : Step s t) : Step (R s) (R t) := by
+    simpa [f] using congrFun h (e p)
+  have hplace (s : Position) (p : Point) :
+      place (F s).board (F s).toMove (e p) = f (place s.board s.toMove p) :=
+    place_map _ _ _
+  have emptyAt (s : Position) (p : Point) : (F s).board (e p) = s.board p := by
+    simp [F,f]
+  have seen (s : Position) (b : Board) : f b ∈ (F s).seen ↔ b ∈ s.seen := by
+    change f b ∈ s.seen.map f ↔ _
+    simp only [List.mem_map,inj.eq_iff,exists_eq_right]
+  have forward {s t : Position} (h : Step s t) : Step (F s) (F t) := by
     cases h with
-    | pass live => exact Step.pass (R s) live
+    | pass live => exact .pass _ live
     | stone p live vacant fresh =>
-      have hv : (R s).board (e p) = none := by
-        simpa only [R, T, Function.comp_apply, Equiv.symm_apply_apply] using vacant
-      simpa only [R, T, List.map_cons, hplace] using
-        Step.stone (R s) (e p) live hv ((hfresh s p).mpr fresh)
-  -- Surjectivity is needed on the opposing turn, where every legal reply matters.
-  have backward (s t : Position) (h : Step (R s) t) : ∃ u, Step s u ∧ R u = t := by
+      have h := Step.stone (F s) (e p) live ((emptyAt s p).trans vacant)
+        (by rw [hplace,seen]; exact fresh)
+      rw [hplace] at h
+      exact h
+  have back {s t : Position} (h : Step (F s) t) : ∃ u, Step s u ∧ F u = t := by
     cases h with
-    | pass live => exact ⟨_, Step.pass s live, rfl⟩
-    | stone q live vacant fresh =>
-      obtain ⟨p, rfl⟩ := e.surjective q
-      have hv : s.board p = none := by
-        simpa only [R, T, Function.comp_apply, Equiv.symm_apply_apply] using vacant
-      refine ⟨_, Step.stone s p live hv ((hfresh s p).mp fresh), ?_⟩
-      simp only [R, T, List.map_cons, hplace]
+    | pass live => exact ⟨_,.pass _ live,rfl⟩
+    | stone p live vacant fresh =>
+      obtain ⟨x,rfl⟩ := e.surjective p
+      rw [emptyAt] at vacant
+      rw [hplace,seen] at fresh
+      refine ⟨_,.stone _ x live vacant fresh,?_⟩
+      rw [hplace]
+      rfl
   intro s h
-  change Forces .white (fun b => margin b ≤ 7) (R s)
+  change Forces _ _ (F s)
   induction h with
-  | @terminal s twoPasses result =>
-    refine Forces.terminal (s := R s) twoPasses ?_
-    simpa only [R, T, hmargin] using result
-  | own turn legal _ ih => exact Forces.own turn (forward legal) ih
-  | @opponent s turn live _ ih =>
-    refine Forces.opponent turn live ?_
-    intro t ht
-    obtain ⟨u, hu, rfl⟩ := backward s t ht
+  | @terminal s done result =>
+    refine .terminal done ?_
+    change margin (s.board ∘ e.symm) ≤ 7
+    rw [score_map]
+    exact result
+  | own turn legal cont ih => exact .own turn (forward legal) ih
+  | opponent turn live replies ih =>
+    refine .opponent turn live ?_
+    intro t legal
+    obtain ⟨u,hu,rfl⟩ := back legal
     exact ih u hu

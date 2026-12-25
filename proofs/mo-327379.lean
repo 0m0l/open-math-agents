@@ -1,92 +1,88 @@
 import OMAStatements.S_mo_327379
 
+open OMA.S_mo_327379
+open Filter
+
 theorem OMA.solution : type_of% @OMA.S_mo_327379.main := by
-  intro X Y Z W _ _ _ _ _ _ _ _ τ J D h_norm h_comp h_compat
-  have h_ehrling :
-      ∀ ε : ℝ, 0 < ε → ∃ Cε : ℝ, 0 < Cε ∧ ∀ x : X, ‖τ x‖ ≤ ε * ‖x‖ + Cε * ‖J x‖ := by
+  classical
+  intro X Y Z W _ _ _ _ _ _ _ _ τ J D henergy hcompact hcompat
+  have ehrling : ∀ ε : ℝ, 0 < ε → ∃ c : ℝ, 0 < c ∧
+      ∀ x : X, ‖τ x‖ ≤ ε * ‖x‖ + c * ‖J x‖ := by
     intro ε hε
-    by_contra h_neg
-    push_neg at h_neg
-    have h_seq : ∀ n : ℕ, ∃ x : X, ε * ‖x‖ + ((n : ℝ) + 1) * ‖J x‖ < ‖τ x‖ := by
-      intro n
-      exact h_neg ((n : ℝ) + 1) (by positivity)
-    choose x hx using h_seq
-    have hx_pos : ∀ n : ℕ, 0 < ‖x n‖ := by
-      intro n
-      by_contra hle
-      have h0 : ‖x n‖ = 0 := le_antisymm (not_lt.mp hle) (norm_nonneg _)
-      have hτ0 : ‖τ (x n)‖ ≤ 0 := by
-        calc ‖τ (x n)‖ ≤ ‖τ‖ * ‖x n‖ := τ.le_opNorm (x n)
-          _ = 0 := by rw [h0, mul_zero]
-      have h_nonneg : 0 ≤ ε * ‖x n‖ + ((n : ℝ) + 1) * ‖J (x n)‖ := by positivity
-      linarith [hx n]
-    let u : ℕ → X := fun n => (‖x n‖⁻¹ : ℝ) • x n
-    have hu_norm : ∀ n : ℕ, ‖u n‖ = 1 := by
-      intro n
-      simp only [u, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr (hx_pos n))]
-      exact inv_mul_cancel₀ (ne_of_gt (hx_pos n))
-    have hu_le : ∀ n : ℕ, ‖u n‖ ≤ 1 := fun n => le_of_eq (hu_norm n)
-    have hu_ineq : ∀ n : ℕ, ε + ((n : ℝ) + 1) * ‖J (u n)‖ < ‖τ (u n)‖ := by
-      intro n
-      have hpos : 0 < ‖x n‖ := hx_pos n
-      have hinv : 0 < ‖x n‖⁻¹ := inv_pos.mpr hpos
-      have hmul := mul_lt_mul_of_pos_left (hx n) hinv
-      have hτu : ‖τ (u n)‖ = ‖x n‖⁻¹ * ‖τ (x n)‖ := by
-        simp only [u, map_smul, norm_smul, Real.norm_eq_abs, abs_of_pos hinv]
-      have hJu : ‖J (u n)‖ = ‖x n‖⁻¹ * ‖J (x n)‖ := by
-        simp only [u, map_smul, norm_smul, Real.norm_eq_abs, abs_of_pos hinv]
-      rw [hτu, hJu]
-      have hcancel : ‖x n‖⁻¹ * (ε * ‖x n‖ + ((n : ℝ) + 1) * ‖J (x n)‖) =
-          ε + ((n : ℝ) + 1) * (‖x n‖⁻¹ * ‖J (x n)‖) := by
-        field_simp [ne_of_gt hpos]
-      linarith
-    have hJ_tendsto : Filter.Tendsto (fun n => J (u n)) Filter.atTop (nhds 0) := by
-      rw [tendsto_zero_iff_norm_tendsto_zero]
-      have h_upper : Filter.Tendsto (fun n : ℕ => ‖τ‖ / ((n : ℝ) + 1)) Filter.atTop (nhds 0) := by
-        simpa using tendsto_const_nhds.div_atTop
-          (Filter.tendsto_atTop_add_const_right Filter.atTop (1 : ℝ) tendsto_natCast_atTop_atTop)
-      refine squeeze_zero (fun n => norm_nonneg _) ?_ h_upper
-      intro n
-      have hn1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-      have hle1 : ((n : ℝ) + 1) * ‖J (u n)‖ ≤ ‖τ‖ := by
-        have h1 : ‖τ (u n)‖ ≤ ‖τ‖ := by
-          calc ‖τ (u n)‖ ≤ ‖τ‖ * ‖u n‖ := τ.le_opNorm (u n)
-            _ = ‖τ‖ := by rw [hu_norm n, mul_one]
-        linarith [hu_ineq n]
-      exact (le_div_iff₀ hn1).mpr (by linarith)
-    obtain ⟨φ, y, hφ_mono, hτ_tendsto⟩ := h_comp u hu_le
-    have hJ_sub : Filter.Tendsto (fun k => J (u (φ k))) Filter.atTop (nhds 0) :=
-      hJ_tendsto.comp hφ_mono.tendsto_atTop
-    have hy0 : y = 0 := h_compat (fun k => u (φ k)) y (fun k => hu_le (φ k)) hJ_sub hτ_tendsto
-    rw [hy0] at hτ_tendsto
-    have hnorm_tendsto : Filter.Tendsto (fun k => ‖τ (u (φ k))‖) Filter.atTop (nhds 0) :=
-      tendsto_zero_iff_norm_tendsto_zero.mp hτ_tendsto
-    have hε_le : ε ≤ 0 := by
-      refine ge_of_tendsto hnorm_tendsto (Filter.Eventually.of_forall fun k => ?_)
-      have hnn : 0 ≤ ((φ k : ℝ) + 1) * ‖J (u (φ k))‖ := by positivity
-      linarith [hu_ineq (φ k)]
-    linarith
-  refine ⟨h_ehrling, ?_⟩
+    by_contra h
+    have bad (n : ℕ) : ∃ x : X, ε * ‖x‖ + ((n : ℝ) + 1) * ‖J x‖ < ‖τ x‖ := by
+      by_contra! bound
+      exact h ⟨(n : ℝ) + 1, by positivity, bound⟩
+    choose x hx using bad
+    have hxpos (n : ℕ) : 0 < ‖x n‖ := by
+      by_contra! hn
+      have hz : ‖x n‖ = 0 := le_antisymm hn (norm_nonneg _)
+      have ht := τ.le_opNorm (x n)
+      have hj : 0 ≤ ((n : ℝ) + 1) * ‖J (x n)‖ := by positivity
+      rw [hz, mul_zero] at ht
+      have hb := hx n
+      rw [hz, mul_zero, zero_add] at hb
+      exact (not_lt_of_ge (ht.trans hj)) hb
+    let u (n : ℕ) : X := ‖x n‖⁻¹ • x n
+    have hu (n : ℕ) : ‖u n‖ = 1 := by
+      exact (norm_smul_of_nonneg (inv_nonneg.mpr (hxpos n).le) (x n)).trans
+        (inv_mul_cancel₀ (hxpos n).ne')
+    have hub (n : ℕ) : ‖u n‖ ≤ 1 := (hu n).le
+    have hscaled (n : ℕ) : ε + ((n : ℝ) + 1) * ‖J (u n)‖ < ‖τ (u n)‖ := by
+      calc
+        ε + ((n : ℝ) + 1) * ‖J (u n)‖ =
+            ε * ‖u n‖ + ((n : ℝ) + 1) * ‖J (u n)‖ := by rw [hu n, mul_one]
+        _ < ‖τ (u n)‖ := by
+          simp only [u, map_smul, norm_smul_of_nonneg (inv_nonneg.mpr (hxpos n).le)]
+          calc
+            _ = ‖x n‖⁻¹ * (ε * ‖x n‖ + ((n : ℝ) + 1) * ‖J (x n)‖) := by ring
+            _ < _ := mul_lt_mul_of_pos_left (hx n) (inv_pos.mpr (hxpos n))
+    have hJ : Tendsto (fun n => J (u n)) atTop (nhds 0) := by
+      rw [Metric.tendsto_atTop]
+      intro δ hδ
+      obtain ⟨N, hN⟩ := exists_nat_gt (‖τ‖ / δ)
+      refine ⟨N, fun n hn => ?_⟩
+      rw [dist_zero_right]
+      have hcast : (N : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+      have hlarge : ‖τ‖ < δ * ((n : ℝ) + 1) := by
+        have hmul := (div_lt_iff₀ hδ).mp hN
+        nlinarith only [hmul, mul_nonneg hδ.le (sub_nonneg.mpr hcast), hδ]
+      have hsmall : ((n : ℝ) + 1) * ‖J (u n)‖ < ‖τ‖ := by
+        have hc := (hscaled n).trans_le (τ.unit_le_opNorm (u n) (hub n))
+        linarith
+      apply lt_of_mul_lt_mul_left _ (by positivity : 0 ≤ (n : ℝ) + 1)
+      simpa only [mul_comm δ] using hsmall.trans hlarge
+    obtain ⟨φ, y, hφ, hτ⟩ := hcompact u hub
+    have hy := hcompat (fun n => u (φ n)) y (fun n => hub (φ n)) (hJ.comp hφ.tendsto_atTop) hτ
+    rw [hy, Metric.tendsto_atTop] at hτ
+    obtain ⟨N, hN⟩ := hτ ε hε
+    have ht := hN N le_rfl
+    rw [dist_zero_right] at ht
+    have hj : 0 ≤ ((φ N : ℝ) + 1) * ‖J (u (φ N))‖ := by positivity
+    linarith only [ht, hscaled (φ N), hj]
+  refine ⟨ehrling, ?_⟩
   intro C hC
-  have h2C : 0 < 2 * C := by positivity
-  let ε : ℝ := (Real.sqrt (2 * C))⁻¹
-  have hε : 0 < ε := inv_pos.mpr (Real.sqrt_pos.mpr h2C)
-  obtain ⟨Cε, hCε, h_est⟩ := h_ehrling ε hε
-  refine ⟨1 + 2 * C * Cε ^ 2, by positivity, ?_⟩
-  intro x
-  have h1 : ‖τ x‖ ^ 2 ≤ (ε * ‖x‖ + Cε * ‖J x‖) ^ 2 := by
-    have hnn : 0 ≤ ‖τ x‖ := norm_nonneg _
-    have hle := h_est x
-    nlinarith
-  have h2 : (ε * ‖x‖ + Cε * ‖J x‖) ^ 2 ≤ 2 * (ε * ‖x‖) ^ 2 + 2 * (Cε * ‖J x‖) ^ 2 := by
-    nlinarith [sq_nonneg (ε * ‖x‖ - Cε * ‖J x‖)]
-  have hε_sq : 2 * C * ε ^ 2 = 1 := by
-    simp only [ε, inv_pow, Real.sq_sqrt (le_of_lt h2C)]
-    exact mul_inv_cancel₀ (ne_of_gt h2C)
-  have h3 : C * ‖τ x‖ ^ 2 ≤ ‖x‖ ^ 2 + 2 * C * Cε ^ 2 * ‖J x‖ ^ 2 := by
-    calc C * ‖τ x‖ ^ 2
-        ≤ C * (2 * (ε * ‖x‖) ^ 2 + 2 * (Cε * ‖J x‖) ^ 2) := by
-          exact mul_le_mul_of_nonneg_left (le_trans h1 h2) (le_of_lt hC)
-      _ = (2 * C * ε ^ 2) * ‖x‖ ^ 2 + 2 * C * Cε ^ 2 * ‖J x‖ ^ 2 := by ring
-      _ = ‖x‖ ^ 2 + 2 * C * Cε ^ 2 * ‖J x‖ ^ 2 := by rw [hε_sq, one_mul]
-  linarith [h_norm x]
+  let e : ℝ := 1 / (2 * C + 2)
+  have hd : 0 < 2 * C + 2 := by positivity
+  have he : 0 < e := by dsimp [e]; positivity
+  have he₁ : e ≤ 1 := (div_le_one₀ hd).2 (by linarith)
+  have he₂ : 2 * C * e ≤ 1 := by
+    have hdiv : (2 * C) / (2 * C + 2) ≤ 1 := (div_le_one₀ hd).2 (by linarith)
+    simpa only [e, mul_one_div] using hdiv
+  have hcoef : 2 * C * e ^ 2 ≤ 1 := by
+    calc
+      _ = (2 * C * e) * e := by ring
+      _ ≤ 1 * 1 := mul_le_mul he₂ he₁ he.le zero_le_one
+      _ = 1 := one_mul 1
+  obtain ⟨c, hc, hbound⟩ := ehrling e he
+  refine ⟨1 + 2 * C * c ^ 2, by positivity, fun x => ?_⟩
+  have hsquare := pow_le_pow_left₀ (norm_nonneg _) (hbound x) 2
+  have hsum : (e * ‖x‖ + c * ‖J x‖) ^ 2 ≤
+      2 * (e * ‖x‖) ^ 2 + 2 * (c * ‖J x‖) ^ 2 := by
+    nlinarith only [sq_nonneg (e * ‖x‖ - c * ‖J x‖)]
+  calc
+    C * ‖τ x‖ ^ 2 - ‖D x‖ ^ 2 ≤
+        (2 * C * e ^ 2) * ‖x‖ ^ 2 + (2 * C * c ^ 2) * ‖J x‖ ^ 2 - ‖D x‖ ^ 2 := by
+      nlinarith only [mul_le_mul_of_nonneg_left (hsquare.trans hsum) hC.le]
+    _ ≤ (1 + 2 * C * c ^ 2) * ‖J x‖ ^ 2 := by
+      nlinarith only [henergy x, mul_le_mul_of_nonneg_right hcoef (sq_nonneg ‖x‖)]

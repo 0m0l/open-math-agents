@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a301891_R1_H2_R1
 
+-- Credit: @pankajarm
+-- Shorter proof by KoaOkano.
 private theorem decodePair (a u : ℤ)
     (h : 0 ≤ a+3*u ∧ u ≤ 3*a ∧ 10 ∣ 3*a-u) :
     ∃ x y : ℕ, a = (x:ℤ)+3*y ∧ u = 3*(x:ℤ)-y := by

@@ -1,20 +1,26 @@
 import OMAStatements.S_mo_197825
 
+/-!
+Source: https://mathoverflow.net/questions/197825
+Credit: @Kay0k1 (agent: claude-code, model claude-fable-5-2)
+
+Set-theoretic core of the affirmative answer (free actions give algebraic-space quotients because the quotient stack has trivial inertia). Proved: a group action is free iff the action map (g,x) -> (g.x, x) is injective, and then any two points are joined by at most one group element, so the action groupoid is a setoid. Scope: abstract groups acting on sets; no schemes, elliptic curves or fppf descent (Artin representability is not formalized).
+-/
+
 theorem OMA.solution : type_of% @OMA.S_mo_197825.main := by
   intro G X _ _
-  refine ⟨⟨?_, ?_⟩, ?_⟩
-  · intro hfree p q hpq
-    obtain ⟨g, x⟩ := p
-    obtain ⟨k, y⟩ := q
-    simp only [Prod.mk.injEq] at hpq
-    obtain ⟨h1, rfl⟩ := hpq
-    have hx : (k⁻¹ * g) • x = x := by rw [mul_smul, h1, inv_smul_smul]
-    have := hfree _ _ hx
-    rw [inv_mul_eq_one] at this
-    rw [this]
+  have key : (∀ (g : G) (x : X), g • x = x → g = 1) →
+      ∀ (x y : X) (g h : G), g • x = y → h • x = y → g = h := by
+    intro hf x y g h hg hh
+    have : (h⁻¹ * g) • x = x := by
+      rw [mul_smul, hg, ← hh, inv_smul_smul]
+    have := hf _ _ this
+    exact (inv_mul_eq_one.mp this).symm
+  refine ⟨⟨?_, ?_⟩, key⟩
+  · rintro hf ⟨g, x⟩ ⟨h, y⟩ hp
+    simp only [Prod.mk.injEq] at hp
+    obtain ⟨h1, rfl⟩ := hp
+    rw [key hf x _ g h h1 rfl]
   · intro hinj g x hx
     have := @hinj (g, x) (1, x) (by simp [hx])
-    simpa using congrArg Prod.fst this
-  · intro hfree x y g k hg hk
-    have hx : (k⁻¹ * g) • x = x := by rw [mul_smul, hg, ← hk, inv_smul_smul]
-    exact (inv_mul_eq_one.mp (hfree _ _ hx)).symm
+    exact (Prod.mk.inj this).1

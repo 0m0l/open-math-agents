@@ -1,66 +1,48 @@
 import OMAStatements.S_mo_59088
 import Mathlib
 
-open OMA.S_mo_59088
-
+open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_59088.main := by
   intro K _ _ _ _
-  classical
-  have preserves (x y : K) (h : onCurve x y) : onCurve (x ^ 5) (y ^ 5) := by
-    change y ^ 2 = x ^ 5 - x at h
-    change (y ^ 5) ^ 2 = (x ^ 5) ^ 5 - x ^ 5
-    calc
-      (y ^ 5) ^ 2 = (y ^ 2) ^ 5 := by simp only [← pow_mul]
-      _ = (x ^ 5 - x) ^ 5 := congrArg (fun z : K => z ^ 5) h
-      _ = (x ^ 5) ^ 5 - x ^ 5 := sub_pow_expChar (p := 5) (x ^ 5) x
-  refine ⟨preserves, ?_⟩
-  intro J _ aj F nonzero injective step
-  have zeroOn : onCurve (0 : K) 0 := by simp [onCurve]
-  refine ⟨⟨aj 0 0, ?_⟩, ?_, ?_⟩
-  · rw [step 0 0 zeroOn]
-    exact nonzero _ _ (preserves 0 0 zeroOn)
-  · intro x y h
-    exact ⟨x ^ 5, y ^ 5, preserves x y h, step x y h⟩
-  · have iterate (n : ℕ) (x y : K) (h : onCurve x y) :
-        F^[n] (aj x y) = aj (x ^ (5 ^ n : ℕ)) (y ^ (5 ^ n : ℕ)) := by
-      induction n generalizing x y with
-      | zero => simp
-      | succ n ih =>
-        rw [Function.iterate_succ_apply, step x y h, ih _ _ (preserves x y h)]
-        rw [pow_succ' (5 : ℕ) n]
-        simp only [pow_mul]
-    intro n hn
-    have hm : 1 < 5 ^ n := by
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hn)
-      have hk : 0 < (5 : ℕ) ^ k := pow_pos (by decide) _
-      rw [pow_succ]
-      omega
-    let p : Polynomial K := Polynomial.X ^ (5 ^ n : ℕ) - Polynomial.X
-    have hdeg : p.natDegree = 5 ^ n := by
-      dsimp [p]
-      rw [Polynomial.natDegree_sub_eq_left_of_natDegree_lt, Polynomial.natDegree_X_pow]
-      simpa only [Polynomial.natDegree_X, Polynomial.natDegree_X_pow] using hm
-    have hp : p ≠ 0 := by
-      intro he
-      rw [he, Polynomial.natDegree_zero] at hdeg
-      omega
-    obtain ⟨x, hx⟩ := Infinite.exists_notMem_finset p.roots.toFinset
-    obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq (x ^ 5 - x) (n := 2) (by decide)
-    have h : onCurve x y := hy
-    refine ⟨x, y, h, ?_⟩
-    intro he
-    rw [iterate n x y h] at he
-    have hc : onCurve (x ^ (5 ^ n : ℕ)) (y ^ (5 ^ n : ℕ)) := by
-      change (y ^ (5 ^ n : ℕ)) ^ 2 = (x ^ (5 ^ n : ℕ)) ^ 5 - x ^ (5 ^ n : ℕ)
-      calc
-        (y ^ (5 ^ n : ℕ)) ^ 2 = (y ^ 2) ^ (5 ^ n : ℕ) := by
-          rw [← pow_mul, ← pow_mul, Nat.mul_comm]
-        _ = (x ^ 5 - x) ^ (5 ^ n : ℕ) := congrArg (fun z : K => z ^ (5 ^ n : ℕ)) hy
-        _ = (x ^ (5 ^ n : ℕ)) ^ 5 - x ^ (5 ^ n : ℕ) := by
-          rw [sub_pow_expChar_pow (p := 5) (x ^ 5) x n, ← pow_mul, ← pow_mul]
-          rw [Nat.mul_comm 5]
-    have hfixed := injective _ _ _ _ hc h he
-    apply hx
-    apply Multiset.mem_toFinset.mpr
-    apply (Polynomial.mem_roots hp).mpr
-    simpa [Polynomial.IsRoot.def, p] using sub_eq_zero.mpr hfixed
+  have h1 : ∀ x y : K, OMA.S_mo_59088.onCurve x y →
+      OMA.S_mo_59088.onCurve (x^5) (y^5) := by
+    intro x y h
+    unfold OMA.S_mo_59088.onCurve at *
+    have : (y^2)^5 = (x^5 - x)^5 := by rw [h]
+    rw [sub_pow_expChar] at this
+    rw [← pow_mul, mul_comm, pow_mul, this, ← pow_mul]
+  refine ⟨h1, ?_⟩
+  intro J _ aj F hne hinj hF
+  have h00 : OMA.S_mo_59088.onCurve (0:K) 0 := by
+    unfold OMA.S_mo_59088.onCurve; ring
+  have hit : ∀ n : ℕ, ∀ x y, OMA.S_mo_59088.onCurve x y →
+      F^[n] (aj x y) = aj (x^(5^n)) (y^(5^n)) ∧
+        OMA.S_mo_59088.onCurve (x^(5^n)) (y^(5^n)) := by
+    intro n
+    induction n with
+    | zero => intro x y h; simpa using h
+    | succ n ih =>
+      intro x y h
+      obtain ⟨e, c⟩ := ih x y h
+      have ex : x^(5^(n+1)) = (x^(5^n))^5 := by rw [pow_succ, pow_mul]
+      have ey : y^(5^(n+1)) = (y^(5^n))^5 := by rw [pow_succ, pow_mul]
+      rw [Function.iterate_succ_apply', e, hF _ _ c, ex, ey]
+      exact ⟨rfl, h1 _ _ c⟩
+  refine ⟨⟨aj 0 0, ?_⟩, fun x y h => ⟨_, _, h1 x y h, hF x y h⟩, ?_⟩
+  · rw [hF _ _ h00]
+    have := h1 0 0 h00
+    simpa using hne _ _ this
+  intro n hn
+  by_contra hall
+  push_neg at hall
+  have hx : ∀ x : K, x^(5^n) = x := by
+    intro x
+    obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (x^5 - x) (by norm_num : 0 < 2)
+    have c : OMA.S_mo_59088.onCurve x z := hz
+    obtain ⟨e, c'⟩ := hit n x z c
+    exact hinj _ _ _ _ c' c (e ▸ hall x z c)
+  have hp : (X^(5^n) : K[X]) = X := Polynomial.funext (by intro r; simp [hx])
+  have := congrArg natDegree hp
+  rw [natDegree_X_pow, natDegree_X] at this
+  have : 1 < 5^n := Nat.one_lt_pow (by omega) (by norm_num)
+  omega
