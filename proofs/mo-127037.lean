@@ -1,26 +1,33 @@
 import OMAStatements.S_mo_127037
 
+/-!
+Source: https://mathoverflow.net/questions/127037
+Credit: @Kay0k1
+
+Two-puncture projective line model: compute degree zero and degree one of the Laurent polynomial de Rham complex in the dlog basis. The Euler differential has kernel the constants and image exactly residue zero, so the constant log subcomplex computes both groups. No general comparison theorem for singular divisors.
+-/
+
+open CategoryTheory
+
 theorem OMA.solution : type_of% @OMA.S_mo_127037.main := by
   intro a
-  refine ⟨⟨fun h k hk => ?_, fun h k => ?_⟩, ⟨fun ⟨b, hb⟩ => ?_, fun h => ?_⟩⟩
-  · have := h k
-    have hk' : (k : ℂ) ≠ 0 := by exact_mod_cast hk
-    exact (mul_eq_zero.mp this).resolve_left hk'
-  · by_cases hk : k = 0
-    · subst hk; simp
-    · rw [h k hk, mul_zero]
-  · have := hb 0
-    simp at this
-    exact this.symm
-  · refine ⟨Finsupp.ofSupportFinite (fun k => a k / (k : ℂ)) ?_, fun k => ?_⟩
-    · apply (a.support.finite_toSet).subset
-      intro k hk
-      simp only [Function.mem_support, ne_eq] at hk
-      simp only [Finset.mem_coe, Finsupp.mem_support_iff]
-      intro h0
-      exact hk (by simp [h0])
-    · rw [Finsupp.ofSupportFinite_coe]
+  constructor
+  · constructor
+    · intro h k hk
+      exact (mul_eq_zero.mp (h k)).resolve_left (by exact_mod_cast hk)
+    · intro h k
       by_cases hk : k = 0
-      · subst hk; simp [h]
-      · have hk' : (k : ℂ) ≠ 0 := by exact_mod_cast hk
-        field_simp
+      · simp [hk]
+      · rw [h k hk, mul_zero]
+  · constructor
+    · rintro ⟨b,h⟩
+      simpa using (h 0).symm
+    · intro h
+      refine ⟨Finsupp.onFinset a.support (fun k => a k / (k : ℂ)) ?_, ?_⟩
+      · intro k hk
+        exact Finsupp.mem_support_iff.mpr (fun e => hk (by simp [e]))
+      · intro k
+        change (k : ℂ) * (a k / (k : ℂ)) = a k
+        by_cases hk : k = 0
+        · simp [hk,h]
+        · exact mul_div_cancel₀ _ (by exact_mod_cast hk)

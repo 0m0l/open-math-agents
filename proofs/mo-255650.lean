@@ -1,154 +1,101 @@
 import OMAStatements.S_mo_255650
-import Mathlib
+import Mathlib.Tactic.Ring
 
-namespace OMA.MO255650
-
-open OMA.S_mo_255650
+namespace OMA.S_mo_255650_Proof
 
 open OMA.S_mo_255650
 
-theorem main' : 
-    (∀ (dInt dBd : List Nat) (A eInt : Nat),
-      (dInt.length + dBd.length) + A = (eInt + dBd.length) + 1 →
-      4 * A = 2 * eInt + dBd.length →
-      listSum dInt + listSum dBd = 4 * A →
-      (∀ d ∈ dInt, 4 ≤ d) →
-      4 * dInt.length + 2 * dBd.length = 4 * A + 4 ∧
-      negCurvExcess dInt + listSum dBd + 4 = 2 * dBd.length) ∧
-    (∀ (dInt dBd : List Nat) (A eInt : Nat),
-      (dInt.length + dBd.length) + A = (eInt + dBd.length) + 1 →
-      4 * A = 2 * eInt + dBd.length →
-      listSum dInt + listSum dBd = 4 * A →
-      (∀ d ∈ dInt, 4 ≤ d) →
-      (∀ d ∈ dBd, 1 ≤ d) →
-      negCurvExcess dInt + 4 ≤ dBd.length ∧
-      countGe5 dInt + 4 ≤ dBd.length ∧
-      4 * A + 20 ≤ 4 * countEq4 dInt + 6 * dBd.length ∧
-      (∀ p q : Nat,
-        3 * q ≤ p * dBd.length →
-        p * dBd.length * dBd.length < q * A →
-        p * dBd.length * dBd.length < 2 * q * countEq4 dInt)) ∧
-    ((∀ blocks : List Nat, listSum blocks < blocks.length → ∃ b ∈ blocks, b = 0) ∧
-     (∀ (dInt dBd blocks : List Nat) (A eInt : Nat),
-      (dInt.length + dBd.length) + A = (eInt + dBd.length) + 1 →
-      4 * A = 2 * eInt + dBd.length →
-      listSum dInt + listSum dBd = 4 * A →
-      (∀ d ∈ dInt, 4 ≤ d) →
-      (∀ d ∈ dBd, 1 ≤ d) →
-      listSum blocks ≤ countGe5 dInt →
-      dBd.length ≤ blocks.length + 3 →
-      ∃ b ∈ blocks, b = 0)) ∧
-    (∀ (blocks : List Nat) (A n p q k s r : Nat),
-      blocks.length = k →
-      listSum blocks < k →
-      A ≤ k * s + r →
-      r ≤ k →
-      p * n * n < q * A →
-      2 * q * k ≤ p * n * n →
-      (∃ b ∈ blocks, b = 0) ∧ p * n * n < 2 * q * k * s)
-    := by
-  have L1 : ∀ l : List Nat, (∀ d ∈ l, 4 ≤ d) →
-      OMA.S_mo_255650.listSum l = 4 * l.length + OMA.S_mo_255650.negCurvExcess l := by
-    intro l
-    induction l with
-    | nil => exact fun _ => rfl
-    | cons a as ih =>
-      intro h
-      rw [List.forall_mem_cons] at h
-      have ih' := ih h.2
-      have ha := h.1
-      show a + OMA.S_mo_255650.listSum as
-        = 4 * (as.length + 1) + ((a - 4) + OMA.S_mo_255650.negCurvExcess as)
-      omega
-  have L2 : ∀ l : List Nat, (∀ d ∈ l, 4 ≤ d) →
-      OMA.S_mo_255650.countGe5 l ≤ OMA.S_mo_255650.negCurvExcess l := by
-    intro l
-    induction l with
-    | nil => exact fun _ => Nat.le_refl 0
-    | cons a as ih =>
-      intro h
-      rw [List.forall_mem_cons] at h
-      have ih' := ih h.2
-      have ha := h.1
-      show (if 5 ≤ a then 1 else 0) + OMA.S_mo_255650.countGe5 as
-        ≤ (a - 4) + OMA.S_mo_255650.negCurvExcess as
-      by_cases h5 : 5 ≤ a
-      · rw [if_pos h5]
-        omega
-      · rw [if_neg h5]
-        omega
-  have L3 : ∀ l : List Nat, (∀ d ∈ l, 4 ≤ d) →
-      OMA.S_mo_255650.countEq4 l + OMA.S_mo_255650.countGe5 l = l.length := by
-    intro l
-    induction l with
-    | nil => exact fun _ => rfl
-    | cons a as ih =>
-      intro h
-      rw [List.forall_mem_cons] at h
-      have ih' := ih h.2
-      have ha := h.1
-      show ((if a = 4 then 1 else 0) + OMA.S_mo_255650.countEq4 as)
-        + ((if 5 ≤ a then 1 else 0) + OMA.S_mo_255650.countGe5 as) = as.length + 1
-      by_cases h4 : a = 4
-      · rw [if_pos h4, if_neg (by omega)]
-        omega
-      · rw [if_neg h4, if_pos (by omega)]
-        omega
-  have L4 : ∀ l : List Nat, (∀ d ∈ l, 1 ≤ d) →
-      l.length ≤ OMA.S_mo_255650.listSum l := by
-    intro l
-    induction l with
-    | nil => exact fun _ => Nat.le_refl 0
-    | cons a as ih =>
-      intro h
-      rw [List.forall_mem_cons] at h
-      have ih' := ih h.2
-      have ha := h.1
-      show as.length + 1 ≤ a + OMA.S_mo_255650.listSum as
-      omega
-  have L5 : ∀ l : List Nat, OMA.S_mo_255650.listSum l < l.length → ∃ b ∈ l, b = 0 := by
-    intro l
-    induction l with
-    | nil =>
-      intro h
-      exact absurd h (Nat.lt_irrefl 0)
-    | cons a as ih =>
-      intro h
-      have h' : a + OMA.S_mo_255650.listSum as < as.length + 1 := h
-      by_cases ha : a = 0
-      · exact ⟨a, List.mem_cons.mpr (Or.inl rfl), ha⟩
-      · obtain ⟨b, hb, hb0⟩ := ih (by omega)
-        exact ⟨b, List.mem_cons.mpr (Or.inr hb), hb0⟩
-  refine ⟨?_, ?_, ⟨L5, ?_⟩, ?_⟩
-  · intro dInt dBd A eInt h1 h2 h3 h4
-    have e1 := L1 dInt h4
-    constructor
-    · omega
-    · omega
-  · intro dInt dBd A eInt h1 h2 h3 h4 h5
-    have e1 := L1 dInt h4
-    have e2 := L2 dInt h4
-    have e3 := L3 dInt h4
-    have e4 := L4 dBd h5
-    refine ⟨by omega, by omega, by omega, ?_⟩
-    intro p q hq hX
-    have hc : 4 * A + 20 ≤ 4 * OMA.S_mo_255650.countEq4 dInt + 6 * dBd.length := by omega
-    have ha := Nat.mul_le_mul_left q hc
-    have hb := Nat.mul_le_mul_right dBd.length hq
-    nlinarith [ha, hb, hX]
-  · intro dInt dBd blocks A eInt h1 h2 h3 h4 h5 h6 h7
-    have e1 := L1 dInt h4
-    have e2 := L2 dInt h4
-    have e4 := L4 dBd h5
-    exact L5 blocks (by omega)
-  · intro blocks A n p q k s r hk hlt hA hr hX h2
-    constructor
-    · exact L5 blocks (by omega)
-    · have ha := Nat.mul_le_mul_left q hA
-      have hb := Nat.mul_le_mul_left q hr
-      nlinarith [ha, hb, hX, h2]
+private lemma negCurvExcess_add (dInt : List Nat) (h : ∀ d ∈ dInt, 4 ≤ d) :
+    negCurvExcess dInt + 4 * dInt.length = listSum dInt := by
+  induction dInt with
+  | nil => rfl
+  | cons x xs ih =>
+    have hx : 4 ≤ x := h x (List.mem_cons_self ..)
+    have hxs := ih (fun d hd => h d (List.mem_cons_of_mem x hd))
+    simp only [negCurvExcess, List.map_cons, listSum, List.length_cons] at hxs ⊢
+    omega
 
-end OMA.MO255650
+private lemma listSum_ge_length (l : List Nat) (h : ∀ d ∈ l, 1 ≤ d) :
+    l.length ≤ listSum l := by
+  induction l with
+  | nil => exact Nat.le_refl 0
+  | cons x xs ih =>
+    have hx : 1 ≤ x := h x (List.mem_cons_self ..)
+    have hxs := ih (fun d hd => h d (List.mem_cons_of_mem x hd))
+    simp only [listSum, List.length_cons]
+    omega
+
+private lemma countGe5_le_negCurvExcess (dInt : List Nat) :
+    countGe5 dInt ≤ negCurvExcess dInt := by
+  induction dInt with
+  | nil => exact Nat.le_refl 0
+  | cons x xs ih =>
+    simp only [countGe5, negCurvExcess, List.map_cons, listSum] at ih ⊢
+    split <;> omega
+
+private lemma countEq4_add_countGe5 (dInt : List Nat) (h : ∀ d ∈ dInt, 4 ≤ d) :
+    countEq4 dInt + countGe5 dInt = dInt.length := by
+  induction dInt with
+  | nil => rfl
+  | cons x xs ih =>
+    have hx : 4 ≤ x := h x (List.mem_cons_self ..)
+    have hxs := ih (fun d hd => h d (List.mem_cons_of_mem x hd))
+    simp only [countEq4, countGe5, List.length_cons]
+    split <;> split <;> omega
+
+private lemma exists_zero_of_sum_lt_len (blocks : List Nat)
+    (h : listSum blocks < blocks.length) : ∃ b ∈ blocks, b = 0 := by
+  induction blocks with
+  | nil => simp [listSum] at h
+  | cons x xs ih =>
+    simp only [listSum, List.length_cons] at h
+    by_cases hx : x = 0
+    · exact ⟨x, List.mem_cons_self .., hx⟩
+    · have hxs : listSum xs < xs.length := by omega
+      rcases ih hxs with ⟨b, hb, rfl⟩
+      exact ⟨0, List.mem_cons_of_mem x hb, rfl⟩
+
+end OMA.S_mo_255650_Proof
 
 theorem OMA.solution : type_of% @OMA.S_mo_255650.main := by
-  exact OMA.MO255650.main'
+  open OMA.S_mo_255650 OMA.S_mo_255650_Proof in
+  refine ⟨?_, ?_, ⟨?_, ?_⟩, ?_⟩
+  · intro dInt dBd A eInt hEuler hEdge hSum hInt
+    have hNeg := negCurvExcess_add dInt hInt
+    omega
+  · intro dInt dBd A eInt hEuler hEdge hSum hInt hBd
+    have hNeg := negCurvExcess_add dInt hInt
+    have hBdLen := listSum_ge_length dBd hBd
+    have hGe5 := countGe5_le_negCurvExcess dInt
+    have hEq4 := countEq4_add_countGe5 dInt hInt
+    refine ⟨by omega, by omega, by omega, ?_⟩
+    intro p q h1 h2
+    have h3 : 4 * A + 20 ≤ 4 * countEq4 dInt + 6 * dBd.length := by omega
+    have h4 : 4 * (q * A) + 20 * q ≤ 4 * (q * countEq4 dInt) + 6 * q * dBd.length := by
+      have hmul := Nat.mul_le_mul_left q h3
+      have hL : q * (4 * A + 20) = 4 * (q * A) + 20 * q := by ring
+      have hR : q * (4 * countEq4 dInt + 6 * dBd.length) =
+          4 * (q * countEq4 dInt) + 6 * q * dBd.length := by ring
+      omega
+    have h5 : 6 * q * dBd.length ≤ 2 * (p * dBd.length * dBd.length) := by
+      have hmul := Nat.mul_le_mul_right dBd.length (Nat.mul_le_mul_left 2 h1)
+      have hL : 2 * (3 * q) * dBd.length = 6 * q * dBd.length := by ring
+      have hR : 2 * (p * dBd.length) * dBd.length = 2 * (p * dBd.length * dBd.length) := by ring
+      omega
+    have h6 : 2 * (q * countEq4 dInt) = 2 * q * countEq4 dInt := by ring
+    omega
+  · exact exists_zero_of_sum_lt_len
+  · intro dInt dBd blocks A eInt hEuler hEdge hSum hInt hBd hBlk hBdBlk
+    have hNeg := negCurvExcess_add dInt hInt
+    have hBdLen := listSum_ge_length dBd hBd
+    have hGe5 := countGe5_le_negCurvExcess dInt
+    exact exists_zero_of_sum_lt_len blocks (by omega)
+  · intro blocks A n p q k s r hLen hSum hA hr h1 h2
+    refine ⟨exists_zero_of_sum_lt_len blocks (by omega), ?_⟩
+    have h3 : q * A ≤ q * (k * s) + q * r := by
+      have := Nat.mul_le_mul_left q hA
+      rwa [Nat.mul_add] at this
+    have h4 : q * r ≤ q * k := Nat.mul_le_mul_left q hr
+    have h5 : 2 * (q * (k * s)) = 2 * q * k * s := by ring
+    have h6 : 2 * (q * k) = 2 * q * k := by ring
+    omega
