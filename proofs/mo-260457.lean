@@ -1,205 +1,164 @@
 import OMAStatements.S_mo_260457
 
--- The derived product and quotient witness below are adapted from the local Math Hub triage
--- proof in mo-triage/slice1601/MO260457.lean.
-
-open CategoryTheory CategoryTheory.Limits HomologicalComplex
-noncomputable section
-
-universe u
-variable {C : Type (u+1)} [Category.{u} C] [Abelian C] [HasDerivedCategory C]
-
-private abbrev ccQuot : CochainComplex C ℤ ⥤ HomotopyCategory C (.up ℤ) :=
-  HomotopyCategory.quotient C (.up ℤ)
-
-private def map_equiv (K L : CochainComplex C ℤ) [L.IsKInjective] :
-    (ccQuot.obj K ⟶ ccQuot.obj L) ≃ (DerivedCategory.Q.obj K ⟶ DerivedCategory.Q.obj L) :=
-  (Equiv.ofBijective _ (CochainComplex.IsKInjective.Qh_map_bijective (ccQuot.obj K) L)).trans
-    (Iso.homCongr ((DerivedCategory.quotientCompQhIso C).app K)
-      ((DerivedCategory.quotientCompQhIso C).app L))
-
-private theorem map_equiv_apply {K L : CochainComplex C ℤ} [L.IsKInjective] (f : K ⟶ L) :
-    map_equiv K L (ccQuot.map f) = DerivedCategory.Q.map f := by
-  change (DerivedCategory.quotientCompQhIso C).inv.app K ≫
-    DerivedCategory.Qh.map (ccQuot.map f) ≫ (DerivedCategory.quotientCompQhIso C).hom.app L = _
-  rw [DerivedCategory.quotientCompQhIso_hom_naturality]
-  simp
-
-private def rep {K L : CochainComplex C ℤ} [L.IsKInjective]
-    (f : DerivedCategory.Q.obj K ⟶ DerivedCategory.Q.obj L) : K ⟶ L :=
-  ((map_equiv K L).symm f).out
-
-private theorem rep_spec {K L : CochainComplex C ℤ} [L.IsKInjective]
-    (f : DerivedCategory.Q.obj K ⟶ DerivedCategory.Q.obj L) : DerivedCategory.Q.map (rep f) = f := by
-  rw [← map_equiv_apply]
-  have h := HomotopyCategory.quotient_map_out ((map_equiv K L).symm f)
-  exact (congrArg (map_equiv K L) h).trans (Equiv.apply_symm_apply _ _)
-
-private def homotopy_of_q_eq {K L : CochainComplex C ℤ} [L.IsKInjective] (f g : K ⟶ L)
-    (h : DerivedCategory.Q.map f = DerivedCategory.Q.map g) : Homotopy f g := by
-  apply HomotopyCategory.homotopyOfEq
-  exact (map_equiv K L).injective (by simpa only [map_equiv_apply] using h)
-
-private def liftHomotopy {K P : CochainComplex C ℤ} {X : ℕ → CochainComplex C ℤ}
-    {p : ∀ n, P ⟶ X n}
-    (hp : ∀ i, IsLimit (Fan.mk (P.X i) (fun n => (p n).f i)))
-    {f g : K ⟶ P} (h : ∀ n, Homotopy (f ≫ p n) (g ≫ p n)) : Homotopy f g where
-  hom i j := (hp j).lift (Fan.mk (K.X i) (fun n => (h n).hom i j))
-  zero i j hij := (hp j).hom_ext (fun ⟨n⟩ => by
-    change (hp j).lift (Fan.mk (K.X i) (fun n => (h n).hom i j)) ≫ (p n).f j = 0 ≫ (p n).f j
-    have fac := (hp j).fac (Fan.mk (K.X i) (fun n => (h n).hom i j)) ⟨n⟩
-    change _ ≫ (p n).f j = (h n).hom i j at fac
-    rw [fac, (h n).zero i j hij, Limits.zero_comp])
-  comm i := (hp i).hom_ext (fun ⟨n⟩ => by
-    let part (a b : ℤ) : K.X a ⟶ P.X b :=
-      (hp b).lift (Fan.mk (K.X a) (fun n => (h n).hom a b))
-    have comp (a b : ℤ) : part a b ≫ (p n).f b = (h n).hom a b :=
-      (hp b).fac _ ⟨n⟩
-    let j := (ComplexShape.up ℤ).prev i
-    let k := (ComplexShape.up ℤ).next i
-    have step : part i j ≫ P.d j i ≫ (p n).f i = (h n).hom i j ≫ (X n).d j i := by
-      rw [← (p n).comm j i, ← Category.assoc, comp]
-    change f.f i ≫ (p n).f i =
-      ((K.d i k ≫ part k i) + (part i j ≫ P.d j i) + g.f i) ≫ (p n).f i
-    simp only [Preadditive.add_comp, Category.assoc, comp, step]
-    exact (h n).comm i)
-
-
-private def qFanLimit {P : CochainComplex C ℤ} {X : ℕ → CochainComplex C ℤ}
-    {p : ∀ n, P ⟶ X n}
-    [P.IsKInjective] [factorInjective : ∀ n, (X n).IsKInjective]
-    (h : IsLimit (Fan.mk P p))
-    (hp : ∀ i, IsLimit (Fan.mk (P.X i) (fun n => (p n).f i))) :
-    IsLimit (Fan.mk (DerivedCategory.Q.obj P) (fun n => DerivedCategory.Q.map (p n))) := by
-  let Q : CochainComplex C ℤ ⥤ DerivedCategory C := DerivedCategory.Q
-  let lift (s : Fan fun n => Q.obj (X n)) : s.pt ⟶ Q.obj P :=
-    (Q.objObjPreimageIso s.pt).inv ≫ Q.map
-      (h.lift (Fan.mk (Q.objPreimage s.pt) (fun n => rep ((Q.objObjPreimageIso s.pt).hom ≫ s.proj n))))
-  have fac (s : Fan fun n => Q.obj (X n)) (n : ℕ) :
-      lift s ≫ Q.map (p n) = s.proj n := by
-    dsimp [lift]
-    rw [Category.assoc, ← Q.map_comp]
-    have hl := h.fac (Fan.mk (Q.objPreimage s.pt)
-      (fun n => rep ((Q.objObjPreimageIso s.pt).hom ≫ s.proj n))) ⟨n⟩
-    change _ ≫ p n = rep ((Q.objObjPreimageIso s.pt).hom ≫ s.proj n) at hl
-    rw [hl, rep_spec]
-    simp
-  refine Fan.IsLimit.mk _ lift fac ?_
-  intro s m hm
-  let a := (Q.objObjPreimageIso s.pt).hom
-  have hh : ∀ n, Homotopy (rep (a ≫ m) ≫ p n) (rep (a ≫ lift s) ≫ p n) := by
-    intro n
-    apply homotopy_of_q_eq
-    simp only [Functor.map_comp, rep_spec, Category.assoc]
-    have hn : m ≫ Q.map (p n) = s.proj n := hm n
-    rw [hn, fac]
-  have hq := DerivedCategory.Q_map_eq_of_homotopy (C := C) (liftHomotopy hp hh)
-  rw [rep_spec, rep_spec] at hq
-  exact (cancel_epi a).mp hq
-
-private abbrev V := ModuleCat.{0} ℚ
-local instance : HasDerivedCategory V := HasDerivedCategory.standard V
-private abbrev ccSingle := CochainComplex.singleFunctor V 0
-private abbrev single := DerivedCategory.singleFunctor V 0
-private abbrev scalar : V := ModuleCat.of ℚ ℚ
-private abbrev sequences : V := ModuleCat.of ℚ (ℕ → ℚ)
-private def proj (n : ℕ) : sequences ⟶ scalar := ModuleCat.ofHom (LinearMap.proj n)
-
-private noncomputable def complexProduct :
-    IsLimit (Fan.mk (ccSingle.obj sequences) (fun n => ccSingle.map (proj n))) := by
-  letI : PreservesLimitsOfShape (Discrete ℕ) ccSingle := inferInstanceAs
-    (PreservesLimitsOfShape (Discrete ℕ) (HomologicalComplex.single V (.up ℤ) 0))
-  exact (Fan.isLimitMapConeEquiv ccSingle _ (ModuleCat.productCone fun _ : ℕ => scalar)).toFun
-    (isLimitOfPreserves ccSingle (ModuleCat.productConeIsLimit fun _ : ℕ => scalar))
-
-private theorem vector_injective (M : V) : CategoryTheory.Injective M where
-  factors g f h := by
-    have inj := (ModuleCat.mono_iff_injective f).mp h
-    obtain ⟨r, hr⟩ := LinearMap.exists_leftInverse_of_injective f.hom
-      (LinearMap.ker_eq_bot.mpr inj)
-    refine ⟨ModuleCat.ofHom (g.hom.comp r), ?_⟩
-    apply ModuleCat.hom_ext
-    change (g.hom.comp r).comp f.hom = g.hom
-    rw [LinearMap.comp_assoc, hr, LinearMap.comp_id]
-
-private theorem single_injective (M : V) : (ccSingle.obj M).IsKInjective := by
-  let (n : ℤ) : CategoryTheory.Injective ((ccSingle.obj M).X n) := vector_injective _
-  exact CochainComplex.isKInjective_of_injective _ 0
-
-private noncomputable def derivedProduct :
-    IsLimit (Fan.mk (single.obj sequences) (fun n => single.map (proj n))) := by
-  letI : (ccSingle.obj sequences).IsKInjective := single_injective _
-  exact qFanLimit (P := ccSingle.obj sequences) (X := fun _ => ccSingle.obj scalar)
-    (p := fun n => ccSingle.map (proj n)) (factorInjective := fun _ => single_injective _)
-    complexProduct (fun i =>
-    (Fan.isLimitMapConeEquiv (HomologicalComplex.eval V (.up ℤ) i) _ _).toFun
-      (isLimitOfPreserves (HomologicalComplex.eval V (.up ℤ) i) complexProduct))
-
-private abbrev finiteSupport : Submodule ℚ (ℕ → ℚ) :=
-  LinearMap.range (Finsupp.lcoeFun (α := ℕ) (M := ℚ) (R := ℚ))
-private abbrev target : V := ModuleCat.of ℚ ((ℕ → ℚ) ⧸ finiteSupport)
-private def witness : sequences ⟶ target := ModuleCat.ofHom finiteSupport.mkQ
-
-private theorem witness_not_finite (s : Finset ℕ) (g : ℕ → (scalar ⟶ target)) :
-    single.map witness ≠ ∑ n ∈ s, single.map (proj n) ≫ single.map (g n) := by
-  classical
-  intro h
-  simp_rw [← Functor.map_comp, ← Functor.map_sum] at h
-  have h' := single.map_injective h
-  let x : ℕ → ℚ := fun n => if n ∈ s then 0 else 1
-  have xout : x ∉ finiteSupport := by
-    rintro ⟨y, hy⟩
-    let n := (s ∪ y.support).sup id + 1
-    have hn : n ∉ s ∪ y.support := by
-      intro h
-      have hle : n ≤ (s ∪ y.support).sup id := Finset.le_sup (f := id) h
-      exact (Nat.not_succ_le_self _) hle
-    have hns : n ∉ s := by
-      intro ha
-      exact hn (Finset.mem_union_left _ ha)
-    have hny : y n = 0 := Finsupp.notMem_support_iff.mp (fun ha => hn (Finset.mem_union_right _ ha))
-    have hh : y n = x n := congrFun hy n
-    simp [x, hns, hny] at hh
-  have h'' := congrArg (fun f : sequences ⟶ target => f.hom x) h'
-  have hzero : ∑ n ∈ s, ((proj n ≫ g n).hom x) = 0 := by
-    apply Finset.sum_eq_zero
-    intro n hn
-    change (g n).hom (x n) = 0
-    simp [x, hn]
-  have wzero : witness.hom x = 0 :=
-    (by simpa only [ModuleCat.hom_sum, LinearMap.sum_apply] using h'' :
-      witness.hom x = ∑ n ∈ s, ((proj n ≫ g n).hom x)).trans hzero
-  exact xout ((Submodule.Quotient.mk_eq_zero _).mp wzero)
-
 open OMA.S_mo_260457
+open CategoryTheory CategoryTheory.Limits
 open scoped DirectSum
 
-private theorem target_finiteInjectiveDimension :
-    FiniteInjectiveDimension (single.obj target) := by
-  refine ⟨ccSingle.obj target, 0, 0, inferInstance, inferInstance, fun _ => vector_injective _, ?_⟩
-  exact ⟨((DerivedCategory.singleFunctorIsoCompQ V 0).app target).symm⟩
+namespace OMA.P_mo_260457
 
-open Classical in
-private theorem homComparison_eq_finite_sum {ι : Type*} {A : ι → DerivedCategory V}
-    (c : Fan A) (M : DerivedCategory V) (g : ⨁ n, A n ⟶ M) :
-    ∃ s : Finset ι, homComparison c M g = ∑ n ∈ s, c.proj n ≫ g n := by
-  refine ⟨g.support, ?_⟩
-  change DFinsupp.sumAddHom (fun n => Preadditive.leftComp M (c.proj n)) g = _
-  exact DFinsupp.sumAddHom_apply (fun n => Preadditive.leftComp M (c.proj n)) g
+noncomputable def derivedFanLimit {C : Type*} [Category C] [Abelian C]
+    [HasDerivedCategory C] {I : Type*} [HasLimitsOfShape (Discrete I) C]
+    {K : I → CochainComplex C ℤ}
+    {P : CochainComplex C ℤ} (p : ∀ i, P ⟶ K i)
+    (h : IsLimit (Fan.mk P p))
+    [P.IsKInjective] [∀ i, (K i).IsKInjective] :
+    IsLimit (Fan.mk
+      (DerivedCategory.Qh.obj ((HomotopyCategory.quotient C (.up ℤ)).obj P))
+      (fun i => DerivedCategory.Qh.map ((HomotopyCategory.quotient C (.up ℤ)).map (p i)))) := by
+  classical
+  let H := HomotopyCategory.quotient C (.up ℤ)
+  let Q := DerivedCategory.Qh (C := C)
+  have inj {X : CochainComplex C ℤ} (f g : X ⟶ P)
+      (hp : ∀ i, H.map (f ≫ p i) = H.map (g ≫ p i)) : H.map f = H.map g := by
+    let hs (i : I) := HomotopyCategory.homotopyOfEq _ _ (hp i)
+    let hl (n : ℤ) : IsLimit (Fan.mk (P.X n) fun i => (p i).f n) :=
+      (Fan.isLimitMapConeEquiv (HomologicalComplex.eval C (.up ℤ) n) K (Fan.mk P p))
+        (isLimitOfPreserves _ h)
+    let lift (m n : ℤ) : X.X m ⟶ P.X n :=
+      (hl n).lift (Fan.mk _ fun i => (hs i).hom m n)
+    have fac (m n : ℤ) (i : I) : lift m n ≫ (p i).f n = (hs i).hom m n :=
+      (hl n).fac _ ⟨i⟩
+    apply HomotopyCategory.eq_of_homotopy
+    refine ⟨lift, ?_, ?_⟩
+    · intro m n hn
+      apply (hl n).hom_ext
+      rintro ⟨i⟩
+      change lift m n ≫ (p i).f n = 0 ≫ (p i).f n
+      rw [fac, zero_comp, (hs i).zero _ _ hn]
+    · intro n
+      apply (hl n).hom_ext
+      rintro ⟨i⟩
+      change f.f n ≫ (p i).f n =
+        (dNext n lift + prevD n lift + g.f n) ≫ (p i).f n
+      have ef : (fun a b => lift a b ≫ (p i).f b) = (hs i).hom :=
+        funext fun a => funext fun b => fac a b i
+      rw [Preadditive.add_comp, Preadditive.add_comp, ← dNext_comp_right,
+        ← prevD_comp_right, ef]
+      exact (hs i).comm n
+  let D := Fan.mk (Q.obj (H.obj P)) (fun i => Q.map (H.map (p i)))
+  let X (s : Fan fun i => Q.obj (H.obj (K i))) : CochainComplex C ℤ :=
+    (Q.objPreimage s.pt).as
+  let e (s : Fan fun i => Q.obj (H.obj (K i))) : Q.obj (H.obj (X s)) ≅ s.pt :=
+    Q.objObjPreimageIso s.pt
+  let k (s : Fan fun i => Q.obj (H.obj (K i))) (i : I) :=
+    ((CochainComplex.IsKInjective.Qh_map_bijective (H.obj (X s)) (K i)).surjective
+      ((e s).hom ≫ s.proj i)).choose
+  let l (s : Fan fun i => Q.obj (H.obj (K i))) : X s ⟶ P :=
+    Fan.IsLimit.lift h fun i => (k s i).out
+  let q {A B : CochainComplex C ℤ} (a : A ⟶ B) := Q.map (H.map a)
+  have qcomp {A B E : CochainComplex C ℤ} (a : A ⟶ B) (b : B ⟶ E) :
+      q (a ≫ b) = q a ≫ q b :=
+    (congrArg Q.map (H.map_comp a b)).trans (Q.map_comp _ _)
+  have ql (s : Fan fun i => Q.obj (H.obj (K i))) (i : I) :
+      q (l s) ≫ q (p i) = (e s).hom ≫ s.proj i := by
+    have fac : l s ≫ p i = (k s i).out := Fan.IsLimit.fac h _ i
+    have hk : Q.map (k s i) = (e s).hom ≫ s.proj i :=
+      ((CochainComplex.IsKInjective.Qh_map_bijective _ (K i)).surjective _).choose_spec
+    exact (qcomp _ _).symm.trans ((congrArg (fun a => q a) fac).trans
+      ((congrArg Q.map (HomotopyCategory.quotient_map_out (k s i))).trans hk))
+  refine Fan.IsLimit.mk D (fun s => (e s).inv ≫ q (l s)) ?_ ?_
+  · intro s i
+    change ((e s).inv ≫ q (l s)) ≫ q (p i) = s.proj i
+    exact (Category.assoc _ _ _).trans
+      ((congrArg ((e s).inv ≫ ·) (ql s i)).trans (Iso.inv_hom_id_assoc _ _))
+  · intro s m hm
+    obtain ⟨f, hf⟩ := (CochainComplex.IsKInjective.Qh_map_bijective (H.obj (X s)) P).surjective
+      ((e s).hom ≫ m)
+    have hf' : q f.out = (e s).hom ≫ m :=
+      (congrArg Q.map (HomotopyCategory.quotient_map_out f)).trans hf
+    have eq : H.map f.out = H.map (l s) := by
+      apply inj
+      intro i
+      apply (CochainComplex.IsKInjective.Qh_map_bijective (H.obj (X s)) (K i)).injective
+      change q (f.out ≫ p i) = q (l s ≫ p i)
+      have hi : m ≫ q (p i) = s.proj i := hm i
+      exact (qcomp _ _).trans ((congrArg (· ≫ q (p i)) hf').trans
+        ((Category.assoc _ _ _).trans ((congrArg ((e s).hom ≫ ·) hi).trans
+          ((ql s i).symm.trans (qcomp _ _).symm))))
+    exact (Iso.inv_hom_id_assoc (e s) m).symm.trans
+      (congrArg ((e s).inv ≫ ·) (hf'.symm.trans (congrArg Q.map eq)))
 
+lemma rationalInjective (M : ModuleCat.{0} ℚ) : Injective M := by
+  change Injective (ModuleCat.of ℚ M)
+  refine Module.injective_object_of_injective_module ℚ M (inj := ?_)
+  constructor
+  intro X Y _ _ _ _ f hf g
+  obtain ⟨r, hr⟩ := f.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hf)
+  refine ⟨g.comp r, fun x => ?_⟩
+  exact congrArg g (DFunLike.congr_fun hr x)
+
+end OMA.P_mo_260457
+
+open OMA.P_mo_260457
+
+set_option maxHeartbeats 1200000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_260457.main) := by
   classical
   intro h
-  let A : ℕ → DerivedCategory V := fun _ => single.obj scalar
-  let p (n : ℕ) : single.obj sequences ⟶ A n := single.map (proj n)
-  let c : Fan A := Fan.mk (single.obj sequences) p
-  let M := single.obj target
-  let z := (shiftFunctorZero (DerivedCategory V) ℤ).app M
-  have comparison := h ℚ M target_finiteInjectiveDimension ℕ A c ⟨derivedProduct⟩ 0
-  obtain ⟨g, hg⟩ := comparison.surjective (single.map witness ≫ z.inv)
-  obtain ⟨s, hs⟩ := homComparison_eq_finite_sum c (M⟦(0 : ℤ)⟧) g
-  rw [hs] at hg
-  have hg' := congrArg (fun f => f ≫ z.hom) hg
-  apply witness_not_finite s (fun n => single.preimage (g n ≫ z.hom))
-  simpa only [Preadditive.sum_comp, Category.assoc, Iso.inv_hom_id, Category.comp_id,
-    Functor.map_preimage, c, fan_mk_proj, Fan.mk_pt, p, Functor.id_obj, M] using hg'.symm
+  let C := ModuleCat.{0} ℚ
+  letI := HasDerivedCategory.standard C
+  let V : C := ModuleCat.of ℚ ℚ
+  let Z : ℕ → C := fun _ => V
+  let c₀ := ModuleCat.productCone Z
+  let S := CochainComplex.singleFunctor C 0
+  let F := DerivedCategory.singleFunctor C 0
+  let p (i : ℕ) := S.map (c₀.proj i)
+  let c : Fan (fun _ : ℕ => F.obj V) := Fan.mk (F.obj c₀.pt) (fun i => F.map (c₀.proj i))
+  letI : PreservesLimitsOfShape (Discrete ℕ) S :=
+    inferInstanceAs (PreservesLimitsOfShape (Discrete ℕ)
+      (HomologicalComplex.single C (.up ℤ) (0 : ℤ)))
+  have hp : IsLimit (Fan.mk (S.obj c₀.pt) p) :=
+    (Fan.isLimitMapConeEquiv S Z c₀) (isLimitOfPreserves S (ModuleCat.productConeIsLimit Z))
+  letI (n : ℤ) : Injective ((S.obj c₀.pt).X n) := rationalInjective _
+  letI pInj : (S.obj c₀.pt).IsKInjective := CochainComplex.isKInjective_of_injective _ 0
+  letI kInj (i : ℕ) : (S.obj (Z i)).IsKInjective := by
+    letI (n : ℤ) : Injective ((S.obj (Z i)).X n) := rationalInjective _
+    exact CochainComplex.isKInjective_of_injective _ 0
+  have hc : IsLimit c :=
+    @derivedFanLimit C _ _ _ ℕ inferInstance (fun i => S.obj (Z i)) (S.obj c₀.pt) p hp pInj kInj
+  have hfin : FiniteInjectiveDimension c.pt := by
+    refine ⟨S.obj c₀.pt, 0, 0, inferInstance, inferInstance, fun n => inferInstance, ?_⟩
+    exact ⟨((DerivedCategory.quotientCompQhIso C).app _).symm⟩
+  have hb := h ℚ c.pt hfin ℕ (fun _ => F.obj V) c ⟨hc⟩ 0
+  let e := (shiftFunctorZero (DerivedCategory C) ℤ).app c.pt
+  obtain ⟨x, hx⟩ := hb.surjective e.inv
+  obtain ⟨j, hj⟩ := Infinite.exists_notMem_finset x.support
+  let δ : V ⟶ c₀.pt := ModuleCat.ofHom (LinearMap.single ℚ (fun _ : ℕ => ℚ) j)
+  have hδ (i : ℕ) (hi : i ∈ x.support) : δ ≫ c₀.proj i = 0 := by
+    have hij : i ≠ j := fun e => hj (e ▸ hi)
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro a
+    change (Pi.single j a : ℕ → ℚ) i = 0
+    simp [Pi.single_eq_of_ne hij]
+  have hn : δ ≠ 0 := by
+    intro he
+    have hh := congrArg (fun (k : V ⟶ c₀.pt) => k (1 : ℚ) j) he
+    change (Pi.single j (1 : ℚ) : ℕ → ℚ) j = 0 at hh
+    simpa using hh
+  have heq := congrArg (Preadditive.leftComp _ (F.map δ)) hx
+  rw [← DirectSum.sum_support_of x, map_sum, map_sum, Finset.sum_eq_zero] at heq
+  · change 0 = F.map δ ≫ e.inv at heq
+    have hz : F.map δ = 0 := by
+      rw [← cancel_mono e.inv, zero_comp, ← heq]
+    exact hn (F.map_injective (by simpa using hz))
+  · intro i hi
+    change F.map δ ≫ homComparison c _ (DirectSum.of _ i (x i)) = 0
+    let T := c.pt⟦(0 : ℤ)⟧
+    have hs : homComparison c T (DirectSum.of _ i (x i)) = c.proj i ≫ x i := by
+      unfold homComparison
+      exact DirectSum.toAddMonoid_of (β := fun _ : ℕ => F.obj V ⟶ T)
+        (fun k => Preadditive.leftComp T (c.proj k)) i (x i)
+    rw [hs]
+    change F.map δ ≫ F.map (c₀.proj i) ≫ x i = 0
+    rw [← Category.assoc, ← F.map_comp, hδ i hi, Functor.map_zero, zero_comp]

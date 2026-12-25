@@ -1,223 +1,161 @@
 import OMAStatements.S_mo_347671
-import Mathlib
 
 open OMA.S_mo_347671
 
-private lemma zdeg_toCycle {X : Type} (D : EffCycle X) : zdeg (toCycle D) = (edeg D : ℤ) := by
-  change (D.mapRange (fun n : ℕ => (n : ℤ)) rfl).sum (fun _ n => n) = ↑(D.sum fun _ n => n)
-  rw [Finsupp.sum_mapRange_index (fun _ => rfl)]
-  change D.sum (fun _ n => (n : ℤ)) = ↑(D.sum fun _ n => n)
-  rw [Finsupp.sum, Finsupp.sum, Nat.cast_sum]
-
-private lemma pos_neg_decomp {X : Type} (z : ZeroCycle X) :
+private theorem decomp {X : Type} (z : ZeroCycle X) :
     z = toCycle (OMA.S_mo_347671.posPart z) - toCycle (OMA.S_mo_347671.negPart z) := by
   ext x
-  change z x = ((z x).toNat : ℤ) - ((-z x).toNat : ℤ)
+  change z x = (↑(z x).toNat : ℤ) - ↑(-z x).toNat
   omega
 
-private lemma edeg_pos_neg_eq_iff {X : Type} (z : ZeroCycle X) :
-    zdeg z = 0 ↔ edeg (OMA.S_mo_347671.posPart z) = edeg (OMA.S_mo_347671.negPart z) := by
-  have hz : z = toCycle (OMA.S_mo_347671.posPart z) - toCycle (OMA.S_mo_347671.negPart z) := pos_neg_decomp z
-  nth_rw 1 [hz]
-  rw [map_sub, zdeg_toCycle, zdeg_toCycle]
-  omega
+private theorem deg_cast {X : Type} (d : EffCycle X) :
+    zdeg (toCycle d) = (edeg d : ℤ) := by
+  classical
+  change (d.mapRange (fun n : ℕ => (n : ℤ)) rfl).sum (fun _ n => n) =
+    Int.ofNat (d.sum (fun _ n => n))
+  rw [Finsupp.sum_mapRange_index (fun _ => rfl)]
+  simp [Finsupp.sum, Nat.cast_sum]
 
-private lemma mumfordStep_of_mem {X : Type} (F : Set (ZeroCycle X)) (A1 A2 : ZeroCycle X)
-    (hz : A1 - A2 ∈ F) : mumfordStep F A1 A2 := by
-  let z := A1 - A2
-  let B' : EffCycle X := (toCycle (OMA.S_mo_347671.posPart z) - A1).mapRange (fun n : ℤ => n.toNat) rfl
-  let E : EffCycle X := (A1 - toCycle (OMA.S_mo_347671.posPart z)).mapRange (fun n : ℤ => n.toNat) rfl
-  refine ⟨B', OMA.S_mo_347671.posPart z + E, OMA.S_mo_347671.negPart z + E, ?_, ?_, ⟨z, hz, E, rfl, rfl⟩⟩
-  · ext x
-    change A1 x + (((z x).toNat : ℤ) - A1 x).toNat = ((z x).toNat : ℤ) + (A1 x - ((z x).toNat : ℤ)).toNat
-    omega
-  · ext x
-    have hdiff : A1 x - A2 x = z x := rfl
-    change A2 x + (((z x).toNat : ℤ) - A1 x).toNat = ((-z x).toNat : ℤ) + (A1 x - ((z x).toNat : ℤ)).toNat
-    omega
+private theorem orbit (X : Type) (s : ℕ) :
+    Nonempty (Quotient (permSetoid X s) ≃ SymDeg X s) := by
+  classical
+  let f (u : Fin s → X) : Sym X s := Sym.ofVector (List.Vector.ofFn u)
+  have respects (u v : Fin s → X) (h : (permSetoid X s).r u v) : f u = f v := by
+    obtain ⟨σ, hσ⟩ := h
+    have hv : u ∘ σ = v := funext hσ
+    apply Sym.sound
+    change (List.Vector.ofFn u).toList.Perm (List.Vector.ofFn v).toList
+    rw [List.Vector.toList_ofFn, List.Vector.toList_ofFn, ← hv]
+    exact (σ.ofFn_comp_perm u).symm
+  let q : Quotient (permSetoid X s) → Sym X s := Quotient.lift f respects
+  refine ⟨(Equiv.ofBijective q ⟨?_, ?_⟩).trans (Sym.equivNatSum X s)⟩
+  · intro a b
+    refine Quotient.inductionOn₂ a b ?_
+    intro u v h
+    apply Quotient.sound
+    change f u = f v at h
+    have hm := congrArg Subtype.val h
+    change ((List.Vector.ofFn u).toList : Multiset X) =
+      ((List.Vector.ofFn v).toList : Multiset X) at hm
+    have hp : (List.Vector.ofFn u).toList.Perm (List.Vector.ofFn v).toList :=
+      Quotient.exact hm
+    have count (w : Fin s → X) (x : X) : Fintype.card {i // w i = x} =
+        (List.Vector.ofFn w).toList.count x := by
+      rw [Fintype.card_subtype]
+      simpa only [List.Vector.get_ofFn] using
+        Fin.card_filter_univ_eq_vector_get_eq_count x (List.Vector.ofFn w)
+    let e (x : X) : {i // v i = x} ≃ {i // u i = x} :=
+      Fintype.equivOfCardEq (by rw [count, count, hp.count_eq x])
+    exact ⟨Equiv.ofFiberEquiv e, Equiv.ofFiberEquiv_map e⟩
+  · intro d
+    obtain ⟨l, hl⟩ := Quotient.exists_rep d.val
+    have hc := congrArg Multiset.card hl
+    change Multiset.card (l : Multiset X) = Multiset.card d.val at hc
+    have hlen : l.length = s := (Multiset.coe_card l).symm.trans (hc.trans d.property)
+    let v : List.Vector X s := ⟨l, hlen⟩
+    refine ⟨Quotient.mk _ v.get, Subtype.ext ?_⟩
+    change ((List.Vector.ofFn v.get).toList : Multiset X) = d.val
+    rw [List.Vector.ofFn_get]
+    exact hl
+
+private theorem step_origin {X : Type} {F : Set (ZeroCycle X)}
+    {z : ZeroCycle X} (hz : z ∈ F) (b : ZeroCycle X) :
+    mumfordStep F (z + b) b := by
+  refine ⟨OMA.S_mo_347671.negPart b + OMA.S_mo_347671.negPart z, OMA.S_mo_347671.posPart z + OMA.S_mo_347671.posPart b,
+    OMA.S_mo_347671.negPart z + OMA.S_mo_347671.posPart b, ?_, ?_, z, hz, OMA.S_mo_347671.posPart b, rfl, rfl⟩
+  · rw [map_add, map_add]
+    nth_rw 1 [decomp z]
+    nth_rw 1 [decomp b]
+    abel
+  · rw [map_add, map_add]
+    nth_rw 1 [decomp b]
+    abel
+
+private theorem rel {X : Type} (F : Set (ZeroCycle X)) (a b : ZeroCycle X) :
+    Relation.EqvGen (mumfordStep F) a b ↔ fultonRel F a b := by
+  constructor
+  · intro h
+    change a - b ∈ AddSubgroup.closure F
+    induction h with
+    | rel x y h =>
+      obtain ⟨c, d, e, hd, he, z, hz, k, rfl, rfl⟩ := h
+      have eq : x - y = z := by
+        rw [map_add] at hd he
+        calc
+          x - y = (x + toCycle c) - (y + toCycle c) := by abel
+          _ = toCycle (OMA.S_mo_347671.posPart z) - toCycle (OMA.S_mo_347671.negPart z) := by
+            rw [hd, he]
+            abel
+          _ = z := (decomp z).symm
+      rw [eq]
+      exact AddSubgroup.subset_closure hz
+    | refl x => simp
+    | symm x y _ ih =>
+      rw [← neg_sub]
+      exact (AddSubgroup.closure F).neg_mem ih
+    | trans x y z _ _ hxy hyz =>
+      rw [← sub_add_sub_cancel x y z]
+      exact (AddSubgroup.closure F).add_mem hxy hyz
+  · intro h
+    let S : AddSubgroup (ZeroCycle X) :=
+      { carrier := {d | ∀ c, Relation.EqvGen (mumfordStep F) (d + c) c}
+        zero_mem' := by
+          intro c
+          simpa using (Relation.EqvGen.refl (r := mumfordStep F) c)
+        add_mem' := by
+          intro x y hx hy c
+          simpa only [add_assoc] using
+            (Relation.EqvGen.trans _ _ _ (hx (y + c)) (hy c))
+        neg_mem' := by
+          intro x hx c
+          have hr := hx (-x + c)
+          rw [← add_assoc, add_neg_cancel, zero_add] at hr
+          exact Relation.EqvGen.symm _ _ hr }
+    have hs : AddSubgroup.closure F ≤ S := by
+      rw [AddSubgroup.closure_le]
+      exact fun z hz c => Relation.EqvGen.rel _ _ (step_origin hz c)
+    have hh : ∀ c, Relation.EqvGen (mumfordStep F) (a - b + c) c := hs h
+    simpa using hh b
 
 theorem OMA.solution : type_of% @OMA.S_mo_347671.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro X s
-    classical
-    let toF : (Fin s → X) → SymDeg X s := fun u =>
-      ⟨∑ i : Fin s, Finsupp.single (u i) 1, by
-        rw [map_sum]; simp [edeg]⟩
-    have hwd : ∀ u v : Fin s → X, (permSetoid X s).r u v → toF u = toF v := by
-      rintro u v ⟨σ, hσ⟩
-      apply Subtype.ext
-      change ∑ i : Fin s, Finsupp.single (u i) 1 = ∑ i : Fin s, Finsupp.single (v i) 1
-      calc ∑ i : Fin s, Finsupp.single (u i) 1
-          = ∑ i : Fin s, Finsupp.single (u (σ i)) 1 := (Equiv.sum_comp σ fun i => Finsupp.single (u i) 1).symm
-        _ = ∑ i : Fin s, Finsupp.single (v i) 1 := Finset.sum_congr rfl fun i _ => by rw [hσ i]
-    let f : Quotient (permSetoid X s) → SymDeg X s := Quotient.lift toF hwd
-    have hbij : Function.Bijective f := by
-      constructor
-      · intro a b hab
-        obtain ⟨u, rfl⟩ := Quotient.exists_rep a
-        obtain ⟨v, rfl⟩ := Quotient.exists_rep b
-        apply Quotient.sound
-        have hsum : ∑ i : Fin s, Finsupp.single (u i) 1 = ∑ i : Fin s, Finsupp.single (v i) 1 :=
-          congrArg Subtype.val hab
-        -- Show every fiber u⁻¹(x) and v⁻¹(x) has equal cardinality!
-        have hcard : ∀ x : X,
-            (Finset.univ.filter fun i : Fin s => u i = x).card =
-              (Finset.univ.filter fun i : Fin s => v i = x).card := by
-          intro x
-          have hx := congrFun (congrArg DFunLike.coe hsum) x
-          simp only [Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.sum_boole] at hx
-          exact_mod_cast hx
-        have heq_fib : ∀ x : X,
-            Nonempty ({i : Fin s // v i = x} ≃ {i : Fin s // u i = x}) := fun x =>
-          ⟨Fintype.equivOfCardEq (by
-            simp only [Fintype.card_subtype]
-            exact (hcard x).symm)⟩
-        let e : Fin s ≃ Fin s :=
-          (Equiv.sigmaFiberEquiv v).symm.trans
-            ((Equiv.sigmaCongrRight fun x => (heq_fib x).some).trans
-              (Equiv.sigmaFiberEquiv u))
-        refine ⟨e, fun i => ?_⟩
-        exact ((heq_fib (v i)).some ⟨i, rfl⟩).2
-      · rintro ⟨D, hD⟩
-        have hms_card : D.toMultiset.card = s := by
-          rw [Finsupp.card_toMultiset]
-          exact hD
-        obtain ⟨l, hl⟩ := Quotient.exists_rep D.toMultiset
-        have hl_len : l.length = s := by
-          have : (Multiset.ofList l).card = s := by
-            rw [show Multiset.ofList l = D.toMultiset from hl]
-            exact hms_card
-          simpa using this
-        let u : Fin s → X := fun i => l.get (i.cast hl_len.symm)
-        refine ⟨Quotient.mk _ u, Subtype.ext ?_⟩
-        ext x
-        have hcnt : (∑ i : Fin s, Finsupp.single (u i) 1) x = Multiset.count x D.toMultiset := by
-          rw [← hl]
-          simp only [Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.sum_boole, Nat.cast_id]
-          change (Finset.univ.filter fun i : Fin s => l.get (i.cast hl_len.symm) = x).card =
-            Multiset.count x (Multiset.ofList l)
-          rw [Multiset.coe_count, List.count_eq_length_filter]
-          have hof : List.ofFn u = l := by
-            apply List.ext_get (by simp [hl_len])
-            intro i h1 h2
-            simp [u]
-          rw [show (l.filter fun x_1 => x_1 == x).length = ((List.ofFn u).filter fun x_1 => x_1 == x).length by rw [hof]]
-          simp only [List.ofFn_eq_map, List.filter_map, List.length_map]
-          change (Finset.univ.filter fun i : Fin s => u i = x).card =
-            ((List.finRange s).filter fun i => (fun a => a == x) (u i)).length
-          rw [← List.toFinset_card_of_nodup ((List.nodup_finRange s).filter _)]
-          congr 1; ext i; simp
-        change (∑ i : Fin s, Finsupp.single (u i) 1) x = D x
-        rw [hcnt, Finsupp.count_toMultiset]
-    exact ⟨Equiv.ofBijective f hbij⟩
-  · intro X G _ _ D g hinv
-    let e : X ≃ X := MulAction.toPerm g
-    ext y
-    change (D.mapDomain e) y = D y
-    rw [show y = e (e.symm y) from (e.apply_symm_apply y).symm,
-      Finsupp.mapDomain_apply e.injective]
-    exact (hinv (e.symm y)).symm
+  refine ⟨orbit, ?_, ?_, fun _ => rel, ?_, ?_, ?_⟩
+  · intro X G _ _ D g h
+    ext x
+    have hf : Function.Injective (fun x : X => g • x) :=
+      (MulAction.toPerm g).injective
+    have hx : g • (g⁻¹ • x) = x := smul_inv_smul g x
+    calc
+      D.mapDomain (fun y => g • y) x =
+          D.mapDomain (fun y => g • y) (g • (g⁻¹ • x)) := congrArg _ hx.symm
+      _ = D (g⁻¹ • x) := Finsupp.mapDomain_apply hf D _
+      _ = D x := (h _).symm.trans (congrArg D hx)
   · intro X z
-    refine ⟨pos_neg_decomp z, ?_, edeg_pos_neg_eq_iff z, ?_⟩
+    refine ⟨decomp z, ?_, ?_, ?_⟩
     · intro x
-      change min ((z x).toNat) ((-z x).toNat) = 0
+      change min (z x).toNat (-z x).toNat = 0
       omega
-    · intro D1 D2 hD hmin
+    · have hz := congrArg zdeg (decomp z)
+      rw [map_sub, deg_cast, deg_cast] at hz
+      omega
+    · intro d e h dis
       constructor <;> ext x
-      · have hx := congrFun (congrArg DFunLike.coe hD) x
-        have hm := hmin x
-        change z x = (D1 x : ℤ) - (D2 x : ℤ) at hx
-        change D1 x = (z x).toNat
+      all_goals
+        have hx := DFunLike.congr_fun h x
+        change z x = (↑(d x) : ℤ) - ↑(e x) at hx
+        have hd := dis x
+      · change d x = (z x).toNat
         omega
-      · have hx := congrFun (congrArg DFunLike.coe hD) x
-        have hm := hmin x
-        change z x = (D1 x : ℤ) - (D2 x : ℤ) at hx
-        change D2 x = (-z x).toNat
+      · change e x = (-z x).toNat
         omega
-  · intro X F A1 A2
-    constructor
-    · intro h
-      induction h with
-      | rel x y hxy =>
-        obtain ⟨B, D1, D2, h1, h2, z, hz, E, rfl, rfl⟩ := hxy
-        have hsub : x - y = z := by
-          have : (x + toCycle B) - (y + toCycle B) = toCycle (OMA.S_mo_347671.posPart z + E) - toCycle (OMA.S_mo_347671.negPart z + E) := by
-            rw [h1, h2]
-          simp only [map_add, add_sub_add_right_eq_sub] at this
-          rw [this, ← pos_neg_decomp z]
-        change x - y ∈ AddSubgroup.closure F
-        rw [hsub]
-        exact AddSubgroup.subset_closure hz
-      | refl x =>
-        change x - x ∈ AddSubgroup.closure F
-        rw [sub_self]; exact zero_mem _
-      | symm x y _ ih =>
-        change y - x ∈ AddSubgroup.closure F
-        rw [show y - x = -(x - y) by abel]
-        exact neg_mem ih
-      | trans x y z _ _ ih1 ih2 =>
-        change x - z ∈ AddSubgroup.closure F
-        rw [show x - z = (x - y) + (y - z) by abel]
-        exact add_mem ih1 ih2
-    · intro hf
-      change A1 - A2 ∈ AddSubgroup.closure F at hf
-      have hgen : ∀ d ∈ AddSubgroup.closure F, ∀ A : ZeroCycle X,
-          Relation.EqvGen (mumfordStep F) (A + d) A := by
-        intro d hd
-        refine AddSubgroup.closure_induction ?_ ?_ ?_ ?_ hd
-        · intro z hz A
-          exact Relation.EqvGen.rel _ _ (mumfordStep_of_mem F (A + z) A (by simpa using hz))
-        · intro A; simpa using Relation.EqvGen.refl A
-        · intro x y _ _ ihx ihy A
-          rw [show A + (x + y) = (A + y) + x by abel]
-          exact Relation.EqvGen.trans _ _ _ (ihx (A + y)) (ihy A)
-        · intro x _ ihx A
-          have := ihx (A + (-x))
-          rw [show A + -x + x = A by abel] at this
-          exact Relation.EqvGen.symm _ _ this
-      have := hgen (A1 - A2) hf A2
-      rwa [show A2 + (A1 - A2) = A1 by abel] at this
-  · intro X F1 F2 A1 A2
-    have hcl : AddSubgroup.closure (F1 ∪ F2) = AddSubgroup.closure F1 ⊔ AddSubgroup.closure F2 :=
-      AddSubgroup.closure_union F1 F2
-    rw [← hcl]
-    constructor
-    · intro h
-      induction h with
-      | rel x y hxy =>
-        obtain ⟨B, D1, D2, h1, h2, z, hz, E, rfl, rfl⟩ := hxy
-        have hsub : x - y = z := by
-          have : (x + toCycle B) - (y + toCycle B) = toCycle (OMA.S_mo_347671.posPart z + E) - toCycle (OMA.S_mo_347671.negPart z + E) := by
-            rw [h1, h2]
-          simp only [map_add, add_sub_add_right_eq_sub] at this
-          rw [this, ← pos_neg_decomp z]
-        rw [hsub]; exact AddSubgroup.subset_closure hz
-      | refl x => rw [sub_self]; exact zero_mem _
-      | symm x y _ ih => rw [show y - x = -(x - y) by abel]; exact neg_mem ih
-      | trans x y z _ _ ih1 ih2 => rw [show x - z = (x - y) + (y - z) by abel]; exact add_mem ih1 ih2
-    · intro hf
-      have hgen : ∀ d ∈ AddSubgroup.closure (F1 ∪ F2), ∀ A : ZeroCycle X,
-          Relation.EqvGen (mumfordStep (F1 ∪ F2)) (A + d) A := by
-        intro d hd
-        refine AddSubgroup.closure_induction ?_ ?_ ?_ ?_ hd
-        · intro z hz A
-          exact Relation.EqvGen.rel _ _ (mumfordStep_of_mem (F1 ∪ F2) (A + z) A (by simpa using hz))
-        · intro A; simpa using Relation.EqvGen.refl A
-        · intro x y _ _ ihx ihy A
-          rw [show A + (x + y) = (A + y) + x by abel]
-          exact Relation.EqvGen.trans _ _ _ (ihx (A + y)) (ihy A)
-        · intro x _ ihx A
-          have := ihx (A + (-x))
-          rw [show A + -x + x = A by abel] at this
-          exact Relation.EqvGen.symm _ _ this
-      have := hgen (A1 - A2) hf A2
-      rwa [show A2 + (A1 - A2) = A1 by abel] at this
-  · intro G _ htf p q h2
-    exact sub_eq_zero.mp (htf (p - q) h2)
-  · intro X _ p q hpq
+  · intro X F1 F2 a b
+    rw [rel, fultonRel, AddSubgroup.closure_union]
+  · intro G _ h p q hp
+    exact sub_eq_zero.mp (h _ hp)
+  · intro X _ p q h
     refine ⟨?_, ?_, ?_⟩
-    · rw [map_sub]; simp [zdeg]
-    · rintro ⟨_, _, _, _, _, z, hz, _, _, _⟩
+    · rw [map_sub]
+      simp [zdeg, Finsupp.sum_single_index]
+    · rintro ⟨_, _, _, _, _, z, hz, _⟩
       exact hz
-    · rintro ⟨f, h1, h2⟩
-      exact hpq (h1.symm.trans h2)
+    · rintro ⟨f, hp, hq⟩
+      exact h (hp.symm.trans hq)

@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a299537_R1_H3_R1_H2_R1
 
+-- Credit: @pankajarm
+-- Shorter proof by KoaOkano.
 open Finset OMA.S_oeis_a299537 OMA.R_oeis_a299537_R1
 
 -- Use the descent and power-of-four lemmas of PieLord757 from R1.
