@@ -1,87 +1,58 @@
 import OMAStatements.S_mo_252074
 import Mathlib
 
-open OMA.S_mo_252074
+namespace OMA_H_S
 
-private lemma hasDerivAt_thetaMode_tau (n : ℤ) (z τ : ℂ) :
-    HasDerivAt (fun t : ℂ => thetaMode n z t)
-      (Complex.I * Real.pi * (n : ℂ) ^ 2 * thetaMode n z τ) τ := by
-  unfold thetaMode
-  have hin : HasDerivAt
-      (fun t : ℂ => Complex.I * Real.pi * (n : ℂ) ^ 2 * t + 2 * Real.pi * Complex.I * (n : ℂ) * z)
-      (Complex.I * Real.pi * (n : ℂ) ^ 2) τ := by
-    have h1 := ((hasDerivAt_id' τ).const_mul (Complex.I * Real.pi * (n : ℂ) ^ 2)).add_const
-      (2 * Real.pi * Complex.I * (n : ℂ) * z)
-    rwa [mul_one] at h1
-  exact (hin.cexp.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t => by congr 1)).congr_deriv
-    (mul_comm _ _)
+lemma hz (a b w : ℂ) : HasDerivAt (fun w => Complex.exp (a + b * w)) (Complex.exp (a + b * w) * b) w := by
+  have h := (((hasDerivAt_id w).const_mul b).const_add a).cexp
+  simpa using h
 
-private lemma hasDerivAt_thetaMode_z (n : ℤ) (z τ : ℂ) :
-    HasDerivAt (fun w : ℂ => thetaMode n w τ)
-      (2 * Real.pi * Complex.I * (n : ℂ) * thetaMode n z τ) z := by
-  unfold thetaMode
-  have hin : HasDerivAt
-      (fun w : ℂ => Complex.I * Real.pi * (n : ℂ) ^ 2 * τ + 2 * Real.pi * Complex.I * (n : ℂ) * w)
-      (2 * Real.pi * Complex.I * (n : ℂ)) z := by
-    have h1 := ((hasDerivAt_id' z).const_mul (2 * Real.pi * Complex.I * (n : ℂ))).const_add
-      (Complex.I * Real.pi * (n : ℂ) ^ 2 * τ)
-    rwa [mul_one] at h1
-  exact (hin.cexp.congr_of_eventuallyEq (Filter.Eventually.of_forall fun w => by congr 1)).congr_deriv
-    (mul_comm _ _)
+lemma ht (a b t : ℂ) : HasDerivAt (fun t => Complex.exp (a * t + b)) (Complex.exp (a * t + b) * a) t := by
+  have h := (((hasDerivAt_id t).const_mul a).add_const b).cexp
+  simpa using h
+
+end OMA_H_S
 
 theorem OMA.solution : type_of% @OMA.S_mo_252074.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · -- (1) Abelian theta heat equation on finite Fourier sums
-    intro m coef freq z τ
+  · intro m coef freq z τ
     dsimp only
-    have htau : HasDerivAt (fun t : ℂ => ∑ j : Fin m, coef j * thetaMode (freq j) z t)
-        (∑ j : Fin m, coef j * (Complex.I * Real.pi * (freq j : ℂ) ^ 2 * thetaMode (freq j) z τ)) τ :=
-      HasDerivAt.fun_sum fun j _ => (hasDerivAt_thetaMode_tau (freq j) z τ).const_mul (coef j)
-    have hdz_fn : (fun s : ℂ => deriv (fun w : ℂ => ∑ j : Fin m, coef j * thetaMode (freq j) w τ) s) =
-        fun s : ℂ => ∑ j : Fin m, coef j * (2 * Real.pi * Complex.I * (freq j : ℂ) * thetaMode (freq j) s τ) :=
-      funext fun s => (HasDerivAt.fun_sum fun j _ =>
-        (hasDerivAt_thetaMode_z (freq j) s τ).const_mul (coef j)).deriv
-    have hdzz : HasDerivAt
-        (fun s : ℂ => ∑ j : Fin m, coef j * (2 * Real.pi * Complex.I * (freq j : ℂ) * thetaMode (freq j) s τ))
-        (∑ j : Fin m, coef j * ((2 * Real.pi * Complex.I * (freq j : ℂ)) ^ 2 * thetaMode (freq j) z τ)) z := by
-      refine HasDerivAt.fun_sum fun j _ => ?_
-      have h := ((hasDerivAt_thetaMode_z (freq j) z τ).const_mul (2 * Real.pi * Complex.I * (freq j : ℂ))).const_mul (coef j)
-      have hval : coef j * (2 * Real.pi * Complex.I * (freq j : ℂ) *
-          (2 * Real.pi * Complex.I * (freq j : ℂ) * thetaMode (freq j) z τ)) =
-          coef j * ((2 * Real.pi * Complex.I * (freq j : ℂ)) ^ 2 * thetaMode (freq j) z τ) := by ring
-      rwa [hval] at h
-    rw [htau.deriv, hdz_fn, hdzz.deriv, Finset.mul_sum]
-    have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-    have hI : Complex.I ≠ 0 := Complex.I_ne_zero
+    unfold OMA.S_mo_252074.thetaMode
+    have h1 : HasDerivAt (fun t => ∑ j : Fin m, coef j * Complex.exp (Complex.I * Real.pi * (freq j : ℂ) ^ 2 * t + 2 * Real.pi * Complex.I * (freq j : ℂ) * z))
+        (∑ j : Fin m, coef j * (Complex.exp (Complex.I * Real.pi * (freq j : ℂ) ^ 2 * τ + 2 * Real.pi * Complex.I * (freq j : ℂ) * z) * (Complex.I * Real.pi * (freq j : ℂ) ^ 2))) τ :=
+      HasDerivAt.fun_sum fun j _ => (OMA_H_S.ht _ _ _).const_mul _
+    have h2 : (fun s => deriv (fun w => ∑ j : Fin m, coef j * Complex.exp (Complex.I * Real.pi * (freq j : ℂ) ^ 2 * τ + 2 * Real.pi * Complex.I * (freq j : ℂ) * w)) s)
+        = fun s => ∑ j : Fin m, coef j * (Complex.exp (Complex.I * Real.pi * (freq j : ℂ) ^ 2 * τ + 2 * Real.pi * Complex.I * (freq j : ℂ) * s) * (2 * Real.pi * Complex.I * (freq j : ℂ))) := by
+      funext s
+      exact (HasDerivAt.fun_sum fun j _ => (OMA_H_S.hz _ _ _).const_mul _).deriv
+    have h3 : HasDerivAt (fun s => ∑ j : Fin m, coef j * (Complex.exp (Complex.I * Real.pi * (freq j : ℂ) ^ 2 * τ + 2 * Real.pi * Complex.I * (freq j : ℂ) * s) * (2 * Real.pi * Complex.I * (freq j : ℂ))))
+        (∑ j : Fin m, coef j * (Complex.exp (Complex.I * Real.pi * (freq j : ℂ) ^ 2 * τ + 2 * Real.pi * Complex.I * (freq j : ℂ) * z) * (2 * Real.pi * Complex.I * (freq j : ℂ)) * (2 * Real.pi * Complex.I * (freq j : ℂ)))) z :=
+      HasDerivAt.fun_sum fun j _ => ((OMA_H_S.hz _ _ _).mul_const _).const_mul _
+    rw [h1.deriv, h2, h3.deriv, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
-    field_simp [hpi, hI]
+    have hp : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+    field_simp
     ring_nf
-  · -- (2) Projective flatness and scalar 1-form curvature shift
-    intro m α φ ψ dφ dψ A B dA dB X
-    refine ⟨?_, ?_⟩
+  · intro m α φ ψ dφ dψ A B dA dB X
+    constructor
     · simp
-    · simp only [add_mul, mul_add, Matrix.smul_mul, Matrix.mul_smul, one_mul, mul_one,
-        smul_smul, sub_eq_add_neg, add_smul, neg_smul, mul_comm ψ φ]
+    · simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, one_mul, mul_one, sub_smul, smul_add, smul_smul]
+      rw [mul_comm ψ φ]
       abel
-  · -- (3) Atiyah algebra commutator [D(a₁,b₁), D(a₂,b₂)] = D(a₁a₂'-a₂a₁', a₁b₂'-a₂b₁')
-    intro a₁ b₁ a₂ b₂ f x ha₁ ha₂ hb₁ hb₂ hf
-    have hf1 : Differentiable ℝ f := hf.differentiable (by norm_num)
-    have hf2 : Differentiable ℝ (deriv f) := hf.differentiable_deriv_two
-    have hd_at : ∀ (a b : ℝ → ℂ), DifferentiableAt ℝ a x → DifferentiableAt ℝ b x →
-        HasDerivAt (atiyahOp a b f)
-          (deriv a x * deriv f x + a x * deriv (deriv f) x + deriv b x * f x + b x * deriv f x) x :=
-      fun a b ha hb => by
-        unfold atiyahOp
-        have h := (ha.hasDerivAt.fun_mul (hf2 x).hasDerivAt).add (hb.hasDerivAt.fun_mul (hf1 x).hasDerivAt)
-        have hval : deriv a x * deriv f x + a x * deriv (deriv f) x + (deriv b x * f x + b x * deriv f x) =
-            deriv a x * deriv f x + a x * deriv (deriv f) x + deriv b x * f x + b x * deriv f x := by ring
-        rwa [hval] at h
-    change a₁ x * deriv (atiyahOp a₂ b₂ f) x + b₁ x * atiyahOp a₂ b₂ f x -
-        (a₂ x * deriv (atiyahOp a₁ b₁ f) x + b₂ x * atiyahOp a₁ b₁ f x) = _
-    rw [(hd_at a₂ b₂ ha₂ hb₂).deriv, (hd_at a₁ b₁ ha₁ hb₁).deriv]
-    unfold atiyahOp
+  · intro a₁ b₁ a₂ b₂ f x ha1 ha2 hb1 hb2 hf
+    have hf1 : DifferentiableAt ℝ f x := (hf.differentiable (by norm_num)) x
+    have hf2 : DifferentiableAt ℝ (deriv f) x := by
+      have : ContDiff ℝ (1+1) f := by simpa [one_add_one_eq_two] using hf
+      exact ((contDiff_succ_iff_deriv.mp this).2.2.differentiable (by norm_num)) x
+    have key : ∀ a b : ℝ → ℂ, DifferentiableAt ℝ a x → DifferentiableAt ℝ b x →
+        deriv (OMA.S_mo_252074.atiyahOp a b f) x = deriv a x * deriv f x + a x * deriv (deriv f) x + (deriv b x * f x + b x * deriv f x) := by
+      intro a b ha hb
+      exact ((ha.hasDerivAt.mul hf2.hasDerivAt).add (hb.hasDerivAt.mul hf1.hasDerivAt)).deriv
+    have k1 := key a₁ b₁ ha1 hb1
+    have k2 := key a₂ b₂ ha2 hb2
+    unfold OMA.S_mo_252074.atiyahOp at k1 k2 ⊢
+    rw [k1, k2]
     ring
-  · -- (4) Central-charge scaling Lie-algebra homomorphism
-    intro c a₁ b₁ a₂ b₂ x hb₁ hb₂
-    rw [deriv_const_mul (c / 2) hb₂, deriv_const_mul (c / 2) hb₁]
+  · intro c a₁ b₁ a₂ b₂ x h1 h2
+    rw [deriv_const_mul _ h2, deriv_const_mul _ h1]
     ring
