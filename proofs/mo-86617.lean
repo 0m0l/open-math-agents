@@ -1,286 +1,148 @@
 import OMAStatements.S_mo_86617
 
 open OMA.S_mo_86617
+open scoped BigOperators
 
-private lemma conv_assoc {Obj Arr : Type} [Fintype Obj] [DecidableEq Obj]
-    [Fintype Arr] [DecidableEq Arr]
-    (G : FinGroupoid Obj Arr) (f g h : Arr → ℚ) :
-    conv G (conv G f g) h = conv G f (conv G g h) := by
-  funext z
-  unfold conv
-  have lhs_eq :
-      (∑ u : Arr, ∑ c : Arr, if G.comp u c = some z then
-        (∑ a : Arr, ∑ b : Arr, if G.comp a b = some u then f a * g b else 0) * h c else 0) =
-      ∑ a : Arr, ∑ b : Arr, ∑ c : Arr,
-        if (G.comp a b).bind (fun u => G.comp u c) = some z then f a * g b * h c else 0 := by
-    calc
-      (∑ u : Arr, ∑ c : Arr, if G.comp u c = some z then
-          (∑ a : Arr, ∑ b : Arr, if G.comp a b = some u then f a * g b else 0) * h c else 0)
-        = ∑ u : Arr, ∑ c : Arr, ∑ a : Arr, ∑ b : Arr,
-            if G.comp u c = some z then (if G.comp a b = some u then f a * g b * h c else 0) else 0 := by
-          refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun c _ => ?_
-          split_ifs with huc
-          · rw [Finset.sum_mul]
-            refine Finset.sum_congr rfl fun a _ => ?_
-            rw [Finset.sum_mul]
-            refine Finset.sum_congr rfl fun b _ => ?_
-            split_ifs <;> ring
-          · simp
-      _ = ∑ a : Arr, ∑ b : Arr, ∑ c : Arr, ∑ u : Arr,
-            if G.comp u c = some z then (if G.comp a b = some u then f a * g b * h c else 0) else 0 := by
-          trans (∑ u : Arr, ∑ a : Arr, ∑ b : Arr, ∑ c : Arr,
-            if G.comp u c = some z then (if G.comp a b = some u then f a * g b * h c else 0) else 0)
-          · refine Finset.sum_congr rfl fun u _ => ?_
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun a _ => ?_
-            rw [Finset.sum_comm]
-          · rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun a _ => ?_
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun b _ => ?_
-            rw [Finset.sum_comm]
-      _ = ∑ a : Arr, ∑ b : Arr, ∑ c : Arr,
-            if (G.comp a b).bind (fun u => G.comp u c) = some z then f a * g b * h c else 0 := by
-          refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ =>
-            Finset.sum_congr rfl fun c _ => ?_
-          cases hab : G.comp a b with
-          | none => simp
-          | some u0 =>
-            simp only [Option.bind_some]
-            rw [Finset.sum_eq_single u0]
-            · simp
-            · intro u _ hu
-              simp [Ne.symm hu]
-            · intro hmem
-              exact absurd (Finset.mem_univ u0) hmem
-  have rhs_eq :
-      (∑ a : Arr, ∑ v : Arr, if G.comp a v = some z then
-        f a * (∑ b : Arr, ∑ c : Arr, if G.comp b c = some v then g b * h c else 0) else 0) =
-      ∑ a : Arr, ∑ b : Arr, ∑ c : Arr,
-        if (G.comp b c).bind (fun v => G.comp a v) = some z then f a * g b * h c else 0 := by
-    calc
-      (∑ a : Arr, ∑ v : Arr, if G.comp a v = some z then
-          f a * (∑ b : Arr, ∑ c : Arr, if G.comp b c = some v then g b * h c else 0) else 0)
-        = ∑ a : Arr, ∑ v : Arr, ∑ b : Arr, ∑ c : Arr,
-            if G.comp a v = some z then (if G.comp b c = some v then f a * g b * h c else 0) else 0 := by
-          refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun v _ => ?_
-          split_ifs with hav
-          · rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun b _ => ?_
-            rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun c _ => ?_
-            split_ifs <;> ring
-          · simp
-      _ = ∑ a : Arr, ∑ b : Arr, ∑ c : Arr, ∑ v : Arr,
-            if G.comp a v = some z then (if G.comp b c = some v then f a * g b * h c else 0) else 0 := by
-          refine Finset.sum_congr rfl fun a _ => ?_
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun b _ => ?_
-          rw [Finset.sum_comm]
-      _ = ∑ a : Arr, ∑ b : Arr, ∑ c : Arr,
-            if (G.comp b c).bind (fun v => G.comp a v) = some z then f a * g b * h c else 0 := by
-          refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ =>
-            Finset.sum_congr rfl fun c _ => ?_
-          cases hbc : G.comp b c with
-          | none => simp
-          | some v0 =>
-            simp only [Option.bind_some]
-            rw [Finset.sum_eq_single v0]
-            · simp
-            · intro v _ hv
-              simp [Ne.symm hv]
-            · intro hmem
-              exact absurd (Finset.mem_univ v0) hmem
-  rw [lhs_eq, rhs_eq]
-  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ =>
-    Finset.sum_congr rfl fun c _ => ?_
-  rw [G.comp_assoc a b c]
+namespace Mo86617
 
-private lemma conv_one_left {Obj Arr : Type} [Fintype Obj] [DecidableEq Obj]
-    [Fintype Arr] [DecidableEq Arr]
-    (G : FinGroupoid Obj Arr) (f : Arr → ℚ) :
-    conv G (convOne G) f = f := by
+variable {O A : Type} [Fintype O] [DecidableEq O] [Fintype A] [DecidableEq A]
+
+def atom (a : Option A) (q : ℚ) (x : A) : ℚ :=
+  if some x = a then q else 0
+
+def fuse (G : FinGroupoid O A) (a b : Option A) : Option A :=
+  a.bind fun x => b.bind (G.comp x)
+
+theorem expand (f : A → ℚ) : (∑ a, atom (some a) (f a)) = f := by
+  funext x
+  simp [Finset.sum_apply, atom]
+
+theorem guard_sum {I : Type} [Fintype I] (p : Prop) [Decidable p] (f : I → ℚ) :
+    (if p then ∑ i, f i else 0) = ∑ i, if p then f i else 0 := by
+  by_cases h : p <;> simp [h]
+
+theorem conv_sum_left {I : Type} [Fintype I] (G : FinGroupoid O A)
+    (f : I → A → ℚ) (g : A → ℚ) :
+    conv G (∑ i, f i) g = ∑ i, conv G (f i) g := by
   funext z
-  unfold conv convOne
-  rw [Finset.sum_eq_single (G.idArr (G.src z))]
-  · rw [Finset.sum_eq_single z]
-    · simp [G.comp_id_left z]
-    · intro y _ hy
-      split_ifs with hcomp hoid
-      · have hsome : (G.comp (G.idArr (G.src z)) y).isSome := by simp [hcomp]
-        have htgt : G.src z = G.src y := by
-          have := (G.comp_isSome_iff (G.idArr (G.src z)) y).mp hsome
-          rwa [G.tgt_id] at this
-        rw [htgt, G.comp_id_left y] at hcomp
-        exact absurd (Option.some.inj hcomp) hy
+  simp only [conv, Finset.sum_apply, Finset.sum_mul, guard_sum]
+  simp_rw [Finset.sum_comm (s := (Finset.univ : Finset A)) (t := (Finset.univ : Finset I))]
+
+theorem conv_sum_right {I : Type} [Fintype I] (G : FinGroupoid O A)
+    (f : A → ℚ) (g : I → A → ℚ) :
+    conv G f (∑ i, g i) = ∑ i, conv G f (g i) := by
+  funext z
+  simp only [conv, Finset.sum_apply, Finset.mul_sum, guard_sum]
+  simp_rw [Finset.sum_comm (s := (Finset.univ : Finset A)) (t := (Finset.univ : Finset I))]
+
+theorem conv_sums {I J : Type} [Fintype I] [Fintype J] (G : FinGroupoid O A)
+    (f : I → A → ℚ) (g : J → A → ℚ) :
+    conv G (∑ i, f i) (∑ j, g j) = ∑ i, ∑ j, conv G (f i) (g j) := by
+  rw [conv_sum_left]
+  simp only [conv_sum_right]
+
+theorem conv_atoms (G : FinGroupoid O A) (a b : Option A) (r s : ℚ) :
+    conv G (atom a r) (atom b s) = atom (fuse G a b) (r * s) := by
+  funext z
+  cases a with
+  | none => simp [conv, atom, fuse]
+  | some a =>
+    cases b with
+    | none => simp [conv, atom, fuse]
+    | some b =>
+      unfold conv
+      rw [Finset.sum_eq_single a]
+      · rw [Finset.sum_eq_single b]
+        · simp [atom, fuse, eq_comm]
+        · intro y _ hy
+          simp [atom, hy]
+        · simp
+      · intro x _ hx
+        simp [atom, hx]
       · simp
-      · rfl
-    · intro hmem
-      exact absurd (Finset.mem_univ z) hmem
-  · intro x _ hx
-    refine Finset.sum_eq_zero fun y _ => ?_
-    split_ifs with hcomp hoid
-    · obtain ⟨o, rfl⟩ := hoid
-      have hsome : (G.comp (G.idArr o) y).isSome := by simp [hcomp]
-      have htgt : o = G.src y := by
-        have := (G.comp_isSome_iff (G.idArr o) y).mp hsome
-        rwa [G.tgt_id] at this
-      subst htgt
-      rw [G.comp_id_left y] at hcomp
-      have hyz : y = z := Option.some.inj hcomp
-      subst hyz
-      exact absurd rfl hx
-    · simp
-    · rfl
-  · intro hmem
-    exact absurd (Finset.mem_univ (G.idArr (G.src z))) hmem
 
-private lemma conv_one_right {Obj Arr : Type} [Fintype Obj] [DecidableEq Obj]
-    [Fintype Arr] [DecidableEq Arr]
-    (G : FinGroupoid Obj Arr) (f : Arr → ℚ) :
-    conv G f (convOne G) = f := by
-  funext z
-  unfold conv convOne
-  rw [Finset.sum_eq_single z]
-  · rw [Finset.sum_eq_single (G.idArr (G.tgt z))]
-    · simp [G.comp_id_right z]
-    · intro y _ hy
-      split_ifs with hcomp hoid
-      · obtain ⟨o, rfl⟩ := hoid
-        have hsome : (G.comp z (G.idArr o)).isSome := by simp [hcomp]
-        have htgt : G.tgt z = o := by
-          have := (G.comp_isSome_iff z (G.idArr o)).mp hsome
-          rwa [G.src_id] at this
-        subst htgt
-        exact absurd rfl hy
-      · simp
-      · rfl
-    · intro hmem
-      exact absurd (Finset.mem_univ (G.idArr (G.tgt z))) hmem
-  · intro x _ hx
-    refine Finset.sum_eq_zero fun y _ => ?_
-    split_ifs with hcomp hoid
-    · obtain ⟨o, rfl⟩ := hoid
-      have hsome : (G.comp x (G.idArr o)).isSome := by simp [hcomp]
-      have htgt : G.tgt x = o := by
-        have := (G.comp_isSome_iff x (G.idArr o)).mp hsome
-        rwa [G.src_id] at this
-      subst htgt
-      rw [G.comp_id_right x] at hcomp
-      have hxz : x = z := Option.some.inj hcomp
-      exact absurd hxz hx
-    · simp
-    · rfl
-  · intro hmem
-    exact absurd (Finset.mem_univ z) hmem
+theorem assoc_atoms (G : FinGroupoid O A) (a b c : A) (r s t : ℚ) :
+    conv G (conv G (atom (some a) r) (atom (some b) s)) (atom (some c) t) =
+      conv G (atom (some a) r) (conv G (atom (some b) s) (atom (some c) t)) := by
+  simp only [conv_atoms, fuse, Option.bind_some, G.comp_assoc, mul_assoc]
 
-private lemma conv_interchange {HObj VObj Sq : Type} [Fintype HObj] [DecidableEq HObj]
-    [Fintype VObj] [DecidableEq VObj] [Fintype Sq] [DecidableEq Sq]
-    (D : FinDoubleGroupoid HObj VObj Sq) (f1 f2 f3 f4 : Sq → ℚ) :
-    conv D.vert (conv D.horiz f1 f2) (conv D.horiz f3 f4) =
-    conv D.horiz (conv D.vert f1 f3) (conv D.vert f2 f4) := by
+theorem unit_expand (G : FinGroupoid O A) :
+    (∑ o, atom (some (G.idArr o)) 1) = convOne G := by
   funext z
-  unfold conv
-  have expand : ∀ {AObj BObj : Type} [Fintype AObj] [DecidableEq AObj]
-      [Fintype BObj] [DecidableEq BObj]
-      (G1 : FinGroupoid AObj Sq) (G2 : FinGroupoid BObj Sq)
-      (g1 g2 g3 g4 : Sq → ℚ),
-      (∑ u : Sq, ∑ v : Sq, if G2.comp u v = some z then
-        (∑ a : Sq, ∑ b : Sq, if G1.comp a b = some u then g1 a * g2 b else 0) *
-        (∑ c : Sq, ∑ d : Sq, if G1.comp c d = some v then g3 c * g4 d else 0) else 0) =
-      ∑ a : Sq, ∑ b : Sq, ∑ c : Sq, ∑ d : Sq,
-        if (G1.comp a b).bind (fun u => (G1.comp c d).bind (fun v => G2.comp u v)) = some z
-        then g1 a * g2 b * g3 c * g4 d else 0 := by
-    intro AObj BObj _ _ _ _ G1 G2 g1 g2 g3 g4
-    calc
-      (∑ u : Sq, ∑ v : Sq, if G2.comp u v = some z then
-          (∑ a : Sq, ∑ b : Sq, if G1.comp a b = some u then g1 a * g2 b else 0) *
-          (∑ c : Sq, ∑ d : Sq, if G1.comp c d = some v then g3 c * g4 d else 0) else 0)
-        = ∑ u : Sq, ∑ v : Sq, ∑ a : Sq, ∑ b : Sq, ∑ c : Sq, ∑ d : Sq,
-            if G2.comp u v = some z then
-              if G1.comp a b = some u then
-                if G1.comp c d = some v then g1 a * g2 b * g3 c * g4 d else 0
-              else 0
-            else 0 := by
-          refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
-          split_ifs with huv
-          · rw [Finset.sum_mul]
-            refine Finset.sum_congr rfl fun a _ => ?_
-            rw [Finset.sum_mul]
-            refine Finset.sum_congr rfl fun b _ => ?_
-            split_ifs with hab
-            · rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun c _ => ?_
-              rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun d _ => ?_
-              split_ifs <;> ring
-            · simp
-          · simp
-      _ = ∑ a : Sq, ∑ b : Sq, ∑ c : Sq, ∑ d : Sq, ∑ u : Sq, ∑ v : Sq,
-            if G2.comp u v = some z then
-              if G1.comp a b = some u then
-                if G1.comp c d = some v then g1 a * g2 b * g3 c * g4 d else 0
-              else 0
-            else 0 := by
-          -- move u and v inside a, b, c, d
-          trans (∑ u : Sq, ∑ a : Sq, ∑ b : Sq, ∑ c : Sq, ∑ d : Sq, ∑ v : Sq,
-            if G2.comp u v = some z then
-              if G1.comp a b = some u then
-                if G1.comp c d = some v then g1 a * g2 b * g3 c * g4 d else 0
-              else 0
-            else 0)
-          · refine Finset.sum_congr rfl fun u _ => ?_
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun a _ => ?_
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun b _ => ?_
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun c _ => ?_
-            rw [Finset.sum_comm]
-          · rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun a _ => ?_
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun b _ => ?_
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun c _ => ?_
-            rw [Finset.sum_comm]
-      _ = ∑ a : Sq, ∑ b : Sq, ∑ c : Sq, ∑ d : Sq,
-            if (G1.comp a b).bind (fun u => (G1.comp c d).bind (fun v => G2.comp u v)) = some z
-            then g1 a * g2 b * g3 c * g4 d else 0 := by
-          refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ =>
-            Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun d _ => ?_
-          cases hab : G1.comp a b with
-          | none => simp
-          | some u0 =>
-            simp only [Option.bind_some]
-            rw [Finset.sum_eq_single u0]
-            · cases hcd : G1.comp c d with
-              | none => simp
-              | some v0 =>
-                simp only [Option.bind_some]
-                rw [Finset.sum_eq_single v0]
-                · simp
-                · intro v _ hv
-                  simp [Ne.symm hv]
-                · intro hmem
-                  exact absurd (Finset.mem_univ v0) hmem
-            · intro u _ hu
-              refine Finset.sum_eq_zero fun v _ => ?_
-              simp [Ne.symm hu]
-            · intro hmem
-              exact absurd (Finset.mem_univ u0) hmem
-  rw [expand D.horiz D.vert f1 f2 f3 f4, expand D.vert D.horiz f1 f3 f2 f4]
-  -- Swap b and c in the RHS sum
-  refine Finset.sum_congr rfl fun a _ => ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun c _ =>
-    Finset.sum_congr rfl fun d _ => ?_
-  rw [D.interchange a c b d]
-  split_ifs <;> ring
+  simp only [Finset.sum_apply, atom, Option.some.injEq, convOne]
+  split
+  · rename_i h
+    obtain ⟨o, ho⟩ := h
+    subst z
+    rw [Finset.sum_eq_single o]
+    · simp
+    · intro p _ hp
+      have hn : G.idArr o ≠ G.idArr p := by
+        intro he
+        apply hp
+        simpa only [G.src_id] using (congrArg G.src he).symm
+      simp [hn]
+    · simp
+  · rename_i h
+    exact Finset.sum_eq_zero fun o _ => if_neg (fun ho => h ⟨o, ho.symm⟩)
+
+theorem left_atom (G : FinGroupoid O A) (o : O) (a : A) (q : ℚ) (z : A) :
+    conv G (atom (some (G.idArr o)) 1) (atom (some a) q) z =
+      if o = G.src a then atom (some a) q z else 0 := by
+  rw [conv_atoms]
+  simp only [fuse, Option.bind_some, one_mul]
+  split
+  · rename_i h
+    subst o
+    rw [G.comp_id_left]
+  · rename_i h
+    cases e : G.comp (G.idArr o) a with
+    | none => simp [atom]
+    | some b =>
+      have hc : (G.comp (G.idArr o) a).isSome := by simp [e]
+      exact (h (by simpa only [G.tgt_id] using (G.comp_isSome_iff _ _).mp hc)).elim
+
+theorem right_atom (G : FinGroupoid O A) (o : O) (a : A) (q : ℚ) (z : A) :
+    conv G (atom (some a) q) (atom (some (G.idArr o)) 1) z =
+      if G.tgt a = o then atom (some a) q z else 0 := by
+  rw [conv_atoms]
+  simp only [fuse, Option.bind_some, mul_one]
+  split
+  · rename_i h
+    subst o
+    rw [G.comp_id_right]
+  · rename_i h
+    cases e : G.comp a (G.idArr o) with
+    | none => simp [atom]
+    | some b =>
+      have hc : (G.comp a (G.idArr o)).isSome := by simp [e]
+      exact (h (by simpa only [G.src_id] using (G.comp_isSome_iff _ _).mp hc)).elim
+
+end Mo86617
+
+open Mo86617
 
 theorem OMA.solution : type_of% @OMA.S_mo_86617.main := by
-  constructor
-  · intro Obj Arr _ _ _ _ G f g h
-    exact ⟨conv_assoc G f g h, conv_one_left G f, conv_one_right G f⟩
-  · intro HObj VObj Sq _ _ _ _ _ _ D f1 f2 f3 f4
-    exact conv_interchange D f1 f2 f3 f4
+  refine ⟨?_, ?_⟩
+  · intro O A _ _ _ _ G f g h
+    refine ⟨?_, ?_, ?_⟩
+    · rw [← expand f, ← expand g, ← expand h]
+      simp only [conv_sums, conv_sum_left, conv_sum_right]
+      funext z
+      simp only [Finset.sum_apply]
+      simp only [assoc_atoms]
+    · rw [← unit_expand G, ← expand f, conv_sums, Finset.sum_comm]
+      funext z
+      simp only [Finset.sum_apply, left_atom, Finset.sum_ite_eq', Finset.mem_univ, if_true]
+    · rw [← unit_expand G, ← expand f, conv_sums]
+      funext z
+      simp only [Finset.sum_apply, right_atom, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+  · intro H V A _ _ _ _ _ _ D f g h k
+    rw [← expand f, ← expand g, ← expand h, ← expand k]
+    simp only [conv_sums, conv_sum_left, conv_sum_right]
+    funext z
+    simp only [Finset.sum_apply]
+    congr 1
+    funext a
+    rw [Finset.sum_comm]
+    simp only [conv_atoms, fuse, Option.bind_some, D.interchange, mul_mul_mul_comm]
