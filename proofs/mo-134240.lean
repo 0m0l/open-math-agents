@@ -1,190 +1,133 @@
 import OMAStatements.S_mo_134240
 
-/-!
-Proof for MathOverflow 134240. Take the renormalizing functions `β_n(s) = s / (1 + s/(n+1))`
-(they vanish at 0, have derivative `(1 + s/(n+1))⁻²` and satisfy `|β_n'(s)| (1 + s) ≤ n + 1`).
-For a test function `ψ`, the renormalized identity for `β_n` is a sum of three integrals of
-`f ∂ψ`, `Q(f,f) ψ` and `f₀ ψ(0)` divided by powers of `1 + f/(n+1)`. These integrands are
-dominated by the untruncated ones, which are integrable because `f`, `f₀`, `Q⁺(f,f)` and
-`Q⁻(f,f)` are locally integrable and `ψ`, `∂ₜψ + v · ∇ₓψ` are continuous with compact support.
-Dominated convergence as `n → ∞` gives the distributional identity.
--/
-
-namespace MO134240
-open MeasureTheory Filter Topology OMA.S_mo_134240
+open OMA.S_mo_134240
+open MeasureTheory Filter Topology
 open scoped ContDiff
 
-/-- `∫ F / (1 + f/(n+1))^k`. -/
-noncomputable def trunc {X : Type*} [MeasurableSpace X] (μ : Measure X)
-    (f F : X → ℝ) (k n : ℕ) : ℝ :=
-  ∫ x, F x / (1 + f x * (1 / ((n:ℝ)+1))) ^ k ∂μ
+namespace OMA.P_mo_134240
 
-lemma one_le_den (s : ℝ) (hs : 0 ≤ s) (k n : ℕ) : 1 ≤ (1 + s * (1 / ((n:ℝ)+1))) ^ k :=
-  one_le_pow₀ (le_add_of_nonneg_right (by positivity))
+noncomputable def step (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
+noncomputable def denom (n : ℕ) (s : ℝ) : ℝ := 1 + step n * s
+noncomputable def weight (n : ℕ) (s : ℝ) : ℝ := (denom n s)⁻¹
+noncomputable def beta (n : ℕ) (s : ℝ) : ℝ := s * weight n s
 
-lemma integrable_trunc_term {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    {f F : X → ℝ} (hf : Measurable f) (hn : ∀ x, 0 ≤ f x) (hi : Integrable F μ) (k n : ℕ) :
-    Integrable (fun x => F x / (1 + f x * (1 / ((n:ℝ)+1))) ^ k) μ := by
-  refine hi.norm.mono' ?_ (Eventually.of_forall fun x => ?_)
-  · apply AEStronglyMeasurable.div₀ hi.aestronglyMeasurable
-    apply Measurable.aestronglyMeasurable
-    fun_prop
-  · have h := one_le_den (f x) (hn x) k n
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_div, abs_of_pos (lt_of_lt_of_le zero_lt_one h)]
-    exact div_le_self (abs_nonneg _) h
+lemma denom_ge (n : ℕ) {s : ℝ} (hs : 0 ≤ s) : 1 ≤ denom n s := by
+  unfold denom step
+  exact le_add_of_nonneg_right (mul_nonneg (by positivity) hs)
 
-theorem limitTrunc {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    {f F : X → ℝ} (hf : Measurable f) (hn : ∀ x, 0 ≤ f x)
-    (hi : Integrable F μ) (k : ℕ) :
-    Tendsto (trunc μ f F k) atTop (𝓝 (∫ x, F x ∂μ)) := by
-  unfold trunc
-  apply tendsto_integral_of_dominated_convergence (fun x => ‖F x‖) _ hi.norm
-  · intro n
-    apply Eventually.of_forall
-    intro x
-    have h := one_le_den (f x) (hn x) k n
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_div, abs_of_pos (lt_of_lt_of_le zero_lt_one h)]
-    exact div_le_self (abs_nonneg _) h
-  · apply Eventually.of_forall
-    intro x
-    have h := (tendsto_const_nhds (x := f x)).mul
-      (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-    have l := ((tendsto_const_nhds (x := (1:ℝ))).add h).pow k
-    simpa [Pi.div_def, Pi.pow_def, Pi.add_def, Pi.mul_def] using
-      (tendsto_const_nhds (x := F x)).div l (by simp)
-  · intro n
-    apply AEStronglyMeasurable.div₀ hi.aestronglyMeasurable
-    apply Measurable.aestronglyMeasurable
-    fun_prop
+lemma beta_hasDeriv (n : ℕ) {s : ℝ} (hs : 0 ≤ s) :
+    HasDerivAt (beta n) (weight n s ^ 2) s := by
+  have hd : HasDerivAt (denom n) (step n) s := by
+    change HasDerivAt (fun x : ℝ => 1 + step n * x) (step n) s
+    simpa only [mul_one] using (((hasDerivAt_id' s).const_mul (step n)).const_add 1)
+  have hp : 0 < denom n s := lt_of_lt_of_le zero_lt_one (denom_ge n hs)
+  have h := (hasDerivAt_id s).fun_div hd hp.ne'
+  change HasDerivAt (fun x : ℝ => x / denom n x)
+    ((1 * denom n s - s * step n) / denom n s ^ 2) s at h
+  have hn : 1 * denom n s - s * step n = 1 := by unfold denom; ring
+  rw [hn] at h
+  change HasDerivAt (fun x : ℝ => x * (denom n x)⁻¹) ((denom n s)⁻¹ ^ 2) s
+  simpa only [inv_pow, div_eq_mul_inv, one_mul] using h
 
-/-- The renormalizing functions `β_n(s) = s / (1 + s/(n+1))`. -/
-noncomputable def βn (n : ℕ) (s : ℝ) : ℝ := s / (1 + s * (1 / ((n:ℝ)+1)))
+lemma beta_deriv (n : ℕ) {s : ℝ} (hs : 0 ≤ s) :
+    deriv (beta n) s = weight n s ^ 2 := (beta_hasDeriv n hs).deriv
 
-lemma hasDerivAt_βn (n : ℕ) (s : ℝ) (hs : 0 ≤ s) :
-    HasDerivAt (βn n) (1 / (1 + s * (1 / ((n:ℝ)+1))) ^ 2) s := by
-  have hc : 0 < 1 / ((n:ℝ)+1) := by positivity
-  have hd : 1 + s * (1 / ((n:ℝ)+1)) ≠ 0 := by positivity
-  have h := (hasDerivAt_id' s).div
-    (((hasDerivAt_id' s).mul_const (1 / ((n:ℝ)+1))).const_add 1) hd
-  unfold βn
-  exact h.congr_deriv (by ring)
-
-lemma deriv_βn (n : ℕ) (s : ℝ) (hs : 0 ≤ s) :
-    deriv (βn n) s = 1 / (1 + s * (1 / ((n:ℝ)+1))) ^ 2 :=
-  (hasDerivAt_βn n s hs).deriv
-
-lemma isRenormalizer_βn (n : ℕ) : IsRenormalizer (βn n) := by
-  refine ⟨by simp [βn], fun s hs => (hasDerivAt_βn n s hs).differentiableAt, ?_, (n:ℝ) + 1, ?_⟩
-  · have : Set.EqOn (deriv (βn n)) (fun s => 1 / (1 + s * (1 / ((n:ℝ)+1))) ^ 2) (Set.Ici 0) :=
-      fun s hs => deriv_βn n s hs
-    refine ContinuousOn.congr ?_ this
-    apply ContinuousOn.div continuousOn_const (by fun_prop)
-    intro s hs
-    have : 0 < 1 + s * (1 / ((n:ℝ)+1)) := by
-      have := Set.mem_Ici.mp hs; positivity
-    positivity
+lemma beta_ok (n : ℕ) : IsRenormalizer (beta n) := by
+  refine ⟨by simp [beta], fun s hs => (beta_hasDeriv n hs).differentiableAt, ?_,
+    (n : ℝ) + 1, ?_⟩
+  · have hc : Continuous (denom n) := by unfold denom; fun_prop
+    have hw : ContinuousOn (weight n) (Set.Ici 0) :=
+      hc.continuousOn.inv₀ fun s hs => (lt_of_lt_of_le zero_lt_one (denom_ge n hs)).ne'
+    exact (hw.pow 2).congr fun s hs => beta_deriv n hs
   · intro s hs
-    rw [deriv_βn n s hs]
-    have hn : (0:ℝ) < (n:ℝ) + 1 := by positivity
-    have hpos : 0 < 1 + s * (1 / ((n:ℝ)+1)) := by positivity
-    rw [abs_of_pos (by positivity), div_mul_eq_mul_div, one_mul, div_le_iff₀ (by positivity)]
-    have e : 1 + s * (1 / ((n:ℝ)+1)) = ((n:ℝ) + 1 + s) / ((n:ℝ) + 1) := by field_simp
-    rw [e, div_pow, mul_div_assoc', le_div_iff₀ (by positivity)]
-    nlinarith [sq_nonneg s, mul_nonneg hs (le_of_lt hn)]
+    have hD := denom_ge n hs
+    have hp : 0 < denom n s := lt_of_lt_of_le zero_lt_one hD
+    have hn : 0 < (n : ℝ) + 1 := by positivity
+    have hscale : ((n : ℝ) + 1) * denom n s = (n : ℝ) + 1 + s := by
+      unfold denom step
+      field_simp
+    rw [beta_deriv n hs, abs_of_nonneg (sq_nonneg _), weight, inv_pow, ← one_div,
+      div_mul_eq_mul_div, one_mul, div_le_iff₀ (sq_pos_of_pos hp)]
+    calc
+      1 + s ≤ ((n : ℝ) + 1) * denom n s := by rw [hscale]; linarith [Nat.cast_nonneg (α := ℝ) n]
+      _ ≤ ((n : ℝ) + 1) * denom n s ^ 2 := by
+        gcongr
+        nlinarith [mul_nonneg (sub_nonneg.mpr hD) hp.le]
 
-/-- A locally integrable function on the closed half-space times a continuous compactly
-supported function is integrable on it. -/
-lemma integrableOn_mul {N : ℕ} {g c : Phase N → ℝ}
-    (hg : LocallyIntegrableOn g (Set.Ici (0:ℝ) ×ˢ Set.univ)) (hc : Continuous c)
-    (hcs : HasCompactSupport c) :
-    IntegrableOn (fun z => g z * c z) (Set.Ici (0:ℝ) ×ˢ Set.univ) := by
-  have hH : IsClosed (Set.Ici (0:ℝ) ×ˢ (Set.univ : Set (Vec N × Vec N))) :=
+lemma weight_limit (s : ℝ) : Tendsto (fun n => weight n s) atTop (𝓝 1) := by
+  have h : Tendsto step atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  have hd : Tendsto (fun n => denom n s) atTop (𝓝 1) := by
+    simpa [denom] using (tendsto_const_nhds (x := (1 : ℝ))).add (h.mul_const s)
+  simpa [weight] using hd.inv₀ one_ne_zero
+
+lemma weight_measurable (n k : ℕ) : Measurable (fun s => weight n s ^ k) := by
+  unfold weight denom
+  fun_prop
+
+lemma weighted_integrable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {g s : X → ℝ} (hg : Integrable g μ) (hm : Measurable s) (hs : ∀ x, 0 ≤ s x)
+    (n k : ℕ) : Integrable (fun x => weight n (s x) ^ k * g x) μ := by
+  refine hg.mono (((weight_measurable n k).comp hm).aestronglyMeasurable.mul
+    hg.aestronglyMeasurable) (Eventually.of_forall fun x => ?_)
+  have hD := denom_ge n (hs x)
+  have hw : 0 ≤ weight n (s x) := inv_nonneg.mpr (zero_le_one.trans hD)
+  have hw' : weight n (s x) ≤ 1 := inv_le_one_of_one_le₀ hD
+  rw [norm_mul, Real.norm_eq_abs (weight n (s x) ^ k), abs_of_nonneg (pow_nonneg hw _)]
+  exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ hw hw')
+
+lemma weighted_limit {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {g s : X → ℝ} (hg : Integrable g μ) (hm : Measurable s) (hs : ∀ x, 0 ≤ s x)
+    (k : ℕ) : Tendsto (fun n => ∫ x, weight n (s x) ^ k * g x ∂μ) atTop (𝓝 (∫ x, g x ∂μ)) := by
+  refine tendsto_integral_of_dominated_convergence (fun x => ‖g x‖)
+    (fun n => (weighted_integrable hg hm hs n k).aestronglyMeasurable) hg.norm
+    (fun n => Eventually.of_forall fun x => ?_) (Eventually.of_forall fun x => ?_)
+  · have hD := denom_ge n (hs x)
+    have hw : 0 ≤ weight n (s x) := inv_nonneg.mpr (zero_le_one.trans hD)
+    rw [norm_mul, Real.norm_eq_abs (weight n (s x) ^ k), abs_of_nonneg (pow_nonneg hw _)]
+    exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ hw (inv_le_one_of_one_le₀ hD))
+  · simpa using ((weight_limit (s x)).pow k).mul_const (g x)
+
+end OMA.P_mo_134240
+
+open OMA.P_mo_134240
+
+theorem OMA.solution : type_of% @OMA.S_mo_134240.main := by
+  intro N B f f₀ _ hfm hfp h₀m h₀p hf h₀ _ hg hl hr ψ hψ
+  let μ : Measure (Phase N) := volume.restrict (Set.Ioi (0 : ℝ) ×ˢ Set.univ)
+  have hc : IsClosed (Set.Ici (0 : ℝ) ×ˢ (Set.univ : Set (Vec N × Vec N))) :=
     isClosed_Ici.prod isClosed_univ
-  have hK : IsCompact (tsupport c ∩ (Set.Ici (0:ℝ) ×ˢ Set.univ)) := hcs.inter_right hH
-  have h1 : IntegrableOn g (tsupport c ∩ (Set.Ici (0:ℝ) ×ˢ Set.univ)) :=
-    hg.integrableOn_compact_subset Set.inter_subset_right hK
-  have h2 := h1.mul_continuousOn hc.continuousOn hK
-  refine h2.of_forall_diff_eq_zero hH.measurableSet ?_
-  intro z hz
-  have : z ∉ tsupport c := fun h => hz.2 ⟨h, hz.1⟩
-  simp [image_eq_zero_of_notMem_tsupport this]
-
-lemma continuous_transport {N : ℕ} {ψ : Phase N → ℝ} (hψ : IsTest ψ) :
-    Continuous (transport ψ) := by
-  have h := hψ.1.continuous_fderiv (by simp)
-  unfold transport
-  exact h.clm_apply (by fun_prop)
-
-lemma hasCompactSupport_transport {N : ℕ} {ψ : Phase N → ℝ} (hψ : IsTest ψ) :
-    HasCompactSupport (transport ψ) := by
-  apply hψ.2.fderiv (𝕜 := ℝ) |>.mono
-  intro z hz h
-  apply hz
-  simp [transport, h]
-
-lemma continuous_initial {N : ℕ} {ψ : Phase N → ℝ} (hψ : IsTest ψ) :
-    Continuous (fun y : Vec N × Vec N => ψ (0, y)) :=
-  hψ.1.continuous.comp (by fun_prop)
-
-lemma hasCompactSupport_initial {N : ℕ} {ψ : Phase N → ℝ} (hψ : IsTest ψ) :
-    HasCompactSupport (fun y : Vec N × Vec N => ψ (0, y)) := by
-  have hK : IsCompact (Prod.snd '' tsupport ψ) := hψ.2.image continuous_snd
-  refine HasCompactSupport.intro hK ?_
-  intro y hy
-  by_contra h
-  exact hy ⟨(0, y), subset_tsupport _ h, rfl⟩
-
-theorem solution : ∀ (N : ℕ) (B : Vec N → Vec N → ℝ) (f : Phase N → ℝ)
-    (f₀ : Vec N × Vec N → ℝ),
-    (∀ u e, 0 ≤ B u e) → Measurable f → (∀ z, 0 ≤ f z) → Measurable f₀ → (∀ y, 0 ≤ f₀ y) →
-    LocallyIntegrableOn f (Set.Ici (0:ℝ) ×ˢ Set.univ) → LocallyIntegrable f₀ →
-    (∀ᵐ z ∂(volume.restrict (Set.Ioi (0:ℝ) ×ˢ Set.univ)),
-      Integrable (gainIntegrand B f z) (collMeasure N) ∧
-        Integrable (lossIntegrand B f z) (collMeasure N)) →
-    LocallyIntegrableOn (gain B f) (Set.Ici (0:ℝ) ×ˢ Set.univ) →
-    LocallyIntegrableOn (loss B f) (Set.Ici (0:ℝ) ×ˢ Set.univ) →
-    IsRenormalizedSolution B f f₀ → IsWeakSolution B f f₀ := by
-  intro N B f f₀ _ hf hfn hf₀ hf₀n hfl hf₀l _ hgain hloss hren ψ hψ
-  set μH : Measure (Phase N) := volume.restrict (Set.Ioi (0:ℝ) ×ˢ Set.univ) with hμH
-  have hsub : Set.Ioi (0:ℝ) ×ˢ (Set.univ : Set (Vec N × Vec N)) ⊆ Set.Ici (0:ℝ) ×ˢ Set.univ :=
-    Set.prod_mono Set.Ioi_subset_Ici_self le_rfl
-  have hQ : LocallyIntegrableOn (Q B f) (Set.Ici (0:ℝ) ×ˢ Set.univ) := hgain.sub hloss
-  -- the three tested terms are integrable
-  have i1 : Integrable (fun z => f z * transport ψ z) μH :=
-    (integrableOn_mul hfl (continuous_transport hψ) (hasCompactSupport_transport hψ)).mono_set hsub
-  have i2 : Integrable (fun z => Q B f z * ψ z) μH :=
-    (integrableOn_mul hQ hψ.1.continuous hψ.2).mono_set hsub
-  have i3 : Integrable (fun y => f₀ y * ψ (0, y)) volume := by
-    have := hf₀l.integrable_smul_right_of_hasCompactSupport (E := ℝ) (𝕜 := ℝ)
-      (g := fun y : Vec N × Vec N => ψ (0, y)) (continuous_initial hψ) (hasCompactSupport_initial hψ)
-    simpa [smul_eq_mul] using this
-  -- the renormalized identity for β_n is a sum of three truncated integrals
-  have key : ∀ n : ℕ, trunc μH f (fun z => f z * transport ψ z) 1 n
-      + trunc μH f (fun z => Q B f z * ψ z) 2 n
-      + trunc volume f₀ (fun y => f₀ y * ψ (0, y)) 1 n = 0 := by
-    intro n
-    have h := hren (βn n) (isRenormalizer_βn n) ψ hψ
-    have e1 : (fun z => βn n (f z) * transport ψ z + deriv (βn n) (f z) * Q B f z * ψ z)
-        = fun z => f z * transport ψ z / (1 + f z * (1 / ((n:ℝ)+1))) ^ 1
-          + Q B f z * ψ z / (1 + f z * (1 / ((n:ℝ)+1))) ^ 2 := by
-      funext z
-      rw [deriv_βn n (f z) (hfn z), βn]
-      ring
-    have e2 : (fun y => βn n (f₀ y) * ψ (0, y))
-        = fun y => f₀ y * ψ (0, y) / (1 + f₀ y * (1 / ((n:ℝ)+1))) ^ 1 := by
-      funext y; rw [βn]; ring
-    rw [e1, e2, integral_add (integrable_trunc_term hf hfn i1 1 n)
-      (integrable_trunc_term hf hfn i2 2 n)] at h
-    simpa [trunc] using h
-  have lim := ((limitTrunc hf hfn i1 1).add (limitTrunc hf hfn i2 2)).add
-    (limitTrunc hf₀ hf₀n i3 1)
-  have h0 : (∫ z, f z * transport ψ z ∂μH) + (∫ z, Q B f z * ψ z ∂μH)
-      + ∫ y, f₀ y * ψ (0, y) = 0 :=
-    tendsto_nhds_unique lim (by simpa only [key, Pi.add_apply] using
-      (show Tendsto (fun _ : ℕ => (0:ℝ)) atTop (𝓝 0) from tendsto_const_nhds))
-  rw [integral_add i1 i2]
-  exact h0
-
-end MO134240
-
-theorem OMA.solution : type_of% @OMA.S_mo_134240.main := MO134240.solution
+  have hμ : μ ≤ volume.restrict (Set.Ici (0 : ℝ) ×ˢ Set.univ) :=
+    Measure.restrict_mono (Set.prod_mono Set.Ioi_subset_Ici_self (fun _ h => h)) le_rfl
+  have ht : Continuous (transport ψ) :=
+    (hψ.1.continuous_fderiv (by simp)).clm_apply (by fun_prop)
+  have htc : HasCompactSupport (transport ψ) := by
+    apply hψ.2.mono'
+    intro z hz
+    by_contra hn
+    exact hz (by simp [transport, fderiv_of_notMem_tsupport ℝ hn])
+  have htime : Continuous (fun y : Vec N × Vec N => ψ (0, y)) :=
+    hψ.1.continuous.comp (continuous_const.prodMk continuous_id)
+  have htimec : HasCompactSupport (fun y : Vec N × Vec N => ψ (0, y)) := by
+    apply HasCompactSupport.of_support_subset_isCompact (hψ.2.image continuous_snd)
+    intro y hy
+    exact ⟨(0, y), subset_tsupport ψ hy, rfl⟩
+  have hA : Integrable (fun z => f z * transport ψ z) μ :=
+    ((locallyIntegrableOn_iff_locallyIntegrable_restrict hc).mp hf
+      |>.integrable_smul_right_of_hasCompactSupport ht htc).mono_measure hμ
+  have hC : Integrable (fun z => Q B f z * ψ z) μ :=
+    ((locallyIntegrableOn_iff_locallyIntegrable_restrict hc).mp (hg.sub hl)
+      |>.integrable_smul_right_of_hasCompactSupport hψ.1.continuous hψ.2).mono_measure hμ
+  have hI : Integrable (fun y => f₀ y * ψ (0, y)) volume :=
+    h₀.integrable_smul_right_of_hasCompactSupport htime htimec
+  have hlim := ((weighted_limit hA hfm hfp 1).add (weighted_limit hC hfm hfp 2)).add
+    (weighted_limit hI h₀m h₀p 1)
+  change (∫ z, f z * transport ψ z + Q B f z * ψ z ∂μ) + (∫ y, f₀ y * ψ (0, y)) = 0
+  rw [integral_add hA hC]
+  refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr fun n => ?_)
+  change 0 = ((∫ z, weight n (f z) ^ 1 * (f z * transport ψ z) ∂μ) +
+    (∫ z, weight n (f z) ^ 2 * (Q B f z * ψ z) ∂μ)) +
+      (∫ y, weight n (f₀ y) ^ 1 * (f₀ y * ψ (0, y)))
+  symm
+  rw [← integral_add (weighted_integrable hA hfm hfp n 1) (weighted_integrable hC hfm hfp n 2)]
+  simpa only [μ, beta, beta_deriv n (hfp _), pow_one, mul_assoc, mul_left_comm, mul_comm]
+    using hr (beta n) (beta_ok n) ψ hψ

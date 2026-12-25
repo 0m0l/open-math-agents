@@ -1,29 +1,38 @@
 import OMAStatements.S_mo_349702
+import Mathlib
 
-open OMA.S_mo_349702
+-- Problem: mo-349702
+-- Upstream: https://mathoverflow.net/questions/349702
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+open PrimeSpectrum
 
 theorem OMA.solution : type_of% @OMA.S_mo_349702.main := by
   intro R _
   rw [connectedSpace_iff_clopen, PrimeSpectrum.nonempty_iff_nontrivial]
+  apply and_congr_right
+  intro _
   constructor
-  · rintro ⟨hn, h⟩
-    refine ⟨hn, fun e he => ?_⟩
-    have hc : IsClopen (PrimeSpectrum.basicOpen e : Set (PrimeSpectrum R)) :=
+  · intro h e he
+    have hc : IsClopen (basicOpen e : Set (PrimeSpectrum R)) :=
       PrimeSpectrum.isClopen_iff.mpr ⟨e, he, rfl⟩
-    rcases h _ hc with h₀ | h₁
+    rcases h _ hc with hz | ho
     · left
-      apply PrimeSpectrum.basicOpen_injOn_isIdempotentElem he IsIdempotentElem.zero
-      rw [PrimeSpectrum.basicOpen_zero]
-      exact TopologicalSpace.Opens.ext h₀
+      apply basicOpen_injOn_isIdempotentElem he IsIdempotentElem.zero
+      rw [basicOpen_zero]
+      exact SetLike.ext' hz
     · right
-      apply PrimeSpectrum.basicOpen_injOn_isIdempotentElem he IsIdempotentElem.one
-      rw [PrimeSpectrum.basicOpen_one]
-      exact TopologicalSpace.Opens.ext h₁
-  · rintro ⟨hn, h⟩
-    refine ⟨hn, fun s hs => ?_⟩
+      apply basicOpen_injOn_isIdempotentElem he IsIdempotentElem.one
+      rw [basicOpen_one]
+      exact SetLike.ext' ho
+  · intro h s hs
     obtain ⟨e, he, rfl⟩ := PrimeSpectrum.isClopen_iff.mp hs
-    rcases h e he.eq with rfl | rfl
+    rcases h e he with rfl | rfl
     · left
-      rw [PrimeSpectrum.basicOpen_zero, TopologicalSpace.Opens.coe_bot]
+      rw [basicOpen_zero]
+      rfl
     · right
-      rw [PrimeSpectrum.basicOpen_one, TopologicalSpace.Opens.coe_top]
+      rw [basicOpen_one]
+      rfl

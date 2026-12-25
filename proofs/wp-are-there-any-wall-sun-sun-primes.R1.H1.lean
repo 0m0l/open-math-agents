@@ -1,78 +1,56 @@
 import OMAReductions.R_wp_are_there_any_wall_sun_sun_primes_R1
+-- Step wp-are-there-any-wall-sun-sun-primes.R1.H1: hypothesis H1 of reduction wp-are-there-any-wall-sun-sun-primes.R1
+-- Existence of a Pisano period modulo a prime: the pairs (F_m, F_(m+1)) mod p take finitely many
+-- values, so two of them agree, and the recurrence runs backwards, so the pair (0, 1) recurs.
 
-/-
-# Proof of `wp-are-there-any-wall-sun-sun-primes.R1.H1`
+namespace OMA.WSSH1
 
-Proves the existence of a Pisano period for the Fibonacci sequence modulo any prime `p`:
-  `∃ k > 0, Nat.fib k % p = 0 ∧ Nat.fib (k + 1) % p = 1`.
+lemma back (p : ℕ) (i j : ℕ)
+    (h0 : (Nat.fib (i + 1) : ZMod p) = Nat.fib (j + 1))
+    (h1 : (Nat.fib (i + 2) : ZMod p) = Nat.fib (j + 2)) :
+    (Nat.fib i : ZMod p) = Nat.fib j := by
+  have e1 : (Nat.fib (i + 2) : ZMod p) = Nat.fib i + Nat.fib (i + 1) := by
+    rw [Nat.fib_add_two]; push_cast; ring
+  have e2 : (Nat.fib (j + 2) : ZMod p) = Nat.fib j + Nat.fib (j + 1) := by
+    rw [Nat.fib_add_two]; push_cast; ring
+  rw [e1, e2, h0] at h1
+  exact add_right_cancel h1
 
-By the pigeonhole principle on `n ↦ (Nat.fib n % p, Nat.fib (n + 1) % p) ∈ Fin p × Fin p`,
-two distinct indices `i < j` share the same consecutive residue pair modulo `p`. Stepping
-backwards `i` times via the additive recurrence `F(m + 2) = F(m) + F(m + 1)` gives
-`(F(j - i) % p, F(j - i + 1) % p) = (F(0) % p, F(1) % p) = (0, 1)`.
--/
+lemma descend (p : ℕ) : ∀ i d : ℕ,
+    (Nat.fib i : ZMod p) = Nat.fib (i + d) → (Nat.fib (i + 1) : ZMod p) = Nat.fib (i + d + 1) →
+    (Nat.fib 0 : ZMod p) = Nat.fib d ∧ (Nat.fib 1 : ZMod p) = Nat.fib (d + 1) := by
+  intro i
+  induction i with
+  | zero => intro d h0 h1; simpa using And.intro h0 h1
+  | succ i ih =>
+    intro d h0 h1
+    have h0' : (Nat.fib (i + 1) : ZMod p) = Nat.fib (i + d + 1) := by
+      rw [h0]; congr 2; ring
+    have h1' : (Nat.fib (i + 2) : ZMod p) = Nat.fib (i + d + 2) := by
+      rw [h1]; congr 2; ring
+    exact ih d (back p i (i + d) h0' h1') h0'
 
-namespace OMA.P_wp_are_there_any_wall_sun_sun_primes_R1_H1
+end OMA.WSSH1
 
-theorem main : OMA.R_wp_are_there_any_wall_sun_sun_primes_R1.H1 := by
+theorem OMA.solution : OMA.R_wp_are_there_any_wall_sun_sun_primes_R1.H1 := by
   intro p hp
-  have hp_pos : 0 < p := hp.pos
-  let f : ℕ → Fin p × Fin p := fun n =>
-    (⟨Nat.fib n % p, Nat.mod_lt _ hp_pos⟩, ⟨Nat.fib (n + 1) % p, Nat.mod_lt _ hp_pos⟩)
-  obtain ⟨a, b, hab, hfab⟩ := Finite.exists_ne_map_eq_of_infinite f
-  have hordered : ∃ i j : ℕ, i < j ∧ Nat.fib i % p = Nat.fib j % p ∧
-      Nat.fib (i + 1) % p = Nat.fib (j + 1) % p := by
-    have h1 : Nat.fib a % p = Nat.fib b % p := congrArg (fun x => x.1.val) hfab
-    have h2 : Nat.fib (a + 1) % p = Nat.fib (b + 1) % p := congrArg (fun x => x.2.val) hfab
-    rcases lt_or_gt_of_ne hab with hlt | hgt
-    · exact ⟨a, b, hlt, h1, h2⟩
-    · exact ⟨b, a, hgt, h1.symm, h2.symm⟩
-  obtain ⟨i, j, hij, hi0, hi1⟩ := hordered
-  have hadd_mod_cancel : ∀ x y c : ℕ, x < p → y < p → c < p →
-      (x + c) % p = (y + c) % p → x = y := by
-    intro x y c hx hy hc h
-    have hx' : (x + c) % p = if x + c < p then x + c else x + c - p := by
-      split_ifs with hlt
-      · exact Nat.mod_eq_of_lt hlt
-      · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-    have hy' : (y + c) % p = if y + c < p then y + c else y + c - p := by
-      split_ifs with hlt
-      · exact Nat.mod_eq_of_lt hlt
-      · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-    rw [hx', hy'] at h
-    split_ifs at h <;> omega
-  have hstep : ∀ m n : ℕ, Nat.fib (m + 1) % p = Nat.fib (n + 1) % p →
-      Nat.fib (m + 2) % p = Nat.fib (n + 2) % p → Nat.fib m % p = Nat.fib n % p := by
-    intro m n h1 h2
-    have hmod_m : (Nat.fib m % p + Nat.fib (m + 1) % p) % p = Nat.fib (m + 2) % p := by
-      rw [Nat.fib_add_two, ← Nat.add_mod]
-    have hmod_n : (Nat.fib n % p + Nat.fib (n + 1) % p) % p = Nat.fib (n + 2) % p := by
-      rw [Nat.fib_add_two, ← Nat.add_mod]
-    have heq : (Nat.fib m % p + Nat.fib (m + 1) % p) % p =
-        (Nat.fib n % p + Nat.fib (m + 1) % p) % p := by
-      rw [hmod_m, h2, ← hmod_n, h1]
-    exact hadd_mod_cancel _ _ _ (Nat.mod_lt _ hp_pos) (Nat.mod_lt _ hp_pos)
-      (Nat.mod_lt _ hp_pos) heq
-  have hback : ∀ d : ℕ, d ≤ i →
-      Nat.fib (i - d) % p = Nat.fib (j - d) % p ∧
-      Nat.fib (i - d + 1) % p = Nat.fib (j - d + 1) % p := by
-    intro d hd
-    induction d with
-    | zero => exact ⟨hi0, hi1⟩
-    | succ d ih =>
-      obtain ⟨h0, h1⟩ := ih (by omega)
-      have hi_eq : i - d = (i - (d + 1)) + 1 := by omega
-      have hj_eq : j - d = (j - (d + 1)) + 1 := by omega
-      rw [hi_eq, hj_eq] at h0 h1
-      exact ⟨hstep (i - (d + 1)) (j - (d + 1)) h0 h1, h0⟩
-  obtain ⟨h0, h1⟩ := hback i le_rfl
-  rw [Nat.sub_self] at h0 h1
-  refine ⟨j - i, by omega, ?_, ?_⟩
-  · simpa [Nat.fib_zero] using h0.symm
-  · have h1p : 1 % p = 1 := Nat.mod_eq_of_lt hp.one_lt
-    simpa [Nat.fib_one, h1p] using h1.symm
-
-end OMA.P_wp_are_there_any_wall_sun_sun_primes_R1_H1
-
-theorem OMA.solution : OMA.R_wp_are_there_any_wall_sun_sun_primes_R1.H1 :=
-  OMA.P_wp_are_there_any_wall_sun_sun_primes_R1_H1.main
+  have : Fact p.Prime := ⟨hp⟩
+  obtain ⟨i, j, hij, hf⟩ := Finite.exists_ne_map_eq_of_infinite
+    (fun m : ℕ => ((Nat.fib m : ZMod p), (Nat.fib (m + 1) : ZMod p)))
+  simp only [Prod.mk.injEq] at hf
+  -- order the two indices
+  have key : ∀ i j : ℕ, i < j → (Nat.fib i : ZMod p) = Nat.fib j →
+      (Nat.fib (i + 1) : ZMod p) = Nat.fib (j + 1) →
+      ∃ k : ℕ, 0 < k ∧ Nat.fib k % p = 0 ∧ Nat.fib (k + 1) % p = 1 := by
+    intro i j hlt h0 h1
+    obtain ⟨d, rfl⟩ : ∃ d, j = i + d := ⟨j - i, by omega⟩
+    obtain ⟨z0, z1⟩ := OMA.WSSH1.descend p i d h0 h1
+    refine ⟨d, by omega, ?_, ?_⟩
+    · have : (Nat.fib d : ZMod p) = 0 := by rw [← z0]; simp
+      exact Nat.mod_eq_zero_of_dvd ((ZMod.natCast_eq_zero_iff _ _).1 this)
+    · have : (Nat.fib (d + 1) : ZMod p) = ((1 : ℕ) : ZMod p) := by rw [← z1]; simp
+      have h := (ZMod.natCast_eq_natCast_iff' _ _ _).1 this
+      rw [h]; exact Nat.mod_eq_of_lt hp.one_lt
+  rcases lt_or_gt_of_ne hij with h | h
+  · exact key i j h hf.1 hf.2
+  · exact key j i h hf.1.symm hf.2.symm

@@ -1,286 +1,201 @@
 import OMAStatements.S_mo_309385
-import Mathlib.Analysis.Calculus.Deriv.Inv
-namespace OMA.S_mo_309385
-open Filter Topology
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.SpecialFunctions.Sigmoid
+import Mathlib.Topology.Order.MonotoneConvergence
 
-/-- A function with a limit at `+∞` whose derivative has a limit there:
-  the derivative's limit is 0. -/
-theorem lim_deriv_top {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {g g' : ℝ → E} {M L : E} (hg : ∀ x, HasDerivAt g (g' x) x)
-    (h0 : Tendsto g atTop (𝓝 M)) (h1 : Tendsto g' atTop (𝓝 L)) : L = 0 := by
-  by_contra hL
-  have hε : 0 < ‖L‖ / 2 := by positivity
-  obtain ⟨X, hX⟩ := eventually_atTop.mp
-    (h1.eventually (Metric.closedBall_mem_nhds L hε))
-  have step : ∀ x, X ≤ x → ‖g (x+1) - g x - L‖ ≤ ‖L‖ / 2 := by
-    intro x hx
-    let φ := fun t : ℝ => g t - t • L
-    have hφ : ∀ t ∈ Set.Icc x (x+1), HasDerivWithinAt φ (g' t - L) (Set.Icc x (x+1)) t := by
-      intro t _
-      have h2 : HasDerivAt φ (g' t - L) t := by
-        have := (hg t).sub ((hasDerivAt_id t).smul_const L)
-        simp only [one_smul] at this
-        exact this
-      exact h2.hasDerivWithinAt
-    have hb : ∀ t ∈ Set.Ico x (x+1), ‖g' t - L‖ ≤ ‖L‖ / 2 := by
-      intro t ht
-      have := hX t (hx.trans ht.1)
-      rwa [dist_eq_norm] at this
-    have key := norm_image_sub_le_of_norm_deriv_le_segment' hφ hb (x+1)
-      ⟨by linarith, le_rfl⟩
-    have e : φ (x+1) - φ x = g (x+1) - g x - L := by
-      simp only [φ, add_smul, one_smul]; abel
-    rw [e] at key
-    linarith
-  have lim : Tendsto (fun x => ‖g (x+1) - g x - L‖) atTop (𝓝 ‖M - M - L‖) :=
-    (((h0.comp (tendsto_atTop_add_const_right _ 1 tendsto_id)).sub h0).sub
-      tendsto_const_nhds).norm
-  have := le_of_tendsto lim (eventually_atTop.mpr ⟨X, step⟩)
-  rw [sub_self, zero_sub, norm_neg] at this
-  have : ‖L‖ ≤ 0 := by linarith
-  exact hL (norm_le_zero_iff.mp this)
+open OMA.S_mo_309385 Filter Topology
 
-theorem lim_deriv_bot {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {g g' : ℝ → E} {M L : E} (hg : ∀ x, HasDerivAt g (g' x) x)
-    (h0 : Tendsto g atBot (𝓝 M)) (h1 : Tendsto g' atBot (𝓝 L)) : L = 0 := by
-  have hd : ∀ x, HasDerivAt (fun t => g (-t)) (-g' (-x)) x := by
-    intro x
-    have := (hg (-x)).scomp x (hasDerivAt_neg x)
-    simpa [Function.comp_def] using this
-  have := lim_deriv_top hd (h0.comp tendsto_neg_atTop_atBot)
-    ((h1.comp tendsto_neg_atTop_atBot).neg)
-  simpa using this
+namespace OMA.P_mo_309385
 
-theorem system_rest {n : ℕ} {C D : (Fin n → ℝ) → Matrix (Fin n) (Fin n) ℝ}
-    {R : (Fin n → ℝ) → Fin n → ℝ} {c : ℝ} {uL uR : Fin n → ℝ}
-    {u v w : ℝ → Fin n → ℝ} (hC : Continuous C) (hD : Continuous D)
-    (hR : Continuous R) (h : SystemFront n C D R c uL uR u v w) :
-    R uL = 0 ∧ R uR = 0 := by
-  obtain ⟨_, hw, he, ul, ur, vl, vr⟩ := h
-  have mv : Continuous (fun p : Matrix (Fin n) (Fin n) ℝ × (Fin n → ℝ) =>
-      Matrix.mulVec p.1 p.2) := continuous_fst.matrix_mulVec continuous_snd
-  have wform : w = fun θ => -(c • v θ + Matrix.mulVec (C (u θ)) (v θ) + R (u θ)) := by
-    funext θ
-    have := he θ
-    rw [eq_neg_iff_add_eq_zero]
-    rw [← this]; abel
-  have lims : ∀ {F : Filter ℝ} {u0 : Fin n → ℝ}, Tendsto u F (𝓝 u0) →
-      Tendsto v F (𝓝 0) →
-      Tendsto (fun s => Matrix.mulVec (D (u s)) (v s)) F (𝓝 0) ∧
-      Tendsto w F (𝓝 (-R u0)) := by
-    intro F u0 hu hv
-    constructor
-    · have := (mv.tendsto (D u0, 0)).comp (((hD.tendsto u0).comp hu).prodMk_nhds hv)
-      simpa [Function.comp_def] using this
-    · rw [wform]
-      have t1 := (mv.tendsto (C u0, 0)).comp (((hC.tendsto u0).comp hu).prodMk_nhds hv)
-      have t2 := (hR.tendsto u0).comp hu
-      have t3 := (hv.const_smul c).add (t1.add t2)
-      have t4 := t3.neg
-      simp only [Function.comp_def, Matrix.mulVec_zero, smul_zero, zero_add] at t4
-      refine t4.congr (fun θ => ?_)
-      abel
-  obtain ⟨a1, a2⟩ := lims ul vl
-  obtain ⟨b1, b2⟩ := lims ur vr
-  exact ⟨neg_eq_zero.mp (lim_deriv_bot hw a1 a2), neg_eq_zero.mp (lim_deriv_top hw b1 b2)⟩
+lemma derivativeLimit {g G : ℝ → ℝ} {a b : ℝ} {l : Filter ℝ} [NeBot l]
+    (hd : ∀ x, HasDerivAt g (G x) x) (hg : Tendsto g l (𝓝 a))
+    (hG : Tendsto G l (𝓝 b))
+    (hs : ∀ p : ℝ → ℝ, (∀ x, x ≤ p x ∧ p x ≤ x + 1) → Tendsto p l l) :
+    b = 0 := by
+  have step (x : ℝ) : ∃ y, (x ≤ y ∧ y ≤ x + 1) ∧ G y = g (x + 1) - g x := by
+    obtain ⟨y, hy, he⟩ :=
+      exists_hasDerivAt_eq_slope g G (show x < x + 1 by linarith)
+        (fun z _ => (hd z).continuousAt.continuousWithinAt) (fun z _ => hd z)
+    exact ⟨y, ⟨hy.1.le, hy.2.le⟩, by simpa using he⟩
+  choose p hp he using step
+  have hshift : Tendsto (fun x : ℝ => x + 1) l l := hs _ (fun x => ⟨by linarith, le_rfl⟩)
+  have hz : Tendsto (fun x => G (p x)) l (𝓝 0) := by
+    simpa using ((hg.comp hshift).sub hg).congr (fun x => (he x).symm)
+  exact tendsto_nhds_unique (hG.comp (hs p hp)) hz
 
-theorem scalar_rest {κ d c : ℝ} {f : ℝ → ℝ} {uL uR : ℝ} {U V W : ℝ → ℝ}
-    (hd : 0 < d) (hf : Continuous f) (h : Front κ d c f uL uR U V W) :
-    f uL = 0 ∧ f uR = 0 := by
-  obtain ⟨_, hV, he, ul, ur, vl, vr⟩ := h
-  have wform : W = fun θ => ((c + κ) * V θ - f (U θ)) / d := by
-    funext θ
-    have := he θ
-    field_simp
-    linarith
-  have lims : ∀ {F : Filter ℝ} {u0 : ℝ}, Tendsto U F (𝓝 u0) → Tendsto V F (𝓝 0) →
-      Tendsto W F (𝓝 (((c + κ) * 0 - f u0) / d)) := by
-    intro F u0 hu hv
-    rw [wform]
-    exact ((hv.const_mul (c + κ)).sub ((hf.tendsto u0).comp hu)).div_const d
-  have a := lim_deriv_bot hV vl (lims ul vl)
-  have b := lim_deriv_top hV vr (lims ur vr)
-  rw [mul_zero, zero_sub, neg_div, neg_eq_zero, div_eq_zero_iff] at a b
-  exact ⟨a.resolve_right hd.ne', b.resolve_right hd.ne'⟩
+lemma shiftTop (p : ℝ → ℝ) (hp : ∀ x, x ≤ p x ∧ p x ≤ x + 1) :
+    Tendsto p atTop atTop :=
+  tendsto_atTop_mono (fun x => (hp x).1) tendsto_id
 
-/-- Energy `E = d V^2/2 + ∫_{uL}^{U} f` grows at rate `(c+κ) V^2`. -/
-theorem speed_sign {κ d c : ℝ} {f : ℝ → ℝ} {uL uR : ℝ} {U V W : ℝ → ℝ}
-    (hf : Continuous f) (hne : uL ≠ uR) (h : Front κ d c f uL uR U V W) :
-    (0 < c + κ → 0 < ∫ s in uL..uR, f s) ∧ (c + κ = 0 → ∫ s in uL..uR, f s = 0) ∧
-    (c + κ < 0 → ∫ s in uL..uR, f s < 0) := by
-  obtain ⟨hU, hV, he, ul, ur, vl, vr⟩ := h
-  set F : ℝ → ℝ := fun u => ∫ s in uL..u, f s with hFdef
-  have hF : ∀ u, HasDerivAt F (f u) u := fun u => (hf.integral_hasStrictDerivAt uL u).hasDerivAt
-  have Fc : Continuous F := continuous_iff_continuousAt.mpr fun u => (hF u).continuousAt
-  set E : ℝ → ℝ := fun θ => d * V θ ^ 2 / 2 + F (U θ) with hEdef
-  have hE : ∀ θ, HasDerivAt E ((c + κ) * V θ ^ 2) θ := by
-    intro θ
-    have h1 := (((hV θ).pow 2).const_mul d).div_const 2
-    have h2 := (hF (U θ)).comp θ (hU θ)
-    refine (h1.add h2).congr_deriv ?_
-    have := he θ
-    simp only [Nat.cast_ofNat]
-    linear_combination (-(V θ)) * this
-  have El : Tendsto E atBot (𝓝 0) := by
-    have := (((vl.pow 2).const_mul d).div_const 2).add ((Fc.tendsto uL).comp ul)
-    simpa [hEdef, hFdef, Function.comp_def] using this
-  have Er : Tendsto E atTop (𝓝 (F uR)) := by
-    have := (((vr.pow 2).const_mul d).div_const 2).add ((Fc.tendsto uR).comp ur)
-    simpa [hEdef, Function.comp_def] using this
-  have Ediff : Differentiable ℝ E := fun θ => (hE θ).differentiableAt
-  -- if E is constant then V = 0 and U is constant, contradicting uL ≠ uR
-  have nonconst : ∀ k : ℝ, c + κ ≠ 0 → (∀ θ, E θ = k) → False := by
-    intro k hs hk
-    have hV0 : ∀ θ, V θ = 0 := by
-      intro θ
-      have h0 : HasDerivAt E 0 θ := by
-        have : E = fun _ => k := funext hk
-        rw [this]; exact hasDerivAt_const θ k
-      have := (hE θ).unique h0
-      rcases mul_eq_zero.mp this with h | h
-      · exact absurd h hs
-      · exact pow_eq_zero_iff (by norm_num) |>.mp h
-    have Uc : ∀ θ, U θ = U 0 := fun θ =>
-      is_const_of_deriv_eq_zero (fun t => (hU t).differentiableAt)
-        (fun t => (hU t).deriv.trans (hV0 t)) θ 0
-    have e : U = fun _ => U 0 := funext Uc
-    rw [e] at ul ur
-    exact hne ((tendsto_nhds_unique ul tendsto_const_nhds).trans
-      (tendsto_nhds_unique ur tendsto_const_nhds).symm)
-  refine ⟨fun hs => ?_, fun hs => ?_, fun hs => ?_⟩
-  · have mono : Monotone E := monotone_of_deriv_nonneg Ediff (fun θ => by
-      rw [(hE θ).deriv]; positivity)
-    have lo : ∀ θ, 0 ≤ E θ := fun θ => mono.le_of_tendsto El θ
-    have hi : ∀ θ, E θ ≤ F uR := fun θ => mono.ge_of_tendsto Er θ
-    rcases (le_trans (lo 0) (hi 0)).lt_or_eq with h | h
-    · exact h
-    · exfalso
-      refine nonconst 0 hs.ne' (fun θ => le_antisymm ?_ (lo θ))
-      rw [h]; exact hi θ
-  · have h0 : ∀ θ, E θ = E 0 := fun θ =>
-      is_const_of_deriv_eq_zero Ediff (fun t => by rw [(hE t).deriv, hs, zero_mul]) θ 0
-    have e : E = fun _ => E 0 := funext h0
-    rw [e] at El Er
-    exact (tendsto_nhds_unique Er tendsto_const_nhds).trans
-      (tendsto_nhds_unique tendsto_const_nhds El)
-  · have anti : Antitone E := antitone_of_deriv_nonpos Ediff (fun θ => by
-      rw [(hE θ).deriv]; nlinarith [sq_nonneg (V θ)])
-    have lo : ∀ θ, E θ ≤ 0 := fun θ => anti.ge_of_tendsto El θ
-    have hi : ∀ θ, F uR ≤ E θ := fun θ => anti.le_of_tendsto Er θ
-    rcases (le_trans (hi 0) (lo 0)).lt_or_eq with h | h
-    · exact h
-    · exfalso
-      refine nonconst 0 hs.ne (fun θ => le_antisymm (lo θ) ?_)
-      rw [← h]; exact hi θ
+lemma shiftBot (p : ℝ → ℝ) (hp : ∀ x, x ≤ p x ∧ p x ≤ x + 1) :
+    Tendsto p atBot atBot :=
+  tendsto_atBot_mono (fun x => (hp x).2) (tendsto_atBot_add_const_right _ _ tendsto_id)
 
-noncomputable def wave (x : ℝ) := Real.exp x / (1 + Real.exp x)
+lemma systemLimit {n : ℕ} {C D : (Fin n → ℝ) → Matrix (Fin n) (Fin n) ℝ}
+    {R : (Fin n → ℝ) → Fin n → ℝ} {c : ℝ} {u : ℝ → Fin n → ℝ}
+    {v w : ℝ → Fin n → ℝ} {l : Filter ℝ} [NeBot l] {a : Fin n → ℝ}
+    (hC : Continuous C) (hD : Continuous D) (hR : Continuous R)
+    (hd : ∀ x, HasDerivAt (fun s => Matrix.mulVec (D (u s)) (v s)) (w x) x)
+    (he : ∀ x, c • v x + Matrix.mulVec (C (u x)) (v x) + w x + R (u x) = 0)
+    (hu : Tendsto u l (𝓝 a)) (hv : Tendsto v l (𝓝 0))
+    (hs : ∀ p : ℝ → ℝ, (∀ x, x ≤ p x ∧ p x ≤ x + 1) → Tendsto p l l) :
+    R a = 0 := by
+  have hm (A : (Fin n → ℝ) → Matrix (Fin n) (Fin n) ℝ) (hA : Continuous A) :
+      Tendsto (fun x => Matrix.mulVec (A (u x)) (v x)) l (𝓝 0) := by
+    have hc := (hA.comp continuous_fst).matrix_mulVec
+      (continuous_snd : Continuous (Prod.snd : (Fin n → ℝ) × (Fin n → ℝ) → _))
+    simpa [Function.comp_def] using hc.continuousAt.tendsto.comp (hu.prodMk_nhds hv)
+  have hw : Tendsto w l (𝓝 (-R a)) := by
+    have ht := ((hv.const_smul c).add (hm C hC)).add (hR.continuousAt.tendsto.comp hu)
+    have he' (x : ℝ) : -(c • v x + Matrix.mulVec (C (u x)) (v x) + R (u x)) = w x := by
+      apply neg_eq_iff_add_eq_zero.mpr
+      simpa [add_assoc, add_comm, add_left_comm] using he x
+    simpa [Function.comp_def] using ht.neg.congr he'
+  funext i
+  simpa using derivativeLimit (fun x => hasDerivAt_pi.mp (hd x) i)
+    (tendsto_pi_nhds.mp (hm D hD) i) (tendsto_pi_nhds.mp hw i) hs
 
-theorem waveD (x : ℝ) : HasDerivAt wave (wave x * (1 - wave x)) x := by
-  have hx := Real.exp_pos x
-  have h := (Real.hasDerivAt_exp x).div ((Real.hasDerivAt_exp x).const_add 1)
-    (by change 1 + Real.exp x ≠ 0; positivity)
-  refine h.congr_deriv ?_
-  unfold wave
-  field_simp
+lemma scalarLimit {d c κ : ℝ} {f U V W : ℝ → ℝ} {l : Filter ℝ} [NeBot l] {a : ℝ}
+    (hd : 0 < d) (hf : Continuous f) (hV : ∀ x, HasDerivAt V (W x) x)
+    (he : ∀ x, c * V x + κ * V x - d * W x - f (U x) = 0)
+    (hu : Tendsto U l (𝓝 a)) (hv : Tendsto V l (𝓝 0))
+    (hs : ∀ p : ℝ → ℝ, (∀ x, x ≤ p x ∧ p x ≤ x + 1) → Tendsto p l l) :
+    f a = 0 := by
+  have hW : Tendsto W l (𝓝 (-f a / d)) := by
+    have ht := (((hv.const_mul c).add (hv.const_mul κ)).sub
+      (hf.continuousAt.tendsto.comp hu)).div_const d
+    convert ht using 1
+    · funext x
+      dsimp [Function.comp_def]
+      apply (eq_div_iff hd.ne').mpr
+      linarith [he x]
+    · simp
+  simpa [hd.ne'] using derivativeLimit hV hv hW hs
 
-theorem wave_bot : Tendsto wave atBot (𝓝 0) := by
-  have h := Real.tendsto_exp_atBot
-  unfold wave
-  simpa [Pi.div_def, Pi.add_def] using h.div
-    ((tendsto_const_nhds (x := (1:ℝ))).add h) (by norm_num)
+lemma constantOfZero {g : ℝ → ℝ} (hg : ∀ x, HasDerivAt g 0 x) :
+    g = fun _ => g 0 :=
+  funext fun x => is_const_of_deriv_eq_zero (fun t => (hg t).differentiableAt)
+    (fun t => (hg t).deriv) x 0
 
-theorem wave_top : Tendsto wave atTop (𝓝 1) := by
-  have h := (tendsto_const_nhds (x := (1:ℝ))).div_atTop Real.tendsto_exp_atTop
-  have e : wave = fun x => 1 / (1 + 1 / Real.exp x) := by
-    funext x
-    have hx := Real.exp_pos x
-    unfold wave
-    field_simp
-    ring
-  rw [e]
-  simpa [Pi.div_def, Pi.add_def] using (tendsto_const_nhds (x := (1:ℝ))).div
-    ((tendsto_const_nhds (x := (1:ℝ))).add h) (by norm_num)
+lemma energySign {d c κ : ℝ} {f U V W : ℝ → ℝ} {a b : ℝ}
+    (hf : Continuous f) (hab : a ≠ b) (h : Front κ d c f a b U V W) :
+    (0 < c + κ ↔ 0 < ∫ s in a..b, f s) ∧
+    (c + κ = 0 ↔ ∫ s in a..b, f s = 0) ∧
+    (c + κ < 0 ↔ ∫ s in a..b, f s < 0) := by
+  obtain ⟨hU, hV, he, hUL, hUR, hVL, hVR⟩ := h
+  let F (y : ℝ) := ∫ s in a..y, f s
+  let E (x : ℝ) := F (U x) + d / 2 * V x ^ 2
+  let I := F b
+  have hF (x : ℝ) : HasDerivAt F (f x) x :=
+    intervalIntegral.integral_hasDerivAt_right (hf.intervalIntegrable _ _)
+      hf.aestronglyMeasurable.stronglyMeasurableAtFilter hf.continuousAt
+  have hE (x : ℝ) : HasDerivAt E ((c + κ) * V x ^ 2) x := by
+    have heq : (c + κ) * V x ^ 2 = f (U x) * V x + d / 2 * (2 * V x ^ 1 * W x) := by
+      linear_combination V x * he x
+    rw [heq]
+    exact ((hF (U x)).comp x (hU x)).add (((hV x).pow 2).const_mul (d / 2))
+  have hEL : Tendsto E atBot (𝓝 0) := by
+    simpa [F, Function.comp_def] using
+      ((hF a).continuousAt.tendsto.comp hUL).add ((hVL.pow 2).const_mul (d / 2))
+  have hER : Tendsto E atTop (𝓝 I) := by
+    simpa [I, Function.comp_def] using
+      ((hF b).continuousAt.tendsto.comp hUR).add ((hVR.pow 2).const_mul (d / 2))
+  change (0 < c + κ ↔ 0 < I) ∧ (c + κ = 0 ↔ I = 0) ∧ (c + κ < 0 ↔ I < 0)
+  by_cases hs : c + κ = 0
+  · have hc := constantOfZero (g := E) (by simpa [hs] using hE)
+    rw [hc] at hEL hER
+    have hl := tendsto_nhds_unique hEL tendsto_const_nhds
+    have hr := tendsto_nhds_unique hER tendsto_const_nhds
+    simp [hs, hr.trans hl.symm]
+  · let G (x : ℝ) := E x / (c + κ)
+    have hG (x : ℝ) : HasDerivAt G (V x ^ 2) x := by
+      simpa [hs] using (hE x).div_const (c + κ)
+    have hm := monotone_of_hasDerivAt_nonneg hG (fun x => sq_nonneg (V x))
+    have hl (x : ℝ) : 0 ≤ G x := hm.le_of_tendsto (by simpa using hEL.div_const (c + κ)) x
+    have hr (x : ℝ) : G x ≤ I / (c + κ) := hm.ge_of_tendsto (hER.div_const _) x
+    have hp : 0 < I / (c + κ) := by
+      by_contra! hn
+      have hc : G = fun _ => 0 := funext fun x => le_antisymm ((hr x).trans hn) (hl x)
+      have hv (x : ℝ) : V x = 0 := by
+        have heq := (hG x).deriv
+        rw [hc, deriv_const] at heq
+        nlinarith
+      have hcU := constantOfZero (g := U) (fun x => by simpa [hv x] using hU x)
+      rw [hcU] at hUL hUR
+      exact hab ((tendsto_nhds_unique hUL tendsto_const_nhds).trans
+        (tendsto_nhds_unique hUR tendsto_const_nhds).symm)
+    obtain ⟨hn, hs'⟩ | ⟨hn, hs'⟩ := div_pos_iff.mp hp
+    · simp [hn, hs', hn.ne', hs'.ne', hn.not_gt, hs'.not_gt]
+    · simp [hn, hs', hn.ne, hs'.ne, hn.not_gt, hs'.not_gt]
 
-/-- The explicit ignition front `U θ = 1 / (1 + exp (-θ/√2))`. -/
-theorem cubic_front (a κ : ℝ) :
+lemma cubicFront (a κ : ℝ) :
     ∃ U V W, Front κ 1 (Real.sqrt 2 * (1/2 - a) - κ) (cubic a) 0 1 U V W := by
-  set k : ℝ := Real.sqrt 2 / 2 with hk
-  have s2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-  have kpos : 0 < k := by rw [hk]; positivity
-  let U := fun θ : ℝ => wave (k * θ)
-  let V := fun θ : ℝ => k * (U θ * (1 - U θ))
-  let W := fun θ : ℝ => k * (k * (U θ * (1 - U θ))) * (1 - 2 * U θ)
-  have hU : ∀ θ, HasDerivAt U (V θ) θ := by
-    intro θ
-    have := (waveD (k * θ)).comp θ ((hasDerivAt_id θ).const_mul k)
-    refine this.congr_deriv ?_
-    simp only [V, U, mul_one]
+  let r := Real.sqrt 2
+  have hr : 0 < r := Real.sqrt_pos.2 (by norm_num)
+  have hr2 : r ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  let U (x : ℝ) := Real.sigmoid (x / r)
+  let V (x : ℝ) := U x * (1 - U x) / r
+  let W (x : ℝ) := V x * (1 - 2 * U x) / r
+  have hU (x : ℝ) : HasDerivAt U (V x) x := by
+    simpa [U, V, div_eq_mul_inv, Function.comp_def] using
+      (Real.hasDerivAt_sigmoid (x / r)).comp x ((hasDerivAt_id x).div_const r)
+  have hV (x : ℝ) : HasDerivAt V (W x) x := by
+    have he : W x = (V x * (1 - U x) + U x * (-V x)) / r := by
+      dsimp [W]
+      ring
+    rw [he]
+    exact ((hU x).mul ((hU x).const_sub 1)).div_const r
+  have hl : Tendsto U atBot (𝓝 0) :=
+    Real.tendsto_sigmoid_atBot.comp (tendsto_id.atBot_div_const hr)
+  have hh : Tendsto U atTop (𝓝 1) :=
+    Real.tendsto_sigmoid_atTop.comp (tendsto_id.atTop_div_const hr)
+  refine ⟨U, V, W, hU, hV, ?_, hl, hh, ?_, ?_⟩
+  · intro x
+    change (r * (1 / 2 - a) - κ) * V x + κ * V x - 1 * W x - cubic a (U x) = 0
+    dsimp only [W, V, cubic]
+    field_simp [hr.ne']
+    ring_nf
+    rw [hr2]
     ring
-  have hV : ∀ θ, HasDerivAt V (W θ) θ := by
-    intro θ
-    have := ((hU θ).mul ((hU θ).const_sub 1)).const_mul k
-    refine this.congr_deriv ?_
-    simp only [W, V]
-    ring
-  have Ub : Tendsto U atBot (𝓝 0) := wave_bot.comp (tendsto_id.const_mul_atBot kpos)
-  have Ut : Tendsto U atTop (𝓝 1) := wave_top.comp (tendsto_id.const_mul_atTop kpos)
-  refine ⟨U, V, W, hU, hV, fun θ => ?_, Ub, Ut, ?_, ?_⟩
-  · simp only [V, W, cubic, hk]
-    linear_combination ((1/2 - a) * U θ * (1 - U θ) / 2
-      - U θ * (1 - U θ) * (1 - 2 * U θ) / 4) * s2
-  · have := ((Ub.mul ((tendsto_const_nhds (x := (1:ℝ))).sub Ub)).const_mul k)
-    simpa using this
-  · have := ((Ut.mul ((tendsto_const_nhds (x := (1:ℝ))).sub Ut)).const_mul k)
-    simpa using this
+  · simpa [V] using (hl.mul (hl.const_sub 1)).div_const r
+  · simpa [V] using (hh.mul (hh.const_sub 1)).div_const r
 
-theorem cubic_integral (a : ℝ) : ∫ s in (0:ℝ)..1, cubic a s = (1 - 2 * a) / 12 := by
-  have hd : ∀ x ∈ Set.uIcc (0:ℝ) 1, HasDerivAt
-      (fun x : ℝ => -(x ^ 4 / 4) + (1 + a) / 3 * x ^ 3 - a / 2 * x ^ 2) (cubic a x) x := by
-    intro x _
-    have := ((((hasDerivAt_id x).pow 4).div_const 4).neg.add
-      (((hasDerivAt_id x).pow 3).const_mul ((1 + a) / 3))).sub
-      (((hasDerivAt_id x).pow 2).const_mul (a / 2))
-    refine this.congr_deriv ?_
-    simp only [cubic, id]
-    push_cast
-    ring
+lemma cubicIntegral (a : ℝ) : (∫ s in (0 : ℝ)..1, cubic a s) = (1 - 2 * a) / 12 := by
+  let F (x : ℝ) := -(x ^ 4) / 4 + (1 + a) * x ^ 3 / 3 - a * x ^ 2 / 2
   have hc : Continuous (cubic a) := by unfold cubic; fun_prop
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hc.intervalIntegrable _ _)]
+  have hd (x : ℝ) : HasDerivAt F (cubic a x) x := by
+    have he : cubic a x = -(4 * x ^ 3 * 1) / 4 + (1 + a) * (3 * x ^ 2 * 1) / 3 -
+        a * (2 * x ^ 1 * 1) / 2 := by unfold cubic; ring
+    rw [he]
+    have h : HasDerivAt (fun y : ℝ => y) 1 x := hasDerivAt_id x
+    exact (((h.pow 4).neg.div_const 4).add (((h.pow 3).const_mul (1 + a)).div_const 3)).sub
+      (((h.pow 2).const_mul a).div_const 2)
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x) (hc.intervalIntegrable _ _)]
+  norm_num [F]
   ring
 
-end OMA.S_mo_309385
-open OMA.S_mo_309385
-open Filter Topology
+end OMA.P_mo_309385
+
+open OMA.P_mo_309385
 
 theorem OMA.solution : type_of% @OMA.S_mo_309385.main := by
-  refine ⟨fun n C D R c uL uR u v w hC hD hR h => system_rest hC hD hR h, ?_, cubic_front, ?_⟩
+  refine ⟨?_, ?_, cubicFront, ?_⟩
+  · intro n C D R c uL uR u v w hC hD hR h
+    obtain ⟨_, hd, he, hl, hr, hvl, hvr⟩ := h
+    exact ⟨systemLimit hC hD hR hd he hl hvl shiftBot, systemLimit hC hD hR hd he hr hvr shiftTop⟩
   · intro κ d c f uL uR U V W hd hf hne h
-    obtain ⟨r1, r2⟩ := scalar_rest hd hf h
-    obtain ⟨p, z, m⟩ := speed_sign hf hne h
-    refine ⟨r1, r2, ⟨p, fun hI => ?_⟩, ⟨z, fun hI => ?_⟩, ⟨m, fun hI => ?_⟩⟩
-    · rcases lt_trichotomy (c + κ) 0 with h' | h' | h'
-      · linarith [m h']
-      · linarith [z h']
-      · exact h'
-    · rcases lt_trichotomy (c + κ) 0 with h' | h' | h'
-      · linarith [m h']
-      · exact h'
-      · linarith [p h']
-    · rcases lt_trichotomy (c + κ) 0 with h' | h' | h'
-      · exact h'
-      · linarith [z h']
-      · linarith [p h']
+    have hs := energySign hf hne h
+    obtain ⟨_, hV, he, hl, hr, hvl, hvr⟩ := h
+    exact ⟨scalarLimit hd hf hV he hl hvl shiftBot, scalarLimit hd hf hV he hr hvr shiftTop, hs⟩
   · intro a κ
     constructor
-    · rintro ⟨c, U, V, W, hs, h⟩
+    · rintro ⟨c, U, V, W, hp, hf⟩
       have hc : Continuous (cubic a) := by unfold cubic; fun_prop
-      have := (speed_sign hc (by norm_num) h).1 hs
-      rw [cubic_integral] at this
+      have hi := (energySign hc (by norm_num) hf).1.mp hp
+      rw [cubicIntegral] at hi
       linarith
     · intro ha
-      obtain ⟨U, V, W, h⟩ := cubic_front a κ
+      obtain ⟨U, V, W, h⟩ := cubicFront a κ
       refine ⟨_, U, V, W, ?_, h⟩
-      have : 0 < Real.sqrt 2 := by positivity
-      have : 0 < 1/2 - a := by linarith
-      simp only [sub_add_cancel]
-      positivity
+      rw [sub_add_cancel]
+      exact mul_pos (Real.sqrt_pos.2 (by norm_num)) (sub_pos.mpr ha)

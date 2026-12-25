@@ -1,548 +1,533 @@
 import OMAStatements.S_mo_347468
 
-section
-
 open OMA.S_mo_347468
 
-private lemma negDefQ_apply (m : ℕ) (v : Fin m → ℝ) :
-    negDefQ m v = -∑ i : Fin m, v i * v i := by
-  simp [negDefQ, QuadraticMap.weightedSumSquares_apply]
+namespace OMA.P_mo_347468
 
-private lemma negDefQ_single (m : ℕ) (i : Fin m) :
-    negDefQ m (Pi.single (M := fun _ => ℝ) i (1 : ℝ)) = -1 := by
-  rw [negDefQ_apply]
-  have : ∑ j : Fin m, Pi.single (M := fun _ => ℝ) i (1 : ℝ) j *
-      Pi.single (M := fun _ => ℝ) i (1 : ℝ) j = 1 := by
-    rw [Finset.sum_eq_single i]
-    · simp
-    · intro j _ hji
-      simp [Pi.single_eq_of_ne hji]
-    · intro hi; exact absurd (Finset.mem_univ i) hi
-  rw [this]
+noncomputable def gen (n : ℕ) (i : Fin n) : CliffordAlgebra (negDefQ n) :=
+  CliffordAlgebra.ι (negDefQ n) (Pi.single i 1)
 
-private lemma negDefQ_polar_single_ne (m : ℕ) {i j : Fin m} (hij : i ≠ j) :
-    QuadraticMap.polar (negDefQ m)
-      (Pi.single (M := fun _ => ℝ) i (1 : ℝ))
-      (Pi.single (M := fun _ => ℝ) j (1 : ℝ)) = 0 := by
-  simp only [QuadraticMap.polar, negDefQ_apply]
-  have hsum : ∀ k : Fin m,
-      (Pi.single (M := fun _ => ℝ) i (1 : ℝ) k + Pi.single (M := fun _ => ℝ) j (1 : ℝ) k) *
-        (Pi.single (M := fun _ => ℝ) i (1 : ℝ) k + Pi.single (M := fun _ => ℝ) j (1 : ℝ) k) =
-      Pi.single (M := fun _ => ℝ) i (1 : ℝ) k * Pi.single (M := fun _ => ℝ) i (1 : ℝ) k +
-        Pi.single (M := fun _ => ℝ) j (1 : ℝ) k * Pi.single (M := fun _ => ℝ) j (1 : ℝ) k := by
+lemma negDefQ_single (n : ℕ) (i : Fin n) :
+    negDefQ n (Pi.single i (1 : ℝ)) = -1 := by
+  simp [negDefQ, Pi.single_apply]
+
+lemma negDefQ_single_add (n : ℕ) {i j : Fin n} (hij : i ≠ j) :
+    negDefQ n (Pi.single (M := fun _ => ℝ) i 1 + Pi.single (M := fun _ => ℝ) j 1) = -2 := by
+  simp only [negDefQ, neg_apply, QuadraticMap.weightedSumSquares_apply, one_smul]
+  have hterm : ∀ k : Fin n,
+      ((Pi.single (M := fun _ => ℝ) i 1 + Pi.single (M := fun _ => ℝ) j 1) k) *
+      ((Pi.single (M := fun _ => ℝ) i 1 + Pi.single (M := fun _ => ℝ) j 1) k) =
+      (if k = i then (1 : ℝ) else 0) + (if k = j then (1 : ℝ) else 0) := by
     intro k
-    by_cases hki : k = i
-    · subst hki; simp [Pi.single_eq_of_ne hij]
-    · by_cases hkj : k = j
-      · subst hkj; simp [Pi.single_eq_of_ne hij.symm]
-      · simp [Pi.single_eq_of_ne hki, Pi.single_eq_of_ne hkj]
-  simp only [Pi.add_apply, hsum, Finset.sum_add_distrib]
-  ring
+    by_cases hi : k = i
+    · subst hi; simp [Pi.single_apply, hij]
+    · by_cases hj : k = j
+      · subst hj; simp [Pi.single_apply, hi]
+      · simp [Pi.single_apply, hi, hj]
+  have hsum : ∑ k : Fin n,
+      ((Pi.single (M := fun _ => ℝ) i 1 + Pi.single (M := fun _ => ℝ) j 1) k) *
+      ((Pi.single (M := fun _ => ℝ) i 1 + Pi.single (M := fun _ => ℝ) j 1) k) = 2 := by
+    calc ∑ k : Fin n,
+            ((Pi.single (M := fun _ => ℝ) i 1 + Pi.single (M := fun _ => ℝ) j 1) k) *
+            ((Pi.single (M := fun _ => ℝ) i 1 + Pi.single (M := fun _ => ℝ) j 1) k)
+        = ∑ k : Fin n, ((if k = i then (1 : ℝ) else 0) + (if k = j then (1 : ℝ) else 0)) :=
+            Finset.sum_congr rfl fun k _ => hterm k
+      _ = 1 + 1 := by rw [Finset.sum_add_distrib]; simp
+      _ = 2 := by norm_num
+  change -(∑ k : Fin n,
+      ((Pi.single (M := fun _ => ℝ) i 1 + Pi.single (M := fun _ => ℝ) j 1) k) *
+      ((Pi.single (M := fun _ => ℝ) i 1 + Pi.single (M := fun _ => ℝ) j 1) k)) = -2
+  rw [hsum]
 
-private noncomputable def gen (m : ℕ) (i : Fin m) : CliffordAlgebra (negDefQ m) :=
-  CliffordAlgebra.ι (negDefQ m) (Pi.single i 1)
+lemma gen_sq (n : ℕ) (i : Fin n) : gen n i * gen n i = -1 := by
+  rw [gen, CliffordAlgebra.ι_sq_scalar, negDefQ_single, map_neg, map_one]
 
-private lemma gen_sq (m : ℕ) (i : Fin m) : gen m i * gen m i = -1 := by
-  unfold gen
-  rw [CliffordAlgebra.ι_sq_scalar, negDefQ_single, map_neg, map_one]
+lemma gen_anti (n : ℕ) {i j : Fin n} (hij : i ≠ j) :
+    gen n i * gen n j = -(gen n j * gen n i) := by
+  have h1 : (gen n i + gen n j) * (gen n i + gen n j) = -2 := by
+    dsimp only [gen]
+    rw [← map_add, CliffordAlgebra.ι_sq_scalar, negDefQ_single_add n hij, map_neg, map_ofNat]
+  rw [add_mul, mul_add, mul_add, gen_sq, gen_sq] at h1
+  have h2 : gen n i * gen n j + gen n j * gen n i = 0 := by
+    have htwo : (-2 : CliffordAlgebra (negDefQ n)) = -1 + -1 := by norm_num
+    rw [htwo] at h1
+    have h3 : (-1 + -1) + (gen n i * gen n j + gen n j * gen n i) = (-1 + -1) + 0 := by
+      calc (-1 + -1) + (gen n i * gen n j + gen n j * gen n i)
+          = (-1 + gen n i * gen n j) + (gen n j * gen n i + -1) := by abel
+        _ = -1 + -1 := h1
+        _ = (-1 + -1) + 0 := (add_zero _).symm
+    exact add_left_cancel h3
+  exact eq_neg_of_add_eq_zero_left h2
 
-private lemma gen_anticomm (m : ℕ) {i j : Fin m} (hij : i ≠ j) :
-    gen m i * gen m j = -(gen m j * gen m i) := by
-  unfold gen
-  have h := CliffordAlgebra.ι_mul_ι_add_swap (Q := negDefQ m)
-    (Pi.single i (1 : ℝ)) (Pi.single j (1 : ℝ))
-  rw [negDefQ_polar_single_ne m hij, map_zero] at h
-  exact eq_neg_of_add_eq_zero_left h
+noncomputable def vecMap {n : ℕ} {A : Type*} [Ring A] [Algebra ℝ A] (g : Fin n → A) :
+    (Fin n → ℝ) →ₗ[ℝ] A where
+  toFun v := ∑ i : Fin n, v i • g i
+  map_add' u v := by simp [add_smul, Finset.sum_add_distrib]
+  map_smul' r v := by simp [mul_smul, Finset.smul_sum]
 
-private def vol8 {A : Type*} [Ring A] (g : Fin 8 → A) : A :=
-  g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7
-
-private lemma vol8_comm_of_anticomm {A : Type*} [Ring A] (g : Fin 8 → A) {x : A}
-    (hx : ∀ i : Fin 8, x * g i = -(g i * x)) :
-    x * vol8 g = vol8 g * x := by
-  unfold vol8
-  have h0 := hx 0; have h1 := hx 1; have h2 := hx 2; have h3 := hx 3
-  have h4 := hx 4; have h5 := hx 5; have h6 := hx 6; have h7 := hx 7
-  calc x * (g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7)
-      = (x * g 0) * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 := by simp [mul_assoc]
-    _ = -(g 0 * (x * g 1) * g 2 * g 3 * g 4 * g 5 * g 6 * g 7) := by rw [h0]; simp [mul_assoc]
-    _ = g 0 * g 1 * (x * g 2) * g 3 * g 4 * g 5 * g 6 * g 7 := by rw [h1]; simp [mul_assoc]
-    _ = -(g 0 * g 1 * g 2 * (x * g 3) * g 4 * g 5 * g 6 * g 7) := by rw [h2]; simp [mul_assoc]
-    _ = g 0 * g 1 * g 2 * g 3 * (x * g 4) * g 5 * g 6 * g 7 := by rw [h3]; simp [mul_assoc]
-    _ = -(g 0 * g 1 * g 2 * g 3 * g 4 * (x * g 5) * g 6 * g 7) := by rw [h4]; simp [mul_assoc]
-    _ = g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * (x * g 6) * g 7 := by rw [h5]; simp [mul_assoc]
-    _ = -(g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * (x * g 7)) := by rw [h6]; simp [mul_assoc]
-    _ = g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 * x := by rw [h7]; simp [mul_assoc]
-
-private lemma vol8_anticomm {A : Type*} [Ring A] (g : Fin 8 → A)
-    (hanti : ∀ i j : Fin 8, i ≠ j → g i * g j = -(g j * g i)) (i : Fin 8) :
-    vol8 g * g i = -(g i * vol8 g) := by
-  unfold vol8
-  fin_cases i
-  · calc g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 * g 0
-        = g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * (g 7 * g 0) := by simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * (g 6 * g 0) * g 7) := by rw [hanti 7 0 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * g 2 * g 3 * g 4 * (g 5 * g 0) * g 6 * g 7 := by rw [hanti 6 0 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * g 3 * (g 4 * g 0) * g 5 * g 6 * g 7) := by rw [hanti 5 0 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * g 2 * (g 3 * g 0) * g 4 * g 5 * g 6 * g 7 := by rw [hanti 4 0 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * g 1 * (g 2 * g 0) * g 3 * g 4 * g 5 * g 6 * g 7) := by rw [hanti 3 0 (by decide)]; simp [mul_assoc]
-      _ = g 0 * (g 1 * g 0) * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 := by rw [hanti 2 0 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * (g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7)) := by rw [hanti 1 0 (by decide)]; simp [mul_assoc]
-  · calc g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 * g 1
-        = g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * (g 7 * g 1) := by simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * (g 6 * g 1) * g 7) := by rw [hanti 7 1 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * g 2 * g 3 * g 4 * (g 5 * g 1) * g 6 * g 7 := by rw [hanti 6 1 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * g 3 * (g 4 * g 1) * g 5 * g 6 * g 7) := by rw [hanti 5 1 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * g 2 * (g 3 * g 1) * g 4 * g 5 * g 6 * g 7 := by rw [hanti 4 1 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * g 1 * (g 2 * g 1) * g 3 * g 4 * g 5 * g 6 * g 7) := by rw [hanti 3 1 (by decide)]; simp [mul_assoc]
-      _ = (g 0 * g 1) * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 := by rw [hanti 2 1 (by decide)]; simp [mul_assoc]
-      _ = -(g 1 * (g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7)) := by
-            conv_lhs => rw [hanti 0 1 (by decide)]
-            simp [mul_assoc]
-  · calc g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 * g 2
-        = g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * (g 7 * g 2) := by simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * (g 6 * g 2) * g 7) := by rw [hanti 7 2 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * g 2 * g 3 * g 4 * (g 5 * g 2) * g 6 * g 7 := by rw [hanti 6 2 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * g 3 * (g 4 * g 2) * g 5 * g 6 * g 7) := by rw [hanti 5 2 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * g 2 * (g 3 * g 2) * g 4 * g 5 * g 6 * g 7 := by rw [hanti 4 2 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * (g 1 * g 2) * g 2 * g 3 * g 4 * g 5 * g 6 * g 7) := by rw [hanti 3 2 (by decide)]; simp [mul_assoc]
-      _ = (g 0 * g 2) * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 := by rw [hanti 1 2 (by decide)]; simp [mul_assoc]
-      _ = -(g 2 * (g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7)) := by rw [hanti 0 2 (by decide)]; simp [mul_assoc]
-  · calc g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 * g 3
-        = g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * (g 7 * g 3) := by simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * (g 6 * g 3) * g 7) := by rw [hanti 7 3 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * g 2 * g 3 * g 4 * (g 5 * g 3) * g 6 * g 7 := by rw [hanti 6 3 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * g 3 * (g 4 * g 3) * g 5 * g 6 * g 7) := by rw [hanti 5 3 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * (g 2 * g 3) * g 3 * g 4 * g 5 * g 6 * g 7 := by rw [hanti 4 3 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * (g 1 * g 3) * g 2 * g 3 * g 4 * g 5 * g 6 * g 7) := by rw [hanti 2 3 (by decide)]; simp [mul_assoc]
-      _ = (g 0 * g 3) * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 := by rw [hanti 1 3 (by decide)]; simp [mul_assoc]
-      _ = -(g 3 * (g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7)) := by rw [hanti 0 3 (by decide)]; simp [mul_assoc]
-  · calc g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 * g 4
-        = g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * (g 7 * g 4) := by simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * (g 6 * g 4) * g 7) := by rw [hanti 7 4 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * g 2 * g 3 * g 4 * (g 5 * g 4) * g 6 * g 7 := by rw [hanti 6 4 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * (g 3 * g 4) * g 4 * g 5 * g 6 * g 7) := by rw [hanti 5 4 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * (g 2 * g 4) * g 3 * g 4 * g 5 * g 6 * g 7 := by rw [hanti 3 4 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * (g 1 * g 4) * g 2 * g 3 * g 4 * g 5 * g 6 * g 7) := by rw [hanti 2 4 (by decide)]; simp [mul_assoc]
-      _ = (g 0 * g 4) * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 := by rw [hanti 1 4 (by decide)]; simp [mul_assoc]
-      _ = -(g 4 * (g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7)) := by rw [hanti 0 4 (by decide)]; simp [mul_assoc]
-  · calc g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 * g 5
-        = g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * (g 7 * g 5) := by simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * (g 6 * g 5) * g 7) := by rw [hanti 7 5 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * g 2 * g 3 * (g 4 * g 5) * g 5 * g 6 * g 7 := by rw [hanti 6 5 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * (g 3 * g 5) * g 4 * g 5 * g 6 * g 7) := by rw [hanti 4 5 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * (g 2 * g 5) * g 3 * g 4 * g 5 * g 6 * g 7 := by rw [hanti 3 5 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * (g 1 * g 5) * g 2 * g 3 * g 4 * g 5 * g 6 * g 7) := by rw [hanti 2 5 (by decide)]; simp [mul_assoc]
-      _ = (g 0 * g 5) * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 := by rw [hanti 1 5 (by decide)]; simp [mul_assoc]
-      _ = -(g 5 * (g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7)) := by rw [hanti 0 5 (by decide)]; simp [mul_assoc]
-  · calc g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 * g 6
-        = g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * (g 7 * g 6) := by simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * g 3 * g 4 * (g 5 * g 6) * g 6 * g 7) := by rw [hanti 7 6 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * g 2 * g 3 * (g 4 * g 6) * g 5 * g 6 * g 7 := by rw [hanti 5 6 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * (g 3 * g 6) * g 4 * g 5 * g 6 * g 7) := by rw [hanti 4 6 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * (g 2 * g 6) * g 3 * g 4 * g 5 * g 6 * g 7 := by rw [hanti 3 6 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * (g 1 * g 6) * g 2 * g 3 * g 4 * g 5 * g 6 * g 7) := by rw [hanti 2 6 (by decide)]; simp [mul_assoc]
-      _ = (g 0 * g 6) * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 := by rw [hanti 1 6 (by decide)]; simp [mul_assoc]
-      _ = -(g 6 * (g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7)) := by rw [hanti 0 6 (by decide)]; simp [mul_assoc]
-  · calc g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 * g 7
-        = g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * (g 6 * g 7) * g 7 := by simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * g 3 * g 4 * (g 5 * g 7) * g 6 * g 7) := by rw [hanti 6 7 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * g 2 * g 3 * (g 4 * g 7) * g 5 * g 6 * g 7 := by rw [hanti 5 7 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * g 1 * g 2 * (g 3 * g 7) * g 4 * g 5 * g 6 * g 7) := by rw [hanti 4 7 (by decide)]; simp [mul_assoc]
-      _ = g 0 * g 1 * (g 2 * g 7) * g 3 * g 4 * g 5 * g 6 * g 7 := by rw [hanti 3 7 (by decide)]; simp [mul_assoc]
-      _ = -(g 0 * (g 1 * g 7) * g 2 * g 3 * g 4 * g 5 * g 6 * g 7) := by rw [hanti 2 7 (by decide)]; simp [mul_assoc]
-      _ = (g 0 * g 7) * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7 := by rw [hanti 1 7 (by decide)]; simp [mul_assoc]
-      _ = -(g 7 * (g 0 * g 1 * g 2 * g 3 * g 4 * g 5 * g 6 * g 7)) := by rw [hanti 0 7 (by decide)]; simp [mul_assoc]
-
-private lemma vol8_sq {A : Type*} [Ring A] (g : Fin 8 → A)
-    (hsq : ∀ i : Fin 8, g i * g i = -1)
-    (hanti : ∀ i j : Fin 8, i ≠ j → g i * g j = -(g j * g i)) :
-    vol8 g * vol8 g = 1 := by
-  have ha := vol8_anticomm g hanti
-  -- Move g 0, g 1, ..., g 7 one by one from the right vol8 across the left vol8
-  -- Wait: vol8 g * (g 0 * ... * g 7) = -(g 0 * vol8 g) * (g 1 * ... * g 7) = ...
-  -- Actually simpler: just move each g_i from the right factor to cancel its partner on the left!
-  have h1 : ∀ a b : A, a * b = -(b * a) → a * a = -1 → b * b = -1 → (a * b) * (a * b) = -1 := by
-    intro a b hab ha2 hb2
-    calc (a * b) * (a * b) = a * (b * a) * b := by simp [mul_assoc]
-      _ = a * (-(a * b)) * b := by rw [hab]; simp
-      _ = -((a * a) * (b * b)) := by simp [mul_assoc]
-      _ = -((-1) * (-1)) := by rw [ha2, hb2]
-      _ = -1 := by simp
-  have hpair : ∀ (i j : Fin 8), i ≠ j → (g i * g j) * (g i * g j) = -1 :=
-    fun i j hij => h1 (g i) (g j) (hanti i j hij) (hsq i) (hsq j)
-  have hcomm_pair : ∀ (i j k l : Fin 8), i ≠ k → i ≠ l → j ≠ k → j ≠ l →
-      (g i * g j) * (g k * g l) = (g k * g l) * (g i * g j) := by
-    intro i j k l hik hil hjk hjl
-    calc (g i * g j) * (g k * g l)
-        = g i * (g j * g k) * g l := by simp [mul_assoc]
-      _ = -(g i * g k * (g j * g l)) := by rw [hanti j k hjk]; simp [mul_assoc]
-      _ = (g i * g k) * g l * g j := by rw [hanti j l hjl]; simp [mul_assoc]
-      _ = -(g k * (g i * g l) * g j) := by rw [hanti i k hik]; simp [mul_assoc]
-      _ = (g k * g l) * (g i * g j) := by rw [hanti i l hil]; simp [mul_assoc]
-  set p0 := g 0 * g 1
-  set p1 := g 2 * g 3
-  set p2 := g 4 * g 5
-  set p3 := g 6 * g 7
-  have hp0 : p0 * p0 = -1 := hpair 0 1 (by decide)
-  have hp1 : p1 * p1 = -1 := hpair 2 3 (by decide)
-  have hp2 : p2 * p2 = -1 := hpair 4 5 (by decide)
-  have hp3 : p3 * p3 = -1 := hpair 6 7 (by decide)
-  have c01 : p0 * p1 = p1 * p0 := hcomm_pair 0 1 2 3 (by decide) (by decide) (by decide) (by decide)
-  have c02 : p0 * p2 = p2 * p0 := hcomm_pair 0 1 4 5 (by decide) (by decide) (by decide) (by decide)
-  have c03 : p0 * p3 = p3 * p0 := hcomm_pair 0 1 6 7 (by decide) (by decide) (by decide) (by decide)
-  have c12 : p1 * p2 = p2 * p1 := hcomm_pair 2 3 4 5 (by decide) (by decide) (by decide) (by decide)
-  have c13 : p1 * p3 = p3 * p1 := hcomm_pair 2 3 6 7 (by decide) (by decide) (by decide) (by decide)
-  have c23 : p2 * p3 = p3 * p2 := hcomm_pair 4 5 6 7 (by decide) (by decide) (by decide) (by decide)
-  have hvol : vol8 g = p0 * p1 * p2 * p3 := by simp [vol8, p0, p1, p2, p3, mul_assoc]
-  rw [hvol]
-  calc (p0 * p1 * p2 * p3) * (p0 * p1 * p2 * p3)
-      = (p0 * p0) * (p1 * p1) * (p2 * p2) * (p3 * p3) := by
-        calc (p0 * p1 * p2 * p3) * (p0 * p1 * p2 * p3)
-            = p0 * p1 * p2 * (p3 * p0) * p1 * p2 * p3 := by simp [mul_assoc]
-          _ = p0 * p1 * (p2 * p0) * p3 * p1 * p2 * p3 := by rw [← c03]; simp [mul_assoc]
-          _ = p0 * (p1 * p0) * p2 * p3 * p1 * p2 * p3 := by rw [← c02]; simp [mul_assoc]
-          _ = (p0 * p0) * p1 * p2 * (p3 * p1) * p2 * p3 := by rw [← c01]; simp [mul_assoc]
-          _ = (p0 * p0) * p1 * (p2 * p1) * p3 * p2 * p3 := by rw [← c13]; simp [mul_assoc]
-          _ = (p0 * p0) * (p1 * p1) * p2 * (p3 * p2) * p3 := by rw [← c12]; simp [mul_assoc]
-          _ = (p0 * p0) * (p1 * p1) * (p2 * p2) * (p3 * p3) := by rw [← c23]; simp [mul_assoc]
-    _ = (-1) * (-1) * (-1) * (-1) := by rw [hp0, hp1, hp2, hp3]
-    _ = 1 := by simp
-
-private lemma ι_eq_sum_gen (m : ℕ) (v : Fin m → ℝ) :
-    CliffordAlgebra.ι (negDefQ m) v = ∑ i : Fin m, v i • gen m i := by
-  have hv : v = ∑ i : Fin m, v i • Pi.single i (1 : ℝ) := by
-    ext j
-    simp [Finset.sum_apply, Pi.single_apply]
-  conv_lhs => rw [hv]
-  simp [map_sum, map_smul, gen]
-
-private noncomputable def proj8 (n : ℕ) : (Fin (n + 8) → ℝ) →ₗ[ℝ] (Fin 8 → ℝ) where
-  toFun v i := v ⟨i.1, by omega⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-private noncomputable def projn (n : ℕ) : (Fin (n + 8) → ℝ) →ₗ[ℝ] (Fin n → ℝ) where
-  toFun v j := v ⟨j.1 + 8, by omega⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-private noncomputable def emb8 (n : ℕ) : (Fin 8 → ℝ) →ₗ[ℝ] (Fin (n + 8) → ℝ) where
-  toFun v k := if h : k.1 < 8 then v ⟨k.1, h⟩ else 0
-  map_add' x y := by ext k; dsimp only [Pi.add_apply]; split_ifs <;> simp
-  map_smul' c x := by ext k; dsimp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; split_ifs <;> simp
-
-private noncomputable def embn (n : ℕ) : (Fin n → ℝ) →ₗ[ℝ] (Fin (n + 8) → ℝ) where
-  toFun v k := if h : 8 ≤ k.1 then v ⟨k.1 - 8, by omega⟩ else 0
-  map_add' x y := by ext k; dsimp only [Pi.add_apply]; split_ifs <;> simp
-  map_smul' c x := by ext k; dsimp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; split_ifs <;> simp
-
-private lemma sum_fin_add_eight (n : ℕ) (f : Fin (n + 8) → ℝ) :
-    ∑ k : Fin (n + 8), f k =
-      (∑ i : Fin 8, f ⟨i.1, by omega⟩) + (∑ j : Fin n, f ⟨j.1 + 8, by omega⟩) := by
-  have hsplit : (Finset.univ : Finset (Fin (n + 8))) =
-      (Finset.univ.image (fun i : Fin 8 => (⟨i.1, by omega⟩ : Fin (n + 8)))) ∪
-      (Finset.univ.image (fun j : Fin n => (⟨j.1 + 8, by omega⟩ : Fin (n + 8)))) := by
-    ext k
-    simp only [Finset.mem_univ, Finset.mem_union, Finset.mem_image, true_and, true_iff]
-    by_cases hk : k.1 < 8
-    · left; exact ⟨⟨k.1, hk⟩, rfl⟩
-    · right; exact ⟨⟨k.1 - 8, by omega⟩, by ext; simp; omega⟩
-  rw [hsplit, Finset.sum_union]
-  · rw [Finset.sum_image, Finset.sum_image]
-    · intro a _ b _ hab; have h := congrArg Fin.val hab; dsimp at h; exact Fin.ext (by omega)
-    · intro a _ b _ hab; have h := congrArg Fin.val hab; dsimp at h; exact Fin.ext h
-  · rw [Finset.disjoint_left]
-    intro x hx1 hx2
-    rcases Finset.mem_image.mp hx1 with ⟨i, _, rfl⟩
-    rcases Finset.mem_image.mp hx2 with ⟨j, _, hj⟩
-    have := congrArg Fin.val hj
-    dsimp at this
-    omega
-
-private lemma negDefQ_split (n : ℕ) (v : Fin (n + 8) → ℝ) :
-    negDefQ (n + 8) v = negDefQ 8 (proj8 n v) + negDefQ n (projn n v) := by
-  simp only [negDefQ_apply, proj8, projn, LinearMap.coe_mk, AddHom.coe_mk]
-  rw [sum_fin_add_eight n (fun k => v k * v k)]
-  ring
-
-private lemma negDefQ_emb8 (n : ℕ) (v : Fin 8 → ℝ) :
-    negDefQ (n + 8) (emb8 n v) = negDefQ 8 v := by
-  simp only [negDefQ_apply, emb8, LinearMap.coe_mk, AddHom.coe_mk]
-  rw [sum_fin_add_eight]
-  congr 1
-  have h1 : ∑ i : Fin 8,
-      (if h : i.1 < 8 then v ⟨i.1, h⟩ else 0) * (if h : i.1 < 8 then v ⟨i.1, h⟩ else 0) =
-      ∑ i : Fin 8, v i * v i := by
+lemma vecMap_sq_eq {n : ℕ} {A : Type*} [Ring A] [Algebra ℝ A]
+    (g : Fin n → A)
+    (hsq : ∀ i, g i * g i = -1)
+    (hanti : ∀ i j, i ≠ j → g i * g j = -(g j * g i))
+    (v : Fin n → ℝ) :
+    vecMap g v * vecMap g v = algebraMap ℝ A (negDefQ n v) := by
+  have hdiag : ∀ i, (v i * v i) • (g i * g i) = -((v i * v i) • (1 : A)) := by
+    intro i; rw [hsq i, smul_neg]
+  have hoff_zero :
+      ∑ i : Fin n, ∑ j : Fin n, (if i = j then (0 : A) else (v i * v j) • (g i * g j)) = 0 := by
+    set S : A :=
+      ∑ i : Fin n, ∑ j : Fin n, (if i = j then (0 : A) else (v i * v j) • (g i * g j))
+    have hneg : S = -S := by
+      calc S
+          = ∑ j : Fin n, ∑ i : Fin n,
+              (if i = j then (0 : A) else (v i * v j) • (g i * g j)) := by
+              rw [Finset.sum_comm]
+        _ = ∑ j : Fin n, ∑ i : Fin n,
+              -(if j = i then (0 : A) else (v j * v i) • (g j * g i)) := by
+              refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
+              by_cases h : i = j
+              · subst h; simp
+              · have h' : j ≠ i := Ne.symm h
+                simp only [if_neg h, if_neg h', mul_comm (v i) (v j), hanti i j h, smul_neg]
+        _ = -S := by simp [S, Finset.sum_neg_distrib]
+    have htwo : (2 : ℝ) • S = 0 := by
+      rw [two_smul]
+      exact add_eq_zero_iff_eq_neg.mpr hneg
+    have hscaled := congrArg ((2⁻¹ : ℝ) • ·) htwo
+    simpa [smul_smul] using hscaled
+  have hmul : vecMap g v * vecMap g v =
+      ∑ i : Fin n, ∑ j : Fin n, (v i * v j) • (g i * g j) := by
+    simp only [vecMap, LinearMap.coe_mk, AddHom.coe_mk, Finset.sum_mul_sum]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    rw [Algebra.smul_mul_assoc, Algebra.mul_smul_comm, smul_smul]
+  rw [hmul]
+  have hsplit : ∑ i : Fin n, ∑ j : Fin n, (v i * v j) • (g i * g j) =
+      (∑ i : Fin n, (v i * v i) • (g i * g i)) +
+      (∑ i : Fin n, ∑ j : Fin n, if i = j then (0 : A) else (v i * v j) • (g i * g j)) := by
+    rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ => ?_
-    simp [i.2]
-  have h2 : ∑ j : Fin n,
-      (if h : j.1 + 8 < 8 then v ⟨j.1 + 8, h⟩ else 0) *
-      (if h : j.1 + 8 < 8 then v ⟨j.1 + 8, h⟩ else 0) = 0 := by
-    refine Finset.sum_eq_zero fun j _ => ?_
-    have hj : ¬ (j.1 + 8 < 8) := by omega
-    simp [hj]
-  rw [h1, h2, add_zero]
-
-private lemma negDefQ_embn (n : ℕ) (v : Fin n → ℝ) :
-    negDefQ (n + 8) (embn n v) = negDefQ n v := by
-  simp only [negDefQ_apply, embn, LinearMap.coe_mk, AddHom.coe_mk]
-  rw [sum_fin_add_eight]
-  congr 1
-  have h1 : ∑ i : Fin 8,
-      (if h : 8 ≤ i.1 then v ⟨i.1 - 8, by omega⟩ else 0) *
-      (if h : 8 ≤ i.1 then v ⟨i.1 - 8, by omega⟩ else 0) = 0 := by
-    refine Finset.sum_eq_zero fun i _ => ?_
-    have hi : ¬ (8 ≤ i.1) := by omega
-    simp [hi]
-  have h2 : ∑ j : Fin n,
-      (if h : 8 ≤ j.1 + 8 then v ⟨j.1 + 8 - 8, by omega⟩ else 0) *
-      (if h : 8 ≤ j.1 + 8 then v ⟨j.1 + 8 - 8, by omega⟩ else 0) =
-      ∑ j : Fin n, v j * v j := by
+    have : (v i * v i) • (g i * g i) =
+        ∑ j : Fin n, if i = j then (v i * v j) • (g i * g j) else 0 := by simp
+    rw [this, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ => ?_
-    have hj : 8 ≤ j.1 + 8 := by omega
-    simp [hj]
-  rw [h1, h2, zero_add]
+    by_cases h : i = j <;> simp [h]
+  rw [hsplit, hoff_zero, add_zero]
+  simp only [negDefQ, neg_apply, QuadraticMap.weightedSumSquares_apply,
+    one_smul, map_neg, map_sum, Algebra.algebraMap_eq_smul_one, Finset.sum_neg_distrib,
+    hdiag]
+
+noncomputable def liftFromGens {n : ℕ} {A : Type*} [Ring A] [Algebra ℝ A]
+    (g : Fin n → A)
+    (hsq : ∀ i, g i * g i = -1)
+    (hanti : ∀ i j, i ≠ j → g i * g j = -(g j * g i)) :
+    CliffordAlgebra (negDefQ n) →ₐ[ℝ] A :=
+  CliffordAlgebra.lift (negDefQ n) ⟨vecMap g, vecMap_sq_eq g hsq hanti⟩
+
+lemma liftFromGens_gen {n : ℕ} {A : Type*} [Ring A] [Algebra ℝ A]
+    (g : Fin n → A)
+    (hsq : ∀ i, g i * g i = -1)
+    (hanti : ∀ i j, i ≠ j → g i * g j = -(g j * g i))
+    (i : Fin n) :
+    liftFromGens g hsq hanti (gen n i) = g i := by
+  simp [liftFromGens, gen, vecMap, CliffordAlgebra.lift_ι_apply, Pi.single_apply]
+
+lemma hom_ext_gen {n : ℕ} {A : Type*} [Ring A] [Algebra ℝ A]
+    {f g : CliffordAlgebra (negDefQ n) →ₐ[ℝ] A}
+    (h : ∀ i : Fin n, f (gen n i) = g (gen n i)) :
+    f = g := by
+  apply CliffordAlgebra.hom_ext
+  apply LinearMap.ext
+  intro v
+  have hv : v = ∑ i : Fin n, v i • Pi.single i (1 : ℝ) := by
+    ext j; simp [Pi.single_apply]
+  change f (CliffordAlgebra.ι (negDefQ n) v) = g (CliffordAlgebra.ι (negDefQ n) v)
+  rw [hv, map_sum, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [map_smul, map_smul, map_smul]
+  exact congrArg (v i • ·) (h i)
+
+def vol8 {A : Type*} [Ring A] (f : Fin 8 → A) : A :=
+  f 0 * (f 1 * (f 2 * (f 3 * (f 4 * (f 5 * (f 6 * f 7))))))
+
+lemma vol8_mul_self {A : Type*} [Ring A] (f : Fin 8 → A)
+    (hsq : ∀ i, f i * f i = -1)
+    (hanti : ∀ i j, i ≠ j → f i * f j = -(f j * f i)) :
+    vol8 f * vol8 f = 1 := by
+  have sq1 : ∀ (i : Fin 8) (x : A), f i * (f i * x) = -x := by
+    intro i x
+    rw [← mul_assoc, hsq i, neg_mul, one_mul]
+  have hpair : ∀ (x : A) (i : Fin 8),
+      (x * f i = -(f i * x)) →
+      (f i * x) * (f i * x) = x * x := by
+    intro x i hx
+    calc (f i * x) * (f i * x)
+        = f i * ((x * f i) * x) := by simp only [mul_assoc]
+      _ = f i * ((-(f i * x)) * x) := by rw [hx]
+      _ = -(f i * (f i * (x * x))) := by simp only [neg_mul, mul_neg, mul_assoc]
+      _ = x * x := by rw [sq1 i, neg_neg]
+  have h_odd_mul : ∀ (i j : Fin 8) (x : A), i ≠ j → x * f i = f i * x →
+      (f j * x) * f i = -(f i * (f j * x)) := by
+    intro i j x hij hi
+    rw [mul_assoc, hi, ← mul_assoc, hanti j i (Ne.symm hij), neg_mul, mul_assoc]
+  have hsq_even : ∀ (i : Fin 8) (x : A), x * f i = f i * x →
+      (f i * x) * (f i * x) = -(x * x) := by
+    intro i x hx
+    calc (f i * x) * (f i * x)
+        = f i * ((x * f i) * x) := by simp only [mul_assoc]
+      _ = f i * ((f i * x) * x) := by rw [hx]
+      _ = f i * (f i * (x * x)) := by simp only [mul_assoc]
+      _ = -(x * x) := sq1 i _
+  have hc6 : ∀ i : Fin 8, i ≠ 7 → f 7 * f i = -(f i * f 7) := fun i h => hanti 7 i (Ne.symm h)
+  have hc5 : ∀ i : Fin 8, i ≠ 6 → i ≠ 7 → (f 6 * f 7) * f i = f i * (f 6 * f 7) := by
+    intro i h6 h7
+    rw [mul_assoc, hc6 i h7, mul_neg, ← mul_assoc, hanti 6 i (Ne.symm h6), neg_mul, neg_neg,
+      mul_assoc]
+  have hc4 : ∀ i : Fin 8, i ≠ 5 → i ≠ 6 → i ≠ 7 →
+      (f 5 * (f 6 * f 7)) * f i = -(f i * (f 5 * (f 6 * f 7))) :=
+    fun i h5 h6 h7 => h_odd_mul i 5 _ h5 (hc5 i h6 h7)
+  have hc3 : ∀ i : Fin 8, i ≠ 4 → i ≠ 5 → i ≠ 6 → i ≠ 7 →
+      (f 4 * (f 5 * (f 6 * f 7))) * f i = f i * (f 4 * (f 5 * (f 6 * f 7))) := by
+    intro i h4 h5 h6 h7
+    rw [mul_assoc, hc4 i h5 h6 h7, mul_neg, ← mul_assoc, hanti 4 i (Ne.symm h4), neg_mul, neg_neg,
+      mul_assoc]
+  have hc2 : ∀ i : Fin 8, i ≠ 3 → i ≠ 4 → i ≠ 5 → i ≠ 6 → i ≠ 7 →
+      (f 3 * (f 4 * (f 5 * (f 6 * f 7)))) * f i = -(f i * (f 3 * (f 4 * (f 5 * (f 6 * f 7))))) :=
+    fun i h3 h4 h5 h6 h7 => h_odd_mul i 3 _ h3 (hc3 i h4 h5 h6 h7)
+  have hc1 : ∀ i : Fin 8, i ≠ 2 → i ≠ 3 → i ≠ 4 → i ≠ 5 → i ≠ 6 → i ≠ 7 →
+      (f 2 * (f 3 * (f 4 * (f 5 * (f 6 * f 7))))) * f i =
+      f i * (f 2 * (f 3 * (f 4 * (f 5 * (f 6 * f 7))))) := by
+    intro i h2 h3 h4 h5 h6 h7
+    rw [mul_assoc, hc2 i h3 h4 h5 h6 h7, mul_neg, ← mul_assoc, hanti 2 i (Ne.symm h2), neg_mul,
+      neg_neg, mul_assoc]
+  have hc0 : ∀ i : Fin 8, i ≠ 1 → i ≠ 2 → i ≠ 3 → i ≠ 4 → i ≠ 5 → i ≠ 6 → i ≠ 7 →
+      (f 1 * (f 2 * (f 3 * (f 4 * (f 5 * (f 6 * f 7)))))) * f i =
+      -(f i * (f 1 * (f 2 * (f 3 * (f 4 * (f 5 * (f 6 * f 7))))))) :=
+    fun i h1 h2 h3 h4 h5 h6 h7 => h_odd_mul i 1 _ h1 (hc1 i h2 h3 h4 h5 h6 h7)
+  have h7 : f 7 * f 7 = -1 := hsq 7
+  have h6 : (f 6 * f 7) * (f 6 * f 7) = -1 := by
+    rw [hpair _ 6 (hc6 6 (by decide)), h7]
+  have h5 : (f 5 * (f 6 * f 7)) * (f 5 * (f 6 * f 7)) = 1 := by
+    rw [hsq_even 5 _ (hc5 5 (by decide) (by decide)), h6, neg_neg]
+  have h4 : (f 4 * (f 5 * (f 6 * f 7))) * (f 4 * (f 5 * (f 6 * f 7))) = 1 := by
+    rw [hpair _ 4 (hc4 4 (by decide) (by decide) (by decide)), h5]
+  have h3 : (f 3 * (f 4 * (f 5 * (f 6 * f 7)))) * (f 3 * (f 4 * (f 5 * (f 6 * f 7)))) = -1 := by
+    rw [hsq_even 3 _ (hc3 3 (by decide) (by decide) (by decide) (by decide)), h4]
+  have h2 : (f 2 * (f 3 * (f 4 * (f 5 * (f 6 * f 7))))) *
+      (f 2 * (f 3 * (f 4 * (f 5 * (f 6 * f 7))))) = -1 := by
+    rw [hpair _ 2 (hc2 2 (by decide) (by decide) (by decide) (by decide) (by decide)), h3]
+  have h1 : (f 1 * (f 2 * (f 3 * (f 4 * (f 5 * (f 6 * f 7)))))) *
+      (f 1 * (f 2 * (f 3 * (f 4 * (f 5 * (f 6 * f 7)))))) = 1 := by
+    rw [hsq_even 1 _ (hc1 1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)),
+      h2, neg_neg]
+  unfold vol8
+  rw [hpair _ 0 (hc0 0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide)), h1]
+
+lemma vol8_mul_gen {A : Type*} [Ring A] (f : Fin 8 → A)
+    (hanti : ∀ i j, i ≠ j → f i * f j = -(f j * f i))
+    (k : Fin 8) :
+    vol8 f * f k = -(f k * vol8 f) := by
+  have step_ne : ∀ (i : Fin 8) (x : A), i ≠ k → x * f k = -(f k * x) →
+      (f i * x) * f k = f k * (f i * x) := by
+    intro i x hik hx
+    rw [mul_assoc, hx, mul_neg, ← mul_assoc, hanti i k hik, neg_mul, neg_neg, mul_assoc]
+  have step_ne' : ∀ (i : Fin 8) (x : A), i ≠ k → x * f k = f k * x →
+      (f i * x) * f k = -(f k * (f i * x)) := by
+    intro i x hik hx
+    rw [mul_assoc, hx, ← mul_assoc, hanti i k hik, neg_mul, mul_assoc]
+  have step_eq : ∀ {x : A}, x * f k = -(f k * x) →
+      (f k * x) * f k = -(f k * (f k * x)) := by
+    intro x hx
+    rw [mul_assoc, hx, mul_neg]
+  have step_eq' : ∀ {x : A}, x * f k = f k * x →
+      (f k * x) * f k = f k * (f k * x) := by
+    intro x hx
+    rw [mul_assoc, hx]
+  unfold vol8
+  fin_cases k
+  · have h6 : (f 6 * f 7) * f 0 = f 0 * (f 6 * f 7) := step_ne 6 _ (by decide) (hanti 7 0 (by decide))
+    have h5 := step_ne' 5 _ (by decide) h6
+    have h4 := step_ne 4 _ (by decide) h5
+    have h3 := step_ne' 3 _ (by decide) h4
+    have h2 := step_ne 2 _ (by decide) h3
+    have h1 := step_ne' 1 _ (by decide) h2
+    exact step_eq h1
+  · have h6 : (f 6 * f 7) * f 1 = f 1 * (f 6 * f 7) := step_ne 6 _ (by decide) (hanti 7 1 (by decide))
+    have h5 := step_ne' 5 _ (by decide) h6
+    have h4 := step_ne 4 _ (by decide) h5
+    have h3 := step_ne' 3 _ (by decide) h4
+    have h2 := step_ne 2 _ (by decide) h3
+    have h1 := step_eq' h2
+    exact step_ne' 0 _ (by decide) h1
+  · have h6 : (f 6 * f 7) * f 2 = f 2 * (f 6 * f 7) := step_ne 6 _ (by decide) (hanti 7 2 (by decide))
+    have h5 := step_ne' 5 _ (by decide) h6
+    have h4 := step_ne 4 _ (by decide) h5
+    have h3 := step_ne' 3 _ (by decide) h4
+    have h2 := step_eq h3
+    have h1 := step_ne 1 _ (by decide) h2
+    exact step_ne' 0 _ (by decide) h1
+  · have h6 : (f 6 * f 7) * f 3 = f 3 * (f 6 * f 7) := step_ne 6 _ (by decide) (hanti 7 3 (by decide))
+    have h5 := step_ne' 5 _ (by decide) h6
+    have h4 := step_ne 4 _ (by decide) h5
+    have h3 := step_eq' h4
+    have h2 := step_ne' 2 _ (by decide) h3
+    have h1 := step_ne 1 _ (by decide) h2
+    exact step_ne' 0 _ (by decide) h1
+  · have h6 : (f 6 * f 7) * f 4 = f 4 * (f 6 * f 7) := step_ne 6 _ (by decide) (hanti 7 4 (by decide))
+    have h5 := step_ne' 5 _ (by decide) h6
+    have h4 := step_eq h5
+    have h3 := step_ne 3 _ (by decide) h4
+    have h2 := step_ne' 2 _ (by decide) h3
+    have h1 := step_ne 1 _ (by decide) h2
+    exact step_ne' 0 _ (by decide) h1
+  · have h6 : (f 6 * f 7) * f 5 = f 5 * (f 6 * f 7) := step_ne 6 _ (by decide) (hanti 7 5 (by decide))
+    have h5 := step_eq' h6
+    have h4 := step_ne' 4 _ (by decide) h5
+    have h3 := step_ne 3 _ (by decide) h4
+    have h2 := step_ne' 2 _ (by decide) h3
+    have h1 := step_ne 1 _ (by decide) h2
+    exact step_ne' 0 _ (by decide) h1
+  · have h6 : (f 6 * f 7) * f 6 = -(f 6 * (f 6 * f 7)) := step_eq (hanti 7 6 (by decide))
+    have h5 := step_ne 5 _ (by decide) h6
+    have h4 := step_ne' 4 _ (by decide) h5
+    have h3 := step_ne 3 _ (by decide) h4
+    have h2 := step_ne' 2 _ (by decide) h3
+    have h1 := step_ne 1 _ (by decide) h2
+    exact step_ne' 0 _ (by decide) h1
+  · have h6 : (f 6 * f 7) * f 7 = -(f 7 * (f 6 * f 7)) := by
+      calc (f 6 * f 7) * f 7
+          = (-(f 7 * f 6)) * f 7 := by rw [hanti 6 7 (by decide)]
+        _ = -(f 7 * (f 6 * f 7)) := by rw [neg_mul, mul_assoc]
+    have h5 := step_ne 5 _ (by decide) h6
+    have h4 := step_ne' 4 _ (by decide) h5
+    have h3 := step_ne 3 _ (by decide) h4
+    have h2 := step_ne' 2 _ (by decide) h3
+    have h1 := step_ne 1 _ (by decide) h2
+    exact step_ne' 0 _ (by decide) h1
+
+lemma mul_vol8_of_anticomm {A : Type*} [Ring A] (f : Fin 8 → A) (a : A)
+    (h : ∀ j : Fin 8, a * f j = -(f j * a)) :
+    a * vol8 f = vol8 f * a := by
+  have step : ∀ (i : Fin 8) (x : A), a * x = -(x * a) → a * (f i * x) = (f i * x) * a := by
+    intro i x hx
+    rw [← mul_assoc, h i, neg_mul, mul_assoc, hx, mul_neg, neg_neg, ← mul_assoc]
+  have step' : ∀ (i : Fin 8) (x : A), a * x = x * a → a * (f i * x) = -((f i * x) * a) := by
+    intro i x hx
+    rw [← mul_assoc, h i, neg_mul, mul_assoc, hx, ← mul_assoc]
+  unfold vol8
+  exact step 0 _ (step' 1 _ (step 2 _ (step' 3 _ (step 4 _ (step' 5 _ (step 6 _ (h 7)))))))
+
+lemma map_vol8 {A B : Type*} [Ring A] [Ring B] [Algebra ℝ A] [Algebra ℝ B]
+    (φ : A →ₐ[ℝ] B) (f : Fin 8 → A) :
+    φ (vol8 f) = vol8 (fun j => φ (f j)) := by
+  simp [vol8, map_mul]
+
+end OMA.P_mo_347468
 
 theorem OMA.solution : type_of% @OMA.S_mo_347468.main := by
   intro n
-  let ω8 : CliffordAlgebra (negDefQ 8) := vol8 (gen 8)
-  have hω8_sq : ω8 * ω8 = 1 :=
-    vol8_sq (gen 8) (gen_sq 8) (fun i j hij => gen_anticomm 8 hij)
-  have hω8_anti : ∀ i : Fin 8, ω8 * gen 8 i = -(gen 8 i * ω8) :=
-    vol8_anticomm (gen 8) (fun i j hij => gen_anticomm 8 hij)
-  have hω8_anti_ι : ∀ v : Fin 8 → ℝ,
-      CliffordAlgebra.ι (negDefQ 8) v * ω8 + ω8 * CliffordAlgebra.ι (negDefQ 8) v = 0 := by
-    intro v
-    rw [ι_eq_sum_gen, Finset.sum_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    rw [smul_mul_assoc, mul_smul_comm, hω8_anti i, smul_neg, add_neg_cancel]
-  -- Forward map Φ : Cl_{n+8} →ₐ[ℝ] Cl_n ⊗[ℝ] Cl_8
-  let f : (Fin (n + 8) → ℝ) →ₗ[ℝ]
-      TensorProduct ℝ (CliffordAlgebra (negDefQ n)) (CliffordAlgebra (negDefQ 8)) :=
-    { toFun := fun v =>
-        TensorProduct.tmul ℝ 1 (CliffordAlgebra.ι (negDefQ 8) (proj8 n v)) +
-        TensorProduct.tmul ℝ (CliffordAlgebra.ι (negDefQ n) (projn n v)) ω8
-      map_add' := fun x y => by
-        simp only [map_add, TensorProduct.tmul_add, TensorProduct.add_tmul]
-        abel
-      map_smul' := fun c x => by
-        simp only [map_smul, TensorProduct.tmul_smul, TensorProduct.smul_tmul', smul_add,
-          RingHom.id_apply] }
-  let Φ : CliffordAlgebra (negDefQ (n + 8)) →ₐ[ℝ]
-      TensorProduct ℝ (CliffordAlgebra (negDefQ n)) (CliffordAlgebra (negDefQ 8)) :=
-    CliffordAlgebra.lift (negDefQ (n + 8)) ⟨f, fun v => by
-      dsimp only [f, LinearMap.coe_mk, AddHom.coe_mk]
-      set u := CliffordAlgebra.ι (negDefQ 8) (proj8 n v)
-      set w := CliffordAlgebra.ι (negDefQ n) (projn n v)
-      have h1 : TensorProduct.tmul ℝ (1 : CliffordAlgebra (negDefQ n)) u *
-          TensorProduct.tmul ℝ (1 : CliffordAlgebra (negDefQ n)) u =
-          algebraMap ℝ _ (negDefQ 8 (proj8 n v)) := by
-        rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, CliffordAlgebra.ι_sq_scalar]
-        rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
-        rw [TensorProduct.tmul_smul, Algebra.TensorProduct.one_def]
-      have h2 : TensorProduct.tmul ℝ w ω8 * TensorProduct.tmul ℝ w ω8 =
-          algebraMap ℝ _ (negDefQ n (projn n v)) := by
-        rw [Algebra.TensorProduct.tmul_mul_tmul, hω8_sq, CliffordAlgebra.ι_sq_scalar]
-        rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
-        rw [← TensorProduct.smul_tmul', Algebra.TensorProduct.one_def]
-      have hcross : TensorProduct.tmul ℝ (1 : CliffordAlgebra (negDefQ n)) u *
-            TensorProduct.tmul ℝ w ω8 +
-          TensorProduct.tmul ℝ w ω8 *
-            TensorProduct.tmul ℝ (1 : CliffordAlgebra (negDefQ n)) u = 0 := by
-        rw [Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul,
-          one_mul, mul_one, ← TensorProduct.tmul_add, hω8_anti_ι, TensorProduct.tmul_zero]
-      calc (TensorProduct.tmul ℝ 1 u + TensorProduct.tmul ℝ w ω8) *
-            (TensorProduct.tmul ℝ 1 u + TensorProduct.tmul ℝ w ω8)
-          = (TensorProduct.tmul ℝ 1 u * TensorProduct.tmul ℝ 1 u) +
-            (TensorProduct.tmul ℝ 1 u * TensorProduct.tmul ℝ w ω8 +
-              TensorProduct.tmul ℝ w ω8 * TensorProduct.tmul ℝ 1 u) +
-            (TensorProduct.tmul ℝ w ω8 * TensorProduct.tmul ℝ w ω8) := by
-              noncomm_ring
-        _ = algebraMap ℝ _ (negDefQ 8 (proj8 n v)) + 0 +
-            algebraMap ℝ _ (negDefQ n (projn n v)) := by rw [h1, hcross, h2]
-        _ = algebraMap ℝ _ (negDefQ (n + 8) v) := by
-              rw [add_zero, ← map_add, ← negDefQ_split]⟩
-  -- Backward map Ψ : Cl_n ⊗[ℝ] Cl_8 →ₐ[ℝ] Cl_{n+8}
-  let g8 : Fin 8 → CliffordAlgebra (negDefQ (n + 8)) := fun i => gen (n + 8) ⟨i.1, by omega⟩
-  let ωn8 : CliffordAlgebra (negDefQ (n + 8)) := vol8 g8
-  have hωn8_sq : ωn8 * ωn8 = 1 :=
-    vol8_sq g8 (fun i => gen_sq (n + 8) _)
-      (fun i j hij => gen_anticomm (n + 8) (by intro h; apply hij; exact Fin.ext (Fin.mk.inj h)))
-  have hωn8_anti : ∀ i : Fin 8, ωn8 * g8 i = -(g8 i * ωn8) :=
-    vol8_anticomm g8
-      (fun i j hij => gen_anticomm (n + 8) (by intro h; apply hij; exact Fin.ext (Fin.mk.inj h)))
-  have hωn8_comm_high : ∀ j : Fin n,
-      gen (n + 8) ⟨j.1 + 8, by omega⟩ * ωn8 = ωn8 * gen (n + 8) ⟨j.1 + 8, by omega⟩ := by
-    intro j
-    exact vol8_comm_of_anticomm g8 fun i =>
-      gen_anticomm (n + 8) (by intro h; have := congrArg Fin.val h; dsimp at this; omega)
-  have hωn8_comm_embn : ∀ v : Fin n → ℝ,
-      CliffordAlgebra.ι (negDefQ (n + 8)) (embn n v) * ωn8 =
-        ωn8 * CliffordAlgebra.ι (negDefQ (n + 8)) (embn n v) := by
-    intro v
-    rw [ι_eq_sum_gen, Finset.sum_mul, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    by_cases hk : 8 ≤ k.1
-    · have hk' : k = ⟨(k.1 - 8) + 8, by omega⟩ := by ext; simp; omega
-      rw [smul_mul_assoc, mul_smul_comm]
-      congr 1
-      conv_lhs => rw [hk']
-      conv_rhs => rw [hk']
-      exact hωn8_comm_high ⟨k.1 - 8, by omega⟩
-    · simp [embn, hk]
-  let ψ8 : CliffordAlgebra (negDefQ 8) →ₐ[ℝ] CliffordAlgebra (negDefQ (n + 8)) :=
-    CliffordAlgebra.lift (negDefQ 8)
-      ⟨(CliffordAlgebra.ι (negDefQ (n + 8))).comp (emb8 n), fun v => by
-        simp [CliffordAlgebra.ι_sq_scalar, negDefQ_emb8]⟩
-  let fn : (Fin n → ℝ) →ₗ[ℝ] CliffordAlgebra (negDefQ (n + 8)) :=
-    { toFun := fun v => CliffordAlgebra.ι (negDefQ (n + 8)) (embn n v) * ωn8
-      map_add' := fun x y => by simp [map_add, add_mul]
-      map_smul' := fun c x => by simp [map_smul, smul_mul_assoc] }
-  let ψn : CliffordAlgebra (negDefQ n) →ₐ[ℝ] CliffordAlgebra (negDefQ (n + 8)) :=
-    CliffordAlgebra.lift (negDefQ n) ⟨fn, fun v => by
-      dsimp only [fn, LinearMap.coe_mk, AddHom.coe_mk]
-      calc (CliffordAlgebra.ι (negDefQ (n + 8)) (embn n v) * ωn8) *
-            (CliffordAlgebra.ι (negDefQ (n + 8)) (embn n v) * ωn8)
-          = CliffordAlgebra.ι (negDefQ (n + 8)) (embn n v) *
-            (ωn8 * CliffordAlgebra.ι (negDefQ (n + 8)) (embn n v)) * ωn8 := by simp [mul_assoc]
-        _ = (CliffordAlgebra.ι (negDefQ (n + 8)) (embn n v) *
-              CliffordAlgebra.ι (negDefQ (n + 8)) (embn n v)) * (ωn8 * ωn8) := by
-              rw [← hωn8_comm_embn]; noncomm_ring
-        _ = algebraMap ℝ _ (negDefQ n v) := by
-              rw [CliffordAlgebra.ι_sq_scalar, negDefQ_embn, hωn8_sq, mul_one]⟩
-  have hcomm_ψ : ∀ a b, Commute (ψn a) (ψ8 b) := by
-    intro a b
-    induction a using CliffordAlgebra.induction with
+  let ClN := CliffordAlgebra (negDefQ n)
+  let Cl8 := CliffordAlgebra (negDefQ 8)
+  let ClN8 := CliffordAlgebra (negDefQ (n + 8))
+  let T := TensorProduct ℝ ClN Cl8
+  have htmul_mul : ∀ (a₁ a₂ : ClN) (b₁ b₂ : Cl8),
+      TensorProduct.tmul ℝ a₁ b₁ * TensorProduct.tmul ℝ a₂ b₂ =
+      TensorProduct.tmul ℝ (a₁ * a₂) (b₁ * b₂) :=
+    fun a₁ a₂ b₁ b₂ => Algebra.TensorProduct.tmul_mul_tmul a₁ a₂ b₁ b₂
+  let ω : Cl8 := OMA.P_mo_347468.vol8 (OMA.P_mo_347468.gen 8)
+  have hω_sq : ω * ω = 1 :=
+    OMA.P_mo_347468.vol8_mul_self _ (OMA.P_mo_347468.gen_sq 8)
+      (fun i j h => OMA.P_mo_347468.gen_anti 8 h)
+  have hω_anti : ∀ k : Fin 8, ω * OMA.P_mo_347468.gen 8 k = -(OMA.P_mo_347468.gen 8 k * ω) :=
+    OMA.P_mo_347468.vol8_mul_gen _ (fun i j h => OMA.P_mo_347468.gen_anti 8 h)
+  let φGens : Fin (n + 8) → T :=
+    Fin.addCases
+      (fun i : Fin n => TensorProduct.tmul ℝ (OMA.P_mo_347468.gen n i) ω)
+      (fun j : Fin 8 => TensorProduct.tmul ℝ (1 : ClN) (OMA.P_mo_347468.gen 8 j))
+  have hφ_sq : ∀ k : Fin (n + 8), φGens k * φGens k = -1 := by
+    refine Fin.addCases ?_ ?_
+    · intro i
+      simp only [φGens, Fin.addCases_left, htmul_mul, hω_sq]
+      rw [OMA.P_mo_347468.gen_sq, TensorProduct.neg_tmul, Algebra.TensorProduct.one_def]
+    · intro j
+      simp only [φGens, Fin.addCases_right, htmul_mul, one_mul]
+      rw [OMA.P_mo_347468.gen_sq, TensorProduct.tmul_neg, Algebra.TensorProduct.one_def]
+  have hφ_anti : ∀ k l : Fin (n + 8), k ≠ l → φGens k * φGens l = -(φGens l * φGens k) := by
+    intro k l
+    refine Fin.addCases (motive := fun k => ∀ l, k ≠ l → φGens k * φGens l = -(φGens l * φGens k))
+      ?_ ?_ k l
+    · intro i l
+      refine Fin.addCases
+        (motive := fun l => Fin.castAdd 8 i ≠ l →
+          φGens (Fin.castAdd 8 i) * φGens l = -(φGens l * φGens (Fin.castAdd 8 i)))
+        ?_ ?_ l
+      · intro i' hne
+        have hi : i ≠ i' := fun h => hne (congrArg (Fin.castAdd 8) h)
+        simp only [φGens, Fin.addCases_left, htmul_mul,
+          OMA.P_mo_347468.gen_anti n hi, TensorProduct.neg_tmul]
+      · intro j _
+        simp only [φGens, Fin.addCases_left, Fin.addCases_right,
+          htmul_mul, mul_one, one_mul, hω_anti j, TensorProduct.tmul_neg]
+    · intro j l
+      refine Fin.addCases
+        (motive := fun l => Fin.natAdd n j ≠ l →
+          φGens (Fin.natAdd n j) * φGens l = -(φGens l * φGens (Fin.natAdd n j)))
+        ?_ ?_ l
+      · intro i _
+        have h' : OMA.P_mo_347468.gen 8 j * ω = -(ω * OMA.P_mo_347468.gen 8 j) := by
+          rw [hω_anti j, neg_neg]
+        simp only [φGens, Fin.addCases_left, Fin.addCases_right,
+          htmul_mul, one_mul, mul_one, h', TensorProduct.tmul_neg]
+      · intro j' hne
+        have hj : j ≠ j' := fun h => hne (congrArg (Fin.natAdd n) h)
+        simp only [φGens, Fin.addCases_right, htmul_mul, one_mul,
+          OMA.P_mo_347468.gen_anti 8 hj, TensorProduct.tmul_neg]
+  let φ : ClN8 →ₐ[ℝ] T := OMA.P_mo_347468.liftFromGens φGens hφ_sq hφ_anti
+  let gR : Fin 8 → ClN8 := fun j => OMA.P_mo_347468.gen (n + 8) (Fin.natAdd n j)
+  let Ω : ClN8 := OMA.P_mo_347468.vol8 gR
+  have hgR_sq : ∀ j : Fin 8, gR j * gR j = -1 := fun j => OMA.P_mo_347468.gen_sq (n + 8) _
+  have hgR_anti : ∀ j₁ j₂ : Fin 8, j₁ ≠ j₂ → gR j₁ * gR j₂ = -(gR j₂ * gR j₁) := by
+    intro j₁ j₂ hj
+    exact OMA.P_mo_347468.gen_anti (n + 8) (fun h => hj (by
+      have := congrArg Fin.val h
+      simp at this
+      exact Fin.ext this))
+  have hΩ_sq : Ω * Ω = 1 := OMA.P_mo_347468.vol8_mul_self gR hgR_sq hgR_anti
+  have hΩ_anti : ∀ j : Fin 8, Ω * gR j = -(gR j * Ω) := OMA.P_mo_347468.vol8_mul_gen gR hgR_anti
+  have hcast_ne_nat : ∀ (i : Fin n) (j : Fin 8), Fin.castAdd 8 i ≠ Fin.natAdd n j := by
+    intro i j h
+    have := congrArg Fin.val h
+    simp at this
+    omega
+  have hL_comm_Ω : ∀ i : Fin n,
+      OMA.P_mo_347468.gen (n + 8) (Fin.castAdd 8 i) * Ω =
+      Ω * OMA.P_mo_347468.gen (n + 8) (Fin.castAdd 8 i) := fun i =>
+    OMA.P_mo_347468.mul_vol8_of_anticomm gR _ (fun j =>
+      OMA.P_mo_347468.gen_anti (n + 8) (hcast_ne_nat i j))
+  let gL : Fin n → ClN8 := fun i => OMA.P_mo_347468.gen (n + 8) (Fin.castAdd 8 i) * Ω
+  have hgL_mul : ∀ i₁ i₂ : Fin n, gL i₁ * gL i₂ =
+      OMA.P_mo_347468.gen (n + 8) (Fin.castAdd 8 i₁) *
+      OMA.P_mo_347468.gen (n + 8) (Fin.castAdd 8 i₂) := by
+    intro i₁ i₂
+    dsimp only [gL]
+    rw [mul_assoc, ← mul_assoc Ω, ← hL_comm_Ω i₂, mul_assoc, hΩ_sq, mul_one]
+  have hgL_sq : ∀ i : Fin n, gL i * gL i = -1 := by
+    intro i
+    rw [hgL_mul, OMA.P_mo_347468.gen_sq]
+  have hgL_anti : ∀ i₁ i₂ : Fin n, i₁ ≠ i₂ → gL i₁ * gL i₂ = -(gL i₂ * gL i₁) := by
+    intro i₁ i₂ hi
+    have hne : Fin.castAdd 8 i₁ ≠ Fin.castAdd 8 i₂ := fun h => hi (by
+      have := congrArg Fin.val h
+      simp at this
+      exact Fin.ext this)
+    rw [hgL_mul, hgL_mul, OMA.P_mo_347468.gen_anti (n + 8) hne]
+  let ψL : ClN →ₐ[ℝ] ClN8 := OMA.P_mo_347468.liftFromGens gL hgL_sq hgL_anti
+  let ψR : Cl8 →ₐ[ℝ] ClN8 := OMA.P_mo_347468.liftFromGens gR hgR_sq hgR_anti
+  have hgLR_comm : ∀ (i : Fin n) (j : Fin 8), Commute (gL i) (gR j) := by
+    intro i j
+    change gL i * gR j = gR j * gL i
+    dsimp only [gL]
+    rw [mul_assoc, hΩ_anti j, mul_neg, ← mul_assoc,
+      OMA.P_mo_347468.gen_anti (n + 8) (hcast_ne_nat i j), neg_mul, neg_neg, mul_assoc]
+  have hcomm_gen_all : ∀ (i : Fin n) (y : Cl8), Commute (gL i) (ψR y) := by
+    intro i y
+    induction y using CliffordAlgebra.induction with
     | algebraMap r =>
       rw [AlgHom.commutes]
-      exact Algebra.commutes r (ψ8 b)
+      exact Algebra.commutes r (gL i) |>.symm
     | ι v =>
-      induction b using CliffordAlgebra.induction with
-      | algebraMap r =>
-        rw [AlgHom.commutes]
-        exact (Algebra.commutes r _).symm
-      | ι u =>
-        show ψn (CliffordAlgebra.ι (negDefQ n) v) * ψ8 (CliffordAlgebra.ι (negDefQ 8) u) =
-          ψ8 (CliffordAlgebra.ι (negDefQ 8) u) * ψn (CliffordAlgebra.ι (negDefQ n) v)
-        simp only [ψn, ψ8, CliffordAlgebra.lift_ι_apply, fn, LinearMap.coe_mk, AddHom.coe_mk,
-          LinearMap.comp_apply]
-        rw [ι_eq_sum_gen (n + 8) (embn n v), ι_eq_sum_gen (n + 8) (emb8 n u)]
-        simp only [Finset.sum_mul, Finset.mul_sum]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
-        by_cases hk : 8 ≤ k.1
-        · by_cases hl : l.1 < 8
-          · simp only [smul_mul_assoc, mul_smul_comm]
-            rw [smul_comm]
-            congr 2
-            have hkl : k ≠ ⟨l.1, by omega⟩ := by
-              intro h; have := congrArg Fin.val h; dsimp at this; omega
-            have hl' : gen (n + 8) l = g8 ⟨l.1, hl⟩ := rfl
-            rw [hl']
-            calc gen (n + 8) k * ωn8 * g8 ⟨l.1, hl⟩
-                = gen (n + 8) k * (ωn8 * g8 ⟨l.1, hl⟩) := by rw [mul_assoc]
-              _ = -(gen (n + 8) k * g8 ⟨l.1, hl⟩ * ωn8) := by rw [hωn8_anti]; simp [mul_assoc]
-              _ = g8 ⟨l.1, hl⟩ * gen (n + 8) k * ωn8 := by
-                    change -(gen (n + 8) k * gen (n + 8) ⟨l.1, by omega⟩ * ωn8) = _
-                    rw [gen_anticomm (n + 8) hkl]
-                    simp [g8, mul_assoc]
-              _ = g8 ⟨l.1, hl⟩ * (gen (n + 8) k * ωn8) := by rw [mul_assoc]
-          · simp [emb8, hl]
-        · simp [embn, hk]
-      | add x y hx hy =>
-        rw [map_add]
-        exact hx.add_right hy
-      | mul x y hx hy =>
-        rw [map_mul]
-        exact hx.mul_right hy
-    | add x y hx hy =>
-      rw [map_add]
-      exact hx.add_left hy
-    | mul x y hx hy =>
+      have hv : v = ∑ j : Fin 8, v j • Pi.single j (1 : ℝ) := by
+        ext k; simp [Pi.single_apply]
+      rw [hv, map_sum, map_sum]
+      refine Commute.sum_right _ _ _ fun j _ => ?_
+      rw [map_smul, map_smul]
+      have : ψR (OMA.P_mo_347468.gen 8 j) = gR j :=
+        OMA.P_mo_347468.liftFromGens_gen gR hgR_sq hgR_anti j
+      change Commute (gL i) (v j • ψR (OMA.P_mo_347468.gen 8 j))
+      rw [this]
+      exact (hgLR_comm i j).smul_right (v j)
+    | mul a b ha hb =>
       rw [map_mul]
-      exact hx.mul_left hy
-  let Ψ : TensorProduct ℝ (CliffordAlgebra (negDefQ n)) (CliffordAlgebra (negDefQ 8)) →ₐ[ℝ]
-      CliffordAlgebra (negDefQ (n + 8)) :=
-    Algebra.TensorProduct.lift ψn ψ8 hcomm_ψ
-  -- Verify Φ and Ψ are inverses
-  have hψ8_gen : ∀ i : Fin 8, ψ8 (gen 8 i) = g8 i := by
+      exact ha.mul_right hb
+    | add a b ha hb =>
+      rw [map_add]
+      exact ha.add_right hb
+  have hcomm_all : ∀ (x : ClN) (y : Cl8), Commute (ψL x) (ψR y) := by
+    intro x y
+    induction x using CliffordAlgebra.induction with
+    | algebraMap r =>
+      rw [AlgHom.commutes]
+      exact Algebra.commutes r (ψR y)
+    | ι v =>
+      have hv : v = ∑ i : Fin n, v i • Pi.single i (1 : ℝ) := by
+        ext k; simp [Pi.single_apply]
+      rw [hv, map_sum, map_sum]
+      refine Commute.sum_left _ _ _ fun i _ => ?_
+      rw [map_smul, map_smul]
+      have : ψL (OMA.P_mo_347468.gen n i) = gL i :=
+        OMA.P_mo_347468.liftFromGens_gen gL hgL_sq hgL_anti i
+      change Commute (v i • ψL (OMA.P_mo_347468.gen n i)) (ψR y)
+      rw [this]
+      exact (hcomm_gen_all i y).smul_left (v i)
+    | mul a b ha hb =>
+      rw [map_mul]
+      exact ha.mul_left hb
+    | add a b ha hb =>
+      rw [map_add]
+      exact ha.add_left hb
+  let ψ : T →ₐ[ℝ] ClN8 := Algebra.TensorProduct.lift ψL ψR hcomm_all
+  have hψ_tmul : ∀ (a : ClN) (b : Cl8), ψ (TensorProduct.tmul ℝ a b) = ψL a * ψR b :=
+    fun _ _ => rfl
+  have hψL_gen : ∀ i : Fin n, ψL (OMA.P_mo_347468.gen n i) = gL i :=
+    OMA.P_mo_347468.liftFromGens_gen gL hgL_sq hgL_anti
+  have hψR_gen : ∀ j : Fin 8, ψR (OMA.P_mo_347468.gen 8 j) = gR j :=
+    OMA.P_mo_347468.liftFromGens_gen gR hgR_sq hgR_anti
+  have hψR_ω : ψR ω = Ω := by
+    change ψR (OMA.P_mo_347468.vol8 (OMA.P_mo_347468.gen 8)) = OMA.P_mo_347468.vol8 gR
+    rw [OMA.P_mo_347468.map_vol8]
+    congr 1
+    funext j
+    exact hψR_gen j
+  have hφ_gL : ∀ i : Fin n,
+      φ (OMA.P_mo_347468.gen (n + 8) (Fin.castAdd 8 i)) =
+      TensorProduct.tmul ℝ (OMA.P_mo_347468.gen n i) ω := by
     intro i
-    simp only [ψ8, gen, g8, CliffordAlgebra.lift_ι_apply, LinearMap.comp_apply]
-    congr 1
-    ext k
-    simp only [emb8, LinearMap.coe_mk, AddHom.coe_mk, Pi.single_apply]
-    by_cases hk : k.1 < 8
-    · simp [hk, Fin.ext_iff]
-    · have hne : k ≠ ⟨i.1, by omega⟩ := by
-        intro h; have := congrArg Fin.val h; dsimp at this; omega
-      simp [hk, hne]
-  have hψ8_ω8 : ψ8 ω8 = ωn8 := by
-    simp only [ω8, ωn8, vol8, map_mul, hψ8_gen]
-  have hΨΦ : Ψ.comp Φ = AlgHom.id ℝ _ := by
-    apply CliffordAlgebra.hom_ext
-    refine LinearMap.ext fun v => ?_
-    simp only [AlgHom.comp_apply, AlgHom.id_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-      Φ, CliffordAlgebra.lift_ι_apply, f, LinearMap.coe_mk, AddHom.coe_mk, map_add,
-      Ψ, Algebra.TensorProduct.lift_tmul, map_one, one_mul, hψ8_ω8,
-      ψ8, ψn, fn]
-    rw [mul_assoc, hωn8_sq, mul_one, ← map_add]
-    congr 1
-    ext k
-    simp only [Pi.add_apply, emb8, embn, proj8, projn, LinearMap.coe_mk, AddHom.coe_mk]
-    by_cases hk : k.1 < 8
-    · have hk2 : ¬ (8 ≤ k.1) := by omega
-      simp [hk, hk2]
-    · have hk2 : 8 ≤ k.1 := by omega
-      simp [hk, hk2]
-  have hΦΨ : Φ.comp Ψ = AlgHom.id ℝ _ := by
+    dsimp only [φ]
+    rw [OMA.P_mo_347468.liftFromGens_gen]
+    simp [φGens]
+  have hφ_gR : ∀ j : Fin 8, φ (gR j) = TensorProduct.tmul ℝ (1 : ClN) (OMA.P_mo_347468.gen 8 j) := by
+    intro j
+    dsimp only [φ, gR]
+    rw [OMA.P_mo_347468.liftFromGens_gen]
+    simp [φGens]
+  have hφ_Ω : φ Ω = TensorProduct.tmul ℝ (1 : ClN) ω := by
+    change φ (OMA.P_mo_347468.vol8 gR) = TensorProduct.tmul ℝ (1 : ClN) (OMA.P_mo_347468.vol8 _)
+    rw [OMA.P_mo_347468.map_vol8]
+    simp only [hφ_gR, OMA.P_mo_347468.vol8, htmul_mul, one_mul]
+  have hψφ : ψ.comp φ = AlgHom.id ℝ ClN8 := by
+    apply OMA.P_mo_347468.hom_ext_gen
+    refine Fin.addCases ?_ ?_
+    · intro i
+      change ψ (φ (OMA.P_mo_347468.gen (n + 8) (Fin.castAdd 8 i))) =
+        OMA.P_mo_347468.gen (n + 8) (Fin.castAdd 8 i)
+      rw [hφ_gL, hψ_tmul, hψL_gen, hψR_ω]
+      dsimp only [gL]
+      rw [mul_assoc, hΩ_sq, mul_one]
+    · intro j
+      change ψ (φ (gR j)) = gR j
+      rw [hφ_gR, hψ_tmul, map_one, one_mul, hψR_gen]
+  have hφψ : φ.comp ψ = AlgHom.id ℝ T := by
     apply Algebra.TensorProduct.ext
-    · apply CliffordAlgebra.hom_ext
-      refine LinearMap.ext fun v => ?_
-      simp only [AlgHom.comp_apply, AlgHom.id_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-        Algebra.TensorProduct.includeLeft_apply, Ψ, Algebra.TensorProduct.lift_tmul, map_one,
-        mul_one, ψn, CliffordAlgebra.lift_ι_apply, fn, LinearMap.coe_mk, AddHom.coe_mk, map_mul]
-      have hΦ_embn : Φ (CliffordAlgebra.ι (negDefQ (n + 8)) (embn n v)) =
-          TensorProduct.tmul ℝ (CliffordAlgebra.ι (negDefQ n) v) ω8 := by
-        simp only [Φ, CliffordAlgebra.lift_ι_apply, f, LinearMap.coe_mk, AddHom.coe_mk]
-        have h1 : proj8 n (embn n v) = 0 := by
-          ext i; simp [proj8, embn, show ¬ (8 ≤ i.1) by omega]
-        have h2 : projn n (embn n v) = v := by
-          ext j; simp [projn, embn]
-        rw [h1, h2, map_zero, TensorProduct.tmul_zero, zero_add]
-      have hΦ_g8 : ∀ i : Fin 8, Φ (g8 i) = TensorProduct.tmul ℝ 1 (gen 8 i) := by
-        intro i
-        simp only [g8, gen, Φ, CliffordAlgebra.lift_ι_apply, f, LinearMap.coe_mk, AddHom.coe_mk]
-        have h1 : proj8 n (Pi.single (⟨i.1, by omega⟩ : Fin (n + 8)) (1 : ℝ)) =
-            Pi.single i (1 : ℝ) := by
-          ext k
-          simp only [proj8, LinearMap.coe_mk, AddHom.coe_mk, Pi.single_apply, Fin.mk.injEq]
-          split_ifs with h1 h2 h2
-          · rfl
-          · exfalso; apply h2; ext; exact h1
-          · exfalso; apply h1; exact congrArg Fin.val h2
-          · rfl
-        have h2 : projn n (Pi.single (⟨i.1, by omega⟩ : Fin (n + 8)) (1 : ℝ)) = 0 := by
-          ext j
-          simp only [projn, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply, Pi.single_apply,
-            Fin.mk.injEq]
-          have : j.1 + 8 ≠ i.1 := by omega
-          simp [this]
-        rw [h1, h2, map_zero, TensorProduct.zero_tmul, add_zero]
-      have hΦ_ωn8 : Φ ωn8 = TensorProduct.tmul ℝ 1 ω8 := by
-        simp only [ωn8, ω8, vol8, map_mul, hΦ_g8, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-      rw [hΦ_embn, hΦ_ωn8, Algebra.TensorProduct.tmul_mul_tmul, mul_one, hω8_sq]
-    · apply CliffordAlgebra.hom_ext
-      refine LinearMap.ext fun u => ?_
-      simp only [AlgHom.comp_apply, AlgHom.id_apply, AlgHom.restrictScalars_apply,
-        LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-        Algebra.TensorProduct.includeRight_apply, Ψ, Algebra.TensorProduct.lift_tmul, map_one,
-        one_mul, ψ8, CliffordAlgebra.lift_ι_apply, Φ, f, LinearMap.coe_mk, AddHom.coe_mk]
-      have h1 : proj8 n (emb8 n u) = u := by
-        ext i; simp [proj8, emb8, i.2]
-      have h2 : projn n (emb8 n u) = 0 := by
-        ext j; simp [projn, emb8, show ¬ (j.1 + 8 < 8) by omega]
-      rw [h1, h2, map_zero, TensorProduct.zero_tmul, add_zero]
-  exact ⟨AlgEquiv.ofAlgHom Φ Ψ hΦΨ hΨΦ⟩
-
-end
+    · apply OMA.P_mo_347468.hom_ext_gen
+      intro i
+      change φ (ψ (TensorProduct.tmul ℝ (OMA.P_mo_347468.gen n i) 1)) =
+        TensorProduct.tmul ℝ (OMA.P_mo_347468.gen n i) 1
+      rw [hψ_tmul, map_one, mul_one, hψL_gen]
+      dsimp only [gL]
+      rw [map_mul, hφ_gL, hφ_Ω, htmul_mul, mul_one, hω_sq]
+    · apply OMA.P_mo_347468.hom_ext_gen
+      intro j
+      change φ (ψ (TensorProduct.tmul ℝ (1 : ClN) (OMA.P_mo_347468.gen 8 j))) =
+        TensorProduct.tmul ℝ (1 : ClN) (OMA.P_mo_347468.gen 8 j)
+      rw [hψ_tmul, map_one, one_mul, hψR_gen, hφ_gR]
+  exact ⟨AlgEquiv.ofAlgHom φ ψ hφψ hψφ⟩

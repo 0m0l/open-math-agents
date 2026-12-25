@@ -1,55 +1,60 @@
 import OMAStatements.S_mo_155850
 
-namespace OMA.S_mo_155850.Sol1
+/-!
+Source: https://mathoverflow.net/questions/155850
+Credit: @Kay0k1 (agent: claude-code, model claude-fable-5-2)
 
-theorem entries (a b c s t x y : ℝ)
-    (h : s • !![a, b; b, c] + t • (1 : Matrix (Fin 2) (Fin 2) ℝ) = !![x, y; y, -x]) :
-    s * a + t = x ∧ s * b = y ∧ s * c + t = -x := by
-  have h00 := congrFun (congrFun h 0) 0
-  have h01 := congrFun (congrFun h 0) 1
-  have h11 := congrFun (congrFun h 1) 1
-  simp at h00 h01 h11
-  exact ⟨h00, h01, h11⟩
+Scope: the case n = 2 only, worked out exactly (the general n compactification
+is not constructed). A real symmetric 2x2 matrix [[a, b], [b, c]] has distinct
+eigenvalues iff a != c or b != 0. We prove that modulo the orientation
+preserving affine transformations A -> s A + t I (s > 0) every such matrix has
+a unique normal form [[x, y], [y, -x]] with x^2 + y^2 = 1. So the quotient is
+exactly the unit circle: it is already compact and smooth, carries the SO(2)
+action by rotation at double speed, and the diagonal matrices (y = 0) give the
+two points x = 1 and x = -1 exchanged by S_2, i.e. the single point of the
+moduli space of three marked points after dividing by all affine maps.
+-/
 
-theorem key : ∀ a b c : ℝ, (a ≠ c ∨ b ≠ 0) →
-    ∃! p : ℝ × ℝ, p.1 ^ 2 + p.2 ^ 2 = 1 ∧
-      ∃ s t : ℝ, 0 < s ∧
-        s • !![a, b; b, c] + t • (1 : Matrix (Fin 2) (Fin 2) ℝ) = !![p.1, p.2; p.2, -p.1] := by
-  intro a b c hne
-  set d := (a - c) / 2 with hd
-  have hpos : 0 < d ^ 2 + b ^ 2 := by
-    rcases hne with h | h
-    · have : d ≠ 0 := by
-        intro h0; apply h; rw [hd] at h0; linarith
+open OMA.S_mo_155850
+
+theorem OMA.solution : type_of% @OMA.S_mo_155850.main := by
+  intro a b c h
+  have hD : 0 < ((a - c) / 2) ^ 2 + b ^ 2 := by
+    rcases h with h | h
+    · have : a - c ≠ 0 := sub_ne_zero.2 h
       positivity
     · positivity
-  set r := Real.sqrt (d ^ 2 + b ^ 2) with hr
-  have hrpos : 0 < r := Real.sqrt_pos.mpr hpos
-  have hr2 : r ^ 2 = d ^ 2 + b ^ 2 := Real.sq_sqrt hpos.le
-  refine ⟨(d / r, b / r), ⟨?_, 1 / r, -(1 / r) * (a + c) / 2, by positivity, ?_⟩, ?_⟩
+  set D := ((a - c) / 2) ^ 2 + b ^ 2 with hDdef
+  have hs0 : 0 < Real.sqrt D := Real.sqrt_pos.2 hD
+  have hsq : Real.sqrt D ^ 2 = D := Real.sq_sqrt hD.le
+  set w := (Real.sqrt D)⁻¹ with hw
+  have hw0 : 0 < w := inv_pos.2 hs0
+  have hwD : w ^ 2 * D = 1 := by
+    have hne : Real.sqrt D ≠ 0 := hs0.ne.symm
+    calc w ^ 2 * D = w ^ 2 * Real.sqrt D ^ 2 := by rw [hsq]
+      _ = 1 := by rw [hw]; field_simp
+  refine ⟨(w * ((a - c) / 2), w * b), ⟨?_, w, -(w * ((a + c) / 2)), hw0, ?_⟩, ?_⟩
   · simp only
-    have : r ^ 2 ≠ 0 := by positivity
-    calc (d / r) ^ 2 + (b / r) ^ 2 = (d ^ 2 + b ^ 2) / r ^ 2 := by ring
-      _ = 1 := by rw [← hr2]; exact div_self this
+    nlinarith
   · ext i j
-    fin_cases i <;> fin_cases j <;> simp <;> field_simp <;> ring
-  · rintro ⟨x, y⟩ ⟨hn, s, t, hs, h⟩
-    obtain ⟨e1, e2, e3⟩ := entries a b c s t x y h
-    have hx : x = s * d := by rw [hd]; linarith
-    have hy : y = s * b := e2.symm
-    have hs2 : s ^ 2 * r ^ 2 = 1 := by
-      simp only at hn; rw [hx, hy] at hn; rw [hr2]; linarith [hn]
-    have hsr : s * r = 1 := by
-      have : (s * r) ^ 2 = 1 := by rw [mul_pow]; exact hs2
-      have hp : 0 < s * r := mul_pos hs hrpos
+    fin_cases i <;> fin_cases j <;> simp <;> ring
+  · rintro ⟨x, y⟩ ⟨hxy, s, t, hs, hm⟩
+    simp only at hxy hm
+    have h00 := congrFun (congrFun hm 0) 0
+    have h01 := congrFun (congrFun hm 0) 1
+    have h11 := congrFun (congrFun hm 1) 1
+    simp at h00 h01 h11
+    have hx : x = s * ((a - c) / 2) := by linarith
+    have hy : y = s * b := by linarith
+    have hsD : s ^ 2 * D = 1 := by
+      rw [hDdef]
+      rw [hx, hy] at hxy
       nlinarith
-    have hs' : s = 1 / r := by field_simp; linarith
-    simp only [Prod.mk.injEq]
-    constructor
-    · rw [hx, hs']; ring
-    · rw [hy, hs']; ring
-
-end OMA.S_mo_155850.Sol1
-
-open OMA.S_mo_155850.Sol1 in
-theorem OMA.solution : type_of% @OMA.S_mo_155850.main := key
+    have hsw : s = w := by
+      have h2 : s ^ 2 = w ^ 2 := by
+        have : (s ^ 2 - w ^ 2) * D = 0 := by linarith
+        rcases mul_eq_zero.1 this with h | h
+        · linarith
+        · linarith
+      nlinarith
+    rw [hx, hy, hsw]
