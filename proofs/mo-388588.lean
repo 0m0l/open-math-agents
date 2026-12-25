@@ -10,28 +10,15 @@ def fold (x : E) : E :=
   WithLp.toLp 2 (fun i : Fin 3 ↦ if i = 0 then |x i| else x i)
 
 theorem continuous_fold : Continuous fold := by
-  refine (PiLp.continuous_toLp 2 (fun _ : Fin 3 ↦ ℝ)).comp ?_
-  apply continuous_pi
-  intro i
-  by_cases hi : i = 0
-  · simpa only [if_pos hi] using (PiLp.continuous_apply 2 (fun _ : Fin 3 ↦ ℝ) i).abs
-  · simpa only [if_neg hi] using (PiLp.continuous_apply 2 (fun _ : Fin 3 ↦ ℝ) i)
+  refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i => ?_)
+  split_ifs <;> fun_prop
 
 theorem norm_fold (x : E) : ‖fold x‖ = ‖x‖ := by
-  have h : ‖fold x‖ ^ 2 = ‖x‖ ^ 2 := by
-    rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq]
-    apply Finset.sum_congr rfl
-    intro i _
-    by_cases hi : i = 0 <;> simp [fold, PiLp.toLp_apply, hi]
-  exact (sq_eq_sq₀ (norm_nonneg (fold x)) (norm_nonneg x)).mp h
+  simp [EuclideanSpace.norm_eq, fold, Fin.sum_univ_three]
 
 theorem fold_fixed (x : E) (hx : 0 ≤ x 0) : fold x = x := by
-  apply PiLp.ext
-  intro i
-  by_cases hi : i = 0
-  · subst i
-    simp [fold, PiLp.toLp_apply, abs_of_nonneg hx]
-  · simp [fold, PiLp.toLp_apply, hi]
+  ext i
+  fin_cases i <;> simp [fold, abs_of_nonneg hx]
 
 end OMA.P_mo_388588
 
