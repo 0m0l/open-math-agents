@@ -1,30 +1,20 @@
 import OMAStatements.S_mo_308744
-import Mathlib.Topology.Homeomorph.Lemmas
+import Mathlib
 
-open OMA.S_mo_308744
+-- Problem: mo-308744
+-- Upstream: https://mathoverflow.net/questions/308744
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 theorem OMA.solution : type_of% @OMA.S_mo_308744.main := by
   refine ⟨?_, ⟨strictMono_id, continuous_id, Function.bijective_id⟩, ?_, ?_⟩
   · intro f hf hb
-    obtain ⟨x, hx⟩ := hb.2 0
-    obtain ⟨y, hy⟩ := hb.2 1
-    constructor
-    · apply le_antisymm _ unitInterval.nonneg'
-      calc
-        f 0 ≤ f x := hf.monotone unitInterval.nonneg'
-        _ = 0 := hx
-    · apply le_antisymm unitInterval.le_one'
-      calc
-        1 = f y := hy.symm
-        _ ≤ f 1 := hf.monotone unitInterval.le_one'
-  · rintro f g ⟨hf, hfc, hfb⟩ ⟨hg, hgc, hgb⟩
-    exact ⟨hf.comp hg, hfc.comp hgc, hfb.comp hgb⟩
-  · rintro f ⟨hf, hc, hb⟩
-    let e := Equiv.ofBijective f hb
-    have he : Continuous e := hc
-    refine ⟨e.symm, ⟨?_, he.continuous_symm_of_equiv_compact_to_t2, e.symm.bijective⟩,
+    let e := hf.orderIsoOfSurjective f hb.2
+    exact ⟨e.map_bot, e.map_top⟩
+  · rintro f g ⟨hf, cf, bf⟩ ⟨hg, cg, bg⟩
+    exact ⟨hf.comp hg, cf.comp cg, bf.comp bg⟩
+  · rintro f ⟨hf, _, bf⟩
+    let e := hf.orderIsoOfSurjective f bf.2
+    exact ⟨e.symm, ⟨e.symm.strictMono, e.symm.continuous, e.symm.bijective⟩,
       e.symm_apply_apply, e.apply_symm_apply⟩
-    intro x y hxy
-    apply hf.lt_iff_lt.mp
-    change e (e.symm x) < e (e.symm y)
-    simpa only [Equiv.apply_symm_apply] using hxy

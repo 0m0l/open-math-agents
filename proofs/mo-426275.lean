@@ -1,23 +1,19 @@
 import OMAStatements.S_mo_426275
-import Mathlib.Data.Set.Insert
+import Mathlib
 
-open OMA.S_mo_426275
-
+/-- Player II answers a nonempty A with the singleton of a chosen element; the same choice strategy gives the required selector. -/
 theorem OMA.solution : type_of% @OMA.S_mo_426275.main := by
   intro X
-  have noWinI : ¬ ∃ A : Set X, ∀ σ : Set X → Set X, ¬ WinII A (σ A) := by
-    rintro ⟨A, h⟩
-    by_cases hA : A = ∅
-    · exact h (fun _ => ∅) (Or.inl hA)
-    · obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hA
-      exact h (fun _ => {x}) (Or.inr ⟨x, hx, rfl⟩)
-  refine ⟨noWinI, ?_⟩
-  rintro (h | ⟨σ, hσ⟩)
-  · exact (noWinI h).elim
-  · refine ⟨σ, ?_⟩
+  constructor
+  · rintro ⟨A, hA⟩
+    rcases Set.eq_empty_or_nonempty A with h | ⟨x, hx⟩
+    · exact hA (fun _ => ∅) (Or.inl h)
+    · exact hA (fun _ => {x}) (Or.inr ⟨x, hx, rfl⟩)
+  · intro _
+    classical
+    refine ⟨fun A => if h : A.Nonempty then {h.some} else ∅, ?_⟩
     intro A hA
-    rcases hσ A with h | ⟨x, hx, hσx⟩
-    · exact (Set.nonempty_iff_ne_empty.mp hA h).elim
-    · refine ⟨x, ⟨hx, hσx⟩, ?_⟩
-      intro y hy
-      exact Set.singleton_injective (hy.2.symm.trans hσx)
+    refine ⟨hA.some, ⟨hA.some_mem, by simp [hA]⟩, ?_⟩
+    rintro y ⟨_, hy⟩
+    simp only [hA, dif_pos] at hy
+    exact (Set.singleton_eq_singleton_iff.1 hy).symm
