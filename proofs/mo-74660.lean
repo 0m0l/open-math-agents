@@ -1,815 +1,635 @@
 import OMAStatements.S_mo_74660
 import Mathlib
 
-namespace OMA.P_mo_74660
+namespace OMA_H_S
+open OMA.S_mo_74660 Matrix
 
-open OMA.S_mo_74660
+def E (i j : Fin 16) : Matrix (Fin 16) (Fin 16) ℝ := Matrix.single i j 1
 
-private lemma finrank_soR (n : ℕ) : Module.finrank ℝ (soR n) = n * (n - 1) / 2 := by
-  let I := {p : Fin n × Fin n // p.1 < p.2}
-  let toMat : (I → ℝ) →ₗ[ℝ] Matrix (Fin n) (Fin n) ℝ :=
-    { toFun := fun v => Matrix.of fun i j =>
-        if h : i < j then v ⟨(i, j), h⟩
-        else if h' : j < i then -(v ⟨(j, i), h'⟩)
-        else 0
-      map_add' := fun u v => by
+/- invariance under unit-like operators -/
+lemma single_of (W : Submodule ℝ (Fin 15 → ℝ)) (v : Fin 15 → ℝ) (hv : v ∈ W) (j : Fin 15) (hj : v j ≠ 0)
+    (h : Pi.single j (v j) ∈ W) : Pi.single j (1:ℝ) ∈ W := by
+  have := W.smul_mem (v j)⁻¹ h
+  rwa [← Pi.single_smul, smul_eq_mul, inv_mul_cancel₀ hj] at this
+
+lemma top_of (W : Submodule ℝ (Fin 15 → ℝ)) (h : ∀ j, Pi.single j (1:ℝ) ∈ W) : W = ⊤ := by
+  rw [eq_top_iff]
+  intro v _
+  have : v = ∑ j, v j • Pi.single j (1:ℝ) := by
+    conv_lhs => rw [← Finset.univ_sum_single v]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [← Pi.single_smul, smul_eq_mul, mul_one]
+  rw [this]
+  exact W.sum_mem fun j _ => W.smul_mem _ (h j)
+
+lemma qa_single (a b : Fin 15) (v : Fin 15 → ℝ) :
+    quotAction (E a.succ b.succ) v = Pi.single a (v b) := by
+  funext i
+  unfold quotAction E
+  by_cases h : i = a
+  · subst h
+    simp [Matrix.single_apply, Fin.succ_inj]
+  · have h' : ¬ a = i := fun e => h e.symm
+    simp [Matrix.single_apply, Fin.succ_inj, h, h']
+
+lemma qa_sub (A B : Matrix (Fin 16) (Fin 16) ℝ) (v) :
+    quotAction (A - B) v = quotAction A v - quotAction B v := by
+  funext i
+  simp [quotAction, sub_mul, Finset.sum_sub_distrib]
+
+lemma so_irr (W : Submodule ℝ (Fin 15 → ℝ)) (hW : IsInvSub (rayStab (soR 16)) W) : W = ⊥ ∨ W = ⊤ := by
+  by_cases h0 : W = ⊥
+  · exact Or.inl h0
+  right
+  obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).1 h0
+  obtain ⟨k, hk⟩ := Function.ne_iff.1 hv0
+  have mem : ∀ a b : Fin 15, E a.succ b.succ - E b.succ a.succ ∈ rayStab (soR 16) := by
+    intro a b
+    refine ⟨?_, ?_⟩
+    · show (E a.succ b.succ - E b.succ a.succ).transpose = -(E a.succ b.succ - E b.succ a.succ)
+      simp [E, Matrix.transpose_sub, Matrix.transpose_single]
+    · intro i _
+      simp [E, Matrix.single_apply, Fin.succ_ne_zero]
+  have act : ∀ a b : Fin 15, ∀ u ∈ W, Pi.single a (u b) - Pi.single b (u a) ∈ W := by
+    intro a b u hu
+    have := hW _ (mem a b) u hu
+    rwa [qa_sub, qa_single, qa_single] at this
+  have step : ∀ a b c : Fin 15, a ≠ b → c ≠ a → c ≠ b → ∀ u ∈ W, Pi.single c (u b) ∈ W := by
+    intro a b c hab hca hcb u hu
+    have h1 := act a b u hu
+    have h2 := act c a _ h1
+    have e1 : (Pi.single a (u b) - Pi.single b (u a) : Fin 15 → ℝ) a = u b := by
+      simp [hab]
+    have e2 : (Pi.single a (u b) - Pi.single b (u a) : Fin 15 → ℝ) c = 0 := by
+      simp [hca, hcb]
+    rw [e1, e2] at h2
+    simpa using h2
+  have all : ∀ c, c ≠ k → Pi.single c (1:ℝ) ∈ W := by
+    intro c hc
+    have ex : ∀ k c : Fin 15, ∃ a : Fin 15, a ≠ k ∧ a ≠ c := by decide
+    obtain ⟨a, ha⟩ := ex k c
+    have := W.smul_mem (v k)⁻¹ (step a k c ha.1 (Ne.symm ha.2) hc v hv)
+    rwa [← Pi.single_smul, smul_eq_mul, inv_mul_cancel₀ hk] at this
+  refine top_of W fun j => ?_
+  by_cases hj : j = k
+  · subst hj
+    obtain ⟨c, hc⟩ := exists_ne j
+    have := act j c _ (all c hc)
+    simpa [hc, hc.symm] using this
+  · exact all j hj
+
+lemma sl_irr (W : Submodule ℝ (Fin 15 → ℝ)) (hW : IsInvSub (rayStab (slR 16)) W) : W = ⊥ ∨ W = ⊤ := by
+  by_cases h0 : W = ⊥
+  · exact Or.inl h0
+  right
+  obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).1 h0
+  obtain ⟨k, hk⟩ := Function.ne_iff.1 hv0
+  have mem : ∀ a b : Fin 15, a ≠ b → E a.succ b.succ ∈ rayStab (slR 16) := by
+    intro a b hab
+    refine ⟨?_, ?_⟩
+    · show Matrix.trace (E a.succ b.succ) = 0
+      exact Matrix.trace_single_eq_of_ne _ _ _ (fun h => hab (Fin.succ_inj.1 h))
+    · intro i _
+      simp [E, Matrix.single_apply, Fin.succ_ne_zero]
+  have all : ∀ c, c ≠ k → Pi.single c (1:ℝ) ∈ W := by
+    intro c hc
+    have := hW _ (mem c k hc) v hv
+    rw [qa_single] at this
+    have := W.smul_mem (v k)⁻¹ this
+    rwa [← Pi.single_smul, smul_eq_mul, inv_mul_cancel₀ hk] at this
+  refine top_of W fun j => ?_
+  by_cases hj : j = k
+  · subst hj
+    obtain ⟨c, hc⟩ := exists_ne j
+    have := hW _ (mem j c hc.symm) _ (all c hc)
+    rw [qa_single] at this
+    simpa using this
+  · exact all j hj
+
+def J := sympJ16
+
+/- sp: element J * S with S symmetric -/
+def σ (i : Fin 16) : Fin 16 := if h : i.1 < 8 then ⟨i.1+8, by omega⟩ else ⟨i.1-8, by omega⟩
+def ε (i : Fin 16) : ℝ := if i.1 < 8 then 1 else -1
+
+lemma J_eq (i j : Fin 16) : sympJ16 i j = if j = σ i then ε i else 0 := by
+  revert i j
+  intro i j
+  unfold sympJ16 σ ε
+  fin_cases i <;> fin_cases j <;> simp
+
+def M (a b : Fin 16) : Matrix (Fin 16) (Fin 16) ℝ := sympJ16 * (E a b + E b a)
+
+lemma JT : sympJ16.transpose = -sympJ16 := by
+  ext i j
+  simp only [Matrix.transpose_apply, Matrix.neg_apply, sympJ16, Matrix.of_apply]
+  split_ifs <;> first | omega | simp
+
+lemma JJ : sympJ16 * sympJ16 = -1 := by
+  ext i j
+  rw [Matrix.mul_apply]
+  simp only [J_eq, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, if_true, Matrix.neg_apply, Matrix.one_apply]
+  unfold σ ε
+  fin_cases i <;> fin_cases j <;> simp
+
+lemma M_sp (a b : Fin 16) : M a b ∈ sp16R := by
+  show (M a b).transpose * sympJ16 + sympJ16 * M a b = 0
+  have hS : (E a b + E b a).transpose = E a b + E b a := by
+    simp [E, Matrix.transpose_single, add_comm]
+  unfold M
+  rw [Matrix.transpose_mul, hS, JT, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc, ← Matrix.mul_assoc sympJ16, JJ]
+  simp
+
+lemma M_apply (a b i j : Fin 16) : M a b i j = ε i * ((if a = σ i ∧ b = j then 1 else 0) + (if b = σ i ∧ a = j then 1 else 0)) := by
+  unfold M
+  rw [Matrix.mul_apply]
+  simp only [J_eq, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, if_true]
+  simp [E, Matrix.single_apply]
+
+lemma M_ray (a b : Fin 16) (ha : a ≠ 0) (hb : b ≠ 0) : M a b ∈ rayStab sp16R := by
+  refine ⟨M_sp a b, fun i _ => ?_⟩
+  simp [M_apply, ha, hb]
+
+lemma M_eq (a b : Fin 16) : M a b = ε (σ a) • E (σ a) b + ε (σ b) • E (σ b) a := by
+  have key : ∀ a i : Fin 16, (a = σ i) ↔ (σ a = i) := by
+    unfold σ; decide
+  ext i j
+  rw [M_apply]
+  simp only [Matrix.add_apply, Matrix.smul_apply, E, Matrix.single_apply, key, smul_eq_mul, mul_add]
+  congr 1
+  · by_cases h : σ a = i ∧ b = j
+    · rw [if_pos h, h.1]
+    · simp [h]
+  · by_cases h : σ b = i ∧ a = j
+    · rw [if_pos h, h.1]
+    · simp [h]
+
+lemma qa_add (A B : Matrix (Fin 16) (Fin 16) ℝ) (v) :
+    quotAction (A + B) v = quotAction A v + quotAction B v := by
+  funext i
+  simp [quotAction, add_mul, Finset.sum_add_distrib]
+lemma qa_smul (c : ℝ) (A : Matrix (Fin 16) (Fin 16) ℝ) (v) :
+    quotAction (c • A) v = c • quotAction A v := by
+  funext i
+  simp [quotAction, mul_assoc, Finset.mul_sum]
+
+lemma sp_irr (W : Submodule ℝ (Fin 15 → ℝ)) (hW : IsInvSub (rayStab sp16R) W) :
+    W = ⊥ ∨ W = contactH14 ∨ W = ⊤ := by
+  by_cases h0 : W = ⊥
+  · exact Or.inl h0
+  right
+  obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).1 h0
+  obtain ⟨k, hk⟩ := Function.ne_iff.1 hv0
+  -- τ on Fin 15, away from 7
+  have tau : ∀ a : Fin 15, a ≠ 7 → ∃ a' : Fin 15, a' ≠ 7 ∧ σ a.succ = a'.succ ∧ σ a'.succ = a.succ := by
+    unfold σ; decide
+  have s7 : σ (7 : Fin 15).succ = 0 := by decide
+  have eps : ∀ i, ε i ≠ 0 := by
+    intro i; unfold ε; split_ifs <;> norm_num
+  have norm1 : ∀ (c : ℝ) (j : Fin 15), c ≠ 0 → Pi.single j c ∈ W → Pi.single j (1:ℝ) ∈ W := by
+    intro c j hc h
+    have := W.smul_mem c⁻¹ h
+    rwa [← Pi.single_smul, smul_eq_mul, inv_mul_cancel₀ hc] at this
+  have gen : ∀ a b : Fin 15, ∀ u ∈ W, quotAction (M a.succ b.succ) u ∈ W := fun a b u hu =>
+    hW _ (M_ray _ _ (Fin.succ_ne_zero _) (Fin.succ_ne_zero _)) u hu
+  have self : ∀ a a' : Fin 15, σ a.succ = a'.succ → ∀ u ∈ W, u a ≠ 0 → Pi.single a' (1:ℝ) ∈ W := by
+    intro a a' h u hu hua
+    have := gen a a u hu
+    rw [M_eq, qa_add, qa_smul, h, qa_single, ← two_smul ℝ, smul_smul, ← Pi.single_smul] at this
+    exact norm1 _ _ (mul_ne_zero (mul_ne_zero two_ne_zero (eps _)) hua) this
+  -- some basis vector other than 7
+  have start : ∃ p : Fin 15, p ≠ 7 ∧ Pi.single p (1:ℝ) ∈ W := by
+    by_cases h : ∃ a : Fin 15, a ≠ 7 ∧ v a ≠ 0
+    · obtain ⟨a, ha, hva⟩ := h
+      obtain ⟨a', ha', h1, _⟩ := tau a ha
+      exact ⟨a', ha', self a a' h1 v hv hva⟩
+    · push Not at h
+      have hk7 : k = 7 := by
+        by_contra hc; exact hk (h k hc)
+      subst hk7
+      refine ⟨0, by decide, ?_⟩
+      obtain ⟨a', ha', h1, h2⟩ := tau 0 (by decide)
+      have := gen a' 7 v hv
+      rw [M_eq, qa_add, qa_smul, qa_smul, h2, s7] at this
+      have z : quotAction (E 0 a'.succ) v = 0 := by
+        funext i
+        simp [quotAction, E, Matrix.single_apply, (Fin.succ_ne_zero i).symm]
+      rw [qa_single, z, smul_zero, add_zero, ← Pi.single_smul] at this
+      exact norm1 _ _ (mul_ne_zero (eps _) hk) this
+  obtain ⟨p, hp, hpW⟩ := start
+  have all : ∀ c : Fin 15, c ≠ 7 → Pi.single c (1:ℝ) ∈ W := by
+    intro c hc
+    obtain ⟨p', hp', h1, h2⟩ := tau p hp
+    have hp'W : Pi.single p' (1:ℝ) ∈ W := self p p' h1 _ hpW (by simp)
+    obtain ⟨c', hc', h3, h4⟩ := tau c hc
+    by_cases hcp : c = p
+    · rw [hcp]; exact hpW
+    by_cases hcp' : c = p'
+    · rw [hcp']; exact hp'W
+    have := gen c' p _ hpW
+    rw [M_eq, qa_add, qa_smul, qa_smul, h4, h1, qa_single, qa_single] at this
+    have z : (Pi.single p (1:ℝ) : Fin 15 → ℝ) c' = 0 := by
+      have : c' ≠ p := by
+        intro e
+        rw [e] at h3
+        have inj : Function.Injective σ := by unfold σ; decide
+        exact hcp' (Fin.succ_inj.1 (inj (h3.trans h2.symm)))
+      simp [this]
+    rw [z, Pi.single_eq_same, Pi.single_zero, smul_zero, add_zero, ← Pi.single_smul] at this
+    exact norm1 _ _ (by simpa using eps _) this
+  have le : contactH14 ≤ W := by
+    intro u hu
+    have hu7 : u 7 = 0 := hu
+    rw [← Finset.univ_sum_single u]
+    refine W.sum_mem fun j _ => ?_
+    by_cases hj : j = 7
+    · rw [hj, hu7, Pi.single_zero]; exact W.zero_mem
+    · have := W.smul_mem (u j) (all j hj)
+      rwa [← Pi.single_smul, smul_eq_mul, mul_one] at this
+  by_cases h : W ≤ contactH14
+  · exact Or.inl (le_antisymm h le)
+  right
+  obtain ⟨u, hu, hu7⟩ := SetLike.not_le_iff_exists.1 h
+  have hu7' : u 7 ≠ 0 := hu7
+  refine top_of W fun j => ?_
+  by_cases hj : j = 7
+  · subst hj
+    have h1 : u - Pi.single 7 (u 7) ∈ W := le (by show (u - Pi.single 7 (u 7) : Fin 15 → ℝ) 7 = 0; simp)
+    have := W.sub_mem hu h1
+    rw [sub_sub_cancel] at this
+    exact norm1 _ _ hu7' this
+  · exact all j hj
+
+lemma sp_inv : IsInvSub (rayStab sp16R) contactH14 := by
+  intro A hA v hv
+  have hv7 : v 7 = 0 := hv
+  show quotAction A v 7 = 0
+  unfold quotAction
+  refine Finset.sum_eq_zero fun j _ => ?_
+  by_cases hj : j = 7
+  · rw [hj, hv7, mul_zero]
+  have h : A.transpose * sympJ16 + sympJ16 * A = 0 := hA.1
+  have h' := congrFun (congrFun h 0) j.succ
+  rw [Matrix.add_apply, Matrix.mul_apply, Matrix.mul_apply] at h'
+  have e1 : ∑ x, A.transpose 0 x * sympJ16 x j.succ = 0 := by
+    refine Finset.sum_eq_zero fun x _ => ?_
+    by_cases hx : x = 0
+    · subst hx
+      have : sympJ16 0 j.succ = 0 := by
+        rw [J_eq, if_neg]
+        intro e
+        apply hj
+        apply Fin.succ_inj.1
+        rw [e]; decide
+      rw [this, mul_zero]
+    · rw [Matrix.transpose_apply, hA.2 x hx, zero_mul]
+  have e2 : ∑ x, sympJ16 0 x * A x j.succ = A (7 : Fin 15).succ j.succ := by
+    have : σ 0 = (7 : Fin 15).succ := by decide
+    simp [J_eq, this, ε]
+  rw [e1, e2, zero_add] at h'
+  have : A (7 : Fin 15).succ j.succ = 0 := h'
+  rw [this, zero_mul]
+
+lemma fr (S : Submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) {ι : Type*} [Fintype ι]
+    (L : Matrix (Fin n) (Fin n) ℝ →ₗ[ℝ] Matrix (Fin n) (Fin n) ℝ) (idx : ι → Fin n × Fin n)
+    (g : (ι → ℝ) →ₗ[ℝ] Matrix (Fin n) (Fin n) ℝ) (hg : ∀ x, g x ∈ S)
+    (h1 : ∀ A ∈ S, g (fun p => L A (idx p).1 (idx p).2) = A) (h2 : ∀ x p, L (g x) (idx p).1 (idx p).2 = x p) :
+    Module.finrank ℝ S = Fintype.card ι := by
+  let e : S ≃ₗ[ℝ] (ι → ℝ) :=
+    { toFun := fun A p => L A.1 (idx p).1 (idx p).2
+      map_add' := fun a b => by funext p; simp
+      map_smul' := fun c a => by funext p; simp
+      invFun := fun x => ⟨g x, hg x⟩
+      left_inv := fun A => Subtype.ext (h1 A.1 A.2)
+      right_inv := fun x => funext (h2 x) }
+  rw [e.finrank_eq, Module.finrank_fintype_fun_eq_card]
+
+set_option maxRecDepth 100000 in
+lemma so_dim (n : ℕ) : Module.finrank ℝ (soR n) = Fintype.card {p : Fin n × Fin n // p.1 < p.2} := by
+  refine fr (soR n) LinearMap.id Subtype.val
+    { toFun := fun x => Matrix.of fun i j => if h : i < j then x ⟨(i,j), h⟩ else if h' : j < i then -x ⟨(j,i), h'⟩ else 0
+      map_add' := fun x y => by
         ext i j; simp only [Matrix.of_apply, Matrix.add_apply, Pi.add_apply]; split_ifs <;> ring
-      map_smul' := fun c v => by
-        ext i j; simp only [Matrix.of_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul,
-          RingHom.id_apply]; split_ifs <;> ring }
-  have hmem : ∀ v : I → ℝ, toMat v ∈ soR n := by
-    intro v; change (toMat v).transpose = -(toMat v)
+      map_smul' := fun c x => by
+        ext i j; simp only [Matrix.of_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; split_ifs <;> ring }
+    ?_ ?_ ?_
+  · intro x
+    show Matrix.transpose _ = -_
     ext i j
-    simp only [Matrix.transpose_apply, Matrix.neg_apply, toMat, LinearMap.coe_mk, AddHom.coe_mk,
-      Matrix.of_apply]
-    rcases lt_trichotomy i j with hlt | rfl | hgt
-    · simp [hlt, not_lt_of_gt hlt]
-    · simp
-    · simp [hgt, not_lt_of_gt hgt]
-  have hinj : Function.Injective (toMat.codRestrict (soR n) hmem) := by
-    intro u v h
-    have hm := congrArg Subtype.val h
-    funext ⟨⟨i, j⟩, hij⟩
-    have := congrFun (congrFun hm i) j
-    simpa [toMat, hij] using this
-  have hsurj : Function.Surjective (toMat.codRestrict (soR n) hmem) := by
-    rintro ⟨A, hA⟩
-    refine ⟨fun x => A x.1.1 x.1.2, Subtype.ext ?_⟩
+    simp only [Matrix.transpose_apply, Matrix.neg_apply, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply]
+    rcases lt_trichotomy i j with h | h | h
+    · simp [h, not_lt_of_gt h]
+    · subst h; simp
+    · simp [h, not_lt_of_gt h]
+  · intro A hA
+    have hA' : A.transpose = -A := hA
+    have s : ∀ i j, A j i = -A i j := fun i j => by
+      have := congrFun (congrFun hA' i) j; simpa using this
     ext i j
-    simp only [toMat, LinearMap.codRestrict_apply, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply]
-    have hij := congrFun (congrFun hA j) i
-    simp only [Matrix.transpose_apply, Matrix.neg_apply] at hij
-    rcases lt_trichotomy i j with hlt | rfl | hgt
-    · simp [hlt]
-    · simp only [lt_irrefl, ↓reduceDIte]; linarith
-    · simp [hgt, not_lt_of_gt hgt, hij]
-  let e : (I → ℝ) ≃ₗ[ℝ] soR n := LinearEquiv.ofBijective _ ⟨hinj, hsurj⟩
-  rw [← e.finrank_eq, Module.finrank_pi]
-  have hcard : Fintype.card I = (Finset.univ.powersetCard 2 : Finset (Finset (Fin n))).card := by
-    rw [← Fintype.card_coe]
-    refine Fintype.card_of_bijective (f := fun x : I => (⟨{x.1.1, x.1.2}, by
-      simp [Finset.mem_powersetCard, Finset.card_pair x.2.ne]⟩ :
-      {s : Finset (Fin n) // s ∈ Finset.univ.powersetCard 2})) ⟨?_, ?_⟩
-    · rintro ⟨⟨a, b⟩, hab⟩ ⟨⟨c, d⟩, hcd⟩ h
-      have hs : ({a, b} : Finset (Fin n)) = {c, d} := congrArg Subtype.val h
-      have ha : a = c ∨ a = d := by
-        have := Finset.mem_insert_self a {b}; rw [hs] at this; simpa using this
-      have hb : b = c ∨ b = d := by
-        have : b ∈ ({a, b} : Finset (Fin n)) := by simp
-        rw [hs] at this; simpa using this
-      have hac : a = c ∧ b = d := by
-        rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
-        · exact absurd hab (lt_irrefl _)
-        · exact ⟨rfl, rfl⟩
-        · exact absurd (lt_trans hab hcd) (lt_irrefl _)
-        · exact absurd hab (lt_irrefl _)
-      exact Subtype.ext (Prod.ext hac.1 hac.2)
-    · rintro ⟨s, hs⟩
-      rw [Finset.mem_powersetCard] at hs
-      obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hs.2
-      rcases lt_or_gt_of_ne hab with hlt | hgt
-      · exact ⟨⟨(a, b), hlt⟩, Subtype.ext rfl⟩
-      · exact ⟨⟨(b, a), hgt⟩, Subtype.ext (Finset.pair_comm b a)⟩
-  have hch := Finset.card_powersetCard 2 (Finset.univ : Finset (Fin n))
-  rw [Finset.card_univ, Fintype.card_fin] at hch
-  rw [hcard, hch, Nat.choose_two_right]
+    simp only [LinearMap.id_apply, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply]
+    rcases lt_trichotomy i j with h | h | h
+    · simp [h]
+    · subst h
+      have := s i i
+      simp; linarith
+    · simp [h, not_lt_of_gt h, s j i]
+  · intro x ⟨⟨i, j⟩, h⟩
+    simp only [LinearMap.id_apply, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply]
+    rw [dif_pos (show i < j from h)]
 
-private lemma finrank_rayStab_so16 : Module.finrank ℝ (rayStab (soR 16)) = 105 := by
-  let toMat : soR 15 →ₗ[ℝ] Matrix (Fin 16) (Fin 16) ℝ :=
-    { toFun := fun A => Matrix.of fun i j =>
-        if hi : i = 0 then 0 else if hj : j = 0 then 0
-        else A.1 (i.pred hi) (j.pred hj)
-      map_add' := fun A B => by
-        ext i j; simp only [Matrix.of_apply, Matrix.add_apply, Submodule.coe_add]
-        split_ifs <;> simp
-      map_smul' := fun c A => by
-        ext i j; simp only [Matrix.of_apply, Matrix.smul_apply, Submodule.coe_smul,
-          RingHom.id_apply, smul_eq_mul]
-        split_ifs <;> simp }
-  have hmem : ∀ A : soR 15, toMat A ∈ rayStab (soR 16) := by
-    intro A; refine ⟨?_, fun i hi => by simp [toMat, hi]⟩
-    change (toMat A).transpose = -(toMat A)
-    ext i j
-    simp only [Matrix.transpose_apply, Matrix.neg_apply, toMat, LinearMap.coe_mk, AddHom.coe_mk,
-      Matrix.of_apply]
-    by_cases hi : i = 0 <;> by_cases hj : j = 0 <;> simp [hi, hj]
-    have := congrFun (congrFun A.2 (i.pred hi)) (j.pred hj)
-    simpa [Matrix.transpose_apply, Matrix.neg_apply] using this
-  have hinj : Function.Injective (toMat.codRestrict _ hmem) := by
-    intro A B h
-    have hm := congrArg Subtype.val h
-    apply Subtype.ext; ext i j
-    have := congrFun (congrFun hm i.succ) j.succ
-    simpa [toMat, Fin.succ_ne_zero, Fin.pred_succ] using this
-  have hsurj : Function.Surjective (toMat.codRestrict _ hmem) := by
-    rintro ⟨M, hM_so, hM_col⟩
-    let A : Matrix (Fin 15) (Fin 15) ℝ := Matrix.of fun i j => M i.succ j.succ
-    have hA : A ∈ soR 15 := by
-      change A.transpose = -A; ext i j
-      have := congrFun (congrFun hM_so i.succ) j.succ
-      simpa [A, Matrix.transpose_apply, Matrix.neg_apply] using this
-    refine ⟨⟨A, hA⟩, Subtype.ext ?_⟩
-    ext i j
-    simp only [toMat, LinearMap.codRestrict_apply, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply, A]
-    by_cases hi : i = 0
-    · subst hi; simp only [dif_pos rfl]
-      by_cases hj : j = 0
-      · subst hj
-        have h00 := congrFun (congrFun hM_so 0) 0
-        simp only [Matrix.transpose_apply, Matrix.neg_apply] at h00
-        simp; linarith
-      · have h1 := congrFun (congrFun hM_so j) 0
-        simp only [Matrix.transpose_apply, Matrix.neg_apply, hM_col j hj, neg_zero] at h1
-        exact h1.symm
-    · by_cases hj : j = 0
-      · subst hj; simp [hi, hM_col i hi]
-      · simp [hi, hj, Fin.succ_pred]
-  let e : soR 15 ≃ₗ[ℝ] rayStab (soR 16) := LinearEquiv.ofBijective _ ⟨hinj, hsurj⟩
-  rw [← e.finrank_eq, finrank_soR 15]
-
-private lemma finrank_sl16 : Module.finrank ℝ (slR 16) = 255 := by
-  have hsurj : Function.Surjective (Matrix.traceLinearMap (Fin 16) ℝ ℝ) := fun c =>
-    ⟨Matrix.single 0 0 c, by
-      simp [Matrix.traceLinearMap_apply, Matrix.trace, Matrix.diag, Matrix.single_apply]⟩
-  have hr := LinearMap.finrank_range_add_finrank_ker (Matrix.traceLinearMap (Fin 16) ℝ ℝ)
-  rw [LinearMap.range_eq_top.mpr hsurj, finrank_top, Module.finrank_self,
-      Module.finrank_matrix, Fintype.card_fin, Module.finrank_self, mul_one] at hr
-  change Module.finrank ℝ (LinearMap.ker (Matrix.traceLinearMap (Fin 16) ℝ ℝ)) = 255; omega
-
-private lemma finrank_rayStab_sl16 : Module.finrank ℝ (rayStab (slR 16)) = 240 := by
-  let φ : slR 16 →ₗ[ℝ] (Fin 15 → ℝ) :=
-    { toFun := fun A i => A.1 i.succ 0
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
-  have hsurj : Function.Surjective φ := fun v => by
-    let M : Matrix (Fin 16) (Fin 16) ℝ := Matrix.of fun i j =>
-      if h : j = 0 ∧ i ≠ 0 then v (i.pred h.2) else 0
-    have htr : M ∈ slR 16 := by
-      change M.trace = 0; apply Finset.sum_eq_zero; intro i _
-      simp only [M, Matrix.diag, Matrix.of_apply]
-      rw [dif_neg (fun h : i = 0 ∧ i ≠ 0 => h.2 h.1)]
-    refine ⟨⟨M, htr⟩, ?_⟩
-    funext i
-    change M i.succ 0 = v i
-    simp [M, Fin.succ_ne_zero, Fin.pred_succ]
-  have hr := LinearMap.finrank_range_add_finrank_ker φ
-  rw [LinearMap.range_eq_top.mpr hsurj, finrank_top, Module.finrank_pi, Fintype.card_fin,
-      finrank_sl16] at hr
-  let e : LinearMap.ker φ ≃ₗ[ℝ] rayStab (slR 16) :=
-    { toFun := fun A => ⟨A.1.1, A.1.2, fun i hi => by
-        have hker : φ A.1 = 0 := LinearMap.mem_ker.mp A.2
-        have h := congrFun hker (i.pred hi)
-        change A.1.1 (i.pred hi).succ 0 = 0 at h
-        rw [Fin.succ_pred] at h; exact h⟩
-      invFun := fun A => ⟨⟨A.1, A.2.1⟩, funext fun i => A.2.2 i.succ (Fin.succ_ne_zero i)⟩
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
-  rw [← e.finrank_eq]; omega
-
-private lemma sympJ16_cond (A : Matrix (Fin 16) (Fin 16) ℝ) (i j : Fin 16) :
-    (A.transpose * sympJ16 + sympJ16 * A) i j = 0 ↔
-    (if hi : i.1 < 8 then A ⟨i.1 + 8, by omega⟩ j else -A ⟨i.1 - 8, by omega⟩ j) +
-    (if hj : j.1 < 8 then -A ⟨j.1 + 8, by omega⟩ i else A ⟨j.1 - 8, by omega⟩ i) = 0 := by
-  have hsum1 : ∑ k : Fin 16, A k i * sympJ16 k j =
-      if hj : j.1 < 8 then -A ⟨j.1 + 8, by omega⟩ i else A ⟨j.1 - 8, by omega⟩ i := by
-    split_ifs with hj
-    · rw [Finset.sum_eq_single ⟨j.1 + 8, by omega⟩]
-      · simp [sympJ16, show ¬ (j.1 + 8 + 8 = j.1) by omega]
-      · intro k _ hk; simp only [sympJ16, Matrix.of_apply]
-        simp [show ¬ (k.1 + 8 = j.1) by omega, show ¬ (j.1 + 8 = k.1) from fun h => hk (Fin.ext h.symm)]
-      · simp
-    · rw [Finset.sum_eq_single ⟨j.1 - 8, by omega⟩]
-      · simp [sympJ16, show j.1 - 8 + 8 = j.1 by omega]
-      · intro k _ hk; simp only [sympJ16, Matrix.of_apply]
-        simp [show ¬ (k.1 + 8 = j.1) from fun h => hk (Fin.ext (by dsimp; omega)),
-          show ¬ (j.1 + 8 = k.1) by omega]
-      · simp
-  have hsum2 : ∑ k : Fin 16, sympJ16 i k * A k j =
-      if hi : i.1 < 8 then A ⟨i.1 + 8, by omega⟩ j else -A ⟨i.1 - 8, by omega⟩ j := by
-    split_ifs with hi
-    · rw [Finset.sum_eq_single ⟨i.1 + 8, by omega⟩]
-      · simp [sympJ16]
-      · intro k _ hk; simp only [sympJ16, Matrix.of_apply]
-        simp [show ¬ (i.1 + 8 = k.1) from fun h => hk (Fin.ext h.symm), show ¬ (k.1 + 8 = i.1) by omega]
-      · simp
-    · rw [Finset.sum_eq_single ⟨i.1 - 8, by omega⟩]
-      · simp [sympJ16, show ¬ (i.1 + 8 = i.1 - 8) by omega, show i.1 - 8 + 8 = i.1 by omega]
-      · intro k _ hk; simp only [sympJ16, Matrix.of_apply]
-        simp [show ¬ (i.1 + 8 = k.1) by omega,
-          show ¬ (k.1 + 8 = i.1) from fun h => hk (Fin.ext (by dsimp; omega))]
-      · simp
-  simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply, hsum1, hsum2]
-  rw [add_comm]
-
-private lemma finrank_sp16R : Module.finrank ℝ sp16R = 136 := by
-  let I := (Fin 8 × Fin 8) ⊕ ({p : Fin 8 × Fin 8 // p.1 ≤ p.2} ⊕ {p : Fin 8 × Fin 8 // p.1 ≤ p.2})
-  have hle8 : Fintype.card {p : Fin 8 × Fin 8 // p.1 ≤ p.2} = 36 := by
-    rw [Fintype.card_subtype]; decide
-  have hcard : Fintype.card I = 136 := by
-    simp only [I, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, hle8]
-  let toMat : (I → ℝ) →ₗ[ℝ] Matrix (Fin 16) (Fin 16) ℝ :=
-    { toFun := fun v => Matrix.of fun i j =>
-        if hi : i.1 < 8 then
-          if hj : j.1 < 8 then v (Sum.inl (⟨i.1, hi⟩, ⟨j.1, hj⟩))
-          else
-            let a : Fin 8 := ⟨i.1, hi⟩; let b : Fin 8 := ⟨j.1 - 8, by omega⟩
-            if h : a ≤ b then v (Sum.inr (Sum.inl ⟨(a, b), h⟩))
-            else v (Sum.inr (Sum.inl ⟨(b, a), le_of_not_ge h⟩))
-        else
-          if hj : j.1 < 8 then
-            let a : Fin 8 := ⟨i.1 - 8, by omega⟩; let b : Fin 8 := ⟨j.1, hj⟩
-            if h : a ≤ b then v (Sum.inr (Sum.inr ⟨(a, b), h⟩))
-            else v (Sum.inr (Sum.inr ⟨(b, a), le_of_not_ge h⟩))
-          else -(v (Sum.inl (⟨j.1 - 8, by omega⟩, ⟨i.1 - 8, by omega⟩)))
-      map_add' := fun u v => by
+set_option maxRecDepth 100000 in
+lemma soStab_dim : Module.finrank ℝ (rayStab (soR 16)) = Fintype.card {p : Fin 16 × Fin 16 // p.1 < p.2 ∧ p.1 ≠ 0} := by
+  refine fr (rayStab (soR 16)) LinearMap.id Subtype.val
+    { toFun := fun x => Matrix.of fun i j => if h : i < j ∧ i ≠ 0 then x ⟨(i,j), h⟩ else if h' : j < i ∧ j ≠ 0 then -x ⟨(j,i), h'⟩ else 0
+      map_add' := fun x y => by
         ext i j; simp only [Matrix.of_apply, Matrix.add_apply, Pi.add_apply]; split_ifs <;> ring
-      map_smul' := fun c v => by
-        ext i j; simp only [Matrix.of_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul,
-          RingHom.id_apply]; split_ifs <;> ring }
-  have hmem : ∀ v : I → ℝ, toMat v ∈ sp16R := by
-    intro v; change (toMat v).transpose * sympJ16 + sympJ16 * toMat v = 0
-    ext i j
-    change ((toMat v).transpose * sympJ16 + sympJ16 * toMat v) i j = 0
-    rw [sympJ16_cond]
-    simp only [toMat, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply]
-    by_cases hi : i.1 < 8 <;> by_cases hj : j.1 < 8
-    · have ni : ¬ (i.1 + 8 < 8) := by omega
-      have nj : ¬ (j.1 + 8 < 8) := by omega
-      simp only [dif_pos hi, dif_pos hj, dif_neg ni, dif_neg nj]
-      have h1 : i.1 + 8 - 8 = i.1 := by omega
-      have h2 : j.1 + 8 - 8 = j.1 := by omega
-      simp only [h1, h2]
-      rcases lt_trichotomy (⟨i.1, hi⟩ : Fin 8) ⟨j.1, hj⟩ with hlt | heq | hgt
-      · simp only [dif_pos (le_of_lt hlt), dif_neg (not_le_of_gt hlt)]; ring
-      · simp only [heq]; ring
-      · simp only [dif_neg (not_le_of_gt hgt), dif_pos (le_of_lt hgt)]; ring
-    · have ni : ¬ (i.1 + 8 < 8) := by omega
-      have pj : j.1 - 8 < 8 := by omega
-      simp only [dif_pos hi, dif_neg hj, dif_neg ni, dif_pos pj]
-      have h1 : i.1 + 8 - 8 = i.1 := by omega
-      simp only [h1]
-      ring
-    · have pi : i.1 - 8 < 8 := by omega
-      have nj : ¬ (j.1 + 8 < 8) := by omega
-      simp only [dif_neg hi, dif_pos hj, dif_pos pi, dif_neg nj]
-      have h2 : j.1 + 8 - 8 = j.1 := by omega
-      simp only [h2]
-      ring
-    · have pi : i.1 - 8 < 8 := by omega
-      have pj : j.1 - 8 < 8 := by omega
-      simp only [dif_neg hi, dif_neg hj, dif_pos pi, dif_pos pj]
-      rcases lt_trichotomy (⟨i.1 - 8, pi⟩ : Fin 8) ⟨j.1 - 8, pj⟩ with hlt | heq | hgt
-      · simp only [dif_pos (le_of_lt hlt), dif_neg (not_le_of_gt hlt)]; ring
-      · simp only [heq]; ring
-      · simp only [dif_neg (not_le_of_gt hgt), dif_pos (le_of_lt hgt)]; ring
-  have hinj : Function.Injective (toMat.codRestrict sp16R hmem) := by
-    intro u v h
-    have hm := congrArg Subtype.val h
-    funext x
-    rcases x with ⟨a, b⟩ | (⟨⟨a, b⟩, hab⟩ | ⟨⟨a, b⟩, hab⟩)
-    · have := congrFun (congrFun hm ⟨a.1, by omega⟩) ⟨b.1, by omega⟩
-      simpa [toMat, a.isLt, b.isLt] using this
-    · have := congrFun (congrFun hm ⟨a.1, by omega⟩) ⟨b.1 + 8, by omega⟩
-      have hnb : ¬ (b.1 + 8 < 8) := by omega
-      simpa [toMat, a.isLt, hnb, hab] using this
-    · have := congrFun (congrFun hm ⟨a.1 + 8, by omega⟩) ⟨b.1, by omega⟩
-      have hna : ¬ (a.1 + 8 < 8) := by omega
-      simpa [toMat, hna, b.isLt, hab] using this
-  have hsurj : Function.Surjective (toMat.codRestrict sp16R hmem) := by
-    rintro ⟨A, hA⟩
-    let v : I → ℝ := fun x =>
-      match x with
-      | Sum.inl (a, b) => A ⟨a.1, by omega⟩ ⟨b.1, by omega⟩
-      | Sum.inr (Sum.inl ⟨(a, b), _⟩) => A ⟨a.1, by omega⟩ ⟨b.1 + 8, by omega⟩
-      | Sum.inr (Sum.inr ⟨(a, b), _⟩) => A ⟨a.1 + 8, by omega⟩ ⟨b.1, by omega⟩
-    refine ⟨v, Subtype.ext ?_⟩
-    ext i j
-    simp only [toMat, LinearMap.codRestrict_apply, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply]
-    by_cases hi : i.1 < 8 <;> by_cases hj : j.1 < 8
-    · simp [hi, hj, v]
-    · simp only [dif_pos hi, dif_neg hj]; split_ifs with hle
-      · simp [v, show j.1 - 8 + 8 = j.1 by omega]
-      · have h := (sympJ16_cond A ⟨i.1 + 8, by omega⟩ j).mp (congrFun (congrFun hA _) _)
-        have ni : ¬ (i.1 + 8 < 8) := by omega
-        simp only [dif_neg ni, dif_neg hj] at h
-        have hidx : (⟨i.1 + 8 - 8, by omega⟩ : Fin 16) = i := Fin.ext (by dsimp; omega)
-        simp only [hidx] at h
-        simp only [v]; linarith
-    · simp only [dif_neg hi, dif_pos hj]; split_ifs with hle
-      · simp [v, show i.1 - 8 + 8 = i.1 by omega]
-      · have h := (sympJ16_cond A ⟨i.1 - 8, by omega⟩ j).mp (congrFun (congrFun hA _) _)
-        have pi : i.1 - 8 < 8 := by omega
-        simp only [dif_pos pi, dif_pos hj] at h
-        have hidx : (⟨i.1 - 8 + 8, by omega⟩ : Fin 16) = i := Fin.ext (by dsimp; omega)
-        simp only [hidx] at h
-        simp only [v]; linarith
-    · simp only [dif_neg hi, dif_neg hj]
-      have h := (sympJ16_cond A ⟨i.1 - 8, by omega⟩ j).mp (congrFun (congrFun hA _) _)
-      have pi : i.1 - 8 < 8 := by omega
-      simp only [dif_pos pi, dif_neg hj] at h
-      have hidx : (⟨i.1 - 8 + 8, by omega⟩ : Fin 16) = i := Fin.ext (by dsimp; omega)
-      simp only [hidx] at h
-      simp only [v]; linarith
-  let e : (I → ℝ) ≃ₗ[ℝ] sp16R := LinearEquiv.ofBijective _ ⟨hinj, hsurj⟩
-  rw [← e.finrank_eq, Module.finrank_pi, hcard]
-
-private lemma finrank_rayStab_sp16R : Module.finrank ℝ (rayStab sp16R) = 121 := by
-  let φ : sp16R →ₗ[ℝ] (Fin 15 → ℝ) :=
-    { toFun := fun A i => A.1 i.succ 0
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
-  have hsurj : Function.Surjective φ := fun v => by
-    let M : Matrix (Fin 16) (Fin 16) ℝ := Matrix.of fun i j =>
-      if h1 : j.1 = 0 ∧ 0 < i.1 then v ⟨i.1 - 1, by omega⟩
-      else if h2 : i.1 = 8 ∧ 8 < j.1 then -v ⟨j.1 - 9, by omega⟩
-      else if h3 : i.1 = 8 ∧ 0 < j.1 ∧ j.1 < 8 then v ⟨j.1 + 7, by omega⟩
-      else 0
-    have hsp : M ∈ sp16R := by
-      change M.transpose * sympJ16 + sympJ16 * M = 0
+      map_smul' := fun c x => by
+        ext i j; simp only [Matrix.of_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; split_ifs <;> ring }
+    ?_ ?_ ?_
+  · intro x
+    refine ⟨?_, ?_⟩
+    · show Matrix.transpose _ = -_
       ext i j
-      change (M.transpose * sympJ16 + sympJ16 * M) i j = 0
-      rw [sympJ16_cond]
-      simp only [M, Matrix.of_apply]
-      by_cases hi : i.1 < 8 <;> by_cases hj : j.1 < 8
-      · simp only [dif_pos hi, dif_pos hj]
-        split_ifs <;> (first | (ring; done) | (exfalso; omega) |
-          (simp only [sub_eq_zero, add_neg_eq_zero, neg_add_eq_zero, neg_neg];
-            exact congrArg v (by simp only [Fin.mk.injEq]; omega)))
-      · simp only [dif_pos hi, dif_neg hj]
-        split_ifs <;> (first | (ring; done) | (exfalso; omega) |
-          (simp only [sub_eq_zero, add_neg_eq_zero, neg_add_eq_zero, neg_neg];
-            exact congrArg v (by simp only [Fin.mk.injEq]; omega)))
-      · simp only [dif_neg hi, dif_pos hj]
-        split_ifs <;> (first | (ring; done) | (exfalso; omega) |
-          (simp only [sub_eq_zero, add_neg_eq_zero, neg_add_eq_zero, neg_neg];
-            exact congrArg v (by simp only [Fin.mk.injEq]; omega)))
-      · simp only [dif_neg hi, dif_neg hj]
-        split_ifs <;> (first | (ring; done) | (exfalso; omega) |
-          (simp only [sub_eq_zero, add_neg_eq_zero, neg_add_eq_zero, neg_neg];
-            exact congrArg v (by simp only [Fin.mk.injEq]; omega)))
-    refine ⟨⟨M, hsp⟩, ?_⟩
-    funext i
-    change (if h : (0 : Fin 16).1 = 0 ∧ 0 < i.succ.1 then v ⟨i.succ.1 - 1, by omega⟩
-      else if h2 : i.succ.1 = 8 ∧ 8 < (0 : Fin 16).1 then -v ⟨(0 : Fin 16).1 - 9, by omega⟩
-      else if h3 : i.succ.1 = 8 ∧ 0 < (0 : Fin 16).1 ∧ (0 : Fin 16).1 < 8 then v ⟨(0 : Fin 16).1 + 7, by omega⟩
-      else 0) = v i
-    rw [dif_pos ⟨rfl, by simp⟩]
-    exact congrArg v (Fin.ext (by simp))
-  have hr := LinearMap.finrank_range_add_finrank_ker φ
-  rw [LinearMap.range_eq_top.mpr hsurj, finrank_top, Module.finrank_pi, Fintype.card_fin,
-      finrank_sp16R] at hr
-  let e : LinearMap.ker φ ≃ₗ[ℝ] rayStab sp16R :=
-    { toFun := fun A => ⟨A.1.1, A.1.2, fun i hi => by
-        have hker : φ A.1 = 0 := LinearMap.mem_ker.mp A.2
-        have h := congrFun hker (i.pred hi)
-        change A.1.1 (i.pred hi).succ 0 = 0 at h
-        rw [Fin.succ_pred] at h; exact h⟩
-      invFun := fun A => ⟨⟨A.1, A.2.1⟩, funext fun i => A.2.2 i.succ (Fin.succ_ne_zero i)⟩
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
-  rw [← e.finrank_eq]; omega
+      simp only [Matrix.transpose_apply, Matrix.neg_apply, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply]
+      rcases lt_trichotomy i j with h | h | h
+      · simp only [h, not_lt_of_gt h, true_and, false_and, dif_neg, not_false_eq_true]
+        split_ifs <;> simp
+      · subst h; simp
+      · simp only [h, not_lt_of_gt h, true_and, false_and, dif_neg, not_false_eq_true]
+        split_ifs <;> simp
+    · intro i hi
+      simp [hi]
+  · intro A ⟨hA, h0⟩
+    have hA' : A.transpose = -A := hA
+    have s : ∀ i j, A j i = -A i j := fun i j => by
+      have := congrFun (congrFun hA' i) j; simpa using this
+    have z : ∀ i, A i 0 = 0 := fun i => by
+      by_cases hi : i = 0
+      · subst hi; have := s 0 0; linarith
+      · exact h0 i hi
+    have z' : ∀ j, A 0 j = 0 := fun j => by rw [s j 0, z, neg_zero]
+    ext i j
+    simp only [LinearMap.id_apply, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply]
+    split_ifs with h h'
+    · rfl
+    · exact (s j i).symm
+    · rcases lt_trichotomy i j with l | l | l
+      · have : i = 0 := by
+          by_contra c; exact h ⟨l, c⟩
+        rw [this, z']
+      · subst l; have := s i i; linarith
+      · have : j = 0 := by
+          by_contra c; exact h' ⟨l, c⟩
+        rw [this, z]
+  · intro x ⟨⟨i, j⟩, h⟩
+    simp only [LinearMap.id_apply, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply]
+    rw [dif_pos (show i < j ∧ i ≠ 0 from h)]
 
--- 2. Octonionic Heisenberg Lie algebra
-private lemma heis_skew (x y : (Fin 8 → ℝ) × (Fin 7 → ℝ)) :
-    heisBracket x y = -heisBracket y x := by
-  apply Prod.ext
-  · simp [heisBracket]
-  · funext k
-    simp only [heisBracket, Prod.snd_neg, Pi.neg_apply]
-    fin_cases k <;> simp [octMul, octConj, quatMul, quatConj] <;> ring
+/- traceless matrices with a set of zero entries -/
+lemma tl_dim (S : Submodule ℝ (Matrix (Fin 16) (Fin 16) ℝ)) (P : Fin 16 × Fin 16 → Prop) [DecidablePred P]
+    (hP : ∀ i, P (i,i))
+    (hS : ∀ A, A ∈ S ↔ Matrix.trace A = 0 ∧ ∀ i j, ¬ P (i,j) → A i j = 0) :
+    Module.finrank ℝ S = Fintype.card {p : Fin 16 × Fin 16 // P p ∧ p ≠ (0,0)} := by
+  let g : ({p : Fin 16 × Fin 16 // P p ∧ p ≠ (0,0)} → ℝ) →ₗ[ℝ] Matrix (Fin 16) (Fin 16) ℝ :=
+    { toFun := fun x => Matrix.of fun i j =>
+        if h : P (i,j) ∧ (i,j) ≠ (0,0) then x ⟨(i,j), h⟩
+        else if (i,j) = (0,0) then -∑ k : Fin 15, x ⟨(k.succ,k.succ), hP _, by simp [Fin.succ_ne_zero]⟩ else 0
+      map_add' := fun x y => by
+        ext i j
+        simp only [Matrix.of_apply, Matrix.add_apply, Pi.add_apply, Finset.sum_add_distrib]
+        split_ifs <;> ring
+      map_smul' := fun c x => by
+        ext i j
+        simp only [Matrix.of_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, ← Finset.mul_sum]
+        split_ifs <;> ring }
+  have gd : ∀ x (k : Fin 15), g x k.succ k.succ = x ⟨(k.succ,k.succ), hP _, by simp [Fin.succ_ne_zero]⟩ := by
+    intro x k
+    show dite _ _ _ = _
+    rw [dif_pos]
+  have g0 : ∀ x, g x 0 0 = -∑ k : Fin 15, x ⟨(k.succ,k.succ), hP _, by simp [Fin.succ_ne_zero]⟩ := by
+    intro x
+    show dite _ _ _ = _
+    rw [dif_neg (by simp), if_pos rfl]
+  refine fr S LinearMap.id Subtype.val g ?_ ?_ ?_
+  · intro x
+    rw [hS]
+    refine ⟨?_, ?_⟩
+    · unfold Matrix.trace Matrix.diag
+      rw [Fin.sum_univ_succ, g0]
+      simp only [gd]
+      ring
+    · intro i j h
+      show dite _ _ _ = _
+      rw [dif_neg (fun c => h c.1), if_neg]
+      intro c
+      rw [c] at h
+      exact h (hP 0)
+  · intro A hA
+    obtain ⟨ht, hz⟩ := (hS A).1 hA
+    ext i j
+    show dite _ _ _ = A i j
+    split_ifs with h h'
+    · rfl
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h'
+      unfold Matrix.trace Matrix.diag at ht
+      rw [Fin.sum_univ_succ] at ht
+      show -∑ k : Fin 15, A k.succ k.succ = A 0 0
+      linarith
+    · symm
+      apply hz
+      intro c
+      exact h ⟨c, h'⟩
+  · intro x ⟨⟨i, j⟩, h⟩
+    show dite _ _ _ = _
+    rw [dif_pos h]
 
-private lemma heis_two_step (x y z : (Fin 8 → ℝ) × (Fin 7 → ℝ)) :
-    heisBracket x (heisBracket y z) = 0 := by
-  apply Prod.ext
-  · simp [heisBracket]
-  · funext k
-    simp only [heisBracket, Prod.snd_zero, Pi.zero_apply]
-    fin_cases k <;> simp [octMul, octConj, quatMul, quatConj]
+set_option maxRecDepth 100000 in
+lemma sl_dim : Module.finrank ℝ (slR 16) = 255 := by
+  rw [tl_dim (slR 16) (fun _ => True) (fun _ => trivial)]
+  · rw [Fintype.card_subtype]; decide
+  · intro A
+    simp [slR]
 
-private lemma heis_center (x : (Fin 8 → ℝ) × (Fin 7 → ℝ)) :
-    (∀ y, heisBracket x y = 0) ↔ x.1 = 0 := by
+set_option maxRecDepth 100000 in
+lemma slStab_dim : Module.finrank ℝ (rayStab (slR 16)) = 240 := by
+  rw [tl_dim (rayStab (slR 16)) (fun p => p.2 = 0 → p.1 = 0) (fun _ h => h)]
+  · rw [Fintype.card_subtype]; decide
+  · intro A
+    show (Matrix.trace A = 0 ∧ _) ↔ _
+    refine and_congr_right fun _ => ⟨fun h i j c => ?_, fun h i hi => h i 0 (fun c => hi (c rfl))⟩
+    obtain ⟨hj, hi⟩ := Classical.not_imp.1 c
+    subst hj; exact h i hi
+
+/- sp dims: sp = J * symmetric -/
+lemma sp_iff (A : Matrix (Fin 16) (Fin 16) ℝ) : A ∈ sp16R ↔ (sympJ16 * A).transpose = sympJ16 * A := by
+  show A.transpose * sympJ16 + sympJ16 * A = 0 ↔ _
+  rw [Matrix.transpose_mul, JT, Matrix.mul_neg]
   constructor
   · intro h
-    have h0 := h (Pi.single 0 1, 0)
-    have h1 := h (Pi.single 1 1, 0)
-    funext k
-    fin_cases k
-    · have := congrFun (congrArg Prod.snd h1) 0
-      simp [heisBracket, octMul, octConj, quatMul, quatConj, Pi.single_apply] at this
-      exact by change x.1 0 = 0; linarith
-    · have := congrFun (congrArg Prod.snd h0) 0
-      simp [heisBracket, octMul, octConj, quatMul, quatConj, Pi.single_apply] at this
-      exact by change x.1 1 = 0; linarith
-    · have := congrFun (congrArg Prod.snd h0) 1
-      simp [heisBracket, octMul, octConj, quatMul, quatConj, Pi.single_apply] at this
-      exact by change x.1 2 = 0; linarith
-    · have := congrFun (congrArg Prod.snd h0) 2
-      simp [heisBracket, octMul, octConj, quatMul, quatConj, Pi.single_apply] at this
-      exact by change x.1 3 = 0; linarith
-    · have := congrFun (congrArg Prod.snd h0) 3
-      simp [heisBracket, octMul, octConj, quatMul, quatConj, Pi.single_apply] at this
-      exact by change x.1 4 = 0; linarith
-    · have := congrFun (congrArg Prod.snd h0) 4
-      simp [heisBracket, octMul, octConj, quatMul, quatConj, Pi.single_apply] at this
-      exact by change x.1 5 = 0; linarith
-    · have := congrFun (congrArg Prod.snd h0) 5
-      simp [heisBracket, octMul, octConj, quatMul, quatConj, Pi.single_apply] at this
-      exact by change x.1 6 = 0; linarith
-    · have := congrFun (congrArg Prod.snd h0) 6
-      simp [heisBracket, octMul, octConj, quatMul, quatConj, Pi.single_apply] at this
-      exact by change x.1 7 = 0; linarith
-  · intro hx y
-    apply Prod.ext
-    · simp [heisBracket]
-    · funext k
-      simp only [heisBracket, hx, Prod.snd_zero, Pi.zero_apply]
-      fin_cases k <;> simp [octMul, octConj, quatMul, quatConj]
+    exact neg_eq_of_add_eq_zero_right h
+  · intro h
+    rw [← h, add_neg_cancel]
 
--- 3. Irreducibility & invariant subspaces
-private lemma so16_stab_irred (W : Submodule ℝ (Fin 15 → ℝ))
-    (hinv : IsInvSub (rayStab (soR 16)) W) : W = ⊥ ∨ W = ⊤ := by
-  by_cases hbot : W = ⊥
-  · exact Or.inl hbot
-  right
-  have hne : ∃ v ∈ W, v ≠ 0 := by
-    by_contra h; push Not at h; apply hbot; ext x
-    simp only [Submodule.mem_bot]; exact ⟨fun hx => h x hx, fun hx => hx ▸ W.zero_mem⟩
-  obtain ⟨v, hvW, hv0⟩ := hne
-  obtain ⟨j, hvj⟩ : ∃ j : Fin 15, v j ≠ 0 := by by_contra h; push Not at h; exact hv0 (funext h)
-  have hrot : ∀ (a b : Fin 15), a ≠ b → ∀ w ∈ W,
-      (fun r : Fin 15 => if r = a then w b else if r = b then -w a else 0) ∈ W := by
-    intro a b hab w hw
-    let E : Matrix (Fin 16) (Fin 16) ℝ :=
-      Matrix.single a.succ b.succ 1 - Matrix.single b.succ a.succ 1
-    have hEmem : E ∈ rayStab (soR 16) := by
-      refine ⟨?_, fun i _ => ?_⟩
-      · change E.transpose = -E; ext r s
-        simp only [E, Matrix.transpose_apply, Matrix.neg_apply, Matrix.sub_apply,
-          Matrix.single_apply]
-        by_cases h1 : s = a.succ ∧ r = b.succ <;> by_cases h2 : s = b.succ ∧ r = a.succ <;>
-          simp [h1, h2, and_comm]
-      · simp [E, Matrix.single_apply, (Fin.succ_ne_zero a).symm, (Fin.succ_ne_zero b).symm]
-    convert hinv E hEmem w hw using 1
-    funext r
-    simp only [quotAction, E, Matrix.sub_apply, Matrix.single_apply, sub_mul,
-      Finset.sum_sub_distrib, Fin.succ_inj]
-    have h1 : ∑ x : Fin 15, (if a = r ∧ b = x then (1 : ℝ) else 0) * w x =
-        if r = a then w b else 0 := by
-      by_cases hra : r = a
-      · subst hra; simp
-      · simp [hra, Ne.symm hra]
-    have h2 : ∑ x : Fin 15, (if b = r ∧ a = x then (1 : ℝ) else 0) * w x =
-        if r = b then w a else 0 := by
-      by_cases hrb : r = b
-      · subst hrb; simp
-      · simp [hrb, Ne.symm hrb]
-    rw [h1, h2]
-    by_cases hra : r = a
-    · subst hra; simp [hab]
-    · by_cases hrb : r = b <;> simp [hra, hrb, hab.symm]
-  have he_mem : ∀ k : Fin 15, Pi.single k (1 : ℝ) ∈ W := by
-    have hone : ∃ m : Fin 15, Pi.single m (1 : ℝ) ∈ W := by
-      obtain ⟨a, haj⟩ : ∃ a : Fin 15, a ≠ j := by
-        by_cases h : j = 0; exact ⟨1, by rw [h]; decide⟩; exact ⟨0, Ne.symm h⟩
-      have hlt : ({a, j} : Finset (Fin 15)).card < (Finset.univ : Finset (Fin 15)).card := by
-        have h1 : ({a, j} : Finset (Fin 15)).card ≤ 2 := Finset.card_le_two
-        simp; omega
-      obtain ⟨k, _, hk⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-      have w1 := hrot a j haj v hvW
-      have w2 := hrot k a hk.1 _ w1
-      refine ⟨k, ?_⟩
-      convert W.smul_mem (v j)⁻¹ w2 using 1; funext r
-      by_cases hrk : r = k
-      · subst hrk; simp [hk.1, hk.2, inv_mul_cancel₀ hvj]
-      · by_cases hra : r = a <;> simp [hrk, hra, hk.1, hk.2, Ne.symm hk.1]
-    obtain ⟨m, hm⟩ := hone
-    intro k
-    by_cases hkm : k = m
-    · exact hkm ▸ hm
-    · convert hrot k m hkm _ hm using 1; funext r
-      by_cases hrk : r = k
-      · subst hrk; simp [hkm, Pi.single_apply]
-      · by_cases hrm : r = m <;> simp [hrk, hrm, Pi.single_apply, Ne.symm hkm]
-  rw [eq_top_iff]; intro u _
-  rw [show u = ∑ k : Fin 15, u k • Pi.single k (1 : ℝ) by funext r; simp [Pi.single_apply]]
-  exact W.sum_mem fun k _ => W.smul_mem (u k) (he_mem k)
+lemma sp_dim_gen (T : Submodule ℝ (Matrix (Fin 16) (Fin 16) ℝ)) (P : Fin 16 → Fin 16 → Prop) [∀ a b, Decidable (P a b)]
+    (Psym : ∀ a b, P a b → P b a)
+    (hT : ∀ A, A ∈ T ↔ (sympJ16 * A).transpose = sympJ16 * A ∧ ∀ i j, ¬ P i j → (sympJ16 * A) i j = 0) :
+    Module.finrank ℝ T = Fintype.card {p : Fin 16 × Fin 16 // p.1 ≤ p.2 ∧ P p.1 p.2} := by
+  let s : ({p : Fin 16 × Fin 16 // p.1 ≤ p.2 ∧ P p.1 p.2} → ℝ) →ₗ[ℝ] Matrix (Fin 16) (Fin 16) ℝ :=
+    { toFun := fun x => Matrix.of fun i j =>
+        if h : i ≤ j ∧ P i j then x ⟨(i,j), h⟩ else if h' : j ≤ i ∧ P j i then x ⟨(j,i), h'⟩ else 0
+      map_add' := fun x y => by
+        ext i j; simp only [Matrix.of_apply, Matrix.add_apply, Pi.add_apply]; split_ifs <;> ring
+      map_smul' := fun c x => by
+        ext i j; simp only [Matrix.of_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; split_ifs <;> ring }
+  have ssym : ∀ x, (s x).transpose = s x := by
+    intro x
+    ext i j
+    show dite (j ≤ i ∧ P j i) _ _ = dite (i ≤ j ∧ P i j) _ _
+    by_cases h1 : i ≤ j ∧ P i j <;> by_cases h2 : j ≤ i ∧ P j i
+    · have : i = j := le_antisymm h1.1 h2.1
+      subst this; rfl
+    · simp [h1, h2]
+    · simp [h1, h2]
+    · simp [h1, h2]
+  have JJs : ∀ X : Matrix (Fin 16) (Fin 16) ℝ, sympJ16 * (-(sympJ16 * X)) = X := by
+    intro X
+    rw [Matrix.mul_neg, ← Matrix.mul_assoc, JJ]; simp
+  refine fr T (LinearMap.mulLeft ℝ sympJ16) Subtype.val
+    { toFun := fun x => -(sympJ16 * s x)
+      map_add' := fun x y => by rw [map_add, Matrix.mul_add, neg_add]
+      map_smul' := fun c x => by rw [map_smul, Matrix.mul_smul, RingHom.id_apply, smul_neg] }
+    ?_ ?_ ?_
+  · intro x
+    rw [hT]
+    simp only [LinearMap.mulLeft_apply, LinearMap.coe_mk, AddHom.coe_mk, JJs]
+    refine ⟨ssym x, fun i j h => ?_⟩
+    show dite _ _ _ = _
+    rw [dif_neg (fun c => h c.2), dif_neg (fun c => h (Psym _ _ c.2))]
+  · intro A hA
+    obtain ⟨hs, hz⟩ := (hT A).1 hA
+    have sx : s (fun p => (sympJ16 * A) p.1.1 p.1.2) = sympJ16 * A := by
+      ext i j
+      show dite _ _ _ = _
+      split_ifs with h h'
+      · rfl
+      · exact congrFun (congrFun hs i) j
+      · symm
+        apply hz
+        intro c
+        rcases le_total i j with l | l
+        · exact h ⟨l, c⟩
+        · exact h' ⟨l, Psym _ _ c⟩
+    show -(sympJ16 * s (fun p => (sympJ16 * A) p.1.1 p.1.2)) = A
+    rw [sx, ← Matrix.mul_assoc, JJ]; simp
+  · intro x ⟨⟨i, j⟩, h⟩
+    simp only [LinearMap.mulLeft_apply, LinearMap.coe_mk, AddHom.coe_mk, JJs]
+    show dite _ _ _ = _
+    rw [dif_pos h]
 
-private lemma sp16_stab_inv_H14 : IsInvSub (rayStab sp16R) contactH14 := by
-  intro A hA v hv
-  have h88 : ∀ j : Fin 16, j ≠ 8 → A 8 j = 0 := by
-    intro j hj
-    have h := (sympJ16_cond A j 0).mp (congrFun (congrFun hA.1 j) 0)
-    have h0 : (0 : Fin 16).1 < 8 := by decide
-    simp only [dif_pos h0, Fin.val_zero, zero_add] at h
-    have hz : (if hj8 : j.1 < 8 then A ⟨j.1 + 8, by omega⟩ 0 else -A ⟨j.1 - 8, by omega⟩ 0) = 0 := by
-      split_ifs with hj8
-      · exact hA.2 ⟨j.1 + 8, by omega⟩ (by intro e; have := congrArg Fin.val e; simp at this)
-      · rw [hA.2 ⟨j.1 - 8, by omega⟩ (by intro e; apply hj; ext; have := congrArg Fin.val e; simp at this; omega), neg_zero]
-    rw [hz, zero_add] at h
-    change (if _ : 0 < 8 then -A ⟨8, by norm_num⟩ j else A ⟨0 - 8, by norm_num⟩ j) = 0 at h
-    rw [dif_pos (by norm_num : 0 < 8)] at h
-    exact neg_eq_zero.mp h
-  change quotAction A v ⟨7, by norm_num⟩ = 0
-  unfold quotAction
-  apply Finset.sum_eq_zero; intro j _
-  have hs : (⟨7, by norm_num⟩ : Fin 15).succ = (8 : Fin 16) := by decide
-  rw [hs]
-  by_cases hj : j = ⟨7, by norm_num⟩
-  · subst hj; rw [show v ⟨7, by norm_num⟩ = 0 from hv, mul_zero]
-  · have hne : j.succ ≠ (8 : Fin 16) := fun e => hj (Fin.ext (by have := congrArg Fin.val e; simp at this; omega))
-    rw [h88 j.succ hne, zero_mul]
+set_option maxRecDepth 100000 in
+lemma sp_dim : Module.finrank ℝ sp16R = 136 := by
+  rw [sp_dim_gen sp16R (fun _ _ => True) (fun _ _ _ => trivial)]
+  · rw [Fintype.card_subtype]; decide
+  · intro A
+    rw [sp_iff]; simp
 
-private lemma single_sp_diag_mem (a : Fin 16) (ha : 0 < a.1) (ha8 : a.1 < 8) :
-    Matrix.single a ⟨a.1 + 8, by omega⟩ (1 : ℝ) ∈ rayStab sp16R := by
-  refine ⟨?_, fun i _ => by simp [Matrix.single_apply, show (0 : Fin 16) ≠ ⟨a.1 + 8, by omega⟩ from
-    fun e => by have := congrArg Fin.val e; simp at this]⟩
-  change _ = 0; ext r s; rw [Matrix.zero_apply, sympJ16_cond]
-  simp only [Matrix.single_apply, Fin.ext_iff]
-  by_cases hr : r.1 < 8 <;> by_cases hs : s.1 < 8
-  · simp only [dif_pos hr, dif_pos hs]
-    split_ifs <;> (first | (ring; done) | (exfalso; omega))
-  · simp only [dif_pos hr, dif_neg hs]
-    split_ifs <;> (first | (ring; done) | (exfalso; omega))
-  · simp only [dif_neg hr, dif_pos hs]
-    split_ifs <;> (first | (ring; done) | (exfalso; omega))
-  · simp only [dif_neg hr, dif_neg hs]
-    split_ifs <;> (first | (ring; done) | (exfalso; omega))
+set_option maxRecDepth 100000 in
+lemma spStab_dim : Module.finrank ℝ (rayStab sp16R) = 121 := by
+  rw [sp_dim_gen (rayStab sp16R) (fun a b => ¬ (a = 0 ∧ b ≠ 8) ∧ ¬ (b = 0 ∧ a ≠ 8))
+    (fun a b h => ⟨h.2, h.1⟩)]
+  · rw [Fintype.card_subtype]; decide
+  · intro A
+    have JA : ∀ i : Fin 16, (sympJ16 * A) i 0 = ε i * A (σ i) 0 := by
+      intro i
+      rw [Matrix.mul_apply]
+      simp [J_eq]
+    have s0 : ∀ i : Fin 16, i ≠ 8 → σ i ≠ 0 := by unfold σ; decide
+    have s1 : ∀ i : Fin 16, i ≠ 0 → σ (σ i) = i ∧ σ i ≠ 8 := by unfold σ; decide
+    have eps : ∀ i, ε i ≠ 0 := by
+      intro i; unfold ε; split_ifs <;> norm_num
+    show (A ∈ sp16R ∧ _) ↔ _
+    rw [sp_iff]
+    refine and_congr_right fun hs => ⟨fun h i j c => ?_, fun h i hi => ?_⟩
+    · have col : ∀ i, i ≠ 8 → (sympJ16 * A) i 0 = 0 := fun i hi => by
+        rw [JA, h _ (s0 i hi), mul_zero]
+      rcases not_and_or.1 c with c | c
+      · obtain ⟨rfl, hj⟩ := not_not.1 c
+        rw [show (sympJ16 * A) 0 j = (sympJ16 * A) j 0 from congrFun (congrFun hs j) 0]
+        exact col j hj
+      · obtain ⟨rfl, hi⟩ := not_not.1 c
+        exact col i hi
+    · have h1 := s1 i hi
+      have := h (σ i) 0 (fun c => c.2 ⟨rfl, h1.2⟩)
+      rw [JA, h1.1] at this
+      exact (mul_eq_zero.1 this).resolve_left (eps _)
 
-private lemma single_sp_low_mem (a : Fin 16) (ha : 0 < a.1) (ha8 : a.1 < 8) :
-    Matrix.single ⟨a.1 + 8, by omega⟩ a (1 : ℝ) ∈ rayStab sp16R := by
-  refine ⟨?_, fun i _ => by simp [Matrix.single_apply, show a ≠ (0 : Fin 16) from
-    fun e => by have := congrArg Fin.val e; dsimp at this; omega]⟩
-  change _ = 0; ext r s; rw [Matrix.zero_apply, sympJ16_cond]
-  simp only [Matrix.single_apply, Fin.ext_iff]
-  by_cases hr : r.1 < 8 <;> by_cases hs : s.1 < 8
-  · simp only [dif_pos hr, dif_pos hs]
-    split_ifs <;> (first | (ring; done) | (exfalso; omega))
-  · simp only [dif_pos hr, dif_neg hs]
-    split_ifs <;> (first | (ring; done) | (exfalso; omega))
-  · simp only [dif_neg hr, dif_pos hs]
-    split_ifs <;> (first | (ring; done) | (exfalso; omega))
-  · simp only [dif_neg hr, dif_neg hs]
-    split_ifs <;> (first | (ring; done) | (exfalso; omega))
+lemma c_dim : Module.finrank ℝ contactH14 = 14 := by
+  have : contactH14 = LinearMap.ker (LinearMap.proj (R := ℝ) (φ := fun _ : Fin 15 => ℝ) 7) := rfl
+  have h := LinearMap.finrank_range_add_finrank_ker (LinearMap.proj (R := ℝ) (φ := fun _ : Fin 15 => ℝ) 7)
+  rw [← this, LinearMap.range_eq_top.2 (fun x => ⟨fun _ => x, rfl⟩), finrank_top,
+    Module.finrank_self, Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at h
+  omega
 
-private lemma single_sp_swap_mem (a b : Fin 16) (ha : 0 < a.1) (hb : 0 < b.1)
-    (ha8 : a.1 < 8) (hb8 : b.1 < 8) (hab : a ≠ b) :
-    Matrix.single a b (1 : ℝ) - Matrix.single ⟨b.1 + 8, by omega⟩ ⟨a.1 + 8, by omega⟩ 1 ∈
-      rayStab sp16R := by
-  refine ⟨?_, fun i _ => ?_⟩
-  · change _ = 0; ext r s; rw [Matrix.zero_apply, sympJ16_cond]
-    simp only [Matrix.sub_apply, Matrix.single_apply, Fin.ext_iff]
-    by_cases hr : r.1 < 8 <;> by_cases hs : s.1 < 8
-    · simp only [dif_pos hr, dif_pos hs]
-      split_ifs <;> (first | (ring; done) | (exfalso; omega))
-    · simp only [dif_pos hr, dif_neg hs]
-      split_ifs <;> (first | (ring; done) | (exfalso; omega))
-    · simp only [dif_neg hr, dif_pos hs]
-      split_ifs <;> (first | (ring; done) | (exfalso; omega))
-    · simp only [dif_neg hr, dif_neg hs]
-      split_ifs <;> (first | (ring; done) | (exfalso; omega))
-  · have h0b : b ≠ (0 : Fin 16) := fun e => by have := congrArg Fin.val e; dsimp at this; omega
-    have h0a : (⟨a.1 + 8, by omega⟩ : Fin 16) ≠ 0 := fun e => by have := congrArg Fin.val e; dsimp at this; omega
-    simp [Matrix.single_apply, h0b, h0a]
+lemma heis : (∀ x y, heisBracket x y = -heisBracket y x) ∧
+      (∀ x y z, heisBracket x (heisBracket y z) = 0) ∧
+      (∃ x y, heisBracket x y ≠ 0) ∧
+      (∀ x : (Fin 8 → ℝ) × (Fin 7 → ℝ), (∀ y, heisBracket x y = 0) ↔ x.1 = 0) := by
+  have z : ∀ x y : (Fin 8 → ℝ) × (Fin 7 → ℝ), x.1 = 0 ∨ y.1 = 0 → heisBracket x y = 0 := by
+    intro x y h
+    refine Prod.ext rfl (funext fun k => ?_)
+    show 2 * octMul x.1 (octConj y.1) k.succ = 0
+    have c0 : octConj 0 = 0 := by funext i; simp [octConj]
+    rcases h with h | h <;> rw [h] <;> try rw [c0]
+    all_goals
+      unfold octMul
+      fin_cases k <;> simp [quatMul, quatConj]
+  have key : ∀ x : (Fin 8 → ℝ) × (Fin 7 → ℝ), (∀ y, heisBracket x y = 0) → x.1 = 0 := by
+    intro x h
+    have H : ∀ (y : Fin 8 → ℝ) (k : Fin 7), octMul x.1 (octConj y) k.succ = 0 := by
+      intro y k
+      have := congrFun (congrArg Prod.snd (h (y, 0))) k
+      simpa [heisBracket] using this
+    have a := H (Pi.single 0 1)
+    have b := H (Pi.single 1 1)
+    have a0 := a 0
+    have a1 := a 1
+    have a2 := a 2
+    have a3 := a 3
+    have a4 := a 4
+    have a5 := a 5
+    have a6 := a 6
+    have b0 := b 0
+    simp [octMul, octConj, quatMul, quatConj, Fin.succ, Pi.single_apply, Fin.ext_iff] at a0 a1 a2 a3 a4 a5 a6 b0
+    funext i
+    fin_cases i <;> simp <;> linarith
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro x y
+    refine Prod.ext (by simp [heisBracket]) (funext fun k => ?_)
+    show 2 * octMul x.1 (octConj y.1) k.succ = -(2 * octMul y.1 (octConj x.1) k.succ)
+    unfold octMul octConj
+    fin_cases k <;> simp [quatMul, quatConj, Fin.succ, Fin.ext_iff] <;> ring
+  · intro x y w
+    exact z _ _ (Or.inr rfl)
+  · by_contra c
+    push Not at c
+    have := key (Pi.single 0 1, 0) (fun y => c _ y)
+    have := congrFun this 0
+    simp at this
+  · intro x
+    exact ⟨key x, fun h y => z _ _ (Or.inl h)⟩
 
-private lemma sp16_stab_classify (W : Submodule ℝ (Fin 15 → ℝ))
-    (hinv : IsInvSub (rayStab sp16R) W) : W = ⊥ ∨ W = contactH14 ∨ W = ⊤ := by
-  have hpair : ∀ (r : Fin 15) (hr : r.1 < 7),
-      (Pi.single r (1 : ℝ) ∈ W ∨ Pi.single ⟨r.1 + 8, by omega⟩ (1 : ℝ) ∈ W) →
-      Pi.single r (1 : ℝ) ∈ W ∧ Pi.single ⟨r.1 + 8, by omega⟩ (1 : ℝ) ∈ W := by
-    intro r hr h1
-    rcases h1 with hup | hlo
-    · refine ⟨hup, ?_⟩
-      convert hinv _ (single_sp_low_mem r.succ (by simp) (by simp; omega)) _ hup using 1
-      funext i; simp only [quotAction, Matrix.single_apply, Pi.single_apply]
-      rw [Finset.sum_eq_single r]
-      · simp only [Fin.ext_iff, Fin.val_succ, and_true, ↓reduceIte, mul_one]
-        by_cases hi : i.1 = r.1 + 8
-        · have h1' : i.1 + 1 = r.1 + 1 + 8 := by omega
-          simp [hi, h1']
-        · have h1' : ¬ (i.1 + 1 = r.1 + 1 + 8) := by omega
-          simp [hi, h1', Ne.symm hi]
-      · intro j _ hj; simp [hj]
-      · simp
-    · refine ⟨?_, hlo⟩
-      convert hinv _ (single_sp_diag_mem r.succ (by simp) (by simp; omega)) _ hlo using 1
-      funext i; simp only [quotAction, Matrix.single_apply, Pi.single_apply]
-      rw [Finset.sum_eq_single ⟨r.1 + 8, by omega⟩]
-      · simp only [Fin.ext_iff, Fin.val_succ, and_true, ↓reduceIte, mul_one]
-        by_cases hi : i.1 = r.1
-        · have h1' : i.1 + 1 = r.1 + 1 := by omega
-          simp [hi, h1']
-        · have h1' : ¬ (i.1 + 1 = r.1 + 1) := by omega
-          simp [hi, h1', Ne.symm hi]
-      · intro j _ hj; simp [hj]
-      · simp
-  have h7eq : (⟨7, by norm_num⟩ : Fin 15) = 7 := rfl
-  have hfill : ∀ k : Fin 15, k ≠ ⟨7, by norm_num⟩ → Pi.single k (1 : ℝ) ∈ W → contactH14 ≤ W := by
-    intro k hkne hk
-    obtain ⟨r0, hr0, hup0⟩ : ∃ r0 : Fin 15, r0.1 < 7 ∧ Pi.single r0 (1 : ℝ) ∈ W := by
-      by_cases hk7 : k.1 < 7
-      · exact ⟨k, hk7, hk⟩
-      · have hklt : k.1 < 15 := k.isLt
-        have hkgt : 7 < k.1 := by have : k.1 ≠ 7 := fun e => hkne (Fin.ext e); omega
-        refine ⟨⟨k.1 - 8, by omega⟩, by dsimp; omega, (hpair ⟨k.1 - 8, by omega⟩ (by dsimp; omega) (Or.inr ?_)).1⟩
-        convert hk using 2; ext; dsimp; omega
-    have hall : ∀ (r : Fin 15) (hr : r.1 < 7),
-        Pi.single r (1 : ℝ) ∈ W ∧ Pi.single ⟨r.1 + 8, by omega⟩ (1 : ℝ) ∈ W := by
-      intro r hr
-      by_cases hrr0 : r = r0
-      · subst hrr0; exact hpair r hr (Or.inl hup0)
-      · apply hpair r hr; left
-        have hmem := single_sp_swap_mem r.succ r0.succ (by simp) (by simp)
-          (by simp; omega) (by simp; omega) (fun e => hrr0 (Fin.succ_inj.mp e))
-        convert hinv _ hmem _ hup0 using 1; funext i
-        simp only [quotAction, Matrix.sub_apply, Matrix.single_apply, sub_mul,
-          Finset.sum_sub_distrib, Pi.single_apply]
-        rw [Finset.sum_eq_single r0, Finset.sum_eq_single r0]
-        · have hne2 : r.1 + 8 ≠ r0.1 := by omega
-          simp only [Fin.ext_iff, Fin.val_succ, hne2, and_false, ↓reduceIte, sub_zero,
-            add_left_inj, mul_one]
-          by_cases hir : i.1 = r.1
-          · simp [hir, hne2]
-          · simp [hir, Ne.symm hir, hne2]
-        · intro j _ hj; simp [hj]
-        · simp
-        · intro j _ hj; simp [hj]
-        · simp
-    intro u hu
-    rw [show u = ∑ j : Fin 15, u j • Pi.single j (1 : ℝ) by funext i; simp [Pi.single_apply]]
-    apply W.sum_mem; intro j _
-    by_cases hj7 : j = ⟨7, by norm_num⟩
-    · subst hj7; rw [show u ⟨7, by norm_num⟩ = 0 from hu, zero_smul]; exact W.zero_mem
-    · apply W.smul_mem
-      by_cases hjlt : j.1 < 7
-      · exact (hall j hjlt).1
-      · have hjlt15 : j.1 < 15 := j.isLt
-        have hjgt : 7 < j.1 := by have : j.1 ≠ 7 := fun e => hj7 (Fin.ext e); omega
-        have heq : j = ⟨j.1 - 8 + 8, by omega⟩ := Fin.ext (by dsimp; omega)
-        rw [heq]; exact (hall ⟨j.1 - 8, by omega⟩ (by dsimp; omega)).2
-  by_cases hbot : W = ⊥
-  · exact Or.inl hbot
-  by_cases hle : W ≤ contactH14
-  · right; left
-    have hne : ∃ v ∈ W, v ≠ 0 := by
-      by_contra h; push Not at h; apply hbot; ext x
-      simp only [Submodule.mem_bot]; exact ⟨fun hx => h x hx, fun hx => hx ▸ W.zero_mem⟩
-    obtain ⟨v, hvW, hv0⟩ := hne
-    have hv7 : v ⟨7, by norm_num⟩ = 0 := hle hvW
-    obtain ⟨j, hvj⟩ : ∃ j : Fin 15, v j ≠ 0 := by by_contra h; push Not at h; exact hv0 (funext h)
-    have hjne7 : j ≠ ⟨7, by norm_num⟩ := fun e => hvj (e ▸ hv7)
-    obtain ⟨k, hkne, hkW⟩ : ∃ k : Fin 15, k ≠ ⟨7, by norm_num⟩ ∧ Pi.single k (1 : ℝ) ∈ W := by
-      by_cases hjlt : j.1 < 7
-      · refine ⟨⟨j.1 + 8, by omega⟩, by intro e; have := congrArg Fin.val e; dsimp at this; omega, ?_⟩
-        convert W.smul_mem (v j)⁻¹ (hinv _ (single_sp_low_mem j.succ (by simp) (by simp; omega)) _ hvW) using 1
-        funext i; simp only [Pi.smul_apply, smul_eq_mul, quotAction, Matrix.single_apply, Pi.single_apply]
-        rw [Finset.sum_eq_single j]
-        · by_cases hi : i = ⟨j.1 + 8, by omega⟩
-          · subst hi; simp [inv_mul_cancel₀ hvj, Fin.ext_iff]
-          · have hne1 : i.1 ≠ j.1 + 8 := fun e => hi (Fin.ext e)
-            have hne2 : j.1 + 8 ≠ i.1 := Ne.symm hne1
-            have hne3 : i.1 + 1 ≠ j.1 + 1 + 8 := by omega
-            simp [hi, Fin.ext_iff, Fin.val_succ, hne1, hne2, hne3, Ne.symm hne3]
-        · intro r _ hr
-          have hne1 : r.1 ≠ j.1 := fun e => hr (Fin.ext e)
-          simp [Fin.ext_iff, Fin.val_succ, hne1, Ne.symm hne1]
-        · simp
-      · have hjlt15 : j.1 < 15 := j.isLt
-        have hjgt : 7 < j.1 := by have : j.1 ≠ 7 := fun e => hjne7 (Fin.ext e); omega
-        let r : Fin 15 := ⟨j.1 - 8, by omega⟩
-        have hr7 : r.1 < 7 := by dsimp [r]; omega
-        refine ⟨r, by intro e; have := congrArg Fin.val e; dsimp [r] at this; omega, ?_⟩
-        convert W.smul_mem (v j)⁻¹ (hinv _ (single_sp_diag_mem r.succ (by simp) (by simp; omega)) _ hvW) using 1
-        funext i; simp only [Pi.smul_apply, smul_eq_mul, quotAction, Matrix.single_apply, Pi.single_apply]
-        have hr8 : r.succ.1 + 8 < 16 := by simp only [Fin.val_succ]; dsimp [r]; omega
-        have hj_eq : j.succ = ⟨r.succ.1 + 8, hr8⟩ := Fin.ext (by
-          simp only [Fin.val_succ]; dsimp [r]; omega)
-        rw [Finset.sum_eq_single j
-          (fun t _ ht => by
-            have htne : r.1 + 1 + 8 ≠ t.1 + 1 := by
-              intro e; apply ht; apply Fin.ext; dsimp [r] at e; omega
-            simp only [Fin.ext_iff, Fin.val_succ, Ne.symm htne, htne, and_false, ↓reduceIte,
-              zero_mul])
-          (fun h => absurd (Finset.mem_univ j) h)]
-        by_cases hi : i = r
-        · subst hi; simp [hj_eq, inv_mul_cancel₀ hvj]
-        · have hne1 : i.succ ≠ r.succ := fun e => hi (Fin.succ_inj.mp e)
-          simp [hi, Ne.symm hi, hne1, Ne.symm hne1]
-    exact le_antisymm hle (hfill k hkne hkW)
-  · right; right
-    obtain ⟨v, hvW, hv7⟩ : ∃ v ∈ W, v ⟨7, by norm_num⟩ ≠ 0 := by
-      by_contra h; push Not at h; exact hle fun v hv => h v hv
-    let B : Matrix (Fin 16) (Fin 16) ℝ :=
-      Matrix.single ⟨1, by norm_num⟩ ⟨8, by norm_num⟩ 1 +
-      Matrix.single ⟨0, by norm_num⟩ ⟨9, by norm_num⟩ 1
-    have hBmem : B ∈ rayStab sp16R := by
-      refine ⟨?_, fun i _ => by simp [B, Matrix.single_apply]⟩
-      change _ = 0; ext r s; rw [Matrix.zero_apply, sympJ16_cond]
-      simp only [B, Matrix.add_apply, Matrix.single_apply, Fin.ext_iff]
-      by_cases hr : r.1 < 8 <;> by_cases hs : s.1 < 8
-      · simp only [dif_pos hr, dif_pos hs]
-        split_ifs <;> (first | (ring; done) | (exfalso; omega))
-      · simp only [dif_pos hr, dif_neg hs]
-        have h1 : ¬ (1 = r.1 + 8) := by omega
-        have h2 : ¬ (0 = r.1 + 8) := by omega
-        have h3 : ¬ (8 = r.1) := by omega
-        have h4 : ¬ (9 = r.1) := by omega
-        simp only [h1, h2, h3, h4, false_and, and_false, ↓reduceIte, add_zero]
-      · simp only [dif_neg hr, dif_pos hs]
-        have h1 : ¬ (1 = s.1 + 8) := by omega
-        have h2 : ¬ (0 = s.1 + 8) := by omega
-        have h3 : ¬ (8 = s.1) := by omega
-        have h4 : ¬ (9 = s.1) := by omega
-        simp only [h1, h2, h3, h4, false_and, and_false, ↓reduceIte, add_zero, neg_zero]
-      · simp only [dif_neg hr, dif_neg hs]
-        split_ifs <;> (first | (ring; done) | (exfalso; omega))
-    have he0 : Pi.single (0 : Fin 15) (1 : ℝ) ∈ W := by
-      have h1eq : (⟨1, by norm_num⟩ : Fin 16) = 1 := rfl
-      have h8eq : (⟨8, by norm_num⟩ : Fin 16) = 8 := rfl
-      convert W.smul_mem (v ⟨7, by norm_num⟩)⁻¹ (hinv B hBmem v hvW) using 1
-      funext i; simp only [Pi.smul_apply, smul_eq_mul, quotAction, B, Matrix.add_apply,
-        Matrix.single_apply, Pi.single_apply]
-      have h0i : (⟨0, by norm_num⟩ : Fin 16) ≠ i.succ := fun e => by
-        have := congrArg Fin.val e; simp only [Fin.val_succ] at this; omega
-      simp only [h0i, false_and, ↓reduceIte, add_zero]
-      rw [Finset.sum_eq_single ⟨7, by norm_num⟩
-        (fun j _ hj => by
-          have hne1 : (⟨8, by norm_num⟩ : Fin 16) ≠ j.succ := fun e => hj (Fin.ext (by
-            have := congrArg Fin.val e; simp only [Fin.val_succ] at this; omega))
-          rw [h8eq] at hne1
-          simp [hne1])
-        (fun h => absurd (Finset.mem_univ _) h)]
-      by_cases hi : i = 0
-      · subst hi; simp [h7eq, inv_mul_cancel₀ (by simpa [h7eq] using hv7)]
-      · have hne1 : (⟨1, by norm_num⟩ : Fin 16) ≠ i.succ := fun e => hi (Fin.ext (by
-          have := congrArg Fin.val e; simp only [Fin.val_succ] at this; omega))
-        rw [h1eq] at hne1
-        simp [hi, Ne.symm hi, hne1]
-    have hH : contactH14 ≤ W := hfill 0 (by decide) he0
-    have he7 : Pi.single ⟨7, by norm_num⟩ (1 : ℝ) ∈ W := by
-      let u := v - ∑ j ∈ Finset.univ.erase (⟨7, by norm_num⟩ : Fin 15), v j • Pi.single j (1 : ℝ)
-      have hsub : u ∈ W := W.sub_mem hvW (W.sum_mem fun j hj =>
-        W.smul_mem _ (hH (by
-          change (Pi.single j (1 : ℝ) : Fin 15 → ℝ) ⟨7, by norm_num⟩ = 0
-          have hjne : (⟨7, by norm_num⟩ : Fin 15) ≠ j := (Finset.mem_erase.mp hj).1.symm
-          rw [h7eq] at hjne ⊢
-          simp [Pi.single_apply, hjne])))
-      convert W.smul_mem (v ⟨7, by norm_num⟩)⁻¹ hsub using 1; funext i
-      simp only [u, Pi.smul_apply, Pi.sub_apply, Finset.sum_apply, Pi.single_apply, smul_eq_mul]
-      by_cases hi : i = ⟨7, by norm_num⟩
-      · subst hi
-        have hs0 : ∑ j ∈ Finset.univ.erase (⟨7, by norm_num⟩ : Fin 15),
-            v j * (if (⟨7, by norm_num⟩ : Fin 15) = j then (1 : ℝ) else 0) = 0 :=
-          Finset.sum_eq_zero fun j hj => by
-            have hjne : (⟨7, by norm_num⟩ : Fin 15) ≠ j := (Finset.mem_erase.mp hj).1.symm
-            rw [if_neg hjne, mul_zero]
-        rw [h7eq] at hs0 hv7 ⊢
-        rw [hs0, sub_zero, inv_mul_cancel₀ hv7]; simp
-      · have hsi : ∑ j ∈ Finset.univ.erase (⟨7, by norm_num⟩ : Fin 15),
-            v j * (if i = j then (1 : ℝ) else 0) = v i := by
-          rw [Finset.sum_eq_single i]
-          · simp
-          · intro j _ hji; simp [Ne.symm hji]
-          · intro hni; exact absurd (Finset.mem_erase.mpr ⟨hi, Finset.mem_univ i⟩) hni
-        rw [hsi, sub_self, mul_zero]; rw [h7eq] at hi; simp [hi]
-    rw [eq_top_iff]; intro w _
-    have hdec : w = (w - w ⟨7, by norm_num⟩ • Pi.single ⟨7, by norm_num⟩ (1 : ℝ)) +
-        w ⟨7, by norm_num⟩ • Pi.single ⟨7, by norm_num⟩ (1 : ℝ) := by abel
-    rw [hdec]
-    exact W.add_mem (hH (by change (w - _) ⟨7, by norm_num⟩ = 0; simp)) (W.smul_mem _ he7)
+end OMA_H_S
 
-private lemma finrank_contactH14 : Module.finrank ℝ contactH14 = 14 := by
-  let φ : (Fin 15 → ℝ) →ₗ[ℝ] ℝ := LinearMap.proj ⟨7, by norm_num⟩
-  have hsurj : Function.Surjective φ := fun c => ⟨fun _ => c, rfl⟩
-  have hr := LinearMap.finrank_range_add_finrank_ker φ
-  rw [LinearMap.range_eq_top.mpr hsurj, finrank_top, Module.finrank_self,
-      Module.finrank_pi, Fintype.card_fin] at hr
-  have : contactH14 = LinearMap.ker φ := rfl
-  rw [this]; omega
-
-end OMA.P_mo_74660
-
-open OMA.P_mo_74660 OMA.S_mo_74660 in
+set_option maxRecDepth 100000 in
 theorem OMA.solution : type_of% @OMA.S_mo_74660.main := by
-  refine ⟨⟨finrank_soR 16, finrank_rayStab_so16, finrank_soR 7, finrank_sl16,
-      finrank_rayStab_sl16, finrank_sp16R, finrank_rayStab_sp16R, by rw [finrank_soR 7]⟩,
-    ⟨?_, heis_skew, heis_two_step, ?_, ?_, heis_center⟩,
-    ⟨so16_stab_irred, ?_, sp16_stab_inv_H14, finrank_contactH14, sp16_stab_classify⟩⟩
-  · rw [Module.finrank_prod, Module.finrank_pi, Module.finrank_pi, Fintype.card_fin, Fintype.card_fin]
-  · intro x y z; rw [heis_two_step, heis_two_step, heis_two_step]; simp
-  · refine ⟨(Pi.single 1 1, 0), (Pi.single 0 1, 0), fun h => ?_⟩
-    have := congrFun (congrArg Prod.snd h) 0
-    simp [heisBracket, octMul, octConj, quatMul, quatConj, Pi.single_apply] at this
-  · intro W hinv
-    apply so16_stab_irred W
-    intro A hA v hv
-    refine hinv A ⟨?_, hA.2⟩ v hv
-    change A.trace = 0
-    apply Finset.sum_eq_zero; intro i _
-    have := congrFun (congrFun hA.1 i) i
-    simp only [Matrix.transpose_apply, Matrix.neg_apply] at this
-    change A i i = 0; linarith
+  open OMA_H_S OMA.S_mo_74660 in
+  have h7 : Module.finrank ℝ (soR 7) = 21 := by
+    rw [so_dim, Fintype.card_subtype]; decide
+  refine ⟨⟨?_, ?_, h7, OMA_H_S.sl_dim, OMA_H_S.slStab_dim, OMA_H_S.sp_dim, OMA_H_S.spStab_dim, by rw [h7]⟩,
+    ⟨?_, OMA_H_S.heis.1, OMA_H_S.heis.2.1, ?_, OMA_H_S.heis.2.2.1, OMA_H_S.heis.2.2.2⟩,
+    OMA_H_S.so_irr, OMA_H_S.sl_irr, OMA_H_S.sp_inv, OMA_H_S.c_dim, OMA_H_S.sp_irr⟩
+  · rw [OMA_H_S.so_dim, Fintype.card_subtype]; decide
+  · rw [OMA_H_S.soStab_dim, Fintype.card_subtype]; decide
+  · simp
+  · intro x y w
+    simp [OMA_H_S.heis.2.1]

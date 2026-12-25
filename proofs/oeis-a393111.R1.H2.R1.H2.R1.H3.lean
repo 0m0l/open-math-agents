@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a393111_R1_H2_R1_H2_R1
 
+-- Credit: @pankajarm. Uniform bounds on both sides of a perfect power, with a common error term.
+-- Shorter proof by KoaOkano.
 theorem OMA.solution : OMA.R_oeis_a393111_R1_H2_R1_H2_R1.H3 := by
   intro u c k hu hc hk
   have shift (x : ℕ) (hx : x ≤ u) (n : ℕ) :

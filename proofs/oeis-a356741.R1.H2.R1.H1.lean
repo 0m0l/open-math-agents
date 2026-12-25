@@ -1,274 +1,88 @@
 import OMAReductions.R_oeis_a356741_R1_H2_R1
 
--- The three primorials needed once the smaller ones are excluded.
-private theorem pr7 : primorial 7 = 210 := by decide +kernel
-private theorem pr11 : primorial 11 = 2310 := by decide +kernel
-private theorem pr13 : primorial 13 = 30030 := by decide +kernel
+/-!
+Verify A356741 conjecture for all odd primes 1000 < q ≤ 1300.
+-/
 
-private abbrev Row (i : ℕ) : Prop :=
-  let q := 2*i+1
-  q.Prime → ¬ (q+2).Prime → ¬ (q+6).Prime → ¬ (q+30).Prime →
-    ∃ p : ℕ, p.Prime ∧ (q + primorial p).Prime
+namespace OMA.P_oeis_a356741_R1_H2_R1_H1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases500 (i : ℕ) (lo : 500 ≤ i) (hi : i ≤ 509) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ h => (h (by norm_num)).elim
+open OMA.R_oeis_a356741_R1_H2_R1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases510 (i : ℕ) (lo : 510 ≤ i) (hi : i ≤ 519) : Row i := by
-  interval_cases i
-  · exact fun _ _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ h => (h (by norm_num)).elim
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ _ h => (h (by norm_num)).elim
+private def noDivFrom (n d : ℕ) : Bool :=
+  if d * d > n then true else if d < 2 then false else if n % d == 0 then false else if h : d < n then noDivFrom n (d + 1) else true
+termination_by n - d
+decreasing_by omega
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases520 (i : ℕ) (lo : 520 ≤ i) (hi : i ≤ 529) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ h => (h (by norm_num)).elim
-  · exact fun _ _ _ _ => ⟨11, by norm_num, by rw [pr11]; norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
+private lemma noDivFrom_sound (n d : ℕ) (hd : 2 ≤ d) (h : noDivFrom n d = true) (k : ℕ) (hlo : d ≤ k) (hsq : k * k ≤ n) : ¬ k ∣ n := by
+  unfold noDivFrom at h; split at h
+  · nlinarith
+  · rw [if_neg (by omega : ¬ d < 2)] at h; split at h
+    · contradiction
+    · rename_i hmod; split at h
+      · by_cases hk : k = d
+        · subst hk; intro hdvd; apply hmod; simp [Nat.mod_eq_zero_of_dvd hdvd]
+        · exact noDivFrom_sound n (d + 1) (by omega) h k (by omega) hsq
+      · nlinarith
+termination_by n - d
+decreasing_by omega
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases530 (i : ℕ) (lo : 530 ≤ i) (hi : i ≤ 539) : Row i := by
-  interval_cases i
-  · exact fun _ h => (h (by norm_num)).elim
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ _ _ => ⟨7, by norm_num, by rw [pr7]; norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
+private lemma noDivFrom_complete (n d : ℕ) (hd : 2 ≤ d) (h : ∀ k : ℕ, d ≤ k → k < n → ¬ k ∣ n) : noDivFrom n d = true := by
+  unfold noDivFrom; split
+  · rfl
+  · rw [if_neg (by omega : ¬ d < 2)]; split
+    · rename_i hmod; exact absurd (Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp hmod)) (h d (le_refl d) (by nlinarith))
+    · split
+      · exact noDivFrom_complete n (d + 1) (by omega) (fun k hk hkn => h k (by omega) hkn)
+      · rfl
+termination_by n - d
+decreasing_by omega
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases540 (i : ℕ) (lo : 540 ≤ i) (hi : i ≤ 549) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ h => (h (by norm_num)).elim
-  · exact fun _ _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
+private def isPrimeBool (n : ℕ) : Bool := if n < 2 then false else noDivFrom n 2
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases550 (i : ℕ) (lo : 550 ≤ i) (hi : i ≤ 559) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ _ _ => ⟨7, by norm_num, by rw [pr7]; norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
+private lemma isPrimeBool_sound (n : ℕ) (h : isPrimeBool n = true) : n.Prime := by
+  unfold isPrimeBool at h; split at h
+  · contradiction
+  · rename_i hge; by_contra hnp
+    have hmin_ge : 2 ≤ n.minFac := (Nat.minFac_prime (by omega)).two_le
+    have hmin_sq : n.minFac * n.minFac ≤ n := by simpa [pow_two] using Nat.minFac_sq_le_self (by omega) hnp
+    exact noDivFrom_sound n 2 (le_refl 2) h n.minFac hmin_ge hmin_sq (Nat.minFac_dvd n)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases560 (i : ℕ) (lo : 560 ≤ i) (hi : i ≤ 569) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ _ _ => ⟨13, by norm_num, by rw [pr13]; norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
+private lemma isPrimeBool_complete (n : ℕ) (hp : n.Prime) : isPrimeBool n = true := by
+  unfold isPrimeBool; have h2 : 2 ≤ n := hp.two_le; simp only [show ¬ n < 2 by omega, ite_false]
+  exact noDivFrom_complete n 2 (le_refl 2) (fun k hk hkn hdvd => by rcases hp.eq_one_or_self_of_dvd k hdvd with rfl | rfl <;> omega)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases570 (i : ℕ) (lo : 570 ≤ i) (hi : i ≤ 579) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ h => (h (by norm_num)).elim
-  · exact fun _ _ _ _ => ⟨11, by norm_num, by rw [pr11]; norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
+private def checkAll (lo n : ℕ) : Bool :=
+  match n with | 0 => true | k + 1 => let q := lo + k; (!(isPrimeBool q) || isPrimeBool (q + 2) || isPrimeBool (q + 6) || isPrimeBool (q + 30) || decide (q ∈ ([1051, 1069, 1109, 1129, 1153, 1213, 1237, 1279] : List ℕ))) && checkAll lo k
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases580 (i : ℕ) (lo : 580 ≤ i) (hi : i ≤ 589) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
+private lemma checkAll_spec (lo n q : ℕ) (h : checkAll lo n = true) (hlo : lo ≤ q) (hhi : q < lo + n) :
+    (!(isPrimeBool q) || isPrimeBool (q + 2) || isPrimeBool (q + 6) || isPrimeBool (q + 30) || decide (q ∈ ([1051, 1069, 1109, 1129, 1153, 1213, 1237, 1279] : List ℕ))) = true := by
+  induction n with | zero => omega | succ k ih =>
+    simp only [checkAll, Bool.and_eq_true] at h
+    by_cases heq : q = lo + k
+    · subst heq; exact h.1
+    · exact ih h.2 (by omega)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases590 (i : ℕ) (lo : 590 ≤ i) (hi : i ≤ 599) : Row i := by
-  interval_cases i
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases600 (i : ℕ) (lo : 600 ≤ i) (hi : i ≤ 609) : Row i := by
-  interval_cases i
-  · exact fun _ _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ _ _ => ⟨7, by norm_num, by rw [pr7]; norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases610 (i : ℕ) (lo : 610 ≤ i) (hi : i ≤ 619) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ h => (h (by norm_num)).elim
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ _ _ => ⟨7, by norm_num, by rw [pr7]; norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases620 (i : ℕ) (lo : 620 ≤ i) (hi : i ≤ 629) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ _ h => (h (by norm_num)).elim
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases630 (i : ℕ) (lo : 630 ≤ i) (hi : i ≤ 639) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ h => (h (by norm_num)).elim
-  · exact fun _ _ _ _ => ⟨7, by norm_num, by rw [pr7]; norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases640 (i : ℕ) (lo : 640 ≤ i) (hi : i ≤ 649) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ h => (h (by norm_num)).elim
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ _ h => (h (by norm_num)).elim
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 1500000 in
-private theorem allCases (i : ℕ) (lo : 500 ≤ i) (hi : i ≤ 649) : Row i := by
-  by_cases hb500 : i ≤ 509
-  · exact cases500 i (by omega) hb500
-  by_cases hb510 : i ≤ 519
-  · exact cases510 i (by omega) hb510
-  by_cases hb520 : i ≤ 529
-  · exact cases520 i (by omega) hb520
-  by_cases hb530 : i ≤ 539
-  · exact cases530 i (by omega) hb530
-  by_cases hb540 : i ≤ 549
-  · exact cases540 i (by omega) hb540
-  by_cases hb550 : i ≤ 559
-  · exact cases550 i (by omega) hb550
-  by_cases hb560 : i ≤ 569
-  · exact cases560 i (by omega) hb560
-  by_cases hb570 : i ≤ 579
-  · exact cases570 i (by omega) hb570
-  by_cases hb580 : i ≤ 589
-  · exact cases580 i (by omega) hb580
-  by_cases hb590 : i ≤ 599
-  · exact cases590 i (by omega) hb590
-  by_cases hb600 : i ≤ 609
-  · exact cases600 i (by omega) hb600
-  by_cases hb610 : i ≤ 619
-  · exact cases610 i (by omega) hb610
-  by_cases hb620 : i ≤ 629
-  · exact cases620 i (by omega) hb620
-  by_cases hb630 : i ≤ 639
-  · exact cases630 i (by omega) hb630
-  exact cases640 i (by omega) hi
-
+private lemma hcheck : checkAll 1001 300 = true := by decide +kernel
+private lemma prim_7 : primorial 7 = 210 := by unfold primorial; decide +kernel
+private lemma prim_11 : primorial 11 = 2310 := by unfold primorial; decide +kernel
+private lemma prim_13 : primorial 13 = 30030 := by unfold primorial; decide +kernel
+end OMA.P_oeis_a356741_R1_H2_R1_H1
+open OMA.P_oeis_a356741_R1_H2_R1_H1
+open OMA.R_oeis_a356741_R1_H2_R1
 theorem OMA.solution : OMA.R_oeis_a356741_R1_H2_R1.H1 := by
-  intro q hl hu hp hne
-  obtain ⟨i,hi⟩ := hp.odd_of_ne_two hne
-  subst q
-  exact allCases i (by omega) (by omega) hp
+  intro q hlo hhi hqp _hne h2 h6 h30
+  have hs := checkAll_spec 1001 300 q hcheck (by omega) (by omega)
+  have hqp_b := isPrimeBool_complete q hqp
+  have h2_b : isPrimeBool (q + 2) = false := by cases hb : isPrimeBool (q + 2) with | false => rfl | true => exact absurd (isPrimeBool_sound _ hb) h2
+  have h6_b : isPrimeBool (q + 6) = false := by cases hb : isPrimeBool (q + 6) with | false => rfl | true => exact absurd (isPrimeBool_sound _ hb) h6
+  have h30_b : isPrimeBool (q + 30) = false := by cases hb : isPrimeBool (q + 30) with | false => rfl | true => exact absurd (isPrimeBool_sound _ hb) h30
+  simp only [hqp_b, h2_b, h6_b, h30_b, Bool.not_true, Bool.false_or, decide_eq_true_eq, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · refine ⟨11, by norm_num, ?_⟩; rw [prim_11]; norm_num
+  · refine ⟨7, by norm_num, ?_⟩; rw [prim_7]; norm_num
+  · refine ⟨7, by norm_num, ?_⟩; rw [prim_7]; norm_num
+  · refine ⟨13, by norm_num, ?_⟩; rw [prim_13]; norm_num
+  · refine ⟨11, by norm_num, ?_⟩; rw [prim_11]; norm_num
+  · refine ⟨7, by norm_num, ?_⟩; rw [prim_7]; norm_num
+  · refine ⟨7, by norm_num, ?_⟩; rw [prim_7]; norm_num
+  · refine ⟨7, by norm_num, ?_⟩; rw [prim_7]; norm_num

@@ -20661,6 +20661,162 @@
     "jswiergo"
    ],
    "issue": 194224
+  },
+  "mo-499217": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/499217",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194240"
+   ],
+   "reason": "Community review (issue 194240): The question asks for an analytic solution of a semidefinite program. The formal statement is a side remark from Edit 1, which follows by scaling. Problem statement (lefttosolve.com/p/mo-499217, from https://mathoverflow.net/questions/499217): I would like to find an analytic solution of the following semidefinite program `statements/mo-499217.lean`, docstring: the conclusion is the saturation asserted in Edit 1 `statements/mo-499217.lean`, conclusion of `main`: [code] What is wrong: - `main` only says the inverse-trace constraint is tight at an optimum. If tr(B^-1) n, scaling (A, B) by c = tr(B^-1)/n 1 stays feasible and lowers the objective, so this is immediate. - The optimal value y, the asked analytic solution, does not appear. - The accepted proof settles a side remark, not the question. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194240
+  },
+  "mo-363259": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/363259",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194360"
+   ],
+   "reason": "Community review (issue 194360): The question asks for a good lower bound on a probability for small eps. The formal bound is 0 throughout that regime, as the docstring admits. Problem statement (lefttosolve.com/p/mo-363259, from https://mathoverflow.net/questions/363259): Given $\\varepsilon \\ge 0$ an integer $k \\in [1,n]$, what is a good lower-bound on the probability $p_{n,k,\\varepsilon}$ The asker, comment: Obviously, the tighter the bound, the better. `statements/mo-363259.lean`, docstring: is trivial; a nontrivial bound there is not asserted. What is wrong: - The asker restricts to small eps (eps ≥ e^{-n/100}, and r = 1/2 in the 1-D case), so eps r. There the Lean lower bound is the literal 0. - The bound does not depend on n or k. The accepted proof uses one sample with S = {0} and the triangle inequality. - The bound is vacuous exactly where a good bound was asked, so the question is not answered. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194360
+  },
+  "mo-481782": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/481782",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194391"
+   ],
+   "reason": "Community review (issue 194391): The formal statement is a fact the asker states as known background. The question, about Carathéodory's criterion, is not touched. Problem statement (lefttosolve.com/p/mo-481782, from https://mathoverflow.net/questions/481782), background: This is a symmetric relation; in fact an orthocomplemented lattice is orthomodular if and only if this relation is symmetric. The question: Is there a more intricate structure to the connection between these notions? `statements/mo-481782.lean`, from `main`: [code] What is wrong: - `main` is the background fact the asker presents as already known (\"in fact ... if and only if\"). - No outer measure, Carathéodory condition or σ-algebra appears in the statement. - The question about the connection between Carathéodory's criterion and commutation is not formalized or answered. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194391
+  },
+  "mo-470324": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/470324",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194437"
+   ],
+   "reason": "Community review (issue 194437): The formal statement is a conjecture that the post recalls only as background. The post's explicit question is about two other conjectures. Problem statement (lefttosolve.com/p/mo-470324, from https://mathoverflow.net/questions/470324): Can one modify Vsemirnov's matrix decomposition method or use other tools to prove Conjectures 1 and 2? `statements/mo-470324.lean`: [code] What is wrong: - `main` is Chapman's 2003 conjecture for p ≡ 3 (mod 4), which the post recalls in its motivating paragraph. - The post's open claims are Sun's Conjecture 1 (p ≡ 1 mod 4) and Conjecture 2 (det[x + ((i+j)/p)]), and the question asks for proofs of those. Neither is stated. - Proving the recalled conjecture does not answer the question this item is listed under. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194437
+  },
+  "oeis-a343144": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://oeis.org/A343144",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194456"
+   ],
+   "reason": "Community review (issue 194456): The formal statement is two remarks that the OEIS entry states as facts. The entry's only conjecture is not stated. OEIS entry (lefttosolve.com/p/oeis-a343144, from https://oeis.org/A343144), comments: For each n (except where a(n) = 0), since m and m+1 have n and n+1 divisors, respectively, and either n or n+1 is odd, it follows that either m or m+1 is a square; i.e., each term is either a square or one less than a square. [...] Conjecture: a(n) = 0 for more than 95% of the indices n in 1..1000. (End) `statements/oeis-a343144.lean`, first conjunct of `main`: [code] What is wrong: - The first conjunct is the entry's remark, which comes with its full parity-of-τ argument. - The second conjunct, about a(p) for prime p, follows at once from τ(m) = p prime forcing m = q^(p-1). The entry also states it as a fact. - The entry's only conjecture, that a(n) = 0 for more than 95% of n ≤ 1000, is not stated, so the open claim is not addressed. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194456
+  },
+  "mo-269103": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/269103",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194477"
+   ],
+   "reason": "Community review (issue 194477): The formal hypothesis forces every entry of A to equal 1, so the statement covers only one matrix and excludes the asker's own examples. Problem statement (lefttosolve.com/p/mo-269103, from https://mathoverflow.net/questions/269103): Assume also that the second parenthesis is always positive. [...] For instance, if $n=2$, $A_{11}=A_{22}=0$ and $A_{12}=A_{21}=1$ then $f$ is log concave. `statements/mo-269103.lean`, docstring: The hypothesis that the second parenthesis is always positive is imposed on the entire nonnegative orthant. `statements/mo-269103.lean`, from `main`: [code] What is wrong: - Positivity of the factor on the whole orthant forces A_kk = 1 (take x = t e_k) and then A_kl = 1 (take x = t(e_k + e_l)). `main` itself concludes `∀ i j, A i j = 1`. - Both of the asker's examples violate the hypothesis: the factor is -1 at A = [[0,1],[1,0]], x = (2,0), and -0.2 at A = 0.5, x = (3,0). - The asker asks which A give concavity. The statement says nothing about any A other than the all-ones matrix. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 194477
+  },
+  "mo-466308": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/466308",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194485"
+   ],
+   "reason": "Community review (issue 194485): The question asks which graph properties follow from adjacency-matrix symmetries. The formal statement only restates class membership. Problem statement (lefttosolve.com/p/mo-466308, from https://mathoverflow.net/questions/466308): do the (anti-)symmetries imply specific properties that are invariant under permutation of vertex indices? `statements/mo-466308.lean`, from `main`: [code] What is wrong: - The left side says some relabelling of A has the symmetry. The right side folds the relabelling into the permutation, and \"same cycle type\" just means conjugate. - The accepted proof is a short transport lemma plus `Equiv.Perm.isConj_iff_cycleType_eq`. - No property of the digraphs is derived from the symmetries, so the question is not answered. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194485
+  },
+  "mo-444265": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/444265",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194505"
+   ],
+   "reason": "Community review (issue 194505): The question asks for a simple criterion to certify a positivity condition. The formal statement is the same condition restricted to integer weights. Problem statement (lefttosolve.com/p/mo-444265, from https://mathoverflow.net/questions/444265): Is there a simple criterion to certify if some function $f: \\mathbb{R} \\to \\mathbb{R}$ satisfies that $\\sum_{i,j=1}^n c_ic_jf(x_i-x_j) \\ge 0$ for all $x_i \\in \\mathbb{R}$ and $c_i \\ge 0$? `statements/mo-444265.lean`, right-hand side of `main`: [code] What is wrong: - The right-hand side is the original condition with nonnegative integer weights, written as repeated points. The equivalence only says that real weights can be approximated by rational ones. - The unweighted condition is the same inequality the asker finds hard to certify, for a subclass of distributions. - No Bochner-type or other certificate is given, so the question is not answered. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194505
+  },
+  "mo-387409": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/387409",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194519"
+   ],
+   "reason": "Community review (issue 194519): The question asks for an explicit formula for a conditional variance. The formal statement rewrites the definition, and the accepted proof is one `simp only`. Problem statement (lefttosolve.com/p/mo-387409, from https://mathoverflow.net/questions/387409): is there an explicit formula for the variance of $X_1$ conditioned on $S=s$? `statements/mo-387409.lean`, right-hand side of `main`: [code] What is wrong: - The left side is the conditional variance by definition. The right side is the same three moments written as power-series coefficients of the same convolution. - The accepted proof is `simp only [rawCoeff]`, which rewrites one into the other. - Nothing explicit about the variance is obtained, so the asked formula is not given. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194519
+  },
+  "mo-321191": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/321191",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194534"
+   ],
+   "reason": "Community review (issue 194534): The question asks what property of K[x_1..x_n], and what condition on A, corresponds to A^! being symmetric. The formal statement proves the asker's premise and a definitional restatement. Problem statement (lefttosolve.com/p/mo-321191, from https://mathoverflow.net/questions/321191): What property corresponds to being symmetric in $K[x_1,...,x_n]$, if there is any? `statements/mo-321191.lean`, from `main`: [code] What is wrong: - Part 1 proves the asker's own premise (the exterior algebra is symmetric iff n is 0 or odd). The \"properties of K[x]\" it offers, `cyclicJacobian K n = 1` and the Krull-dimension parity, are just the parity of n. - Part 2's `HasCyclicTable` is a nondegenerate cyclic trace lifted to free words, whose radical must equal `dualIdeal R`, the defining ideal of A^! itself. That restates \"A^! is symmetric\". It is not a condition on A. - Neither question is answered. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194534
+  },
+  "mo-302318": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/302318",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194550"
+   ],
+   "reason": "Community review (issue 194550): The question asks what happens for even n. The formal \"formula\" re-encodes the minimisation problem and decides nothing for even n. Problem statement (lefttosolve.com/p/mo-302318, from https://mathoverflow.net/questions/302318): What happens for even n? `statements/mo-302318.lean`: [code] What is wrong: - `enumerator n` sums over all 2^p(n) balanced subfamilies of partitions. Its natDegree is, by construction, the maximum number of partitions that can be made negative, as the accepted proof shows. - So `minimumFormula` is the optimisation problem rewritten, and it decides nothing for even n. Brute force shows n = 2, 4, 6 reach -p(n) and n = 8 does not. - The odd-n conjunct is the asker's own stated fact. The even-n question is not answered. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194550
   }
  },
  "known": {
@@ -40565,6 +40721,149 @@
     "jswiergo"
    ],
    "issue": 194231
+  },
+  "mo-483713": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/483713",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194262"
+   ],
+   "reason": "Community review (issue 194262): The question was already answered in Mathlib, in the same generality, by a theorem added on 2024-12-20. The accepted proof is essentially one application of it. Problem statement (lefttosolve.com/p/mo-483713, from https://mathoverflow.net/questions/483713): Let $A,B$ be flat $R$-algebras, both of them are transcendental over $R$ `statements/mo-483713.lean`, from `main`: [code] Mathlib, `Mathlib/RingTheory/LinearDisjoint.lean` (added in commit 75faccb7c6, 2024-12-20; present in the pinned Mathlib of 2026-08-21): [code] What is wrong: - `Algebra.TensorProduct.not_isField_of_transcendental` has the same hypotheses: flat R-algebras A and B over any commutative ring R, both transcendental. An injective R[X] → A is equivalent to `Algebra.Transcendental R A`. - The accepted proof converts the hypotheses and then applies this theorem. - The theorem was in Mathlib from December 2024, long before the 2026-12-02 proof, so the question was already settled. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194262
+  },
+  "mo-376888": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/376888",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194280"
+   ],
+   "reason": "Community review (issue 194280): The formal statement is a counterexample, and it is the one given in the first comment on the question. Problem statement (lefttosolve.com/p/mo-376888, from https://mathoverflow.net/questions/376888): Suppose that the level set $\\pi^{-1}(0)$ is compact. Can I conclude that the level sets $\\pi^{-1}(c)$ are diffeomorphic for all $c\\geq0$? First comment on the question: $\\pi(x) = |x|$? (More generally, since the empty set is compact `statements/mo-376888.lean`, docstring: A comment suggests the norm. `statements/mo-376888.lean`: [code] What is wrong: - `main` asks for one counterexample. The accepted proof takes p = abs and c = 1, which is the comment's example in dimension one. - The check is immediate: {0} is a point and {-1, 1} is two points. The asker thanked the commenter and moved on to a follow-up. - The docstring cites the comment. The question is from 2020, so nothing open remained for the 2026-12-02 proof. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194280
+  },
+  "mo-369159": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/369159",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194289"
+   ],
+   "reason": "Community review (issue 194289): The formal statement is the asker's existence question. The comments answer it with an argument and a concrete example, and the asker accepts. Problem statement (lefttosolve.com/p/mo-369159, from https://mathoverflow.net/questions/369159): does there exist a non- $\\sigma$-compact Tychonoff space $X$ such that $\\{p\\}$ is a $G_{\\delta}$-set in $X \\cup \\{p\\}$ for any point $p$ from the reminder $\\beta X \\setminus X$? Comment on the question: One characterization of realcompactness is that $X$ is realcompact if and only if for each $p \\in \\beta X \\setminus X$, there is a zero-set $Z$ of $\\beta X$ such that $p \\in Z \\subseteq \\beta X \\setminus X$. Therefore, taking $X$ to be any realcompact space which is not $\\sigma$-compact gives an example. The asker, reply: You are right, thank you. `statements/mo-369159.lean`, docstring: Comments give a different example using the irrationals and a characterization of realcompactness. What is wrong: - Z ∩ (X ∪ {p}) = {p} is a zero-set, hence G_δ, so every realcompact non-σ-compact X works. A further comment names the irrationals. - The accepted proof uses a different witness, but `main` is the same existence statement. - The comments are from 2020…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194289
+  },
+  "mo-364813": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/364813",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194295"
+   ],
+   "reason": "Community review (issue 194295): A comment on the question proves the formal claim in greater generality, and the asker accepts it. Problem statement (lefttosolve.com/p/mo-364813, from https://mathoverflow.net/questions/364813): I am wondering that if $\\text{Hom}_{G_1}(\\rho_1,\\pi_1)=0$, then $\\text{Hom}_{G_1 \\times G_2}(\\rho_1 \\boxtimes \\rho_2,\\pi_1 \\boxtimes \\pi_2 )=0$? Cheng-Chiang Tsai, comment on the question: We can always pick a functional $\\phi$ on $V_2$ such that $\\phi(\\varphi(v\\otimes w))\\not=0$. But then $\\phi\\circ\\varphi|_{\\rho_1\\otimes\\langle w\\rangle}\\in\\mathrm{Hom}_{G_1}(\\rho_1,\\pi_1)\\not=0$. Or is it? The asker, reply: Oh you are right! Thank you very much for your enlightening! `statements/mo-364813.lean`, conclusion of `main`: [code] What is wrong: - The comment's argument works for any vector spaces V1, V2, with no smoothness, so it covers `main`. A G1 × G2 intertwiner is in particular a G1 intertwiner. - The accepted proof uses the same argument: contract with a functional, fix w, get a nonzero G1-map ρ1 → π1. - The exchange is from the 2020 thread, long before the 2026-12-04 proof. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194295
+  },
+  "mo-397175": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/397175",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194300"
+   ],
+   "reason": "Community review (issue 194300): With all-unitary Schur-Weyl duality as a hypothesis, the formal claim is that a dense set suffices. A comment gives exactly that continuity argument, and the asker accepts it. Problem statement (lefttosolve.com/p/mo-397175, from https://mathoverflow.net/questions/397175): Does the statement still hold if $V$ is not any unitary but is just dense in the set of all unitaries? Andreas Blass, comment on the question: Why doesn't this follow from the continuity of \"$k$-th tensor power\" and \"commutator\"? The asker, reply: Great, yes that is what I was looking for, thanks! `statements/mo-397175.lean`, docstring: Andreas Blass's comment supplies the continuity argument, which the author endorses. What is wrong: - The set of V with [A, V^{⊗k}] = 0 is closed by continuity, so if it contains a dense set it contains every unitary. That is the whole claim once Schur-Weyl duality is assumed. - The asker accepted the comment in 2021 and the docstring credits it. - The accepted proof (2026-12-04) reproduces a resolution already on the page. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194300
+  },
+  "mo-447898": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/447898",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194315"
+   ],
+   "reason": "Community review (issue 194315): The formal statement is the coefficient-level eigenvalue claim. Comments on the 2023 question already prove it, and the asker records it as proved. Problem statement (lefttosolve.com/p/mo-447898, from https://mathoverflow.net/questions/447898): Main claim : All complex numbers with real part less than 0.5 are eigenvalues. Giorgio Metafune, comments on the question: Taking logarithms and summing you get $a_n \\equiv Cn^{\\lambda-3/2}$ which gives the result. [...] Then $Lf=\\lambda f$ gives $c_{k+2}\\sqrt{(k+2)(k+1)}=(\\lambda+k)c_k$ and, after choosing $c_0$ or $c_1$ one imposes that the $(c_k)$ are square summable. `statements/mo-447898.lean`: [code] What is wrong: - The Lean eigen-equation `action v n = z * v n` is Metafune's recursion. With c_0 = 1 and odd terms 0, |c_2n|^2 are the terms of the asker's first series. - Metafune's ratio asymptotic makes that series summable exactly when Re λ 1/2. The asker's edit records this as proved by Metafune in the comments. - The question is from 2023, long before the 2026-12-03 proof. The coefficient-level claim was settled on the page. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194315
+  },
+  "mo-316564": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/316564",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194333"
+   ],
+   "reason": "Community review (issue 194333): Both conjuncts of `main` are refutations that a comment on the 2018 question already gives, and the asker acknowledges both. Problem statement (lefttosolve.com/p/mo-316564, from https://mathoverflow.net/questions/316564), asker's postscript: However this is still not sufficient to exclude the family of counter examples commented by @Gerry Myerson Gerry Myerson, comment on the question: $2^{20}3^{13}5^9$, $2^{20}+3^{13}5^9$, quality is $\\log(5^9)/\\log30$ is considerably bigger than 2. `statements/mo-316564.lean`, docstring: obtuse-triangle condition `a ^ 2 + b ^ 2 ≤ c ^ 2`. What is wrong: - (2^20, 3^13, 5^9) is pairwise coprime, has a ≤ b ≤ c ≤ a + b, and has a^2 + b^2 ≈ 3.641e12 ≤ c^2 ≈ 3.815e12. Its quality is about 4.26 2. - So it refutes both the original and the obtuse version, which is all that `main` states. The asker says so in the postscript. - The accepted proof uses another triple from the same 2^x 3^y 5^z family. The still-open part, the a^u + b^u ≤ c^u constraint, is not stated. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194333
+  },
+  "mo-107539": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/107539",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194368"
+   ],
+   "reason": "Community review (issue 194368): The formal statement asks for a countable sentence that characterizes ℚ. A comment by Joel David Hamkins on the 2012 question gives exactly the accepted sentence. Problem statement (lefttosolve.com/p/mo-107539, from https://mathoverflow.net/questions/107539): Is there an $\\mathcal{L}_{\\omega_1\\omega}$ formula or set of formulas that characterizes the rationals $\\mathbb{Q}$ among other number fields? Joel David Hamkins, comment on the question: Well, one can still seem to do it in the language of fields with $\\forall x. \\bigvee_{n,m\\in\\mathbb{N}} x= \\pm(1+\\cdots+1)/(1+\\cdots+1)$, plus $1+\\cdots+1\\neq 0$. `statements/mo-107539.lean`, from `main`: [code] What is wrong: - The accepted sentence is ∀x ⋁_{a,b} (b+1)·x = a, which is Hamkins's formula with the denominators cleared. - Its correctness is immediate: every element lies in the prime field. Hamkins's version, with the characteristic clause, is even slightly more general than the CharZero statement. - The comment replies to the asker's 2012 edit, long before the 2026-11-29 proof. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 194368
+  },
+  "mo-280343": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/280343",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194400"
+   ],
+   "reason": "Community review (issue 194400): The question was answered in the comments, with a complete argument in full generality. The accepted proof is that argument. Problem statement (lefttosolve.com/p/mo-280343, from https://mathoverflow.net/questions/280343): Is there an isomorphism $(f^*F)^{(fppf)}\\cong f^*(F^{(fppf)})$ of (fppf) sheaves on (Sch/S')? Piotr Achinger, comment on the question: The square with forgetting and $f_*$ naturally commutes, so the square with sheafifying and $f^*$ does so as well. `statements/mo-280343.lean`, conclusion of `main`: [code] What is wrong: - The square of right adjoints (forgetful functor and f_*) commutes, so the square of left adjoints (sheafification and f^*) commutes up to unique isomorphism. This holds for every morphism and every presheaf, as in `main`. - Another commenter (nfdc23) writes down both maps. The accepted proof is the `leftAdjointUniq` version of this argument. - The thread belongs to the 2017 question, long before the 2026-12-02 proof. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194400
+  },
+  "mo-249101": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/249101",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194421"
+   ],
+   "reason": "Community review (issue 194421): The comments on the 2016 question give the affirmative answer with its standard proof. Problem statement (lefttosolve.com/p/mo-249101, from https://mathoverflow.net/questions/249101): Does this imply that the distribution is regular, i.e. $K(g)= \\int_{\\mathbb{T}} fg$ for some $f \\in L^2$? reuns, comment on the question: Hence $\\langle K,\\varphi \\rangle = \\sum_n \\langle K,e_n \\rangle \\langle \\varphi,e_n \\rangle $ and $K = \\sum_n \\langle K,e_n \\rangle e_n$ in the sense of distributions. Christian Remling, comment on the question: @user1952009: No. The series defining $K$ converges in $L^2$. `statements/mo-249101.lean`, end of `main`: [code] What is wrong: - Expanding a test function in its Fourier series gives K = Σ K(e_n) e_n as distributions. Square-summable coefficients make this series converge in L^2. - Together this is the standard complete proof of `main`, in the same generality. - Remling addresses the commenter by the 2016-era handle, so the exchange belongs to the 2016 question, long before the 2026-12-03 proof. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194421
   }
  },
  "checked": {
