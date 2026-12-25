@@ -1,49 +1,52 @@
 import OMAStatements.S_mo_269639
-import Mathlib
 
-private lemma fe_iter (Lam : ℂ → ℂ) (eps : ℂ) (n : ℕ) (hfe : ∀ s : ℂ, Lam (2 - s) = eps * Lam s) :
-    iteratedDeriv n Lam 1 = (-1 : ℂ) ^ n * eps * iteratedDeriv n Lam 1 := by
-  have hfun : (fun z : ℂ ↦ Lam (2 - z)) = fun z : ℂ ↦ eps * Lam z := funext hfe
-  have hL : iteratedDeriv n (fun z : ℂ ↦ Lam (2 - z)) 1 = (-1 : ℂ) ^ n * iteratedDeriv n Lam 1 := by
-    have h := congrFun (iteratedDeriv_comp_const_sub (n := n) (f := Lam) (s := (2 : ℂ))) (1 : ℂ)
-    rw [show (2 : ℂ) - 1 = 1 by norm_num, smul_eq_mul] at h
-    exact h
-  have hR : iteratedDeriv n (fun z : ℂ ↦ eps * Lam z) 1 = eps * iteratedDeriv n Lam 1 :=
-    iteratedDeriv_const_mul_field eps Lam
-  rw [hfun, hR] at hL
-  have hsq : (-1 : ℂ) ^ n * (-1 : ℂ) ^ n = 1 := by
-    rw [← mul_pow]; simp
-  calc iteratedDeriv n Lam 1
-      = ((-1 : ℂ) ^ n * (-1 : ℂ) ^ n) * iteratedDeriv n Lam 1 := by rw [hsq, one_mul]
-    _ = (-1 : ℂ) ^ n * ((-1 : ℂ) ^ n * iteratedDeriv n Lam 1) := by ring
-    _ = (-1 : ℂ) ^ n * (eps * iteratedDeriv n Lam 1) := by rw [hL]
-    _ = (-1 : ℂ) ^ n * eps * iteratedDeriv n Lam 1 := by ring
+open OMA.S_mo_269639
+
+private theorem reflect_deriv (f : ℂ → ℂ) (x : ℂ) :
+    deriv (fun s => f (2 - s)) x = -deriv f (2 - x) := by
+  exact deriv_comp_const_sub f 2 x
+
+private theorem symmetry (f : ℂ → ℂ) (e : ℂ) (n : ℕ)
+    (h : ∀ x : ℂ, f (2 - x) = e * f x) :
+    ∀ x : ℂ, iteratedDeriv n f (2 - x) = (-1 : ℂ) ^ n * e * iteratedDeriv n f x := by
+  induction n with
+  | zero => simpa using h
+  | succ n ih =>
+    intro x
+    have hh : (fun s : ℂ => iteratedDeriv n f (2 - s)) =
+        (fun s : ℂ => ((-1 : ℂ) ^ n * e) * iteratedDeriv n f s) := funext ih
+    have hd := congrArg (fun g : ℂ → ℂ => deriv g x) hh
+    change deriv (fun s : ℂ => iteratedDeriv n f (2 - s)) x =
+      deriv (fun s : ℂ => ((-1 : ℂ) ^ n * e) * iteratedDeriv n f s) x at hd
+    rw [reflect_deriv, deriv_const_mul_field] at hd
+    rw [iteratedDeriv_succ, pow_succ]
+    linear_combination -hd
+
+private theorem center (f : ℂ → ℂ) (e : ℂ) (n : ℕ)
+    (h : ∀ x : ℂ, f (2 - x) = e * f x) :
+    iteratedDeriv n f 1 = (-1 : ℂ) ^ n * e * iteratedDeriv n f 1 := by
+  have hh := symmetry f e n h 1
+  norm_num at hh ⊢
+  exact hh
 
 theorem OMA.solution : type_of% @OMA.S_mo_269639.main := by
-  refine ⟨fe_iter, ?_, ?_, ?_⟩
-  · intro Lam k hfe
-    have h := fe_iter Lam 1 (2 * k + 1) (fun s ↦ by rw [one_mul]; exact hfe s)
-    have hp : (-1 : ℂ) ^ (2 * k + 1) = -1 := by
-      rw [pow_succ, pow_mul]; norm_num
-    rw [hp] at h
-    have h2 : (2 : ℂ) * iteratedDeriv (2 * k + 1) Lam 1 = 0 := by linear_combination h
-    exact (mul_eq_zero.mp h2).resolve_left (by norm_num)
-  · intro Lam k hfe
-    have h := fe_iter Lam (-1) (2 * k) (fun s ↦ by rw [neg_one_mul]; exact hfe s)
-    have hp : (-1 : ℂ) ^ (2 * k) = 1 := by
-      rw [pow_mul]; norm_num
-    rw [hp] at h
-    have h2 : (2 : ℂ) * iteratedDeriv (2 * k) Lam 1 = 0 := by linear_combination h
-    exact (mul_eq_zero.mp h2).resolve_left (by norm_num)
-  · intro Lam gam L hfac hg hL hg1 hLam1
-    have hd : deriv Lam 1 = deriv gam 1 * L 1 + gam 1 * deriv L 1 := by
-      have : Lam = fun s ↦ gam s * L s := funext hfac
-      rw [this]
-      exact (hg.hasDerivAt.mul hL.hasDerivAt).deriv
-    rw [hLam1] at hd
-    have heq : deriv L 1 = -L 1 * (deriv gam 1 / gam 1) := by
-      field_simp [hg1]
-      linear_combination -hd
-    refine ⟨heq, fun hL1 hdg1 ↦ ?_⟩
-    rw [heq]
-    exact mul_ne_zero (neg_ne_zero.mpr hL1) (div_ne_zero hdg1 hg1)
+  refine ⟨center, ?_, ?_, ?_⟩
+  · intro f k h
+    have hh := center f 1 (2 * k + 1) (fun x => by simpa using h x)
+    rw [pow_succ, pow_mul] at hh
+    norm_num at hh
+    linear_combination hh / 2
+  · intro f k h
+    have hh := center f (-1) (2 * k) (fun x => by simpa using h x)
+    rw [pow_mul] at hh
+    norm_num at hh
+    linear_combination hh / 2
+  · intro f g l h hg hl hg0 hf
+    rw [show f = g * l from funext h, deriv_mul hg hl] at hf
+    have he : deriv l 1 = -l 1 * (deriv g 1 / g 1) := by
+      field_simp
+      linear_combination hf
+    refine ⟨he, ?_⟩
+    intro hl0 hd0
+    rw [he]
+    exact mul_ne_zero (neg_ne_zero.mpr hl0) (div_ne_zero hd0 hg0)
