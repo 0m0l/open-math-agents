@@ -1,2472 +1,1717 @@
 import OMAReductions.R_VizingConjecture_vizing_conjecture_R2_H2_R2
+import Mathlib
 
-/-
-# Vizing's Conjecture for `2 ≤ γ(G) ≤ 3`
+/-!
+# Vizing's product bound through domination number three
 
-We prove Vizing's conjecture whenever `2 ≤ G.dominationNumber ≤ 3` (for arbitrary finite graph `H`):
-- Edge-maximal reduction: it suffices to consider graphs `G` such that adding any non-edge strictly
-  decreases `G.dominationNumber`.
-- `γ(G) = 2` (Barcalkin-German 1979): every edge-maximal graph with `γ(G) = 2` has a vertex
-  partition into two cliques `C1, C2`, yielding two dominating sets of `H` of total size `≤ |D|`.
-- `γ(G) = 3` (Sun 2004 / Bresar 2015): using a maximal valid partial projection `(A, f)` obeying
-  Bresar's rule `(R)` and a simultaneous Step-3 re-projection on the independent set of remaining
-  isolated `2/1` fibers, we partition any dominating set `D` of `G □ H` into three dominating sets
-  of `H`.
+The lemmas below for domination numbers two and three are carried over from
+`reductions/VizingConjecture.vizing_conjecture.R2.H2.R1.H2.R1.lean`.
+Credit to @mht77 and the original child-proof authors for the Lean arguments,
+following Barcalkin and German (1979), Sun (2004) and Brešar (2015).
+The case analysis for @zxcipo753's reduction is by @pankajarm.
 -/
 
-namespace OMA.VizingLe3
+namespace SmallDomination
 
-open Classical SimpleGraph
+/-- Barcalkin–German (1979): Vizing's inequality when `γ(G) = 2` (statement of merged step
+`VizingConjecture.vizing_conjecture.R1.H2.R1.H1`). -/
+private def VzBGTarget : Prop :=
+  ∀ {α β : Type} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+    (G : SimpleGraph α) (H : SimpleGraph β),
+    G.dominationNumber = 2 →
+    G.dominationNumber * H.dominationNumber ≤ (G □ H).dominationNumber
 
-private def addEdge {α : Type} (G : SimpleGraph α) (a b : α) (hab : a ≠ b) : SimpleGraph α where
-  Adj u v := G.Adj u v ∨ (u = a ∧ v = b) ∨ (u = b ∧ v = a)
-  symm := by
-    refine ⟨fun u v h => ?_⟩
-    rcases h with h | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact Or.inl h.symm
-    · exact Or.inr (Or.inr ⟨rfl, rfl⟩)
-    · exact Or.inr (Or.inl ⟨rfl, rfl⟩)
-  loopless := by
-    refine ⟨fun u h => ?_⟩
-    rcases h with h | ⟨rfl, h⟩ | ⟨rfl, h⟩
-    · exact G.ne_of_adj h rfl
-    · exact hab h
-    · exact hab h.symm
+/-- Sun (2004), Brešar (2015): Vizing's inequality when `γ(G) = 3` (statement of merged step
+`VizingConjecture.vizing_conjecture.R1.H2.R1.H2`). -/
+private def VzSunTarget : Prop :=
+  ∀ {α β : Type} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+    (G : SimpleGraph α) (H : SimpleGraph β),
+    G.dominationNumber = 3 →
+    G.dominationNumber * H.dominationNumber ≤ (G □ H).dominationNumber
 
-private lemma le_addEdge {α : Type} (G : SimpleGraph α) (a b : α) (hab : a ≠ b) :
-    G ≤ addEdge G a b hab := fun _ _ h => Or.inl h
+-- Adapted from proofs/VizingConjecture.vizing_conjecture.R1.H2.R1.H1.lean (@mht77)
 
-private lemma dominationNumber_anti_of_le {α : Type} [Fintype α] [DecidableEq α]
-    {G G' : SimpleGraph α} (hle : G ≤ G') :
-    G'.dominationNumber ≤ G.dominationNumber := by
-  obtain ⟨D, hD, hcard⟩ := exists_isNDominatingSet_dominationNumber G
-  refine le_trans (dominationNumber_le_of_isDominating G' D ?_) (le_of_eq hcard)
-  intro v
-  rcases hD v with hv | ⟨w, hw, hadj⟩
-  · exact Or.inl hv
-  · exact Or.inr ⟨w, hw, hle hadj⟩
+/-!
+# Barcalkin and German (1979): Vizing's inequality when `γ(G) = 2`
 
-private lemma boxProd_le_boxProd_left {α β : Type} {G G' : SimpleGraph α} (H : SimpleGraph β)
-    (hle : G ≤ G') : SimpleGraph.boxProd G H ≤ SimpleGraph.boxProd G' H := by
-  intro p q hpq
-  rw [boxProd_adj] at hpq ⊢
-  rcases hpq with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact Or.inl ⟨hle h1, h2⟩
-  · exact Or.inr ⟨h1, h2⟩
+Credit: @mht77
 
-private def IsEdgeMaximal {α : Type} [Fintype α] [DecidableEq α] (G : SimpleGraph α) : Prop :=
-  ∀ a b : α, (hab : a ≠ b) → ¬ G.Adj a b →
-    (addEdge G a b hab).dominationNumber < G.dominationNumber
+This is a known result. Let `A` be a largest clique of `G` and `G'` the graph obtained from `G`
+by making both `A` and its complement complete. A vertex of `A` has a non-neighbour (no vertex
+dominates `G`), which lies outside `A`; a vertex outside `A` has a non-neighbour in `A` (else `A`
+would grow). Both stay non-adjacent in `G'`, so `γ(G') ≥ 2`, and `G'` splits into two cliques.
 
-private lemma edge_maximal_reduction {α β : Type} [Fintype α] [Fintype β]
-    [DecidableEq α] [DecidableEq β] (k : ℕ) (H : SimpleGraph β)
-    (hmax : ∀ G : SimpleGraph α, G.dominationNumber = k → IsEdgeMaximal G →
-      k * H.dominationNumber ≤ (G □ H).dominationNumber) :
-    ∀ G : SimpleGraph α, G.dominationNumber = k →
-      k * H.dominationNumber ≤ (G □ H).dominationNumber := by
-  let nonEdges : SimpleGraph α → Finset (α × α) :=
-    fun G => Finset.univ.filter fun p => p.1 ≠ p.2 ∧ ¬ G.Adj p.1 p.2
-  suffices h : ∀ n (G : SimpleGraph α), (nonEdges G).card = n → G.dominationNumber = k →
-      k * H.dominationNumber ≤ (G □ H).dominationNumber by
-    intro G hG
-    exact h (nonEdges G).card G rfl hG
-  intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    intro G hcard hG
-    by_cases hm : IsEdgeMaximal G
-    · exact hmax G hG hm
-    · unfold IsEdgeMaximal at hm
-      push Not at hm
-      rcases hm with ⟨a, b, hab, hnab, hge⟩
-      let G' := addEdge G a b hab
-      have hle : G ≤ G' := le_addEdge G a b hab
-      have hG' : G'.dominationNumber = k :=
-        le_antisymm ((dominationNumber_anti_of_le hle).trans (le_of_eq hG)) (hG ▸ hge)
-      have hsub : nonEdges G' ⊂ nonEdges G := by
-        rw [Finset.ssubset_iff_of_subset]
-        · refine ⟨(a, b), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hab, hnab⟩, ?_⟩
-          simp [nonEdges, G', addEdge]
-        · intro p hp
-          simp only [nonEdges, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-          exact ⟨hp.1, fun h => hp.2 (hle h)⟩
-      have hlt : (nonEdges G').card < n := hcard ▸ Finset.card_lt_card hsub
-      exact (ih _ hlt G' rfl hG').trans (dominationNumber_anti_of_le (boxProd_le_boxProd_left H hle))
+Barcalkin and German's projection argument then gives `2 γ(H) ≤ |D|` for every dominating set
+`D` of `G' □ H`, and every dominating set of `G □ H` dominates `G' □ H`.
 
-private lemma exists_nonedge_of_two_le {α : Type} [Fintype α] [DecidableEq α]
-    (G : SimpleGraph α) (hG : 2 ≤ G.dominationNumber) :
-    ∃ a b : α, a ≠ b ∧ ¬ G.Adj a b := by
-  by_contra h
-  push Not at h
-  by_cases hne : Nonempty α
-  · obtain ⟨v⟩ := hne
-    have hdom : G.IsDominating ({v} : Finset α) := by
-      intro u
-      by_cases huv : u = v
-      · exact Or.inl (by simp [huv])
-      · exact Or.inr ⟨v, by simp, h u v huv⟩
-    have hle := dominationNumber_le_of_isDominating G {v} hdom
-    simp at hle
-    omega
-  · rw [not_nonempty_iff] at hne
-    have hle := dominationNumber_le_of_isDominating G ∅ (fun v => (IsEmpty.false v).elim)
-    simp at hle
-    omega
+The projection argument (copied from the Barcalkin–German step of this problem): let `c` split
+the vertices of `G` into `k ≤ γ(G)` cliques and let `D` dominate `G □ H`. For a colour `i` let
+`P i` be the projection to `H` of the part of `D` over the clique `i`, and `R i` the vertices of
+`H` that lie in `P i` or have no neighbour in `P i`. Each `R i` dominates `H`. For a vertex `y`
+of `H`, the colours `i` with `y ∈ R i` are at most as many as the points of `D` in the row of
+`y`. Summing over `y` gives `k γ(H) ≤ ∑ |R i| ≤ |D|`.
+-/
 
-/- ### Case `γ(G) = 2` (Barcalkin-German 1979) -/
+open SimpleGraph Finset
 
-private lemma vizing_gamma_two_max {α β : Type} [Fintype α] [Fintype β]
-    [DecidableEq α] [DecidableEq β]
-    (G : SimpleGraph α) (H : SimpleGraph β)
-    (hG : G.dominationNumber = 2) (hmax : IsEdgeMaximal G) :
-    2 * H.dominationNumber ≤ (G □ H).dominationNumber := by
-  have hnonadj_deg : ∀ u v : α, u ≠ v → ¬ G.Adj u v →
-      (∀ w, w ≠ u → w ≠ v → G.Adj u w) ∨ (∀ w, w ≠ u → w ≠ v → G.Adj v w) := by
-    intro u v huv hnuv
-    have hlt := hmax u v huv hnuv
-    rw [hG] at hlt
-    obtain ⟨S, hS, hScard⟩ := exists_isNDominatingSet_dominationNumber (addEdge G u v huv)
-    have hne : S.Nonempty := by
-      by_contra he
-      rw [Finset.not_nonempty_iff_eq_empty] at he
-      rcases hS u with hu | ⟨w, hw, _⟩ <;> simp [he] at *
-    have hcard1 : S.card = 1 := by
-      have : 0 < S.card := Finset.card_pos.mpr hne
+namespace OMA
+
+variable {α β : Type} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+
+private def vzP {k : ℕ} (D : Finset (α × β)) (c : α → Fin k) (i : Fin k) : Finset β :=
+  (D.filter (fun p => c p.1 = i)).image Prod.snd
+
+private def vzR {k : ℕ} (H : SimpleGraph β) [DecidableRel H.Adj] (D : Finset (α × β)) (c : α → Fin k)
+    (i : Fin k) : Finset β :=
+  univ.filter (fun y => y ∈ vzP D c i ∨ ∀ z ∈ vzP D c i, ¬ H.Adj y z)
+
+lemma vz_bg_key (G : SimpleGraph α) (H : SimpleGraph β) [DecidableRel H.Adj]
+    (D : Finset (α × β)) (hD : (G □ H).IsDominating (D : Set (α × β)))
+    (k : ℕ) (hk : k ≤ G.dominationNumber)
+    (c : α → Fin k) (hc : ∀ x y, x ≠ y → c x = c y → G.Adj x y) :
+    k * H.dominationNumber ≤ D.card := by
+  have s1 (i : Fin k) : H.dominationNumber ≤ (vzR H D c i).card := by
+    refine dominationNumber_le_of_isDominating H _ fun y => ?_
+    by_cases h : y ∈ vzR H D c i
+    · exact .inl (mem_coe.2 h)
+    · simp only [vzR, mem_filter, mem_univ, true_and, not_or, not_forall, not_not] at h
+      obtain ⟨-, z, hz, hyz⟩ := h
+      exact .inr ⟨z, mem_coe.2 (mem_filter.2 ⟨mem_univ _, .inl hz⟩), hyz⟩
+  have s3 (y : β) : (univ.filter (fun i => y ∈ vzR H D c i)).card ≤
+      (D.filter (fun p => p.2 = y)).card := by
+    set F := D.filter (fun p => p.2 = y)
+    set W := univ.filter (fun i => y ∈ vzR H D c i)
+    rcases isEmpty_or_nonempty α with hα | ⟨⟨x0⟩⟩
+    · have h0 : G.dominationNumber = 0 := Nat.le_zero.1
+        (dominationNumber_le_of_isDominating G ∅ fun v => (IsEmpty.false v).elim)
+      have := card_le_univ W
+      rw [Fintype.card_fin] at this
       omega
-    obtain ⟨z, rfl⟩ := Finset.card_eq_one.mp hcard1
-    have hzu_or_v : z = u ∨ z = v := by
-      by_contra hnot
-      push Not at hnot
-      have hdomG : G.IsDominating ({z} : Finset α) := by
-        intro w
-        rcases hS w with hw | ⟨x, hx, hadj⟩
-        · exact Or.inl hw
-        · simp only [Finset.coe_singleton, Set.mem_singleton_iff] at hx
-          subst hx
-          rcases hadj with h1 | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-          · exact Or.inr ⟨x, by simp, h1⟩
-          · exact (hnot.2 rfl).elim
-          · exact (hnot.1 rfl).elim
-      have := dominationNumber_le_of_isDominating G {z} hdomG
+    let s : Fin k → α := fun i => if h : ∃ x, c x = i then h.choose else x0
+    have hdom : G.IsDominating (↑(F.image Prod.fst ∪ (univ \ W).image s) : Set α) := fun x => by
+      by_cases hx : c x ∈ W
+      · have hR := (mem_filter.1 (mem_filter.1 hx).2).2
+        by_cases hyP : y ∈ vzP D c (c x)
+        · obtain ⟨⟨w, z⟩, hw, hzy⟩ := mem_image.1 hyP
+          obtain ⟨hwD, hcw⟩ := mem_filter.1 hw
+          have hwF : w ∈ F.image Prod.fst := mem_image.2 ⟨(w, z), mem_filter.2 ⟨hwD, hzy⟩, rfl⟩
+          by_cases hxw : x = w
+          · subst hxw
+            exact .inl (mem_coe.2 (mem_union_left _ hwF))
+          · exact .inr ⟨w, mem_coe.2 (mem_union_left _ hwF), hc x w hxw hcw.symm⟩
+        · have hA := hR.resolve_left hyP
+          rcases hD (x, y) with h | ⟨⟨w, z⟩, hw, hadj⟩
+          · exact (hyP (mem_image.2 ⟨(x, y), mem_filter.2 ⟨mem_coe.1 h, rfl⟩, rfl⟩)).elim
+          · rcases boxProd_adj.1 hadj with ⟨hxw, hyz⟩ | ⟨hyz, hxw⟩
+            · exact .inr ⟨w, mem_coe.2 (mem_union_left _ (mem_image.2
+                ⟨(w, z), mem_filter.2 ⟨mem_coe.1 hw, hyz.symm⟩, rfl⟩)), hxw⟩
+            · exact (hA z (mem_image.2 ⟨(w, z), mem_filter.2 ⟨mem_coe.1 hw,
+                congrArg c hxw.symm⟩, rfl⟩) hyz).elim
+      · have hex : ∃ x', c x' = c x := ⟨x, rfl⟩
+        have hs : s (c x) = hex.choose := dif_pos hex
+        have hcs : c (s (c x)) = c x := hs ▸ hex.choose_spec
+        have hmem : s (c x) ∈ (univ \ W).image s :=
+          mem_image_of_mem _ (mem_sdiff.2 ⟨mem_univ _, hx⟩)
+        by_cases hxs : x = s (c x)
+        · refine .inl (mem_coe.2 (mem_union_right _ ?_))
+          rw [hxs]
+          exact hmem
+        · exact .inr ⟨_, mem_coe.2 (mem_union_right _ hmem), hc x _ hxs hcs.symm⟩
+    have h1 := dominationNumber_le_of_isDominating G _ hdom
+    have h2 := card_union_le (F.image Prod.fst) ((univ \ W).image s)
+    have h3 : ((univ \ W).image s).card ≤ (univ \ W).card := card_image_le
+    have h4 : (univ \ W).card + W.card = (univ : Finset (Fin k)).card :=
+      card_sdiff_add_card_eq_card (subset_univ _)
+    have h5 : (F.image Prod.fst).card ≤ F.card := card_image_le
+    rw [card_univ, Fintype.card_fin] at h4
+    omega
+  have e (i : Fin k) :
+      (vzR H D c i).card = (univ.filter (fun y => y ∈ vzR H D c i)).card := by
+    rw [filter_mem_eq_inter, univ_inter]
+  have s4 : ∑ i, (vzR H D c i).card ≤ D.card := by
+    rw [sum_congr rfl fun i _ => e i]
+    exact (sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow _).trans_le
+      ((sum_le_sum fun y _ => s3 y).trans (card_eq_sum_card_fiberwise fun p _ => mem_univ p.2).ge)
+  have h := sum_le_sum (s := (univ : Finset (Fin k))) fun i _ => s1 i
+  rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul] at h
+  omega
+
+/-- A graph with domination number two has no dominating vertex, so after making a largest
+clique and its complement complete, still no vertex dominates. -/
+lemma vz_two_le (G : SimpleGraph α) (hG : G.dominationNumber = 2) (A : Finset α)
+    (hA : G.IsClique (A : Set α))
+    (hmax : ∀ w, w ∉ A → ¬ G.IsClique (insert w A : Set α)) :
+    2 ≤ (SimpleGraph.fromRel fun x y => G.Adj x y ∨ (x ∈ A ↔ y ∈ A)).dominationNumber := by
+  set G' := SimpleGraph.fromRel fun x y => G.Adj x y ∨ (x ∈ A ↔ y ∈ A)
+  have key : ∀ w, ∃ y, y ≠ w ∧ ¬ G'.Adj y w := by
+    intro w
+    by_cases hw : w ∈ A
+    · by_contra hcon
+      push Not at hcon
+      have hdom : G.IsDominating (({w} : Finset α) : Set α) := by
+        intro y
+        by_cases hyw : y = w
+        · exact .inl (by simp [hyw])
+        · refine .inr ⟨w, by simp, ?_⟩
+          by_contra hn
+          have hyA : y ∉ A := fun hy => hn (hA hy hw hyw)
+          have := hcon y hyw
+          rw [fromRel_adj] at this
+          obtain ⟨-, h⟩ := this
+          rcases h with (h | h) | (h | h)
+          · exact hn h
+          · exact hyA (h.2 hw)
+          · exact hn h.symm
+          · exact hyA (h.1 hw)
+      have := dominationNumber_le_of_isDominating G _ hdom
       simp at this
       omega
-    rcases hzu_or_v with rfl | rfl
-    · left
-      intro w hwu hwv
-      rcases hS w with hw | ⟨x, hx, hadj⟩
-      · simp at hw; exact (hwu hw).elim
-      · simp only [Finset.coe_singleton, Set.mem_singleton_iff] at hx
-        subst hx
-        rcases hadj with h1 | ⟨h1, _⟩ | ⟨h1, _⟩
-        · exact h1.symm
-        · exact (hwu h1).elim
-        · exact (hwv h1).elim
-    · right
-      intro w hwu hwv
-      rcases hS w with hw | ⟨x, hx, hadj⟩
-      · simp at hw; exact (hwv hw).elim
-      · simp only [Finset.coe_singleton, Set.mem_singleton_iff] at hx
-        subst hx
-        rcases hadj with h1 | ⟨h1, _⟩ | ⟨h1, _⟩
-        · exact h1.symm
-        · exact (hwu h1).elim
-        · exact (hwv h1).elim
-  let coN : α → Finset α := fun x => Finset.univ.filter fun y => y ≠ x ∧ ¬ G.Adj x y
-  let ord : α ≃ Fin (Fintype.card α) := Fintype.equivFin α
-  have hco_mem : ∀ x y, y ∈ coN x ↔ y ≠ x ∧ ¬ G.Adj x y := by
-    intro x y; simp [coN]
-  have hdeg_one : ∀ u v, u ≠ v → ¬ G.Adj u v → (coN u).card = 1 ∨ (coN v).card = 1 := by
-    intro u v huv hnuv
-    rcases hnonadj_deg u v huv hnuv with hu | hv
-    · left
-      have : coN u = {v} := by
-        ext w
-        simp only [hco_mem, Finset.mem_singleton]
-        constructor
-        · rintro ⟨hwu, hnw⟩
-          by_contra hwv
-          exact hnw (hu w hwu hwv)
-        · rintro rfl
-          exact ⟨huv.symm, hnuv⟩
-      simp [this]
-    · right
-      have : coN v = {u} := by
-        ext w
-        simp only [hco_mem, Finset.mem_singleton]
-        constructor
-        · rintro ⟨hwv, hnw⟩
-          by_contra hwu
-          exact hnw (hv w hwu hwv)
-        · rintro rfl
-          exact ⟨huv, fun h => hnuv h.symm⟩
-      simp [this]
-  let C1 : α → Prop := fun x =>
-    2 ≤ (coN x).card ∨ ((coN x).card = 1 ∧ ∀ y ∈ coN x, (coN y).card = 1 ∧ ord x < ord y)
-  have hC1_clique : ∀ x y, C1 x → C1 y → x ≠ y → G.Adj x y := by
-    intro x y hx hy hxy
-    by_contra hnxy
-    have hyx : y ∈ coN x := (hco_mem x y).mpr ⟨hxy.symm, hnxy⟩
-    have hxy' : x ∈ coN y := (hco_mem y x).mpr ⟨hxy, fun h => hnxy h.symm⟩
-    rcases hdeg_one x y hxy hnxy with hdx | hdy
-    · rcases hx with h2 | ⟨_, hfor⟩
-      · omega
-      · obtain ⟨hdy1, hlt1⟩ := hfor y hyx
-        rcases hy with h2' | ⟨_, hfor'⟩
-        · omega
-        · obtain ⟨_, hlt2⟩ := hfor' x hxy'
-          exact lt_asymm hlt1 hlt2
-    · rcases hy with h2 | ⟨_, hfor⟩
-      · omega
-      · obtain ⟨hdx1, hlt1⟩ := hfor x hxy'
-        rcases hx with h2' | ⟨_, hfor'⟩
-        · omega
-        · obtain ⟨_, hlt2⟩ := hfor' y hyx
-          exact lt_asymm hlt1 hlt2
-  have hC2_clique : ∀ x y, ¬ C1 x → ¬ C1 y → x ≠ y → G.Adj x y := by
-    intro x y hnx hny hxy
-    by_contra hnxy
-    have hyx : y ∈ coN x := (hco_mem x y).mpr ⟨hxy.symm, hnxy⟩
-    have hxy' : x ∈ coN y := (hco_mem y x).mpr ⟨hxy, fun h => hnxy h.symm⟩
-    have hdx_pos : 1 ≤ (coN x).card := Finset.card_pos.mpr ⟨y, hyx⟩
-    have hdy_pos : 1 ≤ (coN y).card := Finset.card_pos.mpr ⟨x, hxy'⟩
-    have hdx1 : (coN x).card = 1 := by
-      have : ¬ 2 ≤ (coN x).card := fun h => hnx (Or.inl h)
-      omega
-    have hdy1 : (coN y).card = 1 := by
-      have : ¬ 2 ≤ (coN y).card := fun h => hny (Or.inl h)
-      omega
-    have hco_x : coN x = {y} := Finset.card_eq_one.mp hdx1 |>.elim fun z hz => by
-      have : y ∈ ({z} : Finset α) := hz ▸ hyx
-      simp only [Finset.mem_singleton] at this
-      exact this ▸ hz
-    have hco_y : coN y = {x} := Finset.card_eq_one.mp hdy1 |>.elim fun z hz => by
-      have : x ∈ ({z} : Finset α) := hz ▸ hxy'
-      simp only [Finset.mem_singleton] at this
-      exact this ▸ hz
-    rcases lt_trichotomy (ord x) (ord y) with hlt | heq | hgt
-    · apply hnx
-      right
-      refine ⟨hdx1, fun z hz => ?_⟩
-      rw [hco_x, Finset.mem_singleton] at hz
-      subst hz
-      exact ⟨hdy1, hlt⟩
-    · exact hxy (ord.injective heq)
-    · apply hny
-      right
-      refine ⟨hdy1, fun z hz => ?_⟩
-      rw [hco_y, Finset.mem_singleton] at hz
-      subst hz
-      exact ⟨hdx1, hgt⟩
-  obtain ⟨a0, b0, hab0, hnab0⟩ := exists_nonedge_of_two_le G (by omega)
-  have hC1_ne : ∃ x, C1 x := by
-    by_contra h
-    push Not at h
-    exact hnab0 (hC2_clique a0 b0 (h a0) (h b0) hab0)
-  have hC2_ne : ∃ x, ¬ C1 x := by
-    by_contra h
-    push Not at h
-    exact hnab0 (hC1_clique a0 b0 (h a0) (h b0) hab0)
-  obtain ⟨D, hD, hDcard⟩ := exists_isNDominatingSet_dominationNumber (G □ H)
-  let n1 : β → ℕ := fun h => (D.filter fun p => p.2 = h ∧ C1 p.1).card
-  let n2 : β → ℕ := fun h => (D.filter fun p => p.2 = h ∧ ¬ C1 p.1).card
-  let A1 : Finset β := Finset.univ.filter fun h => 1 ≤ n1 h ∨ 2 ≤ n2 h
-  let A2 : Finset β := Finset.univ.filter fun h => 1 ≤ n2 h ∨ 2 ≤ n1 h
-  have hdom_side : ∀ (P : α → Prop) (A : Finset β),
-      (∀ x y, P x → P y → x ≠ y → G.Adj x y) →
-      (∀ x y, ¬ P x → ¬ P y → x ≠ y → G.Adj x y) →
-      (∃ x, P x) →
-      (∀ h, h ∈ A ↔ 1 ≤ (D.filter fun p => p.2 = h ∧ P p.1).card ∨
-        2 ≤ (D.filter fun p => p.2 = h ∧ ¬ P p.1).card) →
-      H.IsDominating A := by
-    intro P A hPcl hNPcl hPne hAiff h
-    by_contra hnot
-    push Not at hnot
-    obtain ⟨hnA, hnb⟩ := hnot
-    have h1 : (D.filter fun p => p.2 = h ∧ P p.1).card = 0 := by
-      have := mt (hAiff h).mpr hnA
-      push Not at this
-      omega
-    have h2 : (D.filter fun p => p.2 = h ∧ ¬ P p.1).card ≤ 1 := by
-      have := mt (hAiff h).mpr hnA
-      push Not at this
-      omega
-    have hnb0 : ∀ h', H.Adj h h' → (D.filter fun p => p.2 = h' ∧ P p.1).card = 0 := by
-      intro h' hadj
-      have hnA' : h' ∉ A := fun hm => hnb h' hm hadj
-      have := mt (hAiff h').mpr hnA'
-      push Not at this
-      omega
-    have hhor : ∀ x, P x → ∃ y, (y, h) ∈ D ∧ ¬ P y ∧ G.Adj x y := by
-      intro x hx
-      rcases hD (x, h) with hmem | ⟨⟨y, h'⟩, hyD, hadj⟩
-      · have : (x, h) ∈ D.filter fun p => p.2 = h ∧ P p.1 :=
-          Finset.mem_filter.mpr ⟨Finset.mem_coe.mp hmem, rfl, hx⟩
-        have := Finset.card_pos.mpr ⟨(x, h), this⟩
-        omega
-      · rw [boxProd_adj] at hadj
-        rcases hadj with ⟨hxy, rfl⟩ | ⟨hhh', rfl⟩
-        · by_cases hyP : P y
-          · have : (y, h) ∈ D.filter fun p => p.2 = h ∧ P p.1 :=
-              Finset.mem_filter.mpr ⟨Finset.mem_coe.mp hyD, rfl, hyP⟩
-            have := Finset.card_pos.mpr ⟨(y, h), this⟩
-            omega
-          · exact ⟨y, Finset.mem_coe.mp hyD, hyP, hxy⟩
-        · have : (x, h') ∈ D.filter fun p => p.2 = h' ∧ P p.1 :=
-            Finset.mem_filter.mpr ⟨Finset.mem_coe.mp hyD, rfl, hx⟩
-          have := Finset.card_pos.mpr ⟨(x, h'), this⟩
-          have := hnb0 h' hhh'
-          omega
-    obtain ⟨x0, hx0⟩ := hPne
-    obtain ⟨y0, hy0D, hy0NP, _⟩ := hhor x0 hx0
-    have hy0_uniq : ∀ y, (y, h) ∈ D → ¬ P y → y = y0 := by
-      intro y hyD hyNP
-      by_contra hne
-      have hpair : ({(y, h), (y0, h)} : Finset (α × β)) ⊆
-          D.filter fun p => p.2 = h ∧ ¬ P p.1 := by
-        intro p hp
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hp
-        rcases hp with rfl | rfl
-        · exact Finset.mem_filter.mpr ⟨hyD, rfl, hyNP⟩
-        · exact Finset.mem_filter.mpr ⟨hy0D, rfl, hy0NP⟩
-      have hcard2 : ({(y, h), (y0, h)} : Finset (α × β)).card = 2 := by
-        rw [Finset.card_pair]
-        intro heq
-        exact hne (Prod.mk.inj heq).1
-      have := Finset.card_le_card hpair
-      omega
-    have hdom1 : G.IsDominating ({y0} : Finset α) := by
-      intro u
-      by_cases hu : P u
-      · obtain ⟨y, hyD, hyNP, hadj⟩ := hhor u hu
-        rw [hy0_uniq y hyD hyNP] at hadj
-        exact Or.inr ⟨y0, by simp, hadj⟩
-      · by_cases huy : u = y0
-        · exact Or.inl (by simp [huy])
-        · exact Or.inr ⟨y0, by simp, hNPcl u y0 hu hy0NP huy⟩
-    have := dominationNumber_le_of_isDominating G {y0} hdom1
-    simp at this
-    omega
-  have hA1 : H.IsDominating A1 :=
-    hdom_side C1 A1 hC1_clique hC2_clique hC1_ne (fun h => by
-      simp only [A1, Finset.mem_filter, Finset.mem_univ, true_and, n1, n2]
-      convert Iff.rfl)
-  have hA2 : H.IsDominating A2 :=
-    hdom_side (fun x => ¬ C1 x) A2 hC2_clique
-      (fun x y hx hy => hC1_clique x y (not_not.mp hx) (not_not.mp hy))
-      hC2_ne (fun h => by
-        simp only [A2, Finset.mem_filter, Finset.mem_univ, true_and, n1, n2, not_not]
-        convert Iff.rfl)
-  have hsum : A1.card + A2.card ≤ D.card := by
-    have h1 : A1.card = ∑ h : β, if h ∈ A1 then 1 else 0 := by simp
-    have h2 : A2.card = ∑ h : β, if h ∈ A2 then 1 else 0 := by simp
-    have hD_eq : D.card = ∑ h : β, (n1 h + n2 h) := by
-      have hpart : ∀ h : β, n1 h + n2 h = (D.filter fun p => p.2 = h).card := by
-        intro h
-        have hdisj : Disjoint (D.filter fun p => p.2 = h ∧ C1 p.1)
-            (D.filter fun p => p.2 = h ∧ ¬ C1 p.1) := by
-          rw [Finset.disjoint_filter]
-          intro p _ h1 h2; exact h2.2 h1.2
-        rw [← Finset.card_union_of_disjoint hdisj]
-        congr 1
-        ext p
-        simp only [Finset.mem_union, Finset.mem_filter]
-        tauto
-      simp_rw [hpart]
-      rw [← Finset.card_biUnion]
-      · congr 1
-        ext p
-        simp
-      · intro h1 _ h2 _ hne
-        dsimp only [Function.onFun]
-        rw [Finset.disjoint_filter]
-        intro p _ hp1 hp2
-        exact hne (hp1.symm.trans hp2)
-    rw [h1, h2, ← Finset.sum_add_distrib, hD_eq]
-    refine Finset.sum_le_sum fun h _ => ?_
-    simp only [A1, A2, Finset.mem_filter, Finset.mem_univ, true_and]
-    split_ifs <;> omega
-  have hle1 := dominationNumber_le_of_isDominating H A1 hA1
-  have hle2 := dominationNumber_le_of_isDominating H A2 hA2
-  omega
-
-/- ### Case `γ(G) = 3` (Bresar 2015 via maximal good partial projection) -/
-
-private lemma fin3_eq (m : Fin 3) : m = 0 ∨ m = 1 ∨ m = 2 := by
-  rcases m with ⟨_ | _ | _ | _, h⟩
-  · exact Or.inl rfl
-  · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr rfl)
-  · omega
-
-private lemma exists_good_triple {α : Type} [Fintype α] [DecidableEq α]
-    (G : SimpleGraph α) (hG : G.dominationNumber = 3) (hmax : IsEdgeMaximal G) :
-    ∃ v : Fin 3 → α,
-      Function.Injective v ∧
-      (∀ x, (∃ i : Fin 3, x = v i) ∨ ∃ i : Fin 3, G.Adj x (v i)) ∧
-      ¬ G.Adj (v 0) (v 2) ∧
-      ¬ G.Adj (v 1) (v 2) ∧
-      (∀ x, x ≠ v 2 → x = v 0 ∨ x = v 1 ∨ G.Adj x (v 0) ∨ G.Adj x (v 1)) := by
-  obtain ⟨a, c, hac, hnac⟩ := exists_nonedge_of_two_le G (by omega)
-  have hlt := hmax a c hac hnac
-  rw [hG] at hlt
-  obtain ⟨S, hS, hScard⟩ := exists_isNDominatingSet_dominationNumber (addEdge G a c hac)
-  have hS_not_G : ¬ G.IsDominating S := fun h => by
-    have := dominationNumber_le_of_isDominating G S h
-    omega
-  have ha_or_c : a ∈ S ∨ c ∈ S := by
-    by_contra hnot
-    push Not at hnot
-    apply hS_not_G
-    intro x
-    rcases hS x with hx | ⟨w, hw, hadj⟩
-    · exact Or.inl hx
-    · rcases hadj with h1 | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact Or.inr ⟨w, hw, h1⟩
-      · exact (hnot.2 (Finset.mem_coe.mp hw)).elim
-      · exact (hnot.1 (Finset.mem_coe.mp hw)).elim
-  have hmain : ∀ a' c' : α, (hac' : a' ≠ c') → ¬ G.Adj a' c' →
-      ∀ T : Finset α, (addEdge G a' c' hac').IsDominating T → T.card ≤ 2 → a' ∈ T →
-      ∃ b : α, a' ≠ b ∧ b ≠ c' ∧
-        (∀ x, x ≠ c' → x = a' ∨ x = b ∨ G.Adj x a' ∨ G.Adj x b) := by
-    intro a' c' hac' hnac' T hT hTcard haT
-    have hT2 : T.card = 2 := by
-      by_contra hne2
-      have hT1 : T.card = 1 := by
-        have := Finset.card_pos.mpr ⟨a', haT⟩
-        omega
-      have hTeq : T = {a'} := Finset.eq_singleton_iff_unique_mem.mpr
-        ⟨haT, fun x hx => by
-          obtain ⟨z, hz⟩ := Finset.card_eq_one.mp hT1
-          have h1 : a' = z := by simpa [hz] using haT
-          have h2 : x = z := by simpa [hz] using hx
-          exact h2.trans h1.symm⟩
-      have hdom2 : G.IsDominating ({a', c'} : Finset α) := by
-        intro x
-        by_cases hxc : x = c'
-        · exact Or.inl (by simp [hxc])
-        · rcases hT x with hx | ⟨w, hw, hadj⟩
-          · rw [hTeq] at hx; simp at hx; exact Or.inl (by simp [hx])
-          · rw [hTeq] at hw; simp only [Finset.coe_singleton, Set.mem_singleton_iff] at hw
-            subst hw
-            rcases hadj with h1 | ⟨_, h2⟩ | ⟨h1, _⟩
-            · exact Or.inr ⟨w, by simp, h1⟩
-            · exact (hac' h2).elim
-            · exact (hxc h1).elim
-      have := dominationNumber_le_of_isDominating G {a', c'} hdom2
-      have hcp : ({a', c'} : Finset α).card ≤ 2 := Finset.card_le_two
-      omega
-    have hsub : (T.erase a').card = 1 := by
-      rw [Finset.card_erase_of_mem haT, hT2]
-    obtain ⟨b, hb⟩ := Finset.card_eq_one.mp hsub
-    have hba : b ≠ a' := by
-      have : b ∈ T.erase a' := by simp [hb]
-      exact (Finset.mem_erase.mp this).1
-    have hbT : b ∈ T := by
-      have : b ∈ T.erase a' := by simp [hb]
-      exact (Finset.mem_erase.mp this).2
-    have hTeq : T = {a', b} := by
-      ext x
-      constructor
-      · intro hx
-        by_cases hxa : x = a'
-        · simp [hxa]
-        · have : x ∈ T.erase a' := Finset.mem_erase.mpr ⟨hxa, hx⟩
-          rw [hb, Finset.mem_singleton] at this
-          simp [this]
-      · intro hx
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-        rcases hx with rfl | rfl
-        · exact haT
-        · exact hbT
-    have hbc : b ≠ c' := by
-      rintro rfl
-      have hdom2 : G.IsDominating ({a', b} : Finset α) := by
-        intro x
-        rcases hT x with hx | ⟨w, hw, hadj⟩
-        · exact Or.inl (by simpa [hTeq] using hx)
-        · rw [hTeq] at hw
-          simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-            Set.mem_singleton_iff] at hw
-          rcases hadj with h1 | ⟨h1, _⟩ | ⟨h1, _⟩
-          · exact Or.inr ⟨w, by simpa using hw, h1⟩
-          · exact Or.inl (by simp [h1])
-          · exact Or.inl (by simp [h1])
-      have := dominationNumber_le_of_isDominating G {a', b} hdom2
-      have hcp : ({a', b} : Finset α).card ≤ 2 := Finset.card_le_two
-      omega
-    refine ⟨b, hba.symm, hbc, fun x hxc => ?_⟩
-    rcases hT x with hx | ⟨w, hw, hadj⟩
-    · rw [hTeq] at hx
-      simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-        Set.mem_singleton_iff] at hx
-      rcases hx with rfl | rfl
-      · exact Or.inl rfl
-      · exact Or.inr (Or.inl rfl)
-    · rw [hTeq] at hw
-      simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-        Set.mem_singleton_iff] at hw
-      rcases hadj with h1 | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · rcases hw with rfl | rfl
-        · exact Or.inr (Or.inr (Or.inl h1))
-        · exact Or.inr (Or.inr (Or.inr h1))
-      · exact Or.inl rfl
-      · exact (hxc rfl).elim
-  have hbuild : ∀ a' b' c' : α, a' ≠ b' → a' ≠ c' → b' ≠ c' →
-      (∀ x, x ≠ c' → x = a' ∨ x = b' ∨ G.Adj x a' ∨ G.Adj x b') →
-      ∃ v : Fin 3 → α,
-        Function.Injective v ∧
-        (∀ x, (∃ i : Fin 3, x = v i) ∨ ∃ i : Fin 3, G.Adj x (v i)) ∧
-        ¬ G.Adj (v 0) (v 2) ∧
-        ¬ G.Adj (v 1) (v 2) ∧
-        (∀ x, x ≠ v 2 → x = v 0 ∨ x = v 1 ∨ G.Adj x (v 0) ∨ G.Adj x (v 1)) := by
-    intro a' b' c' hab' hac' hbc' hcov
-    have hna' : ¬ G.Adj a' c' := by
-      intro hadj
-      have hdom2 : G.IsDominating ({a', b'} : Finset α) := by
-        intro x
-        by_cases hxc : x = c'
-        · subst hxc; exact Or.inr ⟨a', by simp, hadj.symm⟩
-        · rcases hcov x hxc with rfl | rfl | h1 | h2
-          · exact Or.inl (by simp)
-          · exact Or.inl (by simp)
-          · exact Or.inr ⟨a', by simp, h1⟩
-          · exact Or.inr ⟨b', by simp, h2⟩
-      have := dominationNumber_le_of_isDominating G {a', b'} hdom2
-      have hcp : ({a', b'} : Finset α).card ≤ 2 := Finset.card_le_two
-      omega
-    have hnb' : ¬ G.Adj b' c' := by
-      intro hadj
-      have hdom2 : G.IsDominating ({a', b'} : Finset α) := by
-        intro x
-        by_cases hxc : x = c'
-        · subst hxc; exact Or.inr ⟨b', by simp, hadj.symm⟩
-        · rcases hcov x hxc with rfl | rfl | h1 | h2
-          · exact Or.inl (by simp)
-          · exact Or.inl (by simp)
-          · exact Or.inr ⟨a', by simp, h1⟩
-          · exact Or.inr ⟨b', by simp, h2⟩
-      have := dominationNumber_le_of_isDominating G {a', b'} hdom2
-      have hcp : ({a', b'} : Finset α).card ≤ 2 := Finset.card_le_two
-      omega
-    let v : Fin 3 → α := ![a', b', c']
-    refine ⟨v, ?_, ?_, hna', hnb', hcov⟩
-    · intro i j hij
-      rcases fin3_eq i with rfl | rfl | rfl <;> rcases fin3_eq j with rfl | rfl | rfl <;>
-        simp [v] at hij ⊢
-      · exact (hab' hij).elim
-      · exact (hac' hij).elim
-      · exact (hab' hij.symm).elim
-      · exact (hbc' hij).elim
-      · exact (hac' hij.symm).elim
-      · exact (hbc' hij.symm).elim
-    · intro x
-      by_cases hxc : x = c'
-      · exact Or.inl ⟨2, hxc⟩
-      · rcases hcov x hxc with rfl | rfl | h1 | h2
-        · exact Or.inl ⟨0, rfl⟩
-        · exact Or.inl ⟨1, rfl⟩
-        · exact Or.inr ⟨0, h1⟩
-        · exact Or.inr ⟨1, h2⟩
-  rcases ha_or_c with haS | hcS
-  · obtain ⟨b, hab, hbc, hcov⟩ := hmain a c hac hnac S hS (by omega) haS
-    exact hbuild a b c hab hac hbc hcov
-  · have hS' : (addEdge G c a hac.symm).IsDominating S := by
-      intro x
-      rcases hS x with hx | ⟨w, hw, hadj⟩
-      · exact Or.inl hx
-      · refine Or.inr ⟨w, hw, ?_⟩
-        rcases hadj with h1 | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · exact Or.inl h1
-        · exact Or.inr (Or.inr ⟨rfl, rfl⟩)
-        · exact Or.inr (Or.inl ⟨rfl, rfl⟩)
-    obtain ⟨b, hcb, hba, hcov⟩ := hmain c a hac.symm (fun h => hnac h.symm) S hS' (by omega) hcS
-    exact hbuild c b a hcb hac.symm hba hcov
-
-private lemma fin3_pair_cover {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
-    {S1 S2 : Finset (Fin 3)}
-    (h1 : 2 ≤ S1.card) (h2 : 2 ≤ S2.card)
-    (hi : i ∈ S1 ∨ i ∈ S2) (hj : j ∈ S1 ∨ j ∈ S2) :
-    (i ∈ S1 ∧ j ∈ S2) ∨ (j ∈ S1 ∧ i ∈ S2) := by
-  have hall : ∀ m : Fin 3, m = i ∨ m = j ∨ m = k := by
-    intro m
-    rcases fin3_eq i with rfl | rfl | rfl <;>
-    rcases fin3_eq j with rfl | rfl | rfl <;>
-    rcases fin3_eq k with rfl | rfl | rfl <;>
-    rcases fin3_eq m with rfl | rfl | rfl <;> simp_all
-  have hmem_pair : ∀ S : Finset (Fin 3), 2 ≤ S.card → i ∈ S ∨ j ∈ S := by
-    intro S hS
-    by_contra hnot
-    push Not at hnot
-    have hsub : S ⊆ {k} := by
-      intro m hm
-      rw [Finset.mem_singleton]
-      rcases hall m with rfl | rfl | rfl
-      · exact (hnot.1 hm).elim
-      · exact (hnot.2 hm).elim
-      · rfl
-    have := Finset.card_le_card hsub
-    simp at this
-    omega
-  rcases hmem_pair S1 h1 with hi1 | hj1 <;> rcases hmem_pair S2 h2 with hi2 | hj2
-  · rcases hj with hj1' | hj2'
-    · exact Or.inr ⟨hj1', hi2⟩
-    · exact Or.inl ⟨hi1, hj2'⟩
-  · exact Or.inl ⟨hi1, hj2⟩
-  · exact Or.inr ⟨hj1, hi2⟩
-  · rcases hi with hi1' | hi2'
-    · exact Or.inl ⟨hi1', hj2⟩
-    · exact Or.inr ⟨hj1, hi2'⟩
-
-private lemma fin3_exhaust {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) (m : Fin 3) :
-    m = i ∨ m = j ∨ m = k := by
-  rcases fin3_eq i with rfl | rfl | rfl <;>
-  rcases fin3_eq j with rfl | rfl | rfl <;>
-  rcases fin3_eq k with rfl | rfl | rfl <;>
-  rcases fin3_eq m with rfl | rfl | rfl <;> simp_all
-
-private lemma fin3_other_two (k : Fin 3) : ∃ i j : Fin 3, i ≠ j ∧ i ≠ k ∧ j ≠ k := by
-  rcases fin3_eq k with rfl | rfl | rfl
-  · exact ⟨1, 2, by decide, by decide, by decide⟩
-  · exact ⟨0, 2, by decide, by decide, by decide⟩
-  · exact ⟨0, 1, by decide, by decide, by decide⟩
-
-private structure V3Ctx (α β : Type) [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β] where
-  G : SimpleGraph α
-  H : SimpleGraph β
-  hG : G.dominationNumber = 3
-  v : Fin 3 → α
-  hv_inj : Function.Injective v
-  hv_dom : ∀ x, (∃ i : Fin 3, x = v i) ∨ ∃ i : Fin 3, G.Adj x (v i)
-  hv02 : ¬ G.Adj (v 0) (v 2)
-  hv12 : ¬ G.Adj (v 1) (v 2)
-  hv01_cov : ∀ x, x ≠ v 2 → x = v 0 ∨ x = v 1 ∨ G.Adj x (v 0) ∨ G.Adj x (v 1)
-  D : Finset (α × β)
-  hD : (G □ H).IsDominating D
-
-namespace V3Ctx
-
-variable {α β : Type} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β] (c : V3Ctx α β)
-
-def inI (x : α) : Prop := ∃ i : Fin 3, x = c.v i
-def P (i : Fin 3) (x : α) : Prop := ¬ c.inI x ∧ ∀ j : Fin 3, c.G.Adj x (c.v j) ↔ j = i
-def Q (i : Fin 3) (x : α) : Prop := x = c.v i ∨ c.P i x
-def inQ (x : α) : Prop := ∃ i : Fin 3, c.Q i x
-noncomputable def S (x : α) : Finset (Fin 3) := Finset.univ.filter fun j => c.G.Adj x (c.v j)
-def closedN (h h' : β) : Prop := h' = h ∨ c.H.Adj h h'
-noncomputable def U (h : β) : Finset (Fin 3) :=
-  Finset.univ.filter fun i => ∀ x h', c.Q i x → c.closedN h h' → (x, h') ∉ c.D
-noncomputable def M (h : β) : Finset α :=
-  (c.D.filter fun p => p.2 = h ∧ ¬ c.inQ p.1).image Prod.fst
-noncomputable def F (h : β) : Finset α :=
-  (c.D.filter fun p => p.2 = h).image Prod.fst
-noncomputable def projSet (A : Finset β) (f : α × β → Fin 3) (m : Fin 3) : Finset β :=
-  Finset.univ.filter fun h =>
-    (h ∈ A ∧ ∃ x, (x, h) ∈ c.D ∧ f (x, h) = m) ∨
-    (h ∉ A ∧ ∃ x, c.Q m x ∧ (x, h) ∈ c.D)
-def QKeepAt (f : α × β → Fin 3) (h : β) : Prop :=
-  ∀ m : Fin 3, (∃ x, c.Q m x ∧ (x, h) ∈ c.D) → ∃ x, (x, h) ∈ c.D ∧ f (x, h) = m
-def RRuleAt (f : α × β → Fin 3) (h : β) : Prop :=
-  ∀ x, (x, h) ∈ c.D → ¬ c.inQ x → ∃ m ∈ c.S x, ∃ y, (y, h) ∈ c.D ∧ f (y, h) = m
-def Good (A : Finset β) (f : α × β → Fin 3) : Prop :=
-  (∀ h ∈ A, c.QKeepAt f h) ∧
-  (∀ h ∈ A, c.RRuleAt f h) ∧
-  (∀ h ∈ A, ∀ m : Fin 3, ∃ h', c.closedN h h' ∧ h' ∈ c.projSet A f m)
-noncomputable def qIdx (x : α) : Fin 3 :=
-  if c.Q 0 x then 0 else if c.Q 1 x then 1 else 2
-noncomputable def defG (x : α) : Fin 3 :=
-  if c.inQ x then c.qIdx x else if (0 : Fin 3) ∈ c.S x then 0 else 1
-
-lemma mem_S {x : α} {j : Fin 3} : j ∈ c.S x ↔ c.G.Adj x (c.v j) := by
-  simp [S]
-
-lemma mem_U {h : β} {i : Fin 3} :
-    i ∈ c.U h ↔ ∀ x h', c.Q i x → c.closedN h h' → (x, h') ∉ c.D := by
-  simp [U]
-
-lemma mem_M {h : β} {x : α} : x ∈ c.M h ↔ (x, h) ∈ c.D ∧ ¬ c.inQ x := by
-  simp only [M, Finset.mem_image, Finset.mem_filter, Prod.exists]
-  constructor
-  · rintro ⟨a, b, ⟨hab, rfl, ha⟩, rfl⟩; exact ⟨hab, ha⟩
-  · rintro ⟨hx, hnq⟩; exact ⟨x, h, ⟨hx, rfl, hnq⟩, rfl⟩
-
-lemma mem_F {h : β} {x : α} : x ∈ c.F h ↔ (x, h) ∈ c.D := by
-  simp only [F, Finset.mem_image, Finset.mem_filter, Prod.exists]
-  constructor
-  · rintro ⟨a, b, ⟨hab, rfl⟩, rfl⟩; exact hab
-  · intro hx; exact ⟨x, h, ⟨hx, rfl⟩, rfl⟩
-
-lemma mem_projSet {A : Finset β} {f : α × β → Fin 3} {m : Fin 3} {h : β} :
-    h ∈ c.projSet A f m ↔
-      (h ∈ A ∧ ∃ x, (x, h) ∈ c.D ∧ f (x, h) = m) ∨
-      (h ∉ A ∧ ∃ x, c.Q m x ∧ (x, h) ∈ c.D) := by
-  simp [projSet]
-
-lemma P2_empty (x : α) : ¬ c.P 2 x := by
-  rintro ⟨hnotI, hadj⟩
-  have hx2 : x ≠ c.v 2 := fun h => hnotI ⟨2, h⟩
-  rcases c.hv01_cov x hx2 with rfl | rfl | h0 | h1
-  · exact hnotI ⟨0, rfl⟩
-  · exact hnotI ⟨1, rfl⟩
-  · have : (0 : Fin 3) = 2 := (hadj 0).mp h0; exact absurd this (by decide)
-  · have : (1 : Fin 3) = 2 := (hadj 1).mp h1; exact absurd this (by decide)
-
-lemma Q_disj {i j : Fin 3} {x : α} (hi : c.Q i x) (hj : c.Q j x) : i = j := by
-  rcases hi with rfl | ⟨hni, hpi⟩ <;> rcases hj with h2 | ⟨hnj, hpj⟩
-  · exact c.hv_inj h2
-  · exact (hnj ⟨i, rfl⟩).elim
-  · exact (hni ⟨j, h2⟩).elim
-  · exact (hpj i).mp ((hpi i).mpr rfl)
-
-lemma card_S_ge_two {x : α} (hx : ¬ c.inQ x) : 2 ≤ (c.S x).card := by
-  have hnotI : ¬ c.inI x := fun ⟨i, hi⟩ => hx ⟨i, Or.inl hi⟩
-  have hne : (c.S x).Nonempty := by
-    rcases c.hv_dom x with hI | ⟨i, hi⟩
-    · exact (hnotI hI).elim
-    · exact ⟨i, c.mem_S.mpr hi⟩
+    · have hnc := hmax w hw
+      rw [isClique_insert] at hnc
+      push Not at hnc
+      obtain ⟨y, hyA, hwy, hn⟩ := hnc hA
+      refine ⟨y, hwy.symm, ?_⟩
+      rw [fromRel_adj]
+      rintro ⟨-, (h | h) | (h | h)⟩
+      · exact hn h.symm
+      · exact hw (h.1 hyA)
+      · exact hn h
+      · exact hw (h.2 hyA)
+  obtain ⟨D, hD, hDc⟩ := exists_isNDominatingSet_dominationNumber G'
   by_contra hlt
-  have hc1 : (c.S x).card = 1 := by
-    have := Finset.card_pos.mpr hne
+  have hc1 : D.card ≤ 1 := by omega
+  have hne : Nonempty α := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    have := dominationNumber_le_of_isDominating G ∅ fun v => (IsEmpty.false v).elim
+    simp at this
     omega
-  obtain ⟨i, hi⟩ := Finset.card_eq_one.mp hc1
-  apply hx
-  refine ⟨i, Or.inr ⟨hnotI, fun j => ?_⟩⟩
-  have : j ∈ c.S x ↔ j = i := by rw [hi, Finset.mem_singleton]
-  simpa [c.mem_S] using this
+  rcases Finset.card_le_one_iff_subset_singleton.1 hc1 with ⟨w, hw⟩
+  obtain ⟨y, hyw, hyn⟩ := key w
+  rcases hD y with h | ⟨w', hw', hadj⟩
+  · exact hyw (Finset.mem_singleton.1 (hw (mem_coe.1 h)))
+  · have : w' = w := Finset.mem_singleton.1 (hw (mem_coe.1 hw'))
+    exact hyn (this ▸ hadj)
 
-lemma P_nonempty_of_adj01 (hadj01 : c.G.Adj (c.v 0) (c.v 1)) :
-    (∃ u, c.P 0 u) ∧ (∃ u, c.P 1 u) := by
-  constructor
-  · by_contra hno
-    push Not at hno
-    have hdom2 : c.G.IsDominating ({c.v 1, c.v 2} : Finset α) := by
-      intro x
-      by_cases hI : c.inI x
-      · obtain ⟨i, rfl⟩ := hI
-        rcases fin3_eq i with rfl | rfl | rfl
-        · exact Or.inr ⟨c.v 1, by simp, hadj01⟩
-        · exact Or.inl (by simp)
-        · exact Or.inl (by simp)
-      · rcases c.hv_dom x with hI' | ⟨i, hi⟩
-        · exact (hI hI').elim
-        · by_cases h1 : c.G.Adj x (c.v 1)
-          · exact Or.inr ⟨c.v 1, by simp, h1⟩
-          · by_cases h2 : c.G.Adj x (c.v 2)
-            · exact Or.inr ⟨c.v 2, by simp, h2⟩
-            · exfalso
-              apply hno x
-              refine ⟨hI, fun j => ?_⟩
-              constructor
-              · intro hj
-                rcases fin3_eq j with rfl | rfl | rfl
-                · rfl
-                · exact (h1 hj).elim
-                · exact (h2 hj).elim
-              · rintro rfl
-                rcases fin3_eq i with rfl | rfl | rfl
-                · exact hi
-                · exact (h1 hi).elim
-                · exact (h2 hi).elim
-    have := dominationNumber_le_of_isDominating c.G {c.v 1, c.v 2} hdom2
-    have hcp : ({c.v 1, c.v 2} : Finset α).card ≤ 2 := Finset.card_le_two
-    have := c.hG
+end OMA
+
+theorem vz_bg : VzBGTarget := by
+  intro α β _ _ _ _ G H hG
+  classical
+  obtain ⟨A, hAmem, hAmax⟩ := (univ.powerset.filter
+    (fun s : Finset α => G.IsClique (s : Set α))).exists_max_image card
+    ⟨∅, mem_filter.2 ⟨empty_mem_powerset _, by simp⟩⟩
+  have hA : G.IsClique (A : Set α) := (mem_filter.1 hAmem).2
+  have hmax : ∀ w, w ∉ A → ¬ G.IsClique (insert w A : Set α) := by
+    intro w hw hcl
+    have := hAmax (insert w A) (mem_filter.2 ⟨mem_powerset.2 (subset_univ _), by
+      rw [coe_insert]; exact hcl⟩)
+    rw [card_insert_of_notMem hw] at this
     omega
-  · by_contra hno
-    push Not at hno
-    have hdom2 : c.G.IsDominating ({c.v 0, c.v 2} : Finset α) := by
-      intro x
-      by_cases hI : c.inI x
-      · obtain ⟨i, rfl⟩ := hI
-        rcases fin3_eq i with rfl | rfl | rfl
-        · exact Or.inl (by simp)
-        · exact Or.inr ⟨c.v 0, by simp, hadj01.symm⟩
-        · exact Or.inl (by simp)
-      · rcases c.hv_dom x with hI' | ⟨i, hi⟩
-        · exact (hI hI').elim
-        · by_cases h0 : c.G.Adj x (c.v 0)
-          · exact Or.inr ⟨c.v 0, by simp, h0⟩
-          · by_cases h2 : c.G.Adj x (c.v 2)
-            · exact Or.inr ⟨c.v 2, by simp, h2⟩
-            · exfalso
-              apply hno x
-              refine ⟨hI, fun j => ?_⟩
-              constructor
-              · intro hj
-                rcases fin3_eq j with rfl | rfl | rfl
-                · exact (h0 hj).elim
-                · rfl
-                · exact (h2 hj).elim
-              · rintro rfl
-                rcases fin3_eq i with rfl | rfl | rfl
-                · exact (h0 hi).elim
-                · exact hi
-                · exact (h2 hi).elim
-    have := dominationNumber_le_of_isDominating c.G {c.v 0, c.v 2} hdom2
-    have hcp : ({c.v 0, c.v 2} : Finset α).card ≤ 2 := Finset.card_le_two
-    have := c.hG
+  set G' := SimpleGraph.fromRel fun x y => G.Adj x y ∨ (x ∈ A ↔ y ∈ A)
+  have h2 := OMA.vz_two_le G hG A hA hmax
+  let c : α → Fin 2 := fun x => if x ∈ A then 0 else 1
+  have hc : ∀ x y, x ≠ y → c x = c y → G'.Adj x y := by
+    intro x y hxy hcxy
+    rw [fromRel_adj]
+    refine ⟨hxy, .inl (.inr ?_)⟩
+    by_cases hx : x ∈ A <;> by_cases hy : y ∈ A <;> simp_all [c]
+  have hle : ∀ x y, G.Adj x y → G'.Adj x y := fun x y h =>
+    (fromRel_adj _ x y).2 ⟨h.ne, .inl (.inl h)⟩
+  obtain ⟨D, hD, hDc⟩ := exists_isNDominatingSet_dominationNumber (G □ H)
+  have hD' : (G' □ H).IsDominating (D : Set (α × β)) := fun v =>
+    (hD v).imp id fun ⟨w, hw, h⟩ => ⟨w, hw, by
+      rcases boxProd_adj.1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · exact boxProd_adj.2 (.inl ⟨hle _ _ h1, h2⟩)
+      · exact boxProd_adj.2 (.inr ⟨h1, h2⟩)⟩
+  have := OMA.vz_bg_key G' H D hD' 2 h2 c hc
+  rw [hG, ← hDc]
+  exact this
+
+-- Adapted from proofs/VizingConjecture.vizing_conjecture.R1.H2.R1.H2.lean (@mht77 and the child-proof authors)
+
+/-! Combined proof of Sun's domination-number-three case of Vizing's inequality,
+assembled from the merged Brešar normal-form and fibre-colouring proofs. Credits:
+@mht77 and the original child-proof authors. -/
+
+
+/-!
+# Vizing's inequality for `γ(G) = 3`: reduction to Brešar's normal form
+
+Credit: @mht77
+
+Step H2 of reduction R1.H2.R1 is the theorem of Sun (2004) that Vizing's inequality holds when
+`γ(G) = 3`. This reduction follows the shorter proof of Brešar (Electron. J. Combin. 22(3),
+2015, P3.38). These are known results, not new ones.
+
+* `H1` (Brešar, Observations 3 and 4): every graph with domination number three has a spanning
+  supergraph `G'`, still with domination number three, containing vertices `a`, `b`, `c` such
+  that the closed neighbourhoods of `a` and `b` cover exactly the vertices other than `c`. Take
+  `G'` edge-maximal with domination number three and `c` an endpoint of a missing edge `a c`:
+  adding `a c` drops the domination number to two, and the new dominating pair contains `a`.
+* `H2` (Brešar, Theorem 2 in this normal form): Vizing's inequality for such graphs.
+
+Adding edges to `G` can only lower the domination number of `G □ H`, so `H1` and `H2` give the
+inequality for `G`.
+-/
+
+namespace VzSunA
+
+open SimpleGraph
+
+/-- Brešar (2015), Observations 3 and 4: a graph with domination number three has a spanning
+supergraph with domination number three in which `N[a] ∪ N[b]` is everything except `c`. -/
+private def SH1 : Prop :=
+  ∀ {α : Type} [Fintype α] [DecidableEq α] (G : SimpleGraph α),
+    G.dominationNumber = 3 →
+    ∃ G' : SimpleGraph α, (∀ x y, G.Adj x y → G'.Adj x y) ∧ G'.dominationNumber = 3 ∧
+      ∃ a b c : α, ∀ x, (x = a ∨ G'.Adj x a ∨ x = b ∨ G'.Adj x b) ↔ x ≠ c
+
+/-- Brešar (2015), Theorem 2, for graphs in the normal form of `H1`: if `γ(G) = 3` and
+`N[a] ∪ N[b]` is everything except `c`, then `3 γ(H) ≤ γ(G □ H)`. -/
+private def SH2 : Prop :=
+  ∀ {α β : Type} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+    (G : SimpleGraph α) (H : SimpleGraph β),
+    G.dominationNumber = 3 →
+    (∃ a b c : α, ∀ x, (x = a ∨ G.Adj x a ∨ x = b ∨ G.Adj x b) ↔ x ≠ c) →
+    3 * H.dominationNumber ≤ (G □ H).dominationNumber
+
+lemma dominationNumber_boxProd_mono {α β : Type} [Fintype α] [Fintype β] [DecidableEq α]
+    [DecidableEq β] (G G' : SimpleGraph α) (H : SimpleGraph β)
+    (hle : ∀ x y, G.Adj x y → G'.Adj x y) :
+    (G' □ H).dominationNumber ≤ (G □ H).dominationNumber := by
+  obtain ⟨D, hD, hDc⟩ := exists_isNDominatingSet_dominationNumber (G □ H)
+  refine hDc ▸ dominationNumber_le_of_isDominating _ D fun v => (hD v).imp id ?_
+  rintro ⟨w, hw, h⟩
+  refine ⟨w, hw, ?_⟩
+  rcases boxProd_adj.1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact boxProd_adj.2 (.inl ⟨hle _ _ h1, h2⟩)
+  · exact boxProd_adj.2 (.inr ⟨h1, h2⟩)
+
+theorem main : SH1 → SH2 → VzSunTarget := by
+  intro h1 h2 α β _ _ _ _ G H hG
+  obtain ⟨G', hle, hG', habc⟩ := h1 G hG
+  rw [hG]
+  exact (h2 G' H hG' habc).trans (dominationNumber_boxProd_mono G G' H hle)
+
+end VzSunA
+
+
+
+/-!
+# Brešar's normal form for graphs with domination number three
+
+Credit: @mht77
+
+Observations 3 and 4 of Brešar (Electron. J. Combin. 22(3), 2015, P3.38); a known result.
+Take `G'` maximal among the graphs above `G` with domination number three. No single vertex
+dominates `G'`, so some `p` misses some `q`. Adding the edge `p q` gives a graph with domination
+number at most two, hence with a dominating set `D` of size at most two. `D` does not dominate
+`G'`, and the only vertex it can fail to dominate there is an endpoint of the new edge whose
+other endpoint lies in `D`. Naming that endpoint in `D` again `p` and the undominated one `q`,
+and the other element of `D` (or `p` again) `b`, the closed neighbourhoods of `p` and `b` in
+`G'` are everything except `q`.
+-/
+
+open SimpleGraph Finset
+
+namespace OMA
+
+variable {α : Type} [Fintype α] [DecidableEq α]
+
+lemma vz3_mono (G₁ G₂ : SimpleGraph α) (hle : G₁ ≤ G₂) :
+    G₂.dominationNumber ≤ G₁.dominationNumber := by
+  obtain ⟨D, hD, hDc⟩ := exists_isNDominatingSet_dominationNumber G₁
+  exact hDc ▸ dominationNumber_le_of_isDominating _ D fun v =>
+    (hD v).imp id fun ⟨w, hw, h⟩ => ⟨w, hw, hle h⟩
+
+end OMA
+
+theorem vizingNormalFormProof : VzSunA.SH1 := by
+  intro α _ _ G hG
+  obtain ⟨G', hGG', hmax⟩ :=
+    Finite.exists_le_maximal (p := fun K : SimpleGraph α => K.dominationNumber = 3) hG
+  have hG' : G'.dominationNumber = 3 := hmax.1
+  refine ⟨G', fun x y h => hGG' h, hG', ?_⟩
+  have hne : Nonempty α := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    have := dominationNumber_le_of_isDominating G' ∅ fun v => (IsEmpty.false v).elim
+    simp at this
     omega
+  obtain ⟨a⟩ := hne
+  obtain ⟨c, hca, hnac⟩ : ∃ c, c ≠ a ∧ ¬ G'.Adj c a := by
+    by_contra hcon
+    push Not at hcon
+    have hdom : G'.IsDominating (({a} : Finset α) : Set α) := fun y => by
+      by_cases hya : y = a
+      · exact .inl (by simp [hya])
+      · exact .inr ⟨a, by simp, hcon y hya⟩
+    have := dominationNumber_le_of_isDominating G' _ hdom
+    simp at this
+    omega
+  set G'' := SimpleGraph.fromRel fun x y => G'.Adj x y ∨ (x = a ∧ y = c)
+  have hle : G' ≤ G'' := fun x y h => (fromRel_adj _ x y).2 ⟨h.ne, .inl (.inl h)⟩
+  have hac'' : G''.Adj a c := (fromRel_adj _ a c).2 ⟨hca.symm, .inl (.inr ⟨rfl, rfl⟩)⟩
+  have h2 : G''.dominationNumber ≤ 2 := by
+    have h3 := OMA.vz3_mono G' G'' hle
+    by_contra hlt
+    have heq : G''.dominationNumber = 3 := by omega
+    exact hnac (hmax.2 heq hle hac'').symm
+  obtain ⟨D, hD, hDc⟩ := exists_isNDominatingSet_dominationNumber G''
+  have hDnot : ¬ G'.IsDominating (D : Set α) := fun h => by
+    have := dominationNumber_le_of_isDominating G' D h
+    omega
+  obtain ⟨q, hq⟩ : ∃ q, ¬ (q ∈ (D : Set α) ∨ ∃ w ∈ (D : Set α), G'.Adj q w) := by
+    by_contra h
+    push Not at h
+    exact hDnot h
+  push Not at hq
+  obtain ⟨hqD, hqadj⟩ := hq
+  obtain ⟨p, hpD, hqp⟩ : ∃ p ∈ D, G''.Adj q p := by
+    rcases hD q with h | ⟨w, hw, h⟩
+    · exact (hqD h).elim
+    · exact ⟨w, hw, h⟩
+  have hpq_new : ¬ G'.Adj q p := hqadj p hpD
+  have hpq : p ≠ q := (G''.ne_of_adj hqp).symm
+  -- every vertex other than `q` is dominated by `D` in `G'`
+  have hcov : ∀ x, x ≠ q → x ∈ D ∨ ∃ w ∈ D, G'.Adj x w := by
+    intro x hxq
+    rcases hD x with h | ⟨w, hw, h⟩
+    · exact .inl h
+    · rw [fromRel_adj] at h
+      have hqp' := (fromRel_adj _ q p).1 hqp
+      rcases h with ⟨-, (h | ⟨hxa, hwc⟩) | (h | ⟨hwa, hxc⟩)⟩
+      · exact .inr ⟨w, hw, h⟩
+      · rcases hqp' with ⟨-, (h' | ⟨hqa, -⟩) | (h' | ⟨-, hqc⟩)⟩
+        · exact (hpq_new h').elim
+        · exact (hxq (hxa.trans hqa.symm)).elim
+        · exact (hpq_new h'.symm).elim
+        · exact (hqD (by rw [hqc, ← hwc]; exact hw)).elim
+      · exact .inr ⟨w, hw, h.symm⟩
+      · rcases hqp' with ⟨-, (h' | ⟨hqa, -⟩) | (h' | ⟨-, hqc⟩)⟩
+        · exact (hpq_new h').elim
+        · exact (hqD (by rw [hqa, ← hwa]; exact hw)).elim
+        · exact (hpq_new h'.symm).elim
+        · exact (hxq (hxc.trans hqc.symm)).elim
+  have hDcard : D.card ≤ 2 := by omega
+  obtain ⟨b, hbD, hDpb⟩ : ∃ b ∈ D, ∀ d ∈ D, d = p ∨ d = b := by
+    by_cases hne : (D.erase p).Nonempty
+    · obtain ⟨b, hb⟩ := hne
+      refine ⟨b, mem_of_mem_erase hb, fun d hd => ?_⟩
+      by_cases hdp : d = p
+      · exact .inl hdp
+      · have hc1 : (D.erase p).card ≤ 1 := by
+          rw [card_erase_of_mem hpD]
+          omega
+        exact .inr (card_le_one.1 hc1 d (mem_erase.2 ⟨hdp, hd⟩) b hb)
+    · refine ⟨p, hpD, fun d hd => .inl ?_⟩
+      by_contra hdp
+      exact hne ⟨d, mem_erase.2 ⟨hdp, hd⟩⟩
+  refine ⟨p, b, q, fun x => ⟨?_, ?_⟩⟩
+  · rintro (rfl | h | rfl | h) hxq
+    · exact hpq hxq
+    · exact hqadj p hpD (hxq ▸ h)
+    · exact hqD (hxq ▸ hbD)
+    · exact hqadj b hbD (hxq ▸ h)
+  · intro hxq
+    rcases hcov x hxq with h | ⟨w, hw, h⟩
+    · rcases hDpb x h with rfl | rfl
+      · exact .inl rfl
+      · exact .inr (.inr (.inl rfl))
+    · rcases hDpb w hw with rfl | rfl
+      · exact .inr (.inl h)
+      · exact .inr (.inr (.inr h))
 
-lemma Q_not_adj_v2 {x : α} (hx : c.inQ x) : ¬ c.G.Adj x (c.v 2) := by
-  intro hadj
-  obtain ⟨i, hi⟩ := hx
-  rcases hi with rfl | ⟨hni, hp⟩
-  · rcases fin3_eq i with rfl | rfl | rfl
-    · exact c.hv02 hadj
-    · exact c.hv12 hadj
-    · exact c.G.ne_of_adj hadj rfl
-  · have hi2 : (2 : Fin 3) = i := (hp 2).mp hadj
-    subst hi2
-    exact c.P2_empty x ⟨hni, hp⟩
 
-lemma not_dom_two (x y : α) : ∃ z : α, z ≠ x ∧ z ≠ y ∧ ¬ c.G.Adj z x ∧ ¬ c.G.Adj z y := by
-  by_contra h
-  push Not at h
-  have hdom2 : c.G.IsDominating ({x, y} : Finset α) := by
+
+/-!
+# Vizing's inequality for `γ(G) = 3` in Brešar's normal form: fibre colouring
+
+Credit: @mht77
+
+The theorem is due to Sun (2004), with a shorter proof by Brešar (Electron. J. Combin. 22(3),
+2015, P3.38). This reduction follows Brešar's colouring argument in fibre form. The ordering
+argument used here (witness scheduling, in `H1`) is our repair of a step the published proof
+leaves unjustified: there, a fibre may choose its colours after looking at a neighbouring fibre
+that is itself waiting for it.
+
+Fix a dominating set `D` of `G □ H` and let `W y` be the points of `D` over the vertex `y` of
+`H`. We look for colour sets `C y ⊆ {0, 1, 2}` with `|C y| ≤ |W y|` such that every vertex of
+`H` sees every colour in its closed neighbourhood. Then each colour class dominates `H`, and
+`3 γ(H) ≤ ∑ |C y| ≤ ∑ |W y| = |D|`.
+
+* `H1` (global lemma; only `H` appears): from abstract data on the fibres (a size `m y`, a list
+  `L y` of safe colour sets, a set `U y` of colours the fibre must supply itself or get from a
+  certifying neighbour, a kind `k y`: static, scheduled with witness `w y`, or late) such colour
+  sets exist. Proof: schedule the scheduled fibres (adapt to a coloured witness, or colour a
+  fibre together with its witness), then finish the late ones against the result.
+* `H2` (local lemma): if `γ(G) = 3`, `N[a] ∪ N[b]` is everything except `c`, and `W` comes from
+  a dominating set of `G □ H`, then such data exist with `m y = |W y|`. This is Brešar's case
+  analysis.
+-/
+
+namespace VzSunB
+
+open SimpleGraph Finset
+
+/-- Global lemma: abstract fibre data satisfying (i)–(v) give a colouring of the fibres of `H` by
+colour sets of size at most `m y` in which every closed neighbourhood sees all three colours. -/
+private def SH1 : Prop :=
+  ∀ {β : Type} [Fintype β] [DecidableEq β] (H : SimpleGraph β) (m : β → ℕ)
+    (L : β → Finset (Finset (Fin 3))) (U : β → Finset (Fin 3)) (k : β → Fin 3) (w : β → β),
+    (∀ y, ∀ s ∈ L y, s.card ≤ m y) →
+    (∀ y i, i ∉ U y → ∃ y', (y' = y ∨ H.Adj y y') ∧ ∀ s ∈ L y', i ∈ s) →
+    (∀ y, k y = 0 → ∃ s ∈ L y, U y ⊆ s) →
+    (∀ y, k y = 1 → H.Adj y (w y) ∧ k (w y) ≠ 2 ∧ (∀ s' ∈ L (w y), ∃ s ∈ L y, U y ⊆ s ∪ s') ∧
+      (k (w y) = 1 → ∃ s ∈ L y, ∃ s' ∈ L (w y), U y ∪ U (w y) ⊆ s ∪ s')) →
+    (∀ y, k y = 2 → ∀ C : β → Finset (Fin 3), (∀ y', k y' ≠ 2 → C y' ∈ L y') →
+      ∃ s : Finset (Fin 3), s.card ≤ m y ∧
+        (∀ i, i ∈ s ∨ ∃ y', H.Adj y y' ∧ k y' ≠ 2 ∧ i ∈ C y') ∧
+        (s ∈ L y ∨ ∀ y', H.Adj y y' → ∀ i,
+          i ∈ s ∨ i ∈ C y' ∨ ∃ y'', H.Adj y' y'' ∧ k y'' ≠ 2 ∧ i ∈ C y'')) →
+    ∃ C : β → Finset (Fin 3), (∀ y, (C y).card ≤ m y) ∧
+      ∀ y i, i ∈ C y ∨ ∃ y', H.Adj y y' ∧ i ∈ C y'
+
+/-- Local lemma (Brešar's case analysis): for `G` with `γ(G) = 3` in normal form and the fibres
+`W` of a dominating set of `G □ H`, the data of `H1` exist with `m y = |W y|`. -/
+private def SH2 : Prop :=
+  ∀ {α β : Type} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+    (G : SimpleGraph α) (H : SimpleGraph β) (W : β → Finset α),
+    G.dominationNumber = 3 →
+    (∃ a b c : α, ∀ x, (x = a ∨ G.Adj x a ∨ x = b ∨ G.Adj x b) ↔ x ≠ c) →
+    (∀ y x, x ∈ W y ∨ (∃ x' ∈ W y, G.Adj x x') ∨ ∃ y', H.Adj y y' ∧ x ∈ W y') →
+    ∃ (L : β → Finset (Finset (Fin 3))) (U : β → Finset (Fin 3)) (k : β → Fin 3) (w : β → β),
+      (∀ y, ∀ s ∈ L y, s.card ≤ (W y).card) ∧
+      (∀ y i, i ∉ U y → ∃ y', (y' = y ∨ H.Adj y y') ∧ ∀ s ∈ L y', i ∈ s) ∧
+      (∀ y, k y = 0 → ∃ s ∈ L y, U y ⊆ s) ∧
+      (∀ y, k y = 1 → H.Adj y (w y) ∧ k (w y) ≠ 2 ∧ (∀ s' ∈ L (w y), ∃ s ∈ L y, U y ⊆ s ∪ s') ∧
+        (k (w y) = 1 → ∃ s ∈ L y, ∃ s' ∈ L (w y), U y ∪ U (w y) ⊆ s ∪ s')) ∧
+      (∀ y, k y = 2 → ∀ C : β → Finset (Fin 3), (∀ y', k y' ≠ 2 → C y' ∈ L y') →
+        ∃ s : Finset (Fin 3), s.card ≤ (W y).card ∧
+          (∀ i, i ∈ s ∨ ∃ y', H.Adj y y' ∧ k y' ≠ 2 ∧ i ∈ C y') ∧
+          (s ∈ L y ∨ ∀ y', H.Adj y y' → ∀ i,
+            i ∈ s ∨ i ∈ C y' ∨ ∃ y'', H.Adj y' y'' ∧ k y'' ≠ 2 ∧ i ∈ C y''))
+
+/-- The counting: colour sets on the fibres of a dominating set, of sizes at most the fibre
+sizes and seeing every colour in each closed neighbourhood, give `3 γ(H) ≤ |D|`. -/
+lemma three_mul_le_of_colouring {β : Type} [Fintype β] [DecidableEq β] (H : SimpleGraph β)
+    (n : β → ℕ) (C : β → Finset (Fin 3)) (hc : ∀ y, (C y).card ≤ n y)
+    (hcov : ∀ y i, i ∈ C y ∨ ∃ y', H.Adj y y' ∧ i ∈ C y') :
+    3 * H.dominationNumber ≤ ∑ y, n y := by
+  have hS : ∀ i : Fin 3, H.dominationNumber ≤ (univ.filter fun y => i ∈ C y).card := by
+    intro i
+    refine dominationNumber_le_of_isDominating H _ fun v => ?_
+    rcases hcov v i with h | ⟨y', hy', h⟩
+    · exact .inl (by simpa using h)
+    · exact .inr ⟨y', by simpa using h, hy'⟩
+  have hsum : ∑ i : Fin 3, (univ.filter fun y => i ∈ C y).card = ∑ y, (C y).card := by
+    simp only [card_eq_sum_ones, sum_filter]
+    rw [sum_comm]
+    refine sum_congr rfl fun y _ => ?_
+    rw [sum_boole]
+    simp
+  have h3 := sum_le_sum (s := (univ : Finset (Fin 3))) fun i _ => hS i
+  rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul, hsum] at h3
+  exact h3.trans (sum_le_sum fun y _ => hc y)
+
+theorem main : SH1 → SH2 → VzSunA.SH2 := by
+  intro hB hC α β _ _ _ _ G H hG habc
+  obtain ⟨D, hD, hDc⟩ := exists_isNDominatingSet_dominationNumber (G □ H)
+  set W : β → Finset α := fun y => (D.filter fun p => p.2 = y).image Prod.fst with hW
+  have hdom : ∀ y x, x ∈ W y ∨ (∃ x' ∈ W y, G.Adj x x') ∨ ∃ y', H.Adj y y' ∧ x ∈ W y' := by
+    intro y x
+    rcases hD (x, y) with h | ⟨⟨x', y'⟩, hw, hadj⟩
+    · exact .inl (mem_image.2 ⟨(x, y), mem_filter.2 ⟨mem_coe.1 h, rfl⟩, rfl⟩)
+    · rcases boxProd_adj.1 hadj with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · exact .inr (.inl ⟨x', mem_image.2 ⟨(x', y'), mem_filter.2 ⟨mem_coe.1 hw, h2.symm⟩, rfl⟩,
+          h1⟩)
+      · exact .inr (.inr ⟨y', h1, mem_image.2 ⟨(x', y'), mem_filter.2 ⟨mem_coe.1 hw, rfl⟩,
+          h2.symm⟩⟩)
+  obtain ⟨L, U, k, w, h1, h2, h3, h4, h5⟩ := hC G H W hG habc hdom
+  obtain ⟨C, hCc, hcov⟩ := hB H (fun y => (W y).card) L U k w h1 h2 h3 h4 h5
+  have hWc : ∀ y, (W y).card = (D.filter fun p => p.2 = y).card := fun y =>
+    card_image_of_injOn fun p hp q hq hpq => Prod.ext hpq
+      ((mem_filter.1 (mem_coe.1 hp)).2.trans (mem_filter.1 (mem_coe.1 hq)).2.symm)
+  have hsum : ∑ y, (W y).card = D.card := by
+    rw [card_eq_sum_card_fiberwise (f := Prod.snd) fun p _ => mem_univ p.2]
+    exact sum_congr rfl fun y _ => hWc y
+  rw [← hDc, ← hsum]
+  exact three_mul_le_of_colouring H _ C hCc hcov
+
+end VzSunB
+
+namespace ChildH1
+/-!
+# The global lemma: scheduling the fibres
+
+Credit: @mht77
+
+Step H1 of the reduction for Vizing's inequality when `γ(G) = 3` (Sun 2004; shorter proof by
+Brešar 2015). The ordering argument here (witness scheduling) is our repair of a step the
+published proof leaves unjustified.
+
+`vz3_schedule` (Lemma A): a fibre with a coloured witness adapts to it, and when no uncoloured
+fibre has a coloured witness, an uncoloured fibre is coloured together with its (uncoloured)
+witness. Colours once chosen never change, so every certificate stays valid. Then every late
+fibre is finished against the colouring of the non-late fibres, and coverage is checked colour by
+colour.
+-/
+
+open Finset
+
+namespace OMA
+
+theorem vz3_schedule {β σ : Type} [Fintype β] [DecidableEq β] [Inhabited σ] (A : Finset β)
+    (St : β → Set σ) (w : β → β) (R : β → β → σ → σ → Prop)
+    (hA1 : ∀ y, y ∉ A → ∃ s, s ∈ St y)
+    (hA2 : ∀ y ∈ A, w y ≠ y ∧ ∀ s' ∈ St (w y), ∃ s ∈ St y, R y (w y) s s')
+    (hA3 : ∀ y ∈ A, w y ∈ A → ∃ s ∈ St y, ∃ s' ∈ St (w y), R y (w y) s s' ∧ R (w y) y s' s) :
+    ∃ f : β → σ, (∀ y, f y ∈ St y) ∧ ∀ y ∈ A, ∃ y', R y y' (f y) (f y') := by
+  classical
+  let P : Finset β → Prop := fun S => ∃ f : β → σ, (∀ y ∈ S, f y ∈ St y) ∧
+    ∀ y ∈ S, y ∈ A → ∃ y' ∈ S, R y y' (f y) (f y')
+  have step : ∀ n, ∀ S : Finset β, (univ \ S).card = n → (∀ y, y ∉ A → y ∈ S) → P S → P univ := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+    intro S hn hSA hP
+    by_cases hS : S = univ
+    · exact hS ▸ hP
+    obtain ⟨y0, hy0⟩ : ∃ y, y ∉ S := by
+      by_contra h
+      push Not at h
+      exact hS (eq_univ_of_forall h)
+    obtain ⟨f, hf, hcert⟩ := hP
+    have hlt : ∀ T : Finset β, S ⊂ T → (univ \ T).card < n := fun T hT => by
+      have h1 := card_lt_card hT
+      have h2 := card_le_univ T
+      rw [← hn, card_univ_sdiff, card_univ_sdiff]
+      omega
+    by_cases hc1 : ∃ y, y ∉ S ∧ w y ∈ S
+    · obtain ⟨y, hyS, hwS⟩ := hc1
+      have hyA : y ∈ A := by
+        by_contra h
+        exact hyS (hSA y h)
+      obtain ⟨hwy, hadapt⟩ := hA2 y hyA
+      obtain ⟨s, hs, hR⟩ := hadapt (f (w y)) (hf _ hwS)
+      refine ih _ (hlt (insert y S) (ssubset_insert hyS)) (insert y S) rfl
+        (fun z hz => mem_insert_of_mem (hSA z hz)) ⟨Function.update f y s, ?_, ?_⟩
+      · intro z hz
+        rcases mem_insert.1 hz with rfl | hz
+        · simpa using hs
+        · have hzy : z ≠ y := fun h => hyS (h ▸ hz)
+          rw [Function.update_of_ne hzy]
+          exact hf z hz
+      · intro z hz hzA
+        rcases mem_insert.1 hz with rfl | hz
+        · refine ⟨w z, mem_insert_of_mem hwS, ?_⟩
+          rw [Function.update_self, Function.update_of_ne hwy]
+          exact hR
+        · have hzy : z ≠ y := fun h => hyS (h ▸ hz)
+          obtain ⟨z', hz', hRz⟩ := hcert z hz hzA
+          have hz'y : z' ≠ y := fun h => hyS (h ▸ hz')
+          refine ⟨z', mem_insert_of_mem hz', ?_⟩
+          rw [Function.update_of_ne hzy, Function.update_of_ne hz'y]
+          exact hRz
+    · push Not at hc1
+      have hyA : y0 ∈ A := by
+        by_contra h
+        exact hy0 (hSA y0 h)
+      have hwS : w y0 ∉ S := hc1 y0 hy0
+      have hwA : w y0 ∈ A := by
+        by_contra h
+        exact hwS (hSA _ h)
+      have hwy : w y0 ≠ y0 := (hA2 y0 hyA).1
+      obtain ⟨s, hs, s', hs', hR1, hR2⟩ := hA3 y0 hyA hwA
+      set y1 := w y0 with hy1
+      let f' := Function.update (Function.update f y0 s) y1 s'
+      have e0 : f' y0 = s := by
+        simp only [f']
+        rw [Function.update_of_ne hwy.symm, Function.update_self]
+      have e1 : f' y1 = s' := by simp [f']
+      have eo : ∀ z, z ∈ S → f' z = f z := fun z hz => by
+        have h0 : z ≠ y0 := fun h => hy0 (h ▸ hz)
+        have h1 : z ≠ y1 := fun h => hwS (h ▸ hz)
+        simp only [f']
+        rw [Function.update_of_ne h1, Function.update_of_ne h0]
+      have hsub : S ⊂ insert y1 (insert y0 S) :=
+        (ssubset_insert hy0).trans_subset (subset_insert _ _)
+      refine ih _ (hlt _ hsub) (insert y1 (insert y0 S)) rfl
+        (fun z hz => mem_insert_of_mem (mem_insert_of_mem (hSA z hz))) ⟨f', ?_, ?_⟩
+      · intro z hz
+        rcases mem_insert.1 hz with rfl | hz
+        · rw [e1]; exact hs'
+        rcases mem_insert.1 hz with rfl | hz
+        · rw [e0]; exact hs
+        · rw [eo z hz]; exact hf z hz
+      · intro z hz hzA
+        rcases mem_insert.1 hz with rfl | hz
+        · refine ⟨y0, mem_insert_of_mem (mem_insert_self _ _), ?_⟩
+          rw [e0, e1]; exact hR2
+        rcases mem_insert.1 hz with rfl | hz
+        · refine ⟨y1, mem_insert_self _ _, ?_⟩
+          rw [e0, e1]; exact hR1
+        · obtain ⟨z', hz', hRz⟩ := hcert z hz hzA
+          refine ⟨z', mem_insert_of_mem (mem_insert_of_mem hz'), ?_⟩
+          rw [eo z hz, eo z' hz']
+          exact hRz
+  have base : P (univ.filter fun y => y ∉ A) := by
+    refine ⟨fun y => if h : y ∉ A then (hA1 y h).choose else default, ?_, ?_⟩
+    · intro y hy
+      have h := (mem_filter.1 hy).2
+      simp only [dif_pos h]
+      exact (hA1 y h).choose_spec
+    · intro y hy hyA
+      exact ((mem_filter.1 hy).2 hyA).elim
+  obtain ⟨f, hf, hcert⟩ := step _ _ rfl (fun y hy => mem_filter.2 ⟨mem_univ _, hy⟩) base
+  exact ⟨f, fun y => hf y (mem_univ _), fun y hy => (hcert y (mem_univ _) hy).imp
+    fun y' h => h.2⟩
+
+
+theorem vz3_lemB_aux : ∀ {β : Type} [Fintype β] [DecidableEq β] (H : SimpleGraph β) (m : β → ℕ)
+    (L : β → Finset (Finset (Fin 3))) (U : β → Finset (Fin 3)) (k : β → Fin 3) (w : β → β),
+    (∀ y, ∀ s ∈ L y, s.card ≤ m y) →
+    (∀ y i, i ∉ U y → ∃ y', (y' = y ∨ H.Adj y y') ∧ ∀ s ∈ L y', i ∈ s) →
+    (∀ y, k y = 0 → ∃ s ∈ L y, U y ⊆ s) →
+    (∀ y, k y = 1 → H.Adj y (w y) ∧ k (w y) ≠ 2 ∧ (∀ s' ∈ L (w y), ∃ s ∈ L y, U y ⊆ s ∪ s') ∧
+      (k (w y) = 1 → ∃ s ∈ L y, ∃ s' ∈ L (w y), U y ∪ U (w y) ⊆ s ∪ s')) →
+    (∀ y, k y = 2 → ∀ C : β → Finset (Fin 3), (∀ y', k y' ≠ 2 → C y' ∈ L y') →
+      ∃ s : Finset (Fin 3), s.card ≤ m y ∧
+        (∀ i, i ∈ s ∨ ∃ y', H.Adj y y' ∧ k y' ≠ 2 ∧ i ∈ C y') ∧
+        (s ∈ L y ∨ ∀ y', H.Adj y y' → ∀ i,
+          i ∈ s ∨ i ∈ C y' ∨ ∃ y'', H.Adj y' y'' ∧ k y'' ≠ 2 ∧ i ∈ C y'')) →
+    ∃ C : β → Finset (Fin 3), (∀ y, (C y).card ≤ m y) ∧
+      ∀ y i, i ∈ C y ∨ ∃ y', H.Adj y y' ∧ i ∈ C y' := by
+  intro β _ _ H m L U k w hi hii hiii hiv hv
+  have k3 : ∀ y, k y = 0 ∨ k y = 1 ∨ k y = 2 := fun y => by
+    rcases k y with ⟨_ | _ | _ | n, hn⟩
+    · exact .inl rfl
+    · exact .inr (.inl rfl)
+    · exact .inr (.inr rfl)
+    · omega
+  let St : β → Set (Finset (Fin 3)) := fun y =>
+    if k y = 0 then {s | s ∈ L y ∧ U y ⊆ s} else if k y = 1 then {s | s ∈ L y} else {∅}
+  let R : β → β → Finset (Fin 3) → Finset (Fin 3) → Prop := fun y y' s s' =>
+    H.Adj y y' ∧ k y' ≠ 2 ∧ U y ⊆ s ∪ s'
+  have hStL : ∀ y, k y ≠ 2 → ∀ s ∈ St y, s ∈ L y := by
+    intro y hy s hs
+    rcases k3 y with h | h | h
+    · simp only [St, h, if_true, Set.mem_ofPred_eq] at hs
+      exact hs.1
+    · simp only [St, h, if_true] at hs
+      simpa [St, h] using hs
+    · exact (hy h).elim
+  have hSt1 : ∀ y, k y = 1 → ∀ s ∈ L y, s ∈ St y := fun y hy s hs => by
+    simp only [St, hy, if_true]
+    simpa using hs
+  obtain ⟨f, hf, hcert⟩ := vz3_schedule (univ.filter fun y => k y = 1) St w R
+    (by
+      intro y hy
+      have hy : k y ≠ 1 := fun h => hy (mem_filter.2 ⟨mem_univ _, h⟩)
+      rcases k3 y with h | h | h
+      · obtain ⟨s, hs, hU⟩ := hiii y h
+        exact ⟨s, by simp only [St, h, if_true]; exact ⟨hs, hU⟩⟩
+      · exact (hy h).elim
+      · exact ⟨∅, by simp [St, h]⟩)
+    (by
+      intro y hy
+      have hy := (mem_filter.1 hy).2
+      obtain ⟨hadj, hk, had, -⟩ := hiv y hy
+      refine ⟨fun h => hadj.ne h.symm, fun s' hs' => ?_⟩
+      obtain ⟨s, hs, hU⟩ := had s' (hStL _ hk s' hs')
+      exact ⟨s, hSt1 y hy s hs, hadj, hk, hU⟩)
+    (by
+      intro y hy hwy
+      have hy := (mem_filter.1 hy).2
+      have hwy := (mem_filter.1 hwy).2
+      obtain ⟨hadj, hk, -, hpair⟩ := hiv y hy
+      obtain ⟨s, hs, s', hs', hU⟩ := hpair hwy
+      refine ⟨s, hSt1 y hy s hs, s', hSt1 _ hwy s' hs', ⟨hadj, hk, ?_⟩, ⟨hadj.symm, ?_, ?_⟩⟩
+      · exact subset_union_left.trans hU
+      · rw [hy]; decide
+      · rw [union_comm]; exact subset_union_right.trans hU)
+  have hfL : ∀ y, k y ≠ 2 → f y ∈ L y := fun y hy => hStL y hy _ (hf y)
+  have hlate : ∀ y, k y = 2 → ∃ s : Finset (Fin 3), s.card ≤ m y ∧
+      (∀ i, i ∈ s ∨ ∃ y', H.Adj y y' ∧ k y' ≠ 2 ∧ i ∈ f y') ∧
+      (s ∈ L y ∨ ∀ y', H.Adj y y' → ∀ i,
+        i ∈ s ∨ i ∈ f y' ∨ ∃ y'', H.Adj y' y'' ∧ k y'' ≠ 2 ∧ i ∈ f y'') :=
+    fun y hy => hv y hy f hfL
+  classical
+  let C : β → Finset (Fin 3) := fun y => if h : k y = 2 then (hlate y h).choose else f y
+  have hCl : ∀ y (h : k y = 2), C y = (hlate y h).choose := fun y h => by simp [C, h]
+  have hCn : ∀ y, k y ≠ 2 → C y = f y := fun y h => by simp [C, h]
+  refine ⟨C, fun y => ?_, fun y i => ?_⟩
+  · by_cases h : k y = 2
+    · rw [hCl y h]; exact (hlate y h).choose_spec.1
+    · rw [hCn y h]; exact hi y _ (hfL y h)
+  by_cases h : k y = 2
+  · rcases (hlate y h).choose_spec.2.1 i with h1 | ⟨y', hy', hk', hi'⟩
+    · exact .inl (by rw [hCl y h]; exact h1)
+    · exact .inr ⟨y', hy', by rw [hCn y' hk']; exact hi'⟩
+  by_cases hU : i ∈ U y
+  · rcases k3 y with h0 | h1 | h2
+    · have : f y ∈ St y := hf y
+      simp only [St, h0, if_true, Set.mem_ofPred_eq] at this
+      exact .inl (by rw [hCn y h]; exact this.2 hU)
+    · obtain ⟨y', hadj, hk', hU'⟩ := hcert y (mem_filter.2 ⟨mem_univ _, h1⟩)
+      rcases mem_union.1 (hU' hU) with h3 | h3
+      · exact .inl (by rw [hCn y h]; exact h3)
+      · exact .inr ⟨y', hadj, by rw [hCn y' hk']; exact h3⟩
+    · exact (h h2).elim
+  obtain ⟨y', hy', hall⟩ := hii y i hU
+  by_cases hk' : k y' = 2
+  · have hyy : y' ≠ y := fun e => h (e ▸ hk')
+    have hadj : H.Adj y y' := hy'.resolve_left hyy
+    rcases (hlate y' hk').choose_spec.2.2 with hL | hsec
+    · exact .inr ⟨y', hadj, by rw [hCl y' hk']; exact hall _ hL⟩
+    · rcases hsec y hadj.symm i with h1 | h1 | ⟨y'', hy'', hk'', h1⟩
+      · exact .inr ⟨y', hadj, by rw [hCl y' hk']; exact h1⟩
+      · exact .inl (by rw [hCn y h]; exact h1)
+      · exact .inr ⟨y'', hy'', by rw [hCn y'' hk'']; exact h1⟩
+  · have hi' : i ∈ C y' := by rw [hCn y' hk']; exact hall _ (hfL y' hk')
+    rcases hy' with rfl | hadj
+    · exact .inl hi'
+    · exact .inr ⟨y', hadj, hi'⟩
+
+end OMA
+
+theorem solution : VzSunB.SH1 :=
+  OMA.vz3_lemB_aux
+end ChildH1
+
+namespace ChildH2
+/-!
+# The local lemma: Brešar's case analysis in fibre form
+
+Credit: @mht77
+
+Step H2 of the reduction for Vizing's inequality when `γ(G) = 3` (Sun 2004; shorter proof by
+Brešar 2015). The ordering argument (witness scheduling, step H1) is our repair of a step the
+published proof leaves unjustified; this file supplies the local data it needs.
+
+Write `v = (a, b, c)`. Each vertex `x` gets a colour set `τ x`: `{i}` for `x = v i`, otherwise
+the indices of the `v i` adjacent to `x`. `U y` is the set of colours `i` such that no point of
+`W` over the closed neighbourhood of `y` has `τ = {i}`. A colour set is admissible for `y` if it
+has `min(|W y|, 3)` elements and meets `τ x` for every `x ∈ W y`; `L y` keeps the admissible
+sets meeting `U y` (all of them if `U y` is empty). A fibre is static if some set of `L y`
+contains `U y`. A non-static fibre has one or two points, `|U y| ≥ 2`, and `L y` is the set of
+singletons `{e}` (one point) or complements of points `e` (two points) with `e ∈ U y`. It is
+late if it has one point, `U y` is everything and all neighbours have at most one point, or it
+has two points outside `{a, b, c}`, `|U y| = 2` and only static neighbours. Every other
+non-static fibre gets a witness: a neighbour containing a point with `τ` equal to `U y`, a
+neighbour with two points, a neighbour with a point, or a non-static neighbour, according to
+the case. Late fibres are finished as in Brešar's third step.
+-/
+
+open Finset SimpleGraph
+
+namespace OMA
+
+section
+variable {α β : Type} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+  (G : SimpleGraph α) (H : SimpleGraph β) (W : β → Finset α) (a b c : α)
+
+private def vzv : Fin 3 → α := ![a, b, c]
+
+open Classical in
+private noncomputable def vzτ (x : α) : Finset (Fin 3) :=
+  if x = a then {0} else if x = b then {1} else if x = c then {2} else
+    univ.filter fun i => G.Adj x (vzv a b c i)
+
+open Classical in
+private noncomputable def vzU (y : β) : Finset (Fin 3) :=
+  univ.filter fun i => ∀ y', (y' = y ∨ H.Adj y y') → ∀ x ∈ W y', vzτ G a b c x ≠ {i}
+
+open Classical in
+private noncomputable def vzA (y : β) : Finset (Finset (Fin 3)) :=
+  univ.filter fun S => S.card = min (W y).card 3 ∧ ∀ x ∈ W y, (S ∩ vzτ G a b c x).Nonempty
+
+open Classical in
+private noncomputable def vzL (y : β) : Finset (Finset (Fin 3)) :=
+  (vzA G W a b c y).filter fun S => vzU G H W a b c y = ∅ ∨ (S ∩ vzU G H W a b c y).Nonempty
+
+private def vzStatic (y : β) : Prop := ∃ S ∈ vzL G H W a b c y, vzU G H W a b c y ⊆ S
+
+private def vzLate (y : β) : Prop := ¬ vzStatic G H W a b c y ∧
+  (((W y).card = 1 ∧ vzU G H W a b c y = univ ∧ ∀ y', H.Adj y y' → (W y').card ≤ 1) ∨
+   ((W y).card = 2 ∧ (∀ x ∈ W y, x ≠ a ∧ x ≠ b ∧ x ≠ c) ∧ (vzU G H W a b c y).card = 2 ∧
+     ∀ y', H.Adj y y' → vzStatic G H W a b c y'))
+
+open Classical in
+private noncomputable def vzk (y : β) : Fin 3 :=
+  if vzStatic G H W a b c y then 0 else if vzLate G H W a b c y then 2 else 1
+
+private def vzGood (y y' : β) : Prop :=
+  H.Adj y y' ∧ vzk G H W a b c y' ≠ 2 ∧
+    (∀ s' ∈ vzL G H W a b c y', ∃ s ∈ vzL G H W a b c y, vzU G H W a b c y ⊆ s ∪ s') ∧
+    (vzk G H W a b c y' = 1 → ∃ s ∈ vzL G H W a b c y, ∃ s' ∈ vzL G H W a b c y',
+      vzU G H W a b c y ∪ vzU G H W a b c y' ⊆ s ∪ s')
+
+open Classical in
+private noncomputable def vzw (y : β) : β :=
+  if h : ∃ y', vzGood G H W a b c y y' then h.choose else y
+
+lemma f3_two (T : Finset (Fin 3)) (k : Fin 3) (h0 : T ≠ ∅) (hk : k ∉ T)
+    (h : ∀ i, i ≠ k → T ≠ {i}) : T = univ.erase k := by
+  revert T k; decide
+
+lemma f3_card2 (s : Finset (Fin 3)) (h : s.card = 2) : ∃ d, s = univ.erase d := by
+  revert s; decide
+
+lemma f3_erase_card (d : Fin 3) : (univ.erase d).card = 2 := by
+  revert d; decide
+
+lemma f3_meet (T : Finset (Fin 3)) (d : Fin 3) (h0 : T ≠ ∅) (h1 : T ≠ {d}) :
+    (univ.erase d ∩ T).Nonempty := by
+  revert T d; decide
+
+lemma f3_meet2 (U : Finset (Fin 3)) (d : Fin 3) (h : 2 ≤ U.card) :
+    (univ.erase d ∩ U).Nonempty := by
+  revert U d; decide
+
+lemma f3_le1 (U : Finset (Fin 3)) (h : U.card ≤ 1) :
+    ∃ d1 d2, d1 ≠ d2 ∧ d1 ∉ U ∧ d2 ∉ U := by
+  revert U; decide
+
+lemma f3_third (e f g : Fin 3) (h1 : e ≠ f) (h2 : g ≠ e) (h3 : g ≠ f) (h4 : e ≠ 2)
+    (h5 : g ≠ 2) : f = 2 := by
+  revert e f g; decide
+
+lemma f3_exists_third (e f : Fin 3) : ∃ g, g ≠ e ∧ g ≠ f := by
+  revert e f; decide
+
+lemma f3_cup1 (e : Fin 3) : ({e} ∪ univ.erase e : Finset (Fin 3)) = univ := by
+  revert e; decide
+
+lemma f3_inter (U U' : Finset (Fin 3)) (h : 2 ≤ U.card) (h' : 2 ≤ U'.card) :
+    (U ∩ U').Nonempty := by
+  revert U U'; decide
+
+lemma f3_cup2 (d d' : Fin 3) (h : d ≠ d') : (univ.erase d ∪ univ.erase d' : Finset (Fin 3)) = univ := by
+  revert d d'; decide
+
+lemma f3_diff (U s : Finset (Fin 3)) (hU : U.card = 2) (h : (s ∩ U).Nonempty) :
+    (U \ s).card ≤ 1 := by
+  revert U s; decide
+
+lemma f3_diff_univ (s : Finset (Fin 3)) (h : 2 ≤ s.card) : (univ \ s).card ≤ 1 := by
+  revert s; decide
+
+lemma f3_pick (c0 c1 c2 : Fin 3) (h0 : c0 ≠ 0) (h1 : c1 ≠ 1) (h2 : c2 ≠ 2) :
+    ∃ d, ∀ i, i = d ∨ c0 = i ∨ c1 = i ∨ c2 = i := by
+  revert c0 c1 c2; decide
+
+variable {G a b c}
+
+lemma vz_no_pair (hG : G.dominationNumber = 3) (u u' : α) :
+    ∃ z, z ≠ u ∧ ¬ G.Adj z u ∧ z ≠ u' ∧ ¬ G.Adj z u' := by
+  by_contra hcon
+  push Not at hcon
+  have hdom : G.IsDominating (({u, u'} : Finset α) : Set α) := by
     intro z
-    by_cases hzx : z = x
-    · exact Or.inl (by simp [hzx])
-    · by_cases hzy : z = y
-      · exact Or.inl (by simp [hzy])
-      · by_cases h1 : c.G.Adj z x
-        · exact Or.inr ⟨x, by simp, h1⟩
-        · exact Or.inr ⟨y, by simp, h z hzx hzy h1⟩
-  have := dominationNumber_le_of_isDominating c.G {x, y} hdom2
-  have hcp : ({x, y} : Finset α).card ≤ 2 := Finset.card_le_two
-  have := c.hG
+    by_cases h1 : z = u
+    · exact .inl (by simp [h1])
+    by_cases h2 : G.Adj z u
+    · exact .inr ⟨u, by simp, h2⟩
+    by_cases h3 : z = u'
+    · exact .inl (by simp [h3])
+    exact .inr ⟨u', by simp, hcon z h1 h2 h3⟩
+  have h := dominationNumber_le_of_isDominating G _ hdom
+  have := card_le_two (a := u) (b := u')
   omega
 
-lemma hor_of_U {h : β} {i : Fin 3} {x : α} (hiU : i ∈ c.U h) (hQx : c.Q i x) :
-    ∃ y, (y, h) ∈ c.D ∧ c.G.Adj x y := by
-  rcases c.hD (x, h) with hmem | ⟨⟨y, h'⟩, hyD, hadj⟩
-  · exact ((c.mem_U.mp hiU) x h hQx (Or.inl rfl) (Finset.mem_coe.mp hmem)).elim
-  · rw [boxProd_adj] at hadj
-    rcases hadj with ⟨hxy, rfl⟩ | ⟨hhh', rfl⟩
-    · exact ⟨y, Finset.mem_coe.mp hyD, hxy⟩
-    · exact ((c.mem_U.mp hiU) x h' hQx (Or.inr hhh') (Finset.mem_coe.mp hyD)).elim
+variable (hG : G.dominationNumber = 3)
+  (hN : ∀ x, (x = a ∨ G.Adj x a ∨ x = b ∨ G.Adj x b) ↔ x ≠ c)
+include hG hN
 
-lemma qIdx_eq {m : Fin 3} {x : α} (hQ : c.Q m x) : c.qIdx x = m := by
-  rcases fin3_eq m with rfl | rfl | rfl
-  · simp [qIdx, hQ]
-  · have h0 : ¬ c.Q 0 x := fun h => absurd (c.Q_disj h hQ) (by decide)
-    simp [qIdx, h0, hQ]
-  · have h0 : ¬ c.Q 0 x := fun h => absurd (c.Q_disj h hQ) (by decide)
-    have h1 : ¬ c.Q 1 x := fun h => absurd (c.Q_disj h hQ) (by decide)
-    simp [qIdx, h0, h1]
+lemma vz_ca : c ≠ a ∧ c ≠ b ∧ ¬ G.Adj c a ∧ ¬ G.Adj c b := by
+  have h := (hN c).not.2 (by simp)
+  push Not at h
+  exact ⟨h.1, h.2.2.1, h.2.1, h.2.2.2⟩
 
-lemma defG_Q {m : Fin 3} {x : α} (hQ : c.Q m x) : c.defG x = m := by
-  have : c.inQ x := ⟨m, hQ⟩
-  simp [defG, this, c.qIdx_eq hQ]
+lemma vz_ab : a ≠ b := by
+  intro hab
+  subst hab
+  obtain ⟨z, h1, h2, h3, h4⟩ := vz_no_pair hG a c
+  have := (hN z).2 h3
+  tauto
 
-lemma defG_S {x : α} (hnq : ¬ c.inQ x) : c.defG x ∈ c.S x := by
-  simp only [defG, hnq, ↓reduceIte]
-  split_ifs with h0
-  · exact h0
-  · by_contra h1
-    have hsub : c.S x ⊆ {2} := by
-      intro m hm
-      rw [Finset.mem_singleton]
-      rcases fin3_eq m with rfl | rfl | rfl
-      · exact (h0 hm).elim
-      · exact (h1 hm).elim
-      · rfl
-    have hle1 := Finset.card_le_card hsub
-    simp at hle1
-    have hge2 := c.card_S_ge_two hnq
-    omega
+lemma vz_cover (x : α) (ha : x ≠ a) (hb : x ≠ b) (hc : x ≠ c) : G.Adj x a ∨ G.Adj x b := by
+  have := (hN x).2 hc
+  tauto
 
-lemma good_empty : c.Good ∅ (fun _ => 0) := ⟨by simp, by simp, by simp⟩
 
-lemma proj_not_U {A : Finset β} {f : α × β → Fin 3} (hGood : c.Good A f)
-    {h : β} {m : Fin 3} (hm : m ∉ c.U h) :
-    ∃ h', c.closedN h h' ∧ h' ∈ c.projSet A f m := by
-  rw [c.mem_U] at hm
-  push Not at hm
-  rcases hm with ⟨x, h', hQx, hcl, hxD⟩
-  refine ⟨h', hcl, c.mem_projSet.mpr ?_⟩
-  by_cases hh' : h' ∈ A
-  · exact Or.inl ⟨hh', hGood.1 h' hh' m ⟨x, hQx, hxD⟩⟩
-  · exact Or.inr ⟨hh', x, hQx, hxD⟩
+lemma vz_tau_a : vzτ G a b c a = {0} := by simp [vzτ]
 
-lemma good_extend_one {A : Finset β} {f : α × β → Fin 3} (hGood : c.Good A f)
-    {h : β} (hnA : h ∉ A) (g : α → Fin 3)
-    (hQk : c.QKeepAt (fun p => if p.2 = h then g p.1 else f p) h)
-    (hRr : c.RRuleAt (fun p => if p.2 = h then g p.1 else f p) h)
-    (hDomU : ∀ m ∈ c.U h, ∃ h', c.closedN h h' ∧
-      h' ∈ c.projSet (insert h A) (fun p => if p.2 = h then g p.1 else f p) m) :
-    c.Good (insert h A) (fun p => if p.2 = h then g p.1 else f p) := by
-  let f' : α × β → Fin 3 := fun p => if p.2 = h then g p.1 else f p
-  have hmono : ∀ m h1, h1 ∈ c.projSet A f m → h1 ∈ c.projSet (insert h A) f' m := by
-    intro m h1 hh1
-    rw [c.mem_projSet] at hh1 ⊢
-    rcases hh1 with ⟨h1A, x, hxD, hfx⟩ | ⟨h1nA, x, hQx, hxD⟩
-    · have hne : h1 ≠ h := fun heq => hnA (heq ▸ h1A)
-      exact Or.inl ⟨Finset.mem_insert_of_mem h1A, x, hxD, by simp [f', hne, hfx]⟩
-    · by_cases h1h : h1 = h
-      · subst h1h
-        exact Or.inl ⟨Finset.mem_insert_self _ _, hQk m ⟨x, hQx, hxD⟩⟩
-      · exact Or.inr ⟨by simp [h1h, h1nA], x, hQx, hxD⟩
-  refine ⟨?_, ?_, ?_⟩
-  · intro h1 hh1
-    rcases Finset.mem_insert.mp hh1 with rfl | h1A
-    · exact hQk
-    · have hne : h1 ≠ h := fun heq => hnA (heq ▸ h1A)
-      intro m hm
-      obtain ⟨x, hxD, hfx⟩ := hGood.1 h1 h1A m hm
-      exact ⟨x, hxD, by simp [hne, hfx]⟩
-  · intro h1 hh1
-    rcases Finset.mem_insert.mp hh1 with rfl | h1A
-    · exact hRr
-    · have hne : h1 ≠ h := fun heq => hnA (heq ▸ h1A)
-      intro x hxD hnq
-      obtain ⟨m, hmS, y, hyD, hfy⟩ := hGood.2.1 h1 h1A x hxD hnq
-      exact ⟨m, hmS, y, hyD, by simp [hne, hfy]⟩
-  · intro h1 hh1 m
-    rcases Finset.mem_insert.mp hh1 with rfl | h1A
-    · by_cases hmU : m ∈ c.U h1
-      · exact hDomU m hmU
-      · obtain ⟨h', hcl, hh'⟩ := c.proj_not_U hGood hmU
-        exact ⟨h', hcl, hmono m h' hh'⟩
-    · obtain ⟨h', hcl, hh'⟩ := hGood.2.2 h1 h1A m
-      exact ⟨h', hcl, hmono m h' hh'⟩
+lemma vz_tau_b : vzτ G a b c b = {1} := by simp [vzτ, (vz_ab hG hN).symm]
 
-lemma good_extend_two {A : Finset β} {f : α × β → Fin 3} (hGood : c.Good A f)
-    {h1 h2 : β} (hn1 : h1 ∉ A) (hn2 : h2 ∉ A) (h12 : h1 ≠ h2) (g1 g2 : α → Fin 3)
-    (hQk1 : c.QKeepAt (fun p => if p.2 = h1 then g1 p.1 else if p.2 = h2 then g2 p.1 else f p) h1)
-    (hRr1 : c.RRuleAt (fun p => if p.2 = h1 then g1 p.1 else if p.2 = h2 then g2 p.1 else f p) h1)
-    (hQk2 : c.QKeepAt (fun p => if p.2 = h1 then g1 p.1 else if p.2 = h2 then g2 p.1 else f p) h2)
-    (hRr2 : c.RRuleAt (fun p => if p.2 = h1 then g1 p.1 else if p.2 = h2 then g2 p.1 else f p) h2)
-    (hDom1 : ∀ m ∈ c.U h1, ∃ h', c.closedN h1 h' ∧
-      h' ∈ c.projSet (insert h1 (insert h2 A))
-        (fun p => if p.2 = h1 then g1 p.1 else if p.2 = h2 then g2 p.1 else f p) m)
-    (hDom2 : ∀ m ∈ c.U h2, ∃ h', c.closedN h2 h' ∧
-      h' ∈ c.projSet (insert h1 (insert h2 A))
-        (fun p => if p.2 = h1 then g1 p.1 else if p.2 = h2 then g2 p.1 else f p) m) :
-    c.Good (insert h1 (insert h2 A))
-      (fun p => if p.2 = h1 then g1 p.1 else if p.2 = h2 then g2 p.1 else f p) := by
-  let f' : α × β → Fin 3 := fun p => if p.2 = h1 then g1 p.1 else if p.2 = h2 then g2 p.1 else f p
-  have hmono : ∀ m h0, h0 ∈ c.projSet A f m →
-      h0 ∈ c.projSet (insert h1 (insert h2 A)) f' m := by
-    intro m h0 hh0
-    rw [c.mem_projSet] at hh0 ⊢
-    rcases hh0 with ⟨h0A, x, hxD, hfx⟩ | ⟨h0nA, x, hQx, hxD⟩
-    · have hne1 : h0 ≠ h1 := fun heq => hn1 (heq ▸ h0A)
-      have hne2 : h0 ≠ h2 := fun heq => hn2 (heq ▸ h0A)
-      exact Or.inl ⟨Finset.mem_insert_of_mem (Finset.mem_insert_of_mem h0A),
-        x, hxD, by simp [f', hne1, hne2, hfx]⟩
-    · by_cases heq1 : h0 = h1
-      · subst heq1
-        exact Or.inl ⟨Finset.mem_insert_self _ _, hQk1 m ⟨x, hQx, hxD⟩⟩
-      · by_cases heq2 : h0 = h2
-        · subst heq2
-          exact Or.inl ⟨Finset.mem_insert_of_mem (Finset.mem_insert_self _ _), hQk2 m ⟨x, hQx, hxD⟩⟩
-        · exact Or.inr ⟨by simp [heq1, heq2, h0nA], x, hQx, hxD⟩
-  refine ⟨?_, ?_, ?_⟩
-  · intro h0 hh0
-    rcases Finset.mem_insert.mp hh0 with rfl | hh0'
-    · exact hQk1
-    · rcases Finset.mem_insert.mp hh0' with rfl | h0A
-      · exact hQk2
-      · have hne1 : h0 ≠ h1 := fun heq => hn1 (heq ▸ h0A)
-        have hne2 : h0 ≠ h2 := fun heq => hn2 (heq ▸ h0A)
-        intro m hm
-        obtain ⟨x, hxD, hfx⟩ := hGood.1 h0 h0A m hm
-        exact ⟨x, hxD, by simp [hne1, hne2, hfx]⟩
-  · intro h0 hh0
-    rcases Finset.mem_insert.mp hh0 with rfl | hh0'
-    · exact hRr1
-    · rcases Finset.mem_insert.mp hh0' with rfl | h0A
-      · exact hRr2
-      · have hne1 : h0 ≠ h1 := fun heq => hn1 (heq ▸ h0A)
-        have hne2 : h0 ≠ h2 := fun heq => hn2 (heq ▸ h0A)
-        intro x hxD hnq
-        obtain ⟨m, hmS, y, hyD, hfy⟩ := hGood.2.1 h0 h0A x hxD hnq
-        exact ⟨m, hmS, y, hyD, by simp [hne1, hne2, hfy]⟩
-  · intro h0 hh0 m
-    rcases Finset.mem_insert.mp hh0 with rfl | hh0'
-    · by_cases hmU : m ∈ c.U h0
-      · exact hDom1 m hmU
-      · obtain ⟨h', hcl, hh'⟩ := c.proj_not_U hGood hmU
-        exact ⟨h', hcl, hmono m h' hh'⟩
-    · rcases Finset.mem_insert.mp hh0' with rfl | h0A
-      · by_cases hmU : m ∈ c.U h0
-        · exact hDom2 m hmU
-        · obtain ⟨h', hcl, hh'⟩ := c.proj_not_U hGood hmU
-          exact ⟨h', hcl, hmono m h' hh'⟩
-      · obtain ⟨h', hcl, hh'⟩ := hGood.2.2 h0 h0A m
-        exact ⟨h', hcl, hmono m h' hh'⟩
+lemma vz_tau_c : vzτ G a b c c = {2} := by
+  have h := vz_ca hG hN
+  simp [vzτ, h.1, h.2.1]
 
-def IsMaxGood (A : Finset β) (f : α × β → Fin 3) : Prop :=
-  c.Good A f ∧ ∀ A' : Finset β, ∀ f' : α × β → Fin 3, c.Good A' f' → A'.card ≤ A.card
+lemma vz_tau_v (i : Fin 3) : vzτ G a b c (vzv a b c i) = {i} := by
+  fin_cases i
+  · exact vz_tau_a hG hN
+  · exact vz_tau_b hG hN
+  · exact vz_tau_c hG hN
 
-lemma exists_maxGood : ∃ A f, c.IsMaxGood A f := by
-  let goodSets : Finset (Finset β) :=
-    Finset.univ.powerset.filter fun A => ∃ f, c.Good A f
-  have hne : goodSets.Nonempty :=
-    ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.empty_subset _),
-      fun _ => 0, c.good_empty⟩⟩
-  obtain ⟨A, hA_mem, hA_max⟩ := Finset.exists_max_image goodSets Finset.card hne
-  obtain ⟨f, hGood⟩ := (Finset.mem_filter.mp hA_mem).2
-  refine ⟨A, f, hGood, fun A' f' hG' => ?_⟩
-  exact hA_max A' (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ _), f', hG'⟩)
+omit hG hN in
+lemma vz_tau_out {x : α} (ha : x ≠ a) (hb : x ≠ b) (hc : x ≠ c) (i : Fin 3) :
+    i ∈ vzτ G a b c x ↔ G.Adj x (vzv a b c i) := by
+  simp [vzτ, ha, hb, hc]
 
-lemma no_ext1 {A : Finset β} {f : α × β → Fin 3} (hMax : c.IsMaxGood A f)
-    {h : β} (hnA : h ∉ A) (g : α → Fin 3)
-    (hQk : c.QKeepAt (fun p => if p.2 = h then g p.1 else f p) h)
-    (hRr : c.RRuleAt (fun p => if p.2 = h then g p.1 else f p) h)
-    (hDomU : ∀ m ∈ c.U h, ∃ h', c.closedN h h' ∧
-      h' ∈ c.projSet (insert h A) (fun p => if p.2 = h then g p.1 else f p) m) : False := by
-  have hle := hMax.2 (insert h A) _ (c.good_extend_one hMax.1 hnA g hQk hRr hDomU)
-  rw [Finset.card_insert_of_notMem hnA] at hle
-  omega
+omit [Fintype α] [DecidableEq α] hG hN in
+lemma vz_I_or (x : α) : (∃ i, x = vzv a b c i) ∨ (x ≠ a ∧ x ≠ b ∧ x ≠ c) := by
+  by_cases ha : x = a
+  · exact .inl ⟨0, ha⟩
+  by_cases hb : x = b
+  · exact .inl ⟨1, hb⟩
+  by_cases hc : x = c
+  · exact .inl ⟨2, hc⟩
+  exact .inr ⟨ha, hb, hc⟩
 
-lemma no_ext2 {A : Finset β} {f : α × β → Fin 3} (hMax : c.IsMaxGood A f)
-    {h1 h2 : β} (hn1 : h1 ∉ A) (hn2 : h2 ∉ A) (h12 : h1 ≠ h2) (g1 g2 : α → Fin 3)
-    (hQk1 : c.QKeepAt (fun p => if p.2 = h1 then g1 p.1 else if p.2 = h2 then g2 p.1 else f p) h1)
-    (hRr1 : c.RRuleAt (fun p => if p.2 = h1 then g1 p.1 else if p.2 = h2 then g2 p.1 else f p) h1)
-    (hQk2 : c.QKeepAt (fun p => if p.2 = h1 then g1 p.1 else if p.2 = h2 then g2 p.1 else f p) h2)
-    (hRr2 : c.RRuleAt (fun p => if p.2 = h1 then g1 p.1 else if p.2 = h2 then g2 p.1 else f p) h2)
-    (hDom1 : ∀ m ∈ c.U h1, ∃ h', c.closedN h1 h' ∧
-      h' ∈ c.projSet (insert h1 (insert h2 A))
-        (fun p => if p.2 = h1 then g1 p.1 else if p.2 = h2 then g2 p.1 else f p) m)
-    (hDom2 : ∀ m ∈ c.U h2, ∃ h', c.closedN h2 h' ∧
-      h' ∈ c.projSet (insert h1 (insert h2 A))
-        (fun p => if p.2 = h1 then g1 p.1 else if p.2 = h2 then g2 p.1 else f p) m) : False := by
-  have hle := hMax.2 _ _ (c.good_extend_two hMax.1 hn1 hn2 h12 g1 g2 hQk1 hRr1 hQk2 hRr2 hDom1 hDom2)
-  have h1n : h1 ∉ insert h2 A := by simp [h12, hn1]
-  rw [Finset.card_insert_of_notMem h1n, Finset.card_insert_of_notMem hn2] at hle
-  omega
+lemma vz_tau_ne (x : α) : vzτ G a b c x ≠ ∅ := by
+  rcases vz_I_or (a := a) (b := b) (c := c) x with ⟨i, rfl⟩ | ⟨ha, hb, hc⟩
+  · rw [vz_tau_v hG hN]; simp
+  · intro h
+    rcases vz_cover hG hN x ha hb hc with h1 | h1
+    · have : (0 : Fin 3) ∈ vzτ G a b c x := (vz_tau_out ha hb hc 0).2 h1
+      simp [h] at this
+    · have : (1 : Fin 3) ∈ vzτ G a b c x := (vz_tau_out ha hb hc 1).2 h1
+      simp [h] at this
 
-lemma U_pos {A : Finset β} {f : α × β → Fin 3} (hMax : c.IsMaxGood A f)
-    {h : β} (hnA : h ∉ A) : 1 ≤ (c.U h).card := by
-  by_contra h0
-  have hUe : c.U h = ∅ := Finset.card_eq_zero.mp (by omega)
-  refine c.no_ext1 hMax hnA c.defG ?_ ?_ ?_
-  · intro m ⟨x, hQx, hxD⟩
-    exact ⟨x, hxD, by simp [c.defG_Q hQx]⟩
-  · intro x hxD hnq
-    exact ⟨c.defG x, c.defG_S hnq, x, hxD, by simp⟩
-  · intro m hm; simp [hUe] at hm
+lemma vz_T2 {x : α} (h : vzτ G a b c x = {2}) : x = c := by
+  rcases vz_I_or (a := a) (b := b) (c := c) x with ⟨i, rfl⟩ | ⟨ha, hb, hc⟩
+  · rw [vz_tau_v hG hN] at h
+    rw [singleton_inj.1 h]; rfl
+  · exfalso
+    rcases vz_cover hG hN x ha hb hc with h1 | h1
+    · have : (0 : Fin 3) ∈ vzτ G a b c x := (vz_tau_out ha hb hc 0).2 h1
+      simp [h] at this
+    · have : (1 : Fin 3) ∈ vzτ G a b c x := (vz_tau_out ha hb hc 1).2 h1
+      simp [h] at this
 
-lemma M_pos {A : Finset β} {f : α × β → Fin 3} (hMax : c.IsMaxGood A f)
-    {h : β} (hnA : h ∉ A) : 1 ≤ (c.M h).card := by
-  by_contra hM0
-  have hMe : ∀ x, (x, h) ∈ c.D → c.inQ x := by
-    intro x hxD
-    by_contra hnq
-    have := Finset.card_pos.mpr ⟨x, c.mem_M.mpr ⟨hxD, hnq⟩⟩
-    omega
-  have h2nU : (2 : Fin 3) ∉ c.U h := by
-    intro h2U
-    obtain ⟨y, hyD, hadj⟩ := c.hor_of_U h2U (Or.inl rfl)
-    exact c.Q_not_adj_v2 (hMe y hyD) hadj.symm
-  have hnot01 : ¬ ((0 : Fin 3) ∈ c.U h ∧ (1 : Fin 3) ∈ c.U h) := by
-    rintro ⟨h0U, h1U⟩
-    obtain ⟨y, hyD, hadj⟩ := c.hor_of_U h0U (Or.inl rfl)
-    obtain ⟨i, hQi⟩ := hMe y hyD
-    rcases fin3_eq i with rfl | rfl | rfl
-    · exact (c.mem_U.mp h0U) y h hQi (Or.inl rfl) hyD
-    · exact (c.mem_U.mp h1U) y h hQi (Or.inl rfl) hyD
-    · rcases hQi with rfl | hP2
-      · exact c.hv02 hadj
-      · exact c.P2_empty y hP2
-  have hcase10 : ∀ (i j : Fin 3), (i = 0 ∧ j = 1 ∨ i = 1 ∧ j = 0) →
-      i ∈ c.U h → j ∉ c.U h → False := by
-    intro i j hij hiU hjU
-    obtain ⟨y, hyD, hadj⟩ := c.hor_of_U hiU (Or.inl rfl)
-    obtain ⟨r, hQr⟩ := hMe y hyD
-    have hrj : r = j := by
-      rcases hij with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · rcases fin3_eq r with rfl | rfl | rfl
-        · exact ((c.mem_U.mp hiU) y h hQr (Or.inl rfl) hyD).elim
-        · rfl
-        · rcases hQr with rfl | hP2
-          · exact (c.hv02 hadj).elim
-          · exact (c.P2_empty y hP2).elim
-      · rcases fin3_eq r with rfl | rfl | rfl
-        · rfl
-        · exact ((c.mem_U.mp hiU) y h hQr (Or.inl rfl) hyD).elim
-        · rcases hQr with rfl | hP2
-          · exact (c.hv12 hadj).elim
-          · exact (c.P2_empty y hP2).elim
-    subst hrj
-    have hy_eq : y = c.v r := by
-      rcases hQr with rfl | ⟨_, hp⟩
-      · rfl
-      · have : i = r := (hp i).mp hadj.symm
-        rcases hij with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact absurd this (by decide)
-    subst hy_eq
-    have hadj01 : c.G.Adj (c.v 0) (c.v 1) := by
-      rcases hij with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact hadj
-      · exact hadj.symm
-    have hPi_ne : ∃ u, c.P i u := by
-      rcases hij with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact (c.P_nonempty_of_adj01 hadj01).1
-      · exact (c.P_nonempty_of_adj01 hadj01).2
-    obtain ⟨u, huP⟩ := hPi_ne
-    obtain ⟨w, hwD, huw⟩ := c.hor_of_U hiU (Or.inr huP)
-    obtain ⟨s, hQs⟩ := hMe w hwD
-    have hwPr : c.P r w := by
-      rcases hQs with rfl | hPs
-      · have hsi : s = i := (huP.2 s).mp huw
-        subst hsi
-        exact ((c.mem_U.mp hiU) (c.v s) h (Or.inl rfl) (Or.inl rfl) hwD).elim
-      · have hsr : s = r := by
-          rcases hij with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-          · rcases fin3_eq s with rfl | rfl | rfl
-            · exact ((c.mem_U.mp hiU) w h (Or.inr hPs) (Or.inl rfl) hwD).elim
-            · rfl
-            · exact (c.P2_empty w hPs).elim
-          · rcases fin3_eq s with rfl | rfl | rfl
-            · rfl
-            · exact ((c.mem_U.mp hiU) w h (Or.inr hPs) (Or.inl rfl) hwD).elim
-            · exact (c.P2_empty w hPs).elim
-        exact hsr ▸ hPs
-    have hw_ne : w ≠ c.v r := fun heq => hwPr.1 ⟨r, heq⟩
-    let g : α → Fin 3 := fun x => if x = w then i else c.defG x
-    refine c.no_ext1 hMax hnA g ?_ ?_ ?_
-    · intro m ⟨x, hQx, hxD⟩
-      by_cases hmr : m = r
-      · subst hmr
-        exact ⟨c.v m, hyD, by simp [g, hw_ne.symm, c.defG_Q (Or.inl rfl : c.Q m (c.v m))]⟩
-      · have hxw : x ≠ w := by
-          rintro rfl
-          exact hmr (c.Q_disj hQx (Or.inr hwPr))
-        exact ⟨x, hxD, by simp [g, hxw, c.defG_Q hQx]⟩
-    · intro x hxD hnq
-      exact (hnq (hMe x hxD)).elim
-    · intro m hmU
-      have hmi : m = i := by
-        rcases hij with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · rcases fin3_eq m with rfl | rfl | rfl
-          · rfl
-          · exact (hjU hmU).elim
-          · exact (h2nU hmU).elim
-        · rcases fin3_eq m with rfl | rfl | rfl
-          · exact (hjU hmU).elim
-          · rfl
-          · exact (h2nU hmU).elim
-      subst hmi
-      exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, w, hwD, by simp [g]⟩)⟩
-  obtain ⟨i, hi⟩ := Finset.card_pos.mp (c.U_pos hMax hnA)
-  rcases fin3_eq i with rfl | rfl | rfl
-  · exact hcase10 0 1 (Or.inl ⟨rfl, rfl⟩) hi (fun h1 => hnot01 ⟨hi, h1⟩)
-  · exact hcase10 1 0 (Or.inr ⟨rfl, rfl⟩) hi (fun h0 => hnot01 ⟨h0, hi⟩)
-  · exact h2nU hi
+lemma vz_T3 {x : α} {i j : Fin 3} (h : vzτ G a b c x = {i}) (hji : j ≠ i)
+    (hadj : G.Adj x (vzv a b c j)) : x = vzv a b c i ∧ i ≠ 2 ∧ j ≠ 2 := by
+  have hca := vz_ca hG hN
+  rcases vz_I_or (a := a) (b := b) (c := c) x with ⟨l, rfl⟩ | ⟨ha, hb, hc⟩
+  · rw [vz_tau_v hG hN] at h
+    obtain rfl := singleton_inj.1 h
+    refine ⟨rfl, ?_, ?_⟩
+    · rintro rfl
+      fin_cases j <;> simp_all [vzv, G.adj_comm]
+    · rintro rfl
+      fin_cases l <;> simp_all [vzv, G.adj_comm]
+  · have := (vz_tau_out ha hb hc j).2 hadj
+    rw [h, mem_singleton] at this
+    exact (hji this).elim
 
-lemma U_ge_two {A : Finset β} {f : α × β → Fin 3} (hMax : c.IsMaxGood A f)
-    {h : β} (hnA : h ∉ A) : 2 ≤ (c.U h).card := by
-  have h1 := c.U_pos hMax hnA
-  by_contra hlt
-  have hU1 : (c.U h).card = 1 := by omega
-  obtain ⟨i, hiEq⟩ := Finset.card_eq_one.mp hU1
-  have hiU : i ∈ c.U h := by rw [hiEq]; exact Finset.mem_singleton_self i
-  by_cases hex : ∃ x ∈ c.M h, i ∈ c.S x
-  · obtain ⟨x, hxM, hiS⟩ := hex
-    obtain ⟨hxD, hnqx⟩ := c.mem_M.mp hxM
-    let g : α → Fin 3 := fun z => if z = x then i else c.defG z
-    refine c.no_ext1 hMax hnA g ?_ ?_ ?_
-    · intro m ⟨z, hQz, hzD⟩
-      have hzx : z ≠ x := fun heq => hnqx (heq ▸ ⟨m, hQz⟩)
-      exact ⟨z, hzD, by simp [g, hzx, c.defG_Q hQz]⟩
-    · intro z hzD hnqz
-      by_cases hzx : z = x
-      · subst hzx; exact ⟨i, hiS, z, hzD, by simp [g]⟩
-      · exact ⟨c.defG z, c.defG_S hnqz, z, hzD, by simp [g, hzx]⟩
-    · intro m hmU
-      rw [hiEq, Finset.mem_singleton] at hmU
-      subst hmU
-      exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, x, hxD, by simp [g]⟩)⟩
-  · push Not at hex
-    obtain ⟨y, hyD, hadj⟩ := c.hor_of_U hiU (Or.inl rfl)
-    have hyQ : c.inQ y := by
-      by_contra hnq
-      exact hex y (c.mem_M.mpr ⟨hyD, hnq⟩) (c.mem_S.mpr hadj.symm)
-    obtain ⟨j, hQj⟩ := hyQ
-    have hji : j ≠ i := fun heq => by
-      subst heq; exact (c.mem_U.mp hiU) y h hQj (Or.inl rfl) hyD
-    have hy_eq : y = c.v j := by
-      rcases hQj with rfl | ⟨_, hp⟩
-      · rfl
-      · exact (hji ((hp i).mp hadj.symm).symm).elim
-    subst hy_eq
-    have h2ne : i ≠ 2 ∧ j ≠ 2 := by
-      constructor
-      · rintro rfl; exact c.Q_not_adj_v2 ⟨j, Or.inl rfl⟩ hadj.symm
-      · rintro rfl; exact c.Q_not_adj_v2 ⟨i, Or.inl rfl⟩ hadj
-    obtain ⟨x0, hx0M⟩ := Finset.card_pos.mp (c.M_pos hMax hnA)
-    obtain ⟨hx0D, hnqx0⟩ := c.mem_M.mp hx0M
-    let g : α → Fin 3 := fun z => if z = x0 then i else c.defG z
-    refine c.no_ext1 hMax hnA g ?_ ?_ ?_
-    · intro m ⟨z, hQz, hzD⟩
-      have hzx : z ≠ x0 := fun heq => hnqx0 (heq ▸ ⟨m, hQz⟩)
-      exact ⟨z, hzD, by simp [g, hzx, c.defG_Q hQz]⟩
-    · intro z hzD hnqz
-      have hniS : i ∉ c.S z := hex z (c.mem_M.mpr ⟨hzD, hnqz⟩)
-      have hjS : j ∈ c.S z := by
-        by_contra hnjS
-        have hsub : c.S z ⊆ {2} := by
-          intro m hm
-          rw [Finset.mem_singleton]
-          rcases fin3_eq i with rfl | rfl | rfl <;>
-          rcases fin3_eq j with rfl | rfl | rfl <;>
-          rcases fin3_eq m with rfl | rfl | rfl <;> simp_all
-        have hle1 := Finset.card_le_card hsub
-        simp at hle1
-        have hge2 := c.card_S_ge_two hnqz
-        omega
-      have hvj_ne : c.v j ≠ x0 := fun heq => hnqx0 (heq ▸ ⟨j, Or.inl rfl⟩)
-      exact ⟨j, hjS, c.v j, hyD, by simp [g, hvj_ne, c.defG_Q (Or.inl rfl : c.Q j (c.v j))]⟩
-    · intro m hmU
-      rw [hiEq, Finset.mem_singleton] at hmU
-      subst hmU
-      exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, x0, hx0D, by simp [g]⟩)⟩
-
-lemma U_card_le_three (h : β) : (c.U h).card ≤ 3 := by
-  calc (c.U h).card ≤ (Finset.univ : Finset (Fin 3)).card := Finset.card_le_univ _
-  _ = 3 := by simp
-
-lemma U_eq_two_split {h : β} (hU2 : (c.U h).card = 2) :
-    ∃ k i j : Fin 3, i ≠ j ∧ i ≠ k ∧ j ≠ k ∧ k ∉ c.U h ∧ c.U h = {i, j} := by
-  have hcomp : (Finset.univ \ c.U h).card = 1 := by
-    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _)]; simp [hU2]
-  obtain ⟨k, hkEq⟩ := Finset.card_eq_one.mp hcomp
-  have hk_mem : k ∈ Finset.univ \ c.U h := by simp [hkEq]
-  have hknU : k ∉ c.U h := (Finset.mem_sdiff.mp hk_mem).2
-  obtain ⟨i, j, hij, hik, hjk⟩ := fin3_other_two k
-  have hUeq : c.U h = {i, j} := by
-    have hsub : c.U h ⊆ {i, j} := by
-      intro m hm
-      rcases fin3_exhaust hij hik hjk m with rfl | rfl | rfl
-      · simp
-      · simp
-      · exact (hknU hm).elim
-    exact Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_pair hij]; omega)
-  exact ⟨k, i, j, hij, hik, hjk, hknU, hUeq⟩
-
-lemma not_2_ge2 {A : Finset β} {f : α × β → Fin 3} (hMax : c.IsMaxGood A f)
-    {h : β} (hnA : h ∉ A) (hU2 : (c.U h).card = 2) : (c.M h).card = 1 := by
-  have hM1 := c.M_pos hMax hnA
-  by_contra hne1
-  have hM2 : 2 ≤ (c.M h).card := by omega
-  obtain ⟨k, i, j, hij, hik, hjk, hknU, hUeq⟩ := c.U_eq_two_split hU2
-  have hiU : i ∈ c.U h := by rw [hUeq]; simp
-  have hjU : j ∈ c.U h := by rw [hUeq]; simp
-  have hpair_ext : ∀ x y : α, x ∈ c.M h → y ∈ c.M h → x ≠ y →
-      (i ∈ c.S x ∨ (c.v k, h) ∈ c.D ∧ k ∈ c.S x) →
-      (j ∈ c.S y ∨ (c.v k, h) ∈ c.D ∧ k ∈ c.S y) → False := by
-    intro x y hxM hyM hxy hxok hyok
-    obtain ⟨hxD, hnqx⟩ := c.mem_M.mp hxM
-    obtain ⟨hyD, hnqy⟩ := c.mem_M.mp hyM
-    let g : α → Fin 3 := fun z => if z = x then i else if z = y then j else c.defG z
-    refine c.no_ext1 hMax hnA g ?_ ?_ ?_
-    · intro m ⟨z, hQz, hzD⟩
-      have hzx : z ≠ x := fun heq => hnqx (heq ▸ ⟨m, hQz⟩)
-      have hzy : z ≠ y := fun heq => hnqy (heq ▸ ⟨m, hQz⟩)
-      exact ⟨z, hzD, by simp [g, hzx, hzy, c.defG_Q hQz]⟩
-    · intro z hzD hnqz
-      by_cases hzx : z = x
-      · subst hzx
-        rcases hxok with hiS | ⟨hvkD, hkS⟩
-        · exact ⟨i, hiS, z, hzD, by simp [g]⟩
-        · have hvkx : c.v k ≠ z := fun heq => hnqx (heq ▸ ⟨k, Or.inl rfl⟩)
-          have hvky : c.v k ≠ y := fun heq => hnqy (heq ▸ ⟨k, Or.inl rfl⟩)
-          exact ⟨k, hkS, c.v k, hvkD, by simp [g, hvkx, hvky, c.defG_Q (Or.inl rfl : c.Q k (c.v k))]⟩
-      · by_cases hzy : z = y
-        · subst hzy
-          rcases hyok with hjS | ⟨hvkD, hkS⟩
-          · exact ⟨j, hjS, z, hzD, by simp [g, hxy.symm]⟩
-          · have hvkx : c.v k ≠ x := fun heq => hnqx (heq ▸ ⟨k, Or.inl rfl⟩)
-            have hvky : c.v k ≠ z := fun heq => hnqy (heq ▸ ⟨k, Or.inl rfl⟩)
-            exact ⟨k, hkS, c.v k, hvkD, by simp [g, hvkx, hvky, c.defG_Q (Or.inl rfl : c.Q k (c.v k))]⟩
-        · exact ⟨c.defG z, c.defG_S hnqz, z, hzD, by simp [g, hzx, hzy]⟩
-    · intro m hmU
-      rw [hUeq, Finset.mem_insert, Finset.mem_singleton] at hmU
-      rcases hmU with rfl | rfl
-      · exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, x, hxD, by simp [g]⟩)⟩
-      · exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, y, hyD, by simp [g, hxy.symm]⟩)⟩
-  by_cases hvkD : (c.v k, h) ∈ c.D
-  · obtain ⟨x, hxM, y, hyM, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < (c.M h).card)
-    have hok : ∀ z ∈ c.M h, ∀ m ∈ ({i, j} : Finset (Fin 3)),
-        m ∈ c.S z ∨ (c.v k, h) ∈ c.D ∧ k ∈ c.S z := by
-      intro z hzM m hm
-      by_cases hkS : k ∈ c.S z
-      · exact Or.inr ⟨hvkD, hkS⟩
-      · left
-        have hsub : c.S z ⊆ {i, j} := by
-          intro r hr
-          rcases fin3_exhaust hij hik hjk r with rfl | rfl | rfl
-          · simp
-          · simp
-          · exact (hkS hr).elim
-        have heq : c.S z = {i, j} :=
-          Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_pair hij]; exact c.card_S_ge_two (c.mem_M.mp hzM).2)
-        rw [heq]; exact hm
-    exact hpair_ext x y hxM hyM hxy (hok x hxM i (by simp)) (hok y hyM j (by simp))
-  · have hdom_v : ∀ m ∈ ({i, j} : Finset (Fin 3)), ∃ x ∈ c.M h, m ∈ c.S x := by
-      intro m hm
-      have hmU : m ∈ c.U h := by rw [hUeq]; exact hm
-      obtain ⟨x, hxD, hadj⟩ := c.hor_of_U hmU (Or.inl rfl)
-      have hnqx : ¬ c.inQ x := by
-        rintro ⟨r, hQr⟩
-        rcases fin3_exhaust hij hik hjk r with rfl | rfl | rfl
-        · exact (c.mem_U.mp hiU) x h hQr (Or.inl rfl) hxD
-        · exact (c.mem_U.mp hjU) x h hQr (Or.inl rfl) hxD
-        · rcases hQr with rfl | ⟨_, hp⟩
-          · exact hvkD hxD
-          · exact hknU ((hp m).mp hadj.symm ▸ hmU)
-      exact ⟨x, c.mem_M.mpr ⟨hxD, hnqx⟩, c.mem_S.mpr hadj.symm⟩
-    obtain ⟨x, hxM, hiSx⟩ := hdom_v i (by simp)
-    obtain ⟨y, hyM, hjSy⟩ := hdom_v j (by simp)
-    by_cases hxy : x = y
-    · subst hxy
-      have hne_other : (c.M h \ {x}).Nonempty := by
-        rw [← Finset.card_pos, Finset.card_sdiff_of_subset (Finset.singleton_subset_iff.mpr hxM)]
-        simp; omega
-      obtain ⟨z, hz⟩ := hne_other
-      rw [Finset.mem_sdiff, Finset.mem_singleton] at hz
-      obtain ⟨hzM, hzx⟩ := hz
-      have hSz_ij : i ∈ c.S z ∨ j ∈ c.S z := by
-        by_contra hnot
-        push Not at hnot
-        have hsub : c.S z ⊆ {k} := by
-          intro r hr
-          rw [Finset.mem_singleton]
-          rcases fin3_exhaust hij hik hjk r with rfl | rfl | rfl
-          · exact (hnot.1 hr).elim
-          · exact (hnot.2 hr).elim
-          · rfl
-        have hle1 := Finset.card_le_card hsub
-        simp at hle1
-        have hge2 := c.card_S_ge_two (c.mem_M.mp hzM).2
-        omega
-      rcases hSz_ij with hiSz | hjSz
-      · exact hpair_ext z x hzM hxM hzx (Or.inl hiSz) (Or.inl hjSy)
-      · exact hpair_ext x z hxM hzM (Ne.symm hzx) (Or.inl hiSx) (Or.inl hjSz)
-    · exact hpair_ext x y hxM hyM hxy (Or.inl hiSx) (Or.inl hjSy)
-
-lemma not_3_ge3 {A : Finset β} {f : α × β → Fin 3} (hMax : c.IsMaxGood A f)
-    {h : β} (hnA : h ∉ A) (hU3 : (c.U h).card = 3) : (c.M h).card ≤ 2 := by
-  by_contra hge3
-  have hM3 : 3 ≤ (c.M h).card := by omega
-  have hUall : ∀ m : Fin 3, m ∈ c.U h := by
-    have hUeq : c.U h = Finset.univ := Finset.eq_univ_of_card (c.U h) (by simp [hU3])
-    intro m; rw [hUeq]; exact Finset.mem_univ m
-  have hQempty : ∀ x, (x, h) ∈ c.D → ¬ c.inQ x := fun x hxD ⟨m, hQm⟩ =>
-    (c.mem_U.mp (hUall m)) x h hQm (Or.inl rfl) hxD
-  have hdom_all : ∀ m : Fin 3, ∃ x ∈ c.M h, m ∈ c.S x := by
-    intro m
-    obtain ⟨x, hxD, hadj⟩ := c.hor_of_U (hUall m) (Or.inl rfl)
-    exact ⟨x, c.mem_M.mpr ⟨hxD, hQempty x hxD⟩, c.mem_S.mpr hadj.symm⟩
-  obtain ⟨x0, hx0M, h0S⟩ := hdom_all 0
-  let M' := c.M h \ {x0}
-  have hM'2 : 2 ≤ M'.card := by
-    rw [Finset.card_sdiff_of_subset (Finset.singleton_subset_iff.mpr hx0M)]
-    simp; omega
-  have hM'_cov : ∀ y ∈ M', (1 : Fin 3) ∈ c.S y ∨ (2 : Fin 3) ∈ c.S y := by
-    intro y hy
-    have hyM : y ∈ c.M h := (Finset.mem_sdiff.mp hy).1
-    by_contra hnot
-    push Not at hnot
-    have hsub : c.S y ⊆ {0} := by
-      intro r hr
-      rw [Finset.mem_singleton]
-      rcases fin3_eq r with rfl | rfl | rfl
-      · rfl
-      · exact (hnot.1 hr).elim
-      · exact (hnot.2 hr).elim
-    have hle1 := Finset.card_le_card hsub
-    simp at hle1
-    have hge2 := c.card_S_ge_two (c.mem_M.mp hyM).2
-    omega
-  have hex_match : ∃ y0 y1 y2 : α, y0 ∈ c.M h ∧ y1 ∈ c.M h ∧ y2 ∈ c.M h ∧
-      y0 ≠ y1 ∧ y0 ≠ y2 ∧ y1 ≠ y2 ∧
-      (0 : Fin 3) ∈ c.S y0 ∧ (1 : Fin 3) ∈ c.S y1 ∧ (2 : Fin 3) ∈ c.S y2 := by
-    let A1 := M'.filter fun y => (1 : Fin 3) ∈ c.S y
-    let A2 := M'.filter fun y => (2 : Fin 3) ∈ c.S y
-    by_cases hA1 : A1.Nonempty
-    · by_cases hA2 : A2.Nonempty
-      · by_cases hsame : ∃ y1 ∈ A1, ∃ y2 ∈ A2, y1 ≠ y2
-        · obtain ⟨y1, hy1, y2, hy2, h12⟩ := hsame
-          rw [Finset.mem_filter, Finset.mem_sdiff, Finset.mem_singleton] at hy1 hy2
-          exact ⟨x0, y1, y2, hx0M, hy1.1.1, hy2.1.1,
-            Ne.symm hy1.1.2, Ne.symm hy2.1.2, h12, h0S, hy1.2, hy2.2⟩
-        · push Not at hsame
-          obtain ⟨y1, hy1⟩ := hA1
-          obtain ⟨y2, hy2⟩ := hA2
-          have heq : y1 = y2 := hsame y1 hy1 y2 hy2
-          subst heq
-          have hM'sub : M' ⊆ {y1} := by
-            intro z hz
-            rw [Finset.mem_singleton]
-            rcases hM'_cov z hz with h1 | h2
-            · exact hsame z (Finset.mem_filter.mpr ⟨hz, h1⟩) y1 hy2
-            · exact (hsame y1 hy1 z (Finset.mem_filter.mpr ⟨hz, h2⟩)).symm
-          have := Finset.card_le_card hM'sub
-          simp at this
-          omega
-      · rw [Finset.not_nonempty_iff_eq_empty] at hA2
-        obtain ⟨z, hzM, h2Sz⟩ := hdom_all 2
-        have hzx0 : z = x0 := by
-          by_contra hne
-          have : z ∈ A2 := Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hzM, by simp [hne]⟩, h2Sz⟩
-          simp [hA2] at this
-        subst hzx0
-        obtain ⟨y0, hy0, y1, hy1, h01⟩ := Finset.one_lt_card.mp (by omega : 1 < M'.card)
-        have hno2 : ∀ y ∈ M', (2 : Fin 3) ∉ c.S y := fun y hy h2 => by
-          have : y ∈ A2 := Finset.mem_filter.mpr ⟨hy, h2⟩
-          simp [hA2] at this
-        have h01S : ∀ y ∈ M', (0 : Fin 3) ∈ c.S y ∧ (1 : Fin 3) ∈ c.S y := by
-          intro y hy
-          have hyM : y ∈ c.M h := (Finset.mem_sdiff.mp hy).1
-          have h2n := hno2 y hy
-          have hsub : c.S y ⊆ {0, 1} := by
-            intro r hr
-            rcases fin3_eq r with rfl | rfl | rfl
-            · simp
-            · simp
-            · exact (h2n hr).elim
-          have hc := c.card_S_ge_two (c.mem_M.mp hyM).2
-          have heq : c.S y = {0, 1} := Finset.eq_of_subset_of_card_le hsub (by simp; omega)
-          rw [heq]; simp
-        have hy0' := hy0
-        have hy1' := hy1
-        rw [Finset.mem_sdiff, Finset.mem_singleton] at hy0 hy1
-        exact ⟨y0, y1, z, hy0.1, hy1.1, hx0M, h01, hy0.2, hy1.2,
-          (h01S y0 hy0').1, (h01S y1 hy1').2, h2Sz⟩
-    · rw [Finset.not_nonempty_iff_eq_empty] at hA1
-      obtain ⟨z, hzM, h1Sz⟩ := hdom_all 1
-      have hzx0 : z = x0 := by
-        by_contra hne
-        have : z ∈ A1 := Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hzM, by simp [hne]⟩, h1Sz⟩
-        simp [hA1] at this
-      subst hzx0
-      obtain ⟨y0, hy0, y2, hy2, h02⟩ := Finset.one_lt_card.mp (by omega : 1 < M'.card)
-      have hno1 : ∀ y ∈ M', (1 : Fin 3) ∉ c.S y := fun y hy h1 => by
-        have : y ∈ A1 := Finset.mem_filter.mpr ⟨hy, h1⟩
-        simp [hA1] at this
-      have h02S : ∀ y ∈ M', (0 : Fin 3) ∈ c.S y ∧ (2 : Fin 3) ∈ c.S y := by
-        intro y hy
-        have hyM : y ∈ c.M h := (Finset.mem_sdiff.mp hy).1
-        have h1n := hno1 y hy
-        have hsub : c.S y ⊆ {0, 2} := by
-          intro r hr
-          rcases fin3_eq r with rfl | rfl | rfl
-          · simp
-          · exact (h1n hr).elim
-          · simp
-        have hc := c.card_S_ge_two (c.mem_M.mp hyM).2
-        have heq : c.S y = {0, 2} := Finset.eq_of_subset_of_card_le hsub (by simp; omega)
-        rw [heq]; simp
-      have hy0' := hy0
-      have hy2' := hy2
-      rw [Finset.mem_sdiff, Finset.mem_singleton] at hy0 hy2
-      exact ⟨y0, z, y2, hy0.1, hx0M, hy2.1, hy0.2, h02, Ne.symm hy2.2,
-        (h02S y0 hy0').1, h1Sz, (h02S y2 hy2').2⟩
-  obtain ⟨y0, y1, y2, hy0M, hy1M, hy2M, h01, h02, h12, hS0, hS1, hS2⟩ := hex_match
-  let g : α → Fin 3 := fun z =>
-    if z = y0 then 0 else if z = y1 then 1 else if z = y2 then 2 else c.defG z
-  refine c.no_ext1 hMax hnA g ?_ ?_ ?_
-  · intro m ⟨z, hQz, hzD⟩; exact (hQempty z hzD ⟨m, hQz⟩).elim
-  · intro z hzD hnqz
-    by_cases h0 : z = y0
-    · subst h0; exact ⟨0, hS0, z, hzD, by simp [g]⟩
-    · by_cases h1 : z = y1
-      · subst h1; exact ⟨1, hS1, z, hzD, by simp [g, h0]⟩
-      · by_cases h2 : z = y2
-        · subst h2; exact ⟨2, hS2, z, hzD, by simp [g, h0, h1]⟩
-        · exact ⟨c.defG z, c.defG_S hnqz, z, hzD, by simp [g, h0, h1, h2]⟩
-  · intro m _
-    rcases fin3_eq m with rfl | rfl | rfl
-    · exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, y0, (c.mem_M.mp hy0M).1, by simp [g]⟩)⟩
-    · exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, y1, (c.mem_M.mp hy1M).1, by simp [g, h01.symm]⟩)⟩
-    · exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, y2, (c.mem_M.mp hy2M).1, by simp [g, h02.symm, h12.symm]⟩)⟩
-
-lemma not_2_Fge3 {A : Finset β} {f : α × β → Fin 3} (hMax : c.IsMaxGood A f)
-    {h : β} (hnA : h ∉ A) (hU2 : (c.U h).card = 2) : (c.F h).card ≤ 2 := by
-  by_contra hge3
-  have hF3 : 3 ≤ (c.F h).card := by omega
-  have hM1 : (c.M h).card = 1 := c.not_2_ge2 hMax hnA hU2
-  obtain ⟨x, hxEq⟩ := Finset.card_eq_one.mp hM1
-  have hxM : x ∈ c.M h := by rw [hxEq]; exact Finset.mem_singleton_self x
-  obtain ⟨hxD, hnqx⟩ := c.mem_M.mp hxM
-  obtain ⟨k, i, j, hij, hik, hjk, hknU, hUeq⟩ := c.U_eq_two_split hU2
-  have hiU : i ∈ c.U h := by rw [hUeq]; simp
-  have hjU : j ∈ c.U h := by rw [hUeq]; simp
-  let QkF := c.F h \ {x}
-  have hQkF2 : 2 ≤ QkF.card := by
-    rw [Finset.card_sdiff_of_subset (Finset.singleton_subset_iff.mpr (c.mem_F.mpr hxD))]
-    simp; omega
-  obtain ⟨q1, hq1, q2, hq2, hq12⟩ := Finset.one_lt_card.mp (by omega : 1 < QkF.card)
-  have hQk_all : ∀ q ∈ QkF, c.Q k q ∧ (q, h) ∈ c.D := by
-    intro q hq
-    rw [Finset.mem_sdiff, Finset.mem_singleton] at hq
-    have hqD : (q, h) ∈ c.D := c.mem_F.mp hq.1
-    have hqQ : c.inQ q := by
-      by_contra hnq
-      have : q ∈ c.M h := c.mem_M.mpr ⟨hqD, hnq⟩
-      rw [hxEq, Finset.mem_singleton] at this
-      exact hq.2 this
-    obtain ⟨r, hQr⟩ := hqQ
-    rcases fin3_exhaust hij hik hjk r with rfl | rfl | rfl
-    · exact ((c.mem_U.mp hiU) q h hQr (Or.inl rfl) hqD).elim
-    · exact ((c.mem_U.mp hjU) q h hQr (Or.inl rfl) hqD).elim
-    · exact ⟨hQr, hqD⟩
-  obtain ⟨hQq1, hq1D⟩ := hQk_all q1 hq1
-  obtain ⟨hQq2, hq2D⟩ := hQk_all q2 hq2
-  have hq1x : q1 ≠ x := (Finset.mem_singleton.not.mp (Finset.mem_sdiff.mp hq1).2)
-  have hq2x : q2 ≠ x := (Finset.mem_singleton.not.mp (Finset.mem_sdiff.mp hq2).2)
-  let g : α → Fin 3 := fun z => if z = q2 then i else if z = x then j else c.defG z
-  refine c.no_ext1 hMax hnA g ?_ ?_ ?_
-  · intro m ⟨z, hQz, hzD⟩
-    rcases fin3_exhaust hij hik hjk m with rfl | rfl | rfl
-    · exact ((c.mem_U.mp hiU) z h hQz (Or.inl rfl) hzD).elim
-    · exact ((c.mem_U.mp hjU) z h hQz (Or.inl rfl) hzD).elim
-    · exact ⟨q1, hq1D, by simp [g, hq12, hq1x, c.defG_Q hQq1]⟩
-  · intro z hzD hnqz
-    have hzx : z = x := by
-      have : z ∈ c.M h := c.mem_M.mpr ⟨hzD, hnqz⟩
-      rwa [hxEq, Finset.mem_singleton] at this
-    subst hzx
-    obtain ⟨m, hmS⟩ := Finset.card_pos.mp (by have := c.card_S_ge_two hnqz; omega : 0 < (c.S z).card)
-    rcases fin3_exhaust hij hik hjk m with rfl | rfl | rfl
-    · exact ⟨m, hmS, q2, hq2D, by simp [g]⟩
-    · exact ⟨m, hmS, z, hzD, by simp [g, hq2x.symm]⟩
-    · exact ⟨m, hmS, q1, hq1D, by simp [g, hq12, hq1x, c.defG_Q hQq1]⟩
-  · intro m hmU
-    rw [hUeq, Finset.mem_insert, Finset.mem_singleton] at hmU
-    rcases hmU with rfl | rfl
-    · exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, q2, hq2D, by simp [g]⟩)⟩
-    · exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, x, hxD, by simp [g, hq2x.symm]⟩)⟩
-
-lemma local_T32 {f : α × β → Fin 3} {h : β} (hU3 : (c.U h).card = 3) (hM2 : (c.M h).card = 2)
-    (m0 : Fin 3) :
-    ∃ g : α → Fin 3,
-      c.QKeepAt (fun p => if p.2 = h then g p.1 else f p) h ∧
-      c.RRuleAt (fun p => if p.2 = h then g p.1 else f p) h ∧
-      ∀ m : Fin 3, m ≠ m0 → ∃ x, (x, h) ∈ c.D ∧ g x = m := by
-  have hUall : ∀ m : Fin 3, m ∈ c.U h := by
-    have hUeq : c.U h = Finset.univ := Finset.eq_univ_of_card (c.U h) (by simp [hU3])
-    intro m; rw [hUeq]; exact Finset.mem_univ m
-  have hQempty : ∀ x, (x, h) ∈ c.D → ¬ c.inQ x := fun x hxD ⟨m, hQm⟩ =>
-    (c.mem_U.mp (hUall m)) x h hQm (Or.inl rfl) hxD
-  obtain ⟨x, y, hxy, hMeq⟩ := Finset.card_eq_two.mp hM2
-  have hxM : x ∈ c.M h := by simp [hMeq]
-  have hyM : y ∈ c.M h := by simp [hMeq]
-  obtain ⟨hxD, hnqx⟩ := c.mem_M.mp hxM
-  obtain ⟨hyD, hnqy⟩ := c.mem_M.mp hyM
-  obtain ⟨i, j, hij, him0, hjm0⟩ := fin3_other_two m0
-  have hcov_m : ∀ m : Fin 3, m ∈ c.S x ∨ m ∈ c.S y := by
-    intro m
-    obtain ⟨z, hzD, hadj⟩ := c.hor_of_U (hUall m) (Or.inl rfl)
-    have hzM : z ∈ c.M h := c.mem_M.mpr ⟨hzD, hQempty z hzD⟩
-    rw [hMeq, Finset.mem_insert, Finset.mem_singleton] at hzM
-    rcases hzM with rfl | rfl
-    · exact Or.inl (c.mem_S.mpr hadj.symm)
-    · exact Or.inr (c.mem_S.mpr hadj.symm)
-  have hmatch := fin3_pair_cover hij him0 hjm0
-    (c.card_S_ge_two hnqx) (c.card_S_ge_two hnqy) (hcov_m i) (hcov_m j)
-  rcases hmatch with ⟨hiSx, hjSy⟩ | ⟨hjSx, hiSy⟩
-  · refine ⟨fun z => if z = x then i else j, ?_, ?_, ?_⟩
-    · intro m ⟨z, hQz, hzD⟩; exact (hQempty z hzD ⟨m, hQz⟩).elim
-    · intro z hzD hnqz
-      have hzM : z ∈ c.M h := c.mem_M.mpr ⟨hzD, hnqz⟩
-      rw [hMeq, Finset.mem_insert, Finset.mem_singleton] at hzM
-      rcases hzM with rfl | rfl
-      · exact ⟨i, hiSx, z, hzD, by simp⟩
-      · exact ⟨j, hjSy, z, hzD, by simp [hxy.symm]⟩
-    · intro m hm
-      rcases fin3_exhaust hij him0 hjm0 m with rfl | rfl | rfl
-      · exact ⟨x, hxD, by simp⟩
-      · exact ⟨y, hyD, by simp [hxy.symm]⟩
-      · exact (hm rfl).elim
-  · refine ⟨fun z => if z = x then j else i, ?_, ?_, ?_⟩
-    · intro m ⟨z, hQz, hzD⟩; exact (hQempty z hzD ⟨m, hQz⟩).elim
-    · intro z hzD hnqz
-      have hzM : z ∈ c.M h := c.mem_M.mpr ⟨hzD, hnqz⟩
-      rw [hMeq, Finset.mem_insert, Finset.mem_singleton] at hzM
-      rcases hzM with rfl | rfl
-      · exact ⟨j, hjSx, z, hzD, by simp⟩
-      · exact ⟨i, hiSy, z, hzD, by simp [hxy.symm]⟩
-    · intro m hm
-      rcases fin3_exhaust hij him0 hjm0 m with rfl | rfl | rfl
-      · exact ⟨y, hyD, by simp [hxy.symm]⟩
-      · exact ⟨x, hxD, by simp⟩
-      · exact (hm rfl).elim
-
-lemma not_T32 {A : Finset β} {f : α × β → Fin 3} (hMax : c.IsMaxGood A f)
-    {h : β} (hnA : h ∉ A) : ¬ ((c.U h).card = 3 ∧ (c.M h).card = 2) := by
-  rintro ⟨hU3, hM2⟩
-  have hUall : ∀ m : Fin 3, m ∈ c.U h := by
-    have hUeq : c.U h = Finset.univ := Finset.eq_univ_of_card (c.U h) (by simp [hU3])
-    intro m; rw [hUeq]; exact Finset.mem_univ m
-  have hQempty : ∀ x, (x, h) ∈ c.D → ¬ c.inQ x := fun x hxD ⟨m, hQm⟩ =>
-    (c.mem_U.mp (hUall m)) x h hQm (Or.inl rfl) hxD
-  obtain ⟨x, y, hxy, hMeq⟩ := Finset.card_eq_two.mp hM2
-  obtain ⟨z, hzx, hzy, hnzx, hnzy⟩ := c.not_dom_two x y
-  have hnot_hor : ∀ w, (w, h) ∈ c.D → w ≠ z ∧ ¬ c.G.Adj z w := by
-    intro w hwD
-    have hwM : w ∈ c.M h := c.mem_M.mpr ⟨hwD, hQempty w hwD⟩
-    rw [hMeq, Finset.mem_insert, Finset.mem_singleton] at hwM
-    rcases hwM with rfl | rfl
-    · exact ⟨hzx.symm, hnzx⟩
-    · exact ⟨hzy.symm, hnzy⟩
-  have hex_nb : ∃ h', c.H.Adj h h' ∧ (z, h') ∈ c.D := by
-    rcases c.hD (z, h) with hmem | ⟨⟨w, h'⟩, hwD, hadj⟩
-    · exact ((hnot_hor z (Finset.mem_coe.mp hmem)).1 rfl).elim
-    · rw [boxProd_adj] at hadj
-      rcases hadj with ⟨hzw, rfl⟩ | ⟨hhh', rfl⟩
-      · exact ((hnot_hor w (Finset.mem_coe.mp hwD)).2 hzw).elim
-      · exact ⟨h', hhh', Finset.mem_coe.mp hwD⟩
-  obtain ⟨h', hhh', hzD'⟩ := hex_nb
-  have hQempty' : ∀ w, (w, h') ∈ c.D → ¬ c.inQ w := fun w hwD' ⟨m, hQm⟩ =>
-    (c.mem_U.mp (hUall m)) w h' hQm (Or.inr hhh') hwD'
-  have hnqz : ¬ c.inQ z := hQempty' z hzD'
-  by_cases hh'A : h' ∈ A
-  · obtain ⟨m0, _, w, hwD', hfw⟩ := hMax.1.2.1 h' hh'A z hzD' hnqz
-    obtain ⟨g, hQk, hRr, hcov⟩ := c.local_T32 (f := f) hU3 hM2 m0
-    refine c.no_ext1 hMax hnA g hQk hRr ?_
-    intro m _
-    by_cases hmm0 : m = m0
-    · subst hmm0
-      have hne : h' ≠ h := fun heq => hnA (heq ▸ hh'A)
-      exact ⟨h', Or.inr hhh', c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_of_mem hh'A, w, hwD', by simp [hne, hfw]⟩)⟩
-    · obtain ⟨u, huD, hgu⟩ := hcov m hmm0
-      exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, u, huD, by simp [hgu]⟩)⟩
-  · have hne : h ≠ h' := c.H.ne_of_adj hhh'
-    have hU2' := c.U_ge_two hMax hh'A
-    have hUle3' := c.U_card_le_three h'
-    by_cases hU3' : (c.U h').card = 3
-    · have hMle2' := c.not_3_ge3 hMax hh'A hU3'
-      have hMge1' := c.M_pos hMax hh'A
-      by_cases hM2' : (c.M h').card = 2
-      · obtain ⟨g2, _, hRr2, hcov2⟩ := c.local_T32 (f := f) hU3' hM2' 0
-        obtain ⟨g1, hQk1, hRr1, hcov1⟩ := c.local_T32 (f := fun p => if p.2 = h' then g2 p.1 else f p) hU3 hM2 2
-        refine c.no_ext2 hMax hnA hh'A hne g1 g2 hQk1 hRr1 ?_ ?_ ?_ ?_
-        · intro m ⟨w, hQw, hwD'⟩; exact (hQempty' w hwD' ⟨m, hQw⟩).elim
-        · intro w hwD' hnqw
-          obtain ⟨m, hmS, u, huD', hfu⟩ := hRr2 w hwD' hnqw
-          simp only [↓reduceIte] at hfu
-          exact ⟨m, hmS, u, huD', by simp [hne.symm, hfu]⟩
-        · intro m _
-          by_cases hm2 : m = 2
-          · subst hm2
-            obtain ⟨u, huD', hgu⟩ := hcov2 2 (by decide)
-            exact ⟨h', Or.inr hhh', c.mem_projSet.mpr
-              (Or.inl ⟨Finset.mem_insert_of_mem (Finset.mem_insert_self _ _), u, huD', by simp [hne.symm, hgu]⟩)⟩
-          · obtain ⟨u, huD, hgu⟩ := hcov1 m hm2
-            exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, u, huD, by simp [hgu]⟩)⟩
-        · intro m _
-          by_cases hm0 : m = 0
-          · subst hm0
-            obtain ⟨u, huD, hgu⟩ := hcov1 0 (by decide)
-            exact ⟨h, Or.inr hhh'.symm, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, u, huD, by simp [hgu]⟩)⟩
-          · obtain ⟨u, huD', hgu⟩ := hcov2 m hm0
-            exact ⟨h', Or.inl rfl, c.mem_projSet.mpr
-              (Or.inl ⟨Finset.mem_insert_of_mem (Finset.mem_insert_self _ _), u, huD', by simp [hne.symm, hgu]⟩)⟩
-      · have hM1' : (c.M h').card = 1 := by omega
-        have hzM' : z ∈ c.M h' := c.mem_M.mpr ⟨hzD', hnqz⟩
-        have hMeq' : c.M h' = {z} := Finset.eq_singleton_iff_unique_mem.mpr
-          ⟨hzM', fun w hw => by
-            obtain ⟨u, hu⟩ := Finset.card_eq_one.mp hM1'
-            have h1 : z = u := by simpa [hu] using hzM'
-            have h2 : w = u := by simpa [hu] using hw
-            exact h2.trans h1.symm⟩
-        have h2Sz : (2 : Fin 3) ∈ c.S z := by
-          have hUall' : (2 : Fin 3) ∈ c.U h' := by
-            have hUeq' : c.U h' = Finset.univ := Finset.eq_univ_of_card (c.U h') (by simp [hU3'])
-            rw [hUeq']; exact Finset.mem_univ 2
-          obtain ⟨w, hwD', hadj⟩ := c.hor_of_U hUall' (Or.inl rfl)
-          have hwM' : w ∈ c.M h' := c.mem_M.mpr ⟨hwD', hQempty' w hwD'⟩
-          rw [hMeq', Finset.mem_singleton] at hwM'
-          subst hwM'
-          exact c.mem_S.mpr hadj.symm
-        obtain ⟨g1, hQk1, hRr1, hcov1⟩ := c.local_T32 (f := fun p => if p.2 = h' then (2 : Fin 3) else f p) hU3 hM2 2
-        refine c.no_ext2 hMax hnA hh'A hne g1 (fun _ => 2) hQk1 hRr1 ?_ ?_ ?_ ?_
-        · intro m ⟨w, hQw, hwD'⟩; exact (hQempty' w hwD' ⟨m, hQw⟩).elim
-        · intro w hwD' hnqw
-          have hwM' : w ∈ c.M h' := c.mem_M.mpr ⟨hwD', hnqw⟩
-          rw [hMeq', Finset.mem_singleton] at hwM'
-          subst hwM'
-          exact ⟨2, h2Sz, w, hwD', by simp [hne.symm]⟩
-        · intro m _
-          by_cases hm2 : m = 2
-          · subst hm2
-            exact ⟨h', Or.inr hhh', c.mem_projSet.mpr
-              (Or.inl ⟨Finset.mem_insert_of_mem (Finset.mem_insert_self _ _), z, hzD', by simp [hne.symm]⟩)⟩
-          · obtain ⟨u, huD, hgu⟩ := hcov1 m hm2
-            exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, u, huD, by simp [hgu]⟩)⟩
-        · intro m _
-          by_cases hm2 : m = 2
-          · subst hm2
-            exact ⟨h', Or.inl rfl, c.mem_projSet.mpr
-              (Or.inl ⟨Finset.mem_insert_of_mem (Finset.mem_insert_self _ _), z, hzD', by simp [hne.symm]⟩)⟩
-          · obtain ⟨u, huD, hgu⟩ := hcov1 m hm2
-            exact ⟨h, Or.inr hhh'.symm, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, u, huD, by simp [hgu]⟩)⟩
-    · have hU2'_eq : (c.U h').card = 2 := by omega
-      have hM1' : (c.M h').card = 1 := c.not_2_ge2 hMax hh'A hU2'_eq
-      have hzM' : z ∈ c.M h' := c.mem_M.mpr ⟨hzD', hnqz⟩
-      have hMeq' : c.M h' = {z} := Finset.eq_singleton_iff_unique_mem.mpr
-        ⟨hzM', fun w hw => by
-          obtain ⟨u, hu⟩ := Finset.card_eq_one.mp hM1'
-          have h1 : z = u := by simpa [hu] using hzM'
-          have h2 : w = u := by simpa [hu] using hw
-          exact h2.trans h1.symm⟩
-      obtain ⟨j0, hj0U'⟩ := Finset.card_pos.mp (by omega : 0 < (c.U h').card)
-      have hj0Sz : j0 ∈ c.S z := by
-        obtain ⟨w, hwD', hadj⟩ := c.hor_of_U hj0U' (Or.inl rfl)
-        have hwM' : w ∈ c.M h' := c.mem_M.mpr ⟨hwD', hQempty' w hwD'⟩
-        rw [hMeq', Finset.mem_singleton] at hwM'
-        subst hwM'
-        exact c.mem_S.mpr hadj.symm
-      obtain ⟨g1, hQk1, hRr1, hcov1⟩ := c.local_T32 (f := fun p => if p.2 = h' then j0 else f p) hU3 hM2 j0
-      refine c.no_ext2 hMax hnA hh'A hne g1 (fun _ => j0) hQk1 hRr1 ?_ ?_ ?_ ?_
-      · intro m ⟨w, hQw, hwD'⟩; exact (hQempty' w hwD' ⟨m, hQw⟩).elim
-      · intro w hwD' hnqw
-        have hwM' : w ∈ c.M h' := c.mem_M.mpr ⟨hwD', hnqw⟩
-        rw [hMeq', Finset.mem_singleton] at hwM'
-        subst hwM'
-        exact ⟨j0, hj0Sz, w, hwD', by simp [hne.symm]⟩
-      · intro m _
-        by_cases hmj0 : m = j0
-        · subst hmj0
-          exact ⟨h', Or.inr hhh', c.mem_projSet.mpr
-            (Or.inl ⟨Finset.mem_insert_of_mem (Finset.mem_insert_self _ _), z, hzD', by simp [hne.symm]⟩)⟩
-        · obtain ⟨u, huD, hgu⟩ := hcov1 m hmj0
-          exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, u, huD, by simp [hgu]⟩)⟩
-      · intro m _
-        by_cases hmj0 : m = j0
-        · subst hmj0
-          exact ⟨h', Or.inl rfl, c.mem_projSet.mpr
-            (Or.inl ⟨Finset.mem_insert_of_mem (Finset.mem_insert_self _ _), z, hzD', by simp [hne.symm]⟩)⟩
-        · obtain ⟨u, huD, hgu⟩ := hcov1 m hmj0
-          exact ⟨h, Or.inr hhh'.symm, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, u, huD, by simp [hgu]⟩)⟩
-
-lemma local_T21 {f : α × β → Fin 3} {h : β} (hU2 : (c.U h).card = 2)
-    {x : α} (hMeq : c.M h = {x}) {m : Fin 3} (hmU : m ∈ c.U h) :
-    let g : α → Fin 3 := fun z => if z = x then m else c.defG z
-    c.QKeepAt (fun p => if p.2 = h then g p.1 else f p) h ∧
-    c.RRuleAt (fun p => if p.2 = h then g p.1 else f p) h := by
-  intro g
-  have hxM : x ∈ c.M h := by simp [hMeq]
-  obtain ⟨hxD, hnqx⟩ := c.mem_M.mp hxM
-  obtain ⟨k, i, j, hij, hik, hjk, hknU, hUeq⟩ := c.U_eq_two_split hU2
-  have hm_ne_k : m ≠ k := fun heq => hknU (heq ▸ hmU)
-  constructor
-  · intro r ⟨z, hQr, hzD⟩
-    have hzx : z ≠ x := fun heq => hnqx (heq ▸ ⟨r, hQr⟩)
-    exact ⟨z, hzD, by simp [g, hzx, c.defG_Q hQr]⟩
-  · intro z hzD hnqz
-    have hzx : z = x := by
-      have : z ∈ c.M h := c.mem_M.mpr ⟨hzD, hnqz⟩
-      rwa [hMeq, Finset.mem_singleton] at this
-    subst hzx
-    by_cases hmS : m ∈ c.S z
-    · exact ⟨m, hmS, z, hzD, by simp [g]⟩
-    · have hkS : k ∈ c.S z := by
-        by_contra hnkS
-        have hsub : c.S z ⊆ {if m = i then j else i} := by
-          intro r hr
-          rw [Finset.mem_singleton]
-          rw [hUeq, Finset.mem_insert, Finset.mem_singleton] at hmU
-          rcases fin3_exhaust hij hik hjk r with rfl | rfl | rfl <;>
-          rcases hmU with rfl | rfl <;> simp_all
-        have hle1 := Finset.card_le_card hsub
-        simp at hle1
-        have hge2 := c.card_S_ge_two hnqz
-        omega
-      obtain ⟨y, hyD, hadj⟩ := c.hor_of_U hmU (Or.inl rfl)
-      have hyQ : c.inQ y := by
-        by_contra hnqy
-        have hyM : y ∈ c.M h := c.mem_M.mpr ⟨hyD, hnqy⟩
-        rw [hMeq, Finset.mem_singleton] at hyM
-        subst hyM
-        exact hmS (c.mem_S.mpr hadj.symm)
-      obtain ⟨r, hQr⟩ := hyQ
-      have hrk : r = k := by
-        rcases fin3_exhaust hij hik hjk r with rfl | rfl | rfl
-        · exact ((c.mem_U.mp (by rw [hUeq]; simp)) y h hQr (Or.inl rfl) hyD).elim
-        · exact ((c.mem_U.mp (by rw [hUeq]; simp)) y h hQr (Or.inl rfl) hyD).elim
-        · rfl
-      subst hrk
-      have hyz : y ≠ z := fun heq => hnqz (heq ▸ ⟨r, hQr⟩)
-      exact ⟨r, hkS, y, hyD, by simp [g, hyz, c.defG_Q hQr]⟩
-
-lemma not_T21a {A : Finset β} {f : α × β → Fin 3} (hMax : c.IsMaxGood A f)
-    {h : β} (hnA : h ∉ A) (hU2 : (c.U h).card = 2) :
-    (c.F h).card = 2 ∧ ∀ k, k ∉ c.U h → (c.v k, h) ∉ c.D := by
-  have hM1 : (c.M h).card = 1 := c.not_2_ge2 hMax hnA hU2
-  obtain ⟨x, hMeq⟩ := Finset.card_eq_one.mp hM1
-  have hxM : x ∈ c.M h := by simp [hMeq]
-  obtain ⟨hxD, hnqx⟩ := c.mem_M.mp hxM
-  have hFge1 : 1 ≤ (c.F h).card := Finset.card_pos.mpr ⟨x, c.mem_F.mpr hxD⟩
-  have hFle2 : (c.F h).card ≤ 2 := c.not_2_Fge3 hMax hnA hU2
-  obtain ⟨k, i, j, hij, hik, hjk, hknU, hUeq⟩ := c.U_eq_two_split hU2
-  have hiU : i ∈ c.U h := by rw [hUeq]; simp
-  have hjU : j ∈ c.U h := by rw [hUeq]; simp
-  have hT21a_false : ((c.F h).card = 1 ∨ (c.v k, h) ∈ c.D) → False := by
-    intro hcase
-    have hFsub : ∀ w, (w, h) ∈ c.D → w = x ∨ w = c.v k := by
-      intro w hwD
-      rcases hcase with hF1 | hvkD
-      · have hFeq : c.F h = {x} := Finset.eq_singleton_iff_unique_mem.mpr
-          ⟨c.mem_F.mpr hxD, fun u hu => by
-            obtain ⟨z0, hz0⟩ := Finset.card_eq_one.mp hF1
-            have h1 : x = z0 := by simpa [hz0] using c.mem_F.mpr hxD
-            have h2 : u = z0 := by simpa [hz0] using hu
-            exact h2.trans h1.symm⟩
-        left
-        have : w ∈ c.F h := c.mem_F.mpr hwD
-        rwa [hFeq, Finset.mem_singleton] at this
-      · have hvkx : c.v k ≠ x := fun heq => hnqx (heq ▸ ⟨k, Or.inl rfl⟩)
-        have hsub : ({x, c.v k} : Finset α) ⊆ c.F h := by
-          intro u hu
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hu
-          rcases hu with rfl | rfl
-          · exact c.mem_F.mpr hxD
-          · exact c.mem_F.mpr hvkD
-        have hFeq : c.F h = {x, c.v k} :=
-          (Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_pair hvkx.symm]; omega)).symm
-        have : w ∈ c.F h := c.mem_F.mpr hwD
-        rw [hFeq, Finset.mem_insert, Finset.mem_singleton] at this
-        exact this
-    obtain ⟨z, hzx, hzvk, hnzx, hnzvk⟩ := c.not_dom_two x (c.v k)
-    have hnqz : ¬ c.inQ z := by
-      rintro ⟨r, hQr⟩
-      rcases fin3_exhaust hij hik hjk r with rfl | rfl | rfl
-      · obtain ⟨w, hwD, hadj⟩ := c.hor_of_U hiU hQr
-        rcases hFsub w hwD with rfl | rfl
-        · exact hnzx hadj
-        · exact hnzvk hadj
-      · obtain ⟨w, hwD, hadj⟩ := c.hor_of_U hjU hQr
-        rcases hFsub w hwD with rfl | rfl
-        · exact hnzx hadj
-        · exact hnzvk hadj
-      · rcases hQr with rfl | ⟨_, hp⟩
-        · exact hzvk rfl
-        · exact hnzvk ((hp r).mpr rfl)
-    have hSz_eq : c.S z = {i, j} := by
-      have hsub : c.S z ⊆ {i, j} := by
-        intro r hr
-        rcases fin3_exhaust hij hik hjk r with rfl | rfl | rfl
-        · simp
-        · simp
-        · exact (hnzvk (c.mem_S.mp hr)).elim
-      exact Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_pair hij]; exact c.card_S_ge_two hnqz)
-    have hex_nb : ∃ h', c.H.Adj h h' ∧ (z, h') ∈ c.D := by
-      rcases c.hD (z, h) with hmem | ⟨⟨w, h'⟩, hwD, hadj⟩
-      · rcases hFsub z (Finset.mem_coe.mp hmem) with rfl | rfl
-        · exact (hzx rfl).elim
-        · exact (hzvk rfl).elim
-      · rw [boxProd_adj] at hadj
-        rcases hadj with ⟨hzw, rfl⟩ | ⟨hhh', rfl⟩
-        · rcases hFsub w (Finset.mem_coe.mp hwD) with rfl | rfl
-          · exact (hnzx hzw).elim
-          · exact (hnzvk hzw).elim
-        · exact ⟨h', hhh', Finset.mem_coe.mp hwD⟩
-    obtain ⟨h', hhh', hzD'⟩ := hex_nb
-    by_cases hh'A : h' ∈ A
-    · obtain ⟨m0, hm0S, w, hwD', hfw⟩ := hMax.1.2.1 h' hh'A z hzD' hnqz
-      rw [hSz_eq, Finset.mem_insert, Finset.mem_singleton] at hm0S
-      have hne : h' ≠ h := fun heq => hnA (heq ▸ hh'A)
-      let m1 : Fin 3 := if m0 = i then j else i
-      have hm1U : m1 ∈ c.U h := by simp only [m1]; split_ifs <;> assumption
-      obtain ⟨hQk, hRr⟩ := c.local_T21 (f := f) hU2 hMeq hm1U
-      refine c.no_ext1 hMax hnA (fun u => if u = x then m1 else c.defG u) hQk hRr ?_
-      intro m hmU
-      rw [hUeq, Finset.mem_insert, Finset.mem_singleton] at hmU
-      by_cases hmm0 : m = m0
-      · subst hmm0
-        exact ⟨h', Or.inr hhh', c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_of_mem hh'A, w, hwD', by simp [hne, hfw]⟩)⟩
-      · have hmm1 : m = m1 := by
-          rcases hm0S with rfl | rfl <;> rcases hmU with rfl | rfl <;>
-            simp [m1, hij, hij.symm] at hmm0 ⊢
-        subst hmm1
-        exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, x, hxD, by simp⟩)⟩
-    · have hne : h ≠ h' := c.H.ne_of_adj hhh'
-      have hU2' := c.U_ge_two hMax hh'A
-      have hUle3' := c.U_card_le_three h'
-      have hnotU3' : (c.U h').card ≠ 3 := by
-        intro hU3'
-        have hMle2' := c.not_3_ge3 hMax hh'A hU3'
-        have hMge1' := c.M_pos hMax hh'A
-        have hnot2' : (c.M h').card ≠ 2 := fun h2 => c.not_T32 hMax hh'A ⟨hU3', h2⟩
-        have hM1' : (c.M h').card = 1 := by omega
-        have hzM' : z ∈ c.M h' := c.mem_M.mpr ⟨hzD', hnqz⟩
-        have hMeq' : c.M h' = {z} := Finset.eq_singleton_iff_unique_mem.mpr
-          ⟨hzM', fun w hw => by
-            obtain ⟨u, hu⟩ := Finset.card_eq_one.mp hM1'
-            have h1 : z = u := by simpa [hu] using hzM'
-            have h2 : w = u := by simpa [hu] using hw
-            exact h2.trans h1.symm⟩
-        have hUall' : ∀ m : Fin 3, m ∈ c.U h' := by
-          have hUeq' : c.U h' = Finset.univ := Finset.eq_univ_of_card (c.U h') (by simp [hU3'])
-          intro m; rw [hUeq']; exact Finset.mem_univ m
-        obtain ⟨w, hwD', hadj⟩ := c.hor_of_U (hUall' k) (Or.inl rfl)
-        have hnqw : ¬ c.inQ w := fun ⟨r, hQr⟩ => (c.mem_U.mp (hUall' r)) w h' hQr (Or.inl rfl) hwD'
-        have hwM' : w ∈ c.M h' := c.mem_M.mpr ⟨hwD', hnqw⟩
-        rw [hMeq', Finset.mem_singleton] at hwM'
-        subst hwM'
-        exact hnzvk hadj.symm
-      have hU2'_eq : (c.U h').card = 2 := by omega
-      have hM1' : (c.M h').card = 1 := c.not_2_ge2 hMax hh'A hU2'_eq
-      have hzM' : z ∈ c.M h' := c.mem_M.mpr ⟨hzD', hnqz⟩
-      have hMeq' : c.M h' = {z} := Finset.eq_singleton_iff_unique_mem.mpr
-        ⟨hzM', fun w hw => by
-          obtain ⟨u, hu⟩ := Finset.card_eq_one.mp hM1'
-          have h1 : z = u := by simpa [hu] using hzM'
-          have h2 : w = u := by simpa [hu] using hw
-          exact h2.trans h1.symm⟩
-      have hk_nU' : k ∉ c.U h' := by
-        intro hkU'
-        obtain ⟨w, hwD', hadj⟩ := c.hor_of_U hkU' (Or.inl rfl)
-        by_cases hwQ : c.inQ w
-        · obtain ⟨r, hQr⟩ := hwQ
-          rcases fin3_exhaust hij hik hjk r with rfl | rfl | rfl
-          · exact (c.mem_U.mp hiU) w h' hQr (Or.inr hhh') hwD'
-          · exact (c.mem_U.mp hjU) w h' hQr (Or.inr hhh') hwD'
-          · exact (c.mem_U.mp hkU') w h' hQr (Or.inl rfl) hwD'
-        · have hwM' : w ∈ c.M h' := c.mem_M.mpr ⟨hwD', hwQ⟩
-          rw [hMeq', Finset.mem_singleton] at hwM'
-          subst hwM'
-          exact hnzvk hadj.symm
-      have hU'_eq : c.U h' = {i, j} := by
-        have hsub : c.U h' ⊆ {i, j} := by
-          intro r hr
-          rcases fin3_exhaust hij hik hjk r with rfl | rfl | rfl
-          · simp
-          · simp
-          · exact (hk_nU' hr).elim
-        exact Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_pair hij]; omega)
-      have hjU' : j ∈ c.U h' := by rw [hU'_eq]; simp
-      let g1 : α → Fin 3 := fun u => if u = x then i else c.defG u
-      let g2 : α → Fin 3 := fun u => if u = z then j else c.defG u
-      obtain ⟨hQk1, hRr1⟩ := c.local_T21 (f := fun p => if p.2 = h' then g2 p.1 else f p) hU2 hMeq hiU
-      obtain ⟨hQk2, hRr2⟩ := c.local_T21 (f := f) hU2'_eq hMeq' hjU'
-      refine c.no_ext2 hMax hnA hh'A hne g1 g2 hQk1 hRr1 ?_ ?_ ?_ ?_
-      · intro m hm
-        obtain ⟨u, huD', hfu⟩ := hQk2 m hm
-        simp only [↓reduceIte] at hfu
-        exact ⟨u, huD', by simp [g2, hne.symm, hfu]⟩
-      · intro w hwD' hnqw
-        obtain ⟨m, hmS, u, huD', hfu⟩ := hRr2 w hwD' hnqw
-        simp only [↓reduceIte] at hfu
-        exact ⟨m, hmS, u, huD', by simp [g2, hne.symm, hfu]⟩
-      · intro m hmU
-        rw [hUeq, Finset.mem_insert, Finset.mem_singleton] at hmU
-        rcases hmU with rfl | rfl
-        · exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, x, hxD, by simp [g1]⟩)⟩
-        · exact ⟨h', Or.inr hhh', c.mem_projSet.mpr
-            (Or.inl ⟨Finset.mem_insert_of_mem (Finset.mem_insert_self _ _), z, hzD', by simp [hne.symm, g2]⟩)⟩
-      · intro m hmU'
-        rw [hU'_eq, Finset.mem_insert, Finset.mem_singleton] at hmU'
-        rcases hmU' with rfl | rfl
-        · exact ⟨h, Or.inr hhh'.symm, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, x, hxD, by simp [g1]⟩)⟩
-        · exact ⟨h', Or.inl rfl, c.mem_projSet.mpr
-            (Or.inl ⟨Finset.mem_insert_of_mem (Finset.mem_insert_self _ _), z, hzD', by simp [hne.symm, g2]⟩)⟩
-  constructor
-  · by_contra hne2
-    exact hT21a_false (Or.inl (by omega))
-  · intro k' hk'nU hvk'D
-    have hk'eq : k' = k := by
-      rcases fin3_exhaust hij hik hjk k' with rfl | rfl | rfl
-      · exact (hk'nU hiU).elim
-      · exact (hk'nU hjU).elim
-      · rfl
-    exact hT21a_false (Or.inr (hk'eq ▸ hvk'D))
-
-lemma U_eq_two {A : Finset β} {f : α × β → Fin 3} (hMax : c.IsMaxGood A f)
-    {h : β} (hnA : h ∉ A) : (c.U h).card = 2 := by
-  have hge2 := c.U_ge_two hMax hnA
-  have hle3 := c.U_card_le_three h
-  by_contra hne2
-  have hU3 : (c.U h).card = 3 := by omega
-  have hMle2 := c.not_3_ge3 hMax hnA hU3
-  have hMge1 := c.M_pos hMax hnA
-  have hnot2 : (c.M h).card ≠ 2 := fun h2 => c.not_T32 hMax hnA ⟨hU3, h2⟩
-  have hM1 : (c.M h).card = 1 := by omega
-  obtain ⟨x, hMeq⟩ := Finset.card_eq_one.mp hM1
-  have hxM : x ∈ c.M h := by simp [hMeq]
-  obtain ⟨hxD, hnqx⟩ := c.mem_M.mp hxM
-  have hUall : ∀ m : Fin 3, m ∈ c.U h := by
-    have hUeq : c.U h = Finset.univ := Finset.eq_univ_of_card (c.U h) (by simp [hU3])
-    intro m; rw [hUeq]; exact Finset.mem_univ m
-  have hQempty : ∀ w, (w, h) ∈ c.D → ¬ c.inQ w := fun w hwD ⟨m, hQm⟩ =>
-    (c.mem_U.mp (hUall m)) w h hQm (Or.inl rfl) hwD
-  have hFeq : ∀ w, (w, h) ∈ c.D → w = x := fun w hwD => by
-    have : w ∈ c.M h := c.mem_M.mpr ⟨hwD, hQempty w hwD⟩
-    rwa [hMeq, Finset.mem_singleton] at this
-  have hSx_all : ∀ m : Fin 3, m ∈ c.S x := by
-    intro m
-    obtain ⟨w, hwD, hadj⟩ := c.hor_of_U (hUall m) (Or.inl rfl)
-    rw [hFeq w hwD] at hadj
-    exact c.mem_S.mpr hadj.symm
-  have hpair_dom : ∀ k0 : Fin 3, ∃ m : Fin 3, m ≠ k0 ∧
-      ∃ h', c.H.Adj h h' ∧ h' ∈ A ∧ h' ∈ c.projSet A f m := by
-    intro k0
-    obtain ⟨z, hzx, hzv, hnzx, hnzv⟩ := c.not_dom_two x (c.v k0)
-    have hnqz : ¬ c.inQ z := by
-      rintro ⟨r, hQr⟩
-      by_cases hrk : r = k0
-      · subst hrk
-        rcases hQr with rfl | ⟨_, hp⟩
-        · exact hzv rfl
-        · exact hnzv ((hp r).mpr rfl)
-      · obtain ⟨w, hwD, hadj⟩ := c.hor_of_U (hUall r) hQr
-        rw [hFeq w hwD] at hadj
-        exact hnzx hadj
-    have hex_nb : ∃ h', c.H.Adj h h' ∧ (z, h') ∈ c.D := by
-      rcases c.hD (z, h) with hmem | ⟨⟨w, h'⟩, hwD, hadj⟩
-      · exact (hzx (hFeq z (Finset.mem_coe.mp hmem))).elim
-      · rw [boxProd_adj] at hadj
-        rcases hadj with ⟨hzw, rfl⟩ | ⟨hhh', rfl⟩
-        · exact (hnzx (hFeq w (Finset.mem_coe.mp hwD) ▸ hzw)).elim
-        · exact ⟨h', hhh', Finset.mem_coe.mp hwD⟩
-    obtain ⟨h', hhh', hzD'⟩ := hex_nb
-    have hh'A : h' ∈ A := by
-      by_contra hnh'A
-      have hQempty' : ∀ w, (w, h') ∈ c.D → ¬ c.inQ w := fun w hwD' ⟨r, hQr⟩ =>
-        (c.mem_U.mp (hUall r)) w h' hQr (Or.inr hhh') hwD'
-      have hU2' := c.U_ge_two hMax hnh'A
-      have hUle3' := c.U_card_le_three h'
-      by_cases hU3' : (c.U h').card = 3
-      · have hMle2' := c.not_3_ge3 hMax hnh'A hU3'
-        have hMge1' := c.M_pos hMax hnh'A
-        have hnot2' : (c.M h').card ≠ 2 := fun h2 => c.not_T32 hMax hnh'A ⟨hU3', h2⟩
-        have hM1' : (c.M h').card = 1 := by omega
-        have hzM' : z ∈ c.M h' := c.mem_M.mpr ⟨hzD', hnqz⟩
-        have hMeq' : c.M h' = {z} := Finset.eq_singleton_iff_unique_mem.mpr
-          ⟨hzM', fun w hw => by
-            obtain ⟨u, hu⟩ := Finset.card_eq_one.mp hM1'
-            have h1 : z = u := by simpa [hu] using hzM'
-            have h2 : w = u := by simpa [hu] using hw
-            exact h2.trans h1.symm⟩
-        have hUall' : k0 ∈ c.U h' := by
-          have hUeq' : c.U h' = Finset.univ := Finset.eq_univ_of_card (c.U h') (by simp [hU3'])
-          rw [hUeq']; exact Finset.mem_univ k0
-        obtain ⟨w, hwD', hadj⟩ := c.hor_of_U hUall' (Or.inl rfl)
-        have hwM' : w ∈ c.M h' := c.mem_M.mpr ⟨hwD', hQempty' w hwD'⟩
-        rw [hMeq', Finset.mem_singleton] at hwM'
-        subst hwM'
-        exact hnzv hadj.symm
-      · have hU2'_eq : (c.U h').card = 2 := by omega
-        have hM1' : (c.M h').card = 1 := c.not_2_ge2 hMax hnh'A hU2'_eq
-        have hF2' : (c.F h').card = 2 := (c.not_T21a hMax hnh'A hU2'_eq).1
-        have hFM : c.F h' = c.M h' := by
-          ext w
-          simp only [c.mem_F, c.mem_M]
-          exact ⟨fun hw => ⟨hw, hQempty' w hw⟩, fun hw => hw.1⟩
-        rw [hFM] at hF2'
-        omega
-    obtain ⟨m, hmS, w, hwD', hfw⟩ := hMax.1.2.1 h' hh'A z hzD' hnqz
-    have hmc : m ≠ k0 := by
+lemma vz_T4 {i j : Fin 3} (hij : i ≠ j) (hadj : G.Adj (vzv a b c i) (vzv a b c j)) :
+    ∃ u, u ≠ vzv a b c i ∧ vzτ G a b c u = {i} := by
+  obtain ⟨-, hi2, hj2⟩ := vz_T3 hG hN (vz_tau_v hG hN i) hij.symm hadj
+  have hca := vz_ca hG hN
+  have hab := vz_ab hG hN
+  have key : ∀ p q k : Fin 3, p ≠ q → p ≠ 2 → q ≠ 2 → G.Adj (vzv a b c p) (vzv a b c q) →
+      k = 2 → ∃ u, u ≠ vzv a b c p ∧ vzτ G a b c u = {p} := by
+    intro p q k hpq hp hq hadj' hk
+    obtain ⟨z, hz1, hz2, hz3, hz4⟩ := vz_no_pair hG (vzv a b c q) (vzv a b c 2)
+    have hzp : z ≠ vzv a b c p := by
       rintro rfl
-      exact hnzv (c.mem_S.mp hmS)
-    exact ⟨m, hmc, h', hhh', hh'A, c.mem_projSet.mpr (Or.inl ⟨hh'A, w, hwD', hfw⟩)⟩
-  obtain ⟨m0, hm0, h0, hh0, hh0A, hp0⟩ := hpair_dom 0
-  obtain ⟨m1, hm1, h1, hh1, hh1A, hp1⟩ := hpair_dom 1
-  obtain ⟨m2, hm2, h2, hh2, hh2A, hp2⟩ := hpair_dom 2
-  have hex_miss : ∃ m_miss : Fin 3, ∀ m : Fin 3, m ≠ m_miss →
-      m = m0 ∨ m = m1 ∨ m = m2 := by
-    rcases fin3_eq m0 with rfl | rfl | rfl <;>
-    rcases fin3_eq m1 with rfl | rfl | rfl <;>
-    rcases fin3_eq m2 with rfl | rfl | rfl <;> simp at hm0 hm1 hm2 <;>
-    first
-    | exact ⟨0, by decide⟩
-    | exact ⟨1, by decide⟩
-    | exact ⟨2, by decide⟩
-  obtain ⟨m_miss, hmiss⟩ := hex_miss
-  refine c.no_ext1 hMax hnA (fun _ => m_miss) ?_ ?_ ?_
-  · intro m ⟨w, hQw, hwD⟩; exact (hQempty w hwD ⟨m, hQw⟩).elim
-  · intro w hwD _
-    rw [hFeq w hwD]
-    exact ⟨m_miss, hSx_all m_miss, x, hxD, by simp⟩
-  · intro m _
-    by_cases hmm : m = m_miss
-    · subst hmm
-      exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, x, hxD, by simp⟩)⟩
-    · have hlift : ∀ {h' m'}, h' ∈ A → h' ∈ c.projSet A f m' →
-          h' ∈ c.projSet (insert h A) (fun p => if p.2 = h then m_miss else f p) m' := by
-        intro h' m' hh'A hp'
-        rw [c.mem_projSet] at hp' ⊢
-        rcases hp' with ⟨_, w, hwD', hfw⟩ | ⟨hn, _⟩
-        · have hne : h' ≠ h := fun heq => hnA (heq ▸ hh'A)
-          exact Or.inl ⟨Finset.mem_insert_of_mem hh'A, w, hwD', by simp [hne, hfw]⟩
-        · exact (hn hh'A).elim
-      rcases hmiss m hmm with rfl | rfl | rfl
-      · exact ⟨h0, Or.inr hh0, hlift hh0A hp0⟩
-      · exact ⟨h1, Or.inr hh1, hlift hh1A hp1⟩
-      · exact ⟨h2, Or.inr hh2, hlift hh2A hp2⟩
+      exact hz2 hadj'
+    have hzI : z ≠ a ∧ z ≠ b ∧ z ≠ c := by
+      fin_cases p <;> fin_cases q <;> simp_all [vzv]
+    refine ⟨z, hzp, ?_⟩
+    ext l
+    rw [vz_tau_out hzI.1 hzI.2.1 hzI.2.2, mem_singleton]
+    have hcov := vz_cover hG hN z hzI.1 hzI.2.1 hzI.2.2
+    fin_cases p <;> fin_cases q <;> fin_cases l <;> simp_all [vzv]
+  exact key i j 2 hij hi2 hj2 hadj rfl
 
-lemma T21b_data {A : Finset β} {f : α × β → Fin 3} (hMax : c.IsMaxGood A f)
-    {h : β} (hnA : h ∉ A) :
-    ∃ (k i j : Fin 3) (v' x : α),
-      i ≠ j ∧ i ≠ k ∧ j ≠ k ∧
-      c.U h = {i, j} ∧ c.M h = {x} ∧ c.F h = {v', x} ∧
-      c.P k v' ∧ ¬ c.inQ x ∧ (v', h) ∈ c.D ∧ (x, h) ∈ c.D := by
-  have hU2 := c.U_eq_two hMax hnA
-  have hM1 := c.not_2_ge2 hMax hnA hU2
-  obtain ⟨hF2, hno_vk⟩ := c.not_T21a hMax hnA hU2
-  obtain ⟨x, hMeq⟩ := Finset.card_eq_one.mp hM1
-  have hxM : x ∈ c.M h := by simp [hMeq]
-  obtain ⟨hxD, hnqx⟩ := c.mem_M.mp hxM
-  obtain ⟨k, i, j, hij, hik, hjk, hknU, hUeq⟩ := c.U_eq_two_split hU2
-  have hsub1 : (c.F h \ {x}).card = 1 := by
-    rw [Finset.card_sdiff_of_subset (Finset.singleton_subset_iff.mpr (c.mem_F.mpr hxD))]
-    simp [hF2]
-  obtain ⟨v', hv'Eq⟩ := Finset.card_eq_one.mp hsub1
-  have hv'mem : v' ∈ c.F h \ {x} := by simp [hv'Eq]
-  rw [Finset.mem_sdiff, Finset.mem_singleton] at hv'mem
-  have hv'D : (v', h) ∈ c.D := c.mem_F.mp hv'mem.1
-  have hv'x : v' ≠ x := hv'mem.2
-  have hFeq : c.F h = {v', x} := by
-    ext u
-    simp only [Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · intro hu
-      by_cases hux : u = x
-      · exact Or.inr hux
-      · left
-        have : u ∈ c.F h \ {x} := Finset.mem_sdiff.mpr ⟨hu, by simp [hux]⟩
-        rwa [hv'Eq, Finset.mem_singleton] at this
-    · rintro (rfl | rfl)
-      · exact hv'mem.1
-      · exact c.mem_F.mpr hxD
-  have hv'Q : c.inQ v' := by
-    by_contra hnq
-    have : v' ∈ c.M h := c.mem_M.mpr ⟨hv'D, hnq⟩
-    rw [hMeq, Finset.mem_singleton] at this
-    exact hv'x this
-  obtain ⟨r, hQr⟩ := hv'Q
-  have hrk : r = k := by
-    rcases fin3_exhaust hij hik hjk r with rfl | rfl | rfl
-    · exact ((c.mem_U.mp (by rw [hUeq]; simp)) v' h hQr (Or.inl rfl) hv'D).elim
-    · exact ((c.mem_U.mp (by rw [hUeq]; simp)) v' h hQr (Or.inl rfl) hv'D).elim
-    · rfl
-  subst hrk
-  have hv'P : c.P r v' := by
-    rcases hQr with rfl | hP
-    · exact (hno_vk r hknU hv'D).elim
-    · exact hP
-  exact ⟨r, i, j, v', x, hij, hik, hjk, hUeq, hMeq, hFeq, hv'P, hnqx, hv'D, hxD⟩
+end
 
-lemma indep_rem {A : Finset β} {f : α × β → Fin 3} (hMax : c.IsMaxGood A f)
-    {h1 h2 : β} (hn1 : h1 ∉ A) (hn2 : h2 ∉ A) : ¬ c.H.Adj h1 h2 := by
-  intro hadj
-  have h12 : h1 ≠ h2 := c.H.ne_of_adj hadj
-  obtain ⟨k1, i1, j1, v1, x1, hij1, hik1, hjk1, hU1, hM1, _, _, _, _, hx1D⟩ := c.T21b_data hMax hn1
-  obtain ⟨k2, i2, j2, v2, x2, hij2, hik2, hjk2, hU2, hM2, _, hP2, _, hv2D, hx2D⟩ := c.T21b_data hMax hn2
-  have hk_eq : k2 = k1 := by
-    by_contra hne
-    have hk2U1 : k2 ∈ c.U h1 := by
-      rw [hU1]
-      rcases fin3_exhaust hij1 hik1 hjk1 k2 with rfl | rfl | rfl
-      · simp
-      · simp
-      · exact (hne rfl).elim
-    exact (c.mem_U.mp hk2U1) v2 h2 (Or.inr hP2) (Or.inr hadj) hv2D
-  subst hk_eq
-  have hU2_eq : c.U h2 = {i1, j1} := by
-    have hk2nU : k2 ∉ c.U h2 := by rw [hU2]; simp [hik2.symm, hjk2.symm]
-    have hsub : c.U h2 ⊆ {i1, j1} := by
-      intro r hr
-      rcases fin3_exhaust hij1 hik1 hjk1 r with rfl | rfl | rfl
-      · simp
-      · simp
-      · exact (hk2nU hr).elim
-    exact Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_pair hij1, c.U_eq_two hMax hn2])
-  have hi1U1 : i1 ∈ c.U h1 := by rw [hU1]; simp
-  have hj1U2 : j1 ∈ c.U h2 := by rw [hU2_eq]; simp
-  let g1 : α → Fin 3 := fun u => if u = x1 then i1 else c.defG u
-  let g2 : α → Fin 3 := fun u => if u = x2 then j1 else c.defG u
-  obtain ⟨hQk1, hRr1⟩ := c.local_T21 (f := fun p => if p.2 = h2 then g2 p.1 else f p) (c.U_eq_two hMax hn1) hM1 hi1U1
-  obtain ⟨hQk2, hRr2⟩ := c.local_T21 (f := f) (c.U_eq_two hMax hn2) hM2 hj1U2
-  refine c.no_ext2 hMax hn1 hn2 h12 g1 g2 hQk1 hRr1 ?_ ?_ ?_ ?_
-  · intro m hm
-    obtain ⟨u, huD, hfu⟩ := hQk2 m hm
-    simp only [↓reduceIte] at hfu
-    exact ⟨u, huD, by simp [g2, h12.symm, hfu]⟩
-  · intro w hwD hnqw
-    obtain ⟨m, hmS, u, huD, hfu⟩ := hRr2 w hwD hnqw
-    simp only [↓reduceIte] at hfu
-    exact ⟨m, hmS, u, huD, by simp [g2, h12.symm, hfu]⟩
-  · intro m hmU1
-    rw [hU1, Finset.mem_insert, Finset.mem_singleton] at hmU1
-    rcases hmU1 with rfl | rfl
-    · exact ⟨h1, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, x1, hx1D, by simp [g1]⟩)⟩
-    · exact ⟨h2, Or.inr hadj, c.mem_projSet.mpr
-        (Or.inl ⟨Finset.mem_insert_of_mem (Finset.mem_insert_self _ _), x2, hx2D, by simp [h12.symm, g2]⟩)⟩
-  · intro m hmU2
-    rw [hU2_eq, Finset.mem_insert, Finset.mem_singleton] at hmU2
-    rcases hmU2 with rfl | rfl
-    · exact ⟨h1, Or.inr hadj.symm, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, x1, hx1D, by simp [g1]⟩)⟩
-    · exact ⟨h2, Or.inl rfl, c.mem_projSet.mpr
-        (Or.inl ⟨Finset.mem_insert_of_mem (Finset.mem_insert_self _ _), x2, hx2D, by simp [h12.symm, g2]⟩)⟩
+section
+variable {α β : Type} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+  {G : SimpleGraph α} {H : SimpleGraph β} {W : β → Finset α} {a b c : α}
+  (hG : G.dominationNumber = 3)
+  (hN : ∀ x, (x = a ∨ G.Adj x a ∨ x = b ∨ G.Adj x b) ↔ x ≠ c)
+  (hdom : ∀ y x, x ∈ W y ∨ (∃ x' ∈ W y, G.Adj x x') ∨ ∃ y', H.Adj y y' ∧ x ∈ W y')
 
-lemma no_nb_proj {A : Finset β} {f : α × β → Fin 3} (hMax : c.IsMaxGood A f)
-    {h : β} (hnA : h ∉ A) {m : Fin 3} (hmU : m ∈ c.U h) {h' : β} (hhh' : c.H.Adj h h') :
-    h' ∉ c.projSet A f m := by
-  intro hp'
-  have hh'A : h' ∈ A := by
-    by_contra hnh'A; exact c.indep_rem hMax hnA hnh'A hhh'
-  obtain ⟨k, i, j, v', x, hij, hik, hjk, hUeq, hMeq, _, _, _, _, hxD⟩ := c.T21b_data hMax hnA
-  rw [hUeq, Finset.mem_insert, Finset.mem_singleton] at hmU
-  let m' : Fin 3 := if m = i then j else i
-  have hm'U : m' ∈ c.U h := by rw [hUeq]; simp only [m']; split_ifs <;> simp
-  let g : α → Fin 3 := fun u => if u = x then m' else c.defG u
-  obtain ⟨hQk, hRr⟩ := c.local_T21 (f := f) (c.U_eq_two hMax hnA) hMeq hm'U
-  refine c.no_ext1 hMax hnA g hQk hRr ?_
-  intro r hrU
-  rw [hUeq, Finset.mem_insert, Finset.mem_singleton] at hrU
-  by_cases hrm : r = m
-  · subst hrm
-    rw [c.mem_projSet] at hp'
-    rcases hp' with ⟨_, w, hwD', hfw⟩ | ⟨hn, _⟩
-    · have hne : h' ≠ h := fun heq => hnA (heq ▸ hh'A)
-      exact ⟨h', Or.inr hhh', c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_of_mem hh'A, w, hwD', by simp [hne, hfw]⟩)⟩
-    · exact (hn hh'A).elim
-  · have hrm' : r = m' := by
-      rcases hmU with rfl | rfl <;> rcases hrU with rfl | rfl <;>
-        simp [m', hij, hij.symm] at hrm ⊢
-    subst hrm'
-    exact ⟨h, Or.inl rfl, c.mem_projSet.mpr (Or.inl ⟨Finset.mem_insert_self _ _, x, hxD, by simp [g]⟩)⟩
+lemma vz_U_mem {i : Fin 3} {y : β} : i ∈ vzU G H W a b c y ↔
+    ∀ y', (y' = y ∨ H.Adj y y') → ∀ x ∈ W y', vzτ G a b c x ≠ {i} := by
+  simp [vzU]
 
-lemma step3_bound : 3 * c.H.dominationNumber ≤ c.D.card := by
-  obtain ⟨A, f, hMax⟩ := c.exists_maxGood
-  let iRem : β → Fin 3 := fun h => if (0 : Fin 3) ∈ c.U h then 0 else 1
-  let jRem : β → Fin 3 := fun h => if (2 : Fin 3) ∈ c.U h then 2 else 1
-  have hijRem : ∀ {h}, h ∉ A →
-      iRem h ∈ c.U h ∧ jRem h ∈ c.U h ∧ iRem h ≠ jRem h ∧ c.U h = {iRem h, jRem h} := by
-    intro h hnA
-    obtain ⟨k, i, j, _, _, hij, hik, hjk, hUeq, _, _, _, _, _, _⟩ := c.T21b_data hMax hnA
-    rcases fin3_eq k with rfl | rfl | rfl <;>
-    rcases fin3_eq i with rfl | rfl | rfl <;>
-    rcases fin3_eq j with rfl | rfl | rfl <;> simp at hij hik hjk <;>
-    refine ⟨by simp [iRem, hUeq], by simp [jRem, hUeq], by simp [iRem, jRem, hUeq], ?_⟩ <;>
-    (ext m; simp only [iRem, jRem, hUeq]; rcases fin3_eq m with rfl | rfl | rfl <;> decide)
-  let fFinal : α × β → Fin 3 := fun p =>
-    if p.2 ∈ A then f p else if c.inQ p.1 then iRem p.2 else jRem p.2
-  let Dset : Fin 3 → Finset β := fun m =>
-    (c.D.filter fun p => fFinal p = m).image Prod.snd
-  have hDset_mem : ∀ {m h}, h ∈ Dset m ↔ ∃ x, (x, h) ∈ c.D ∧ fFinal (x, h) = m := by
-    intro m h
-    simp only [Dset, Finset.mem_image, Finset.mem_filter, Prod.exists]
-    constructor
-    · rintro ⟨x, b, ⟨hxD, hfb⟩, rfl⟩; exact ⟨x, hxD, hfb⟩
-    · rintro ⟨x, hxD, hfx⟩; exact ⟨x, h, ⟨hxD, hfx⟩, rfl⟩
-  have hDset_of_A : ∀ {h m}, h ∈ A → h ∈ c.projSet A f m → h ∈ Dset m := by
-    intro h m hhA hp
-    rw [c.mem_projSet] at hp
-    rcases hp with ⟨_, x, hxD, hfx⟩ | ⟨hn, _⟩
-    · exact hDset_mem.mpr ⟨x, hxD, by simp [fFinal, hhA, hfx]⟩
-    · exact (hn hhA).elim
-  have hnb_outQ_in_Dk : ∀ {h k h' y}, h ∉ A → k ∉ c.U h → c.H.Adj h h' →
-      (y, h') ∈ c.D → ¬ c.inQ y → h' ∈ Dset k := by
-    intro h k h' y hnA hknU hhh' hyD' hnqy
-    have hh'A : h' ∈ A := by
-      by_contra hnh'A; exact c.indep_rem hMax hnA hnh'A hhh'
-    obtain ⟨m, _, w, hwD', hfw⟩ := hMax.1.2.1 h' hh'A y hyD' hnqy
-    have hp' : h' ∈ c.projSet A f m := c.mem_projSet.mpr (Or.inl ⟨hh'A, w, hwD', hfw⟩)
-    have hmnU : m ∉ c.U h := fun hmU => c.no_nb_proj hMax hnA hmU hhh' hp'
-    have hmk : m = k := by
-      obtain ⟨k0, i0, j0, _, _, hij0, hik0, hjk0, hU0, _, _, _, _, _, _⟩ := c.T21b_data hMax hnA
-      have hm0 : m = k0 := by
-        rcases fin3_exhaust hij0 hik0 hjk0 m with rfl | rfl | rfl
-        · exact (hmnU (by rw [hU0]; simp)).elim
-        · exact (hmnU (by rw [hU0]; simp)).elim
-        · rfl
-      have hk0' : k = k0 := by
-        rcases fin3_exhaust hij0 hik0 hjk0 k with rfl | rfl | rfl
-        · exact (hknU (by rw [hU0]; simp)).elim
-        · exact (hknU (by rw [hU0]; simp)).elim
-        · rfl
-      exact hm0.trans hk0'.symm
-    exact hDset_of_A hh'A (hmk ▸ hp')
-  have hDset_dom : ∀ m : Fin 3, c.H.IsDominating (Dset m) := by
-    intro m h0
-    by_cases hh0A : h0 ∈ A
-    · obtain ⟨h1, hcl1, hp1⟩ := hMax.1.2.2 h0 hh0A m
-      by_cases hh1A : h1 ∈ A
-      · rcases hcl1 with rfl | hadj
-        · exact Or.inl (Finset.mem_coe.mpr (hDset_of_A hh0A hp1))
-        · exact Or.inr ⟨h1, Finset.mem_coe.mpr (hDset_of_A hh1A hp1), hadj⟩
-      · have hadj01 : c.H.Adj h0 h1 := by
-          rcases hcl1 with rfl | hadj
-          · exact (hh1A hh0A).elim
-          · exact hadj
-        have hmnU1 : m ∉ c.U h1 := by
-          rw [c.mem_projSet] at hp1
-          rcases hp1 with ⟨h1A, _⟩ | ⟨_, x, hQm, hxD⟩
-          · exact (hh1A h1A).elim
-          · intro hmU1
-            exact (c.mem_U.mp hmU1) x h1 hQm (Or.inl rfl) hxD
-        rcases c.hD (c.v m, h0) with hmem | ⟨⟨y, h2⟩, hyD, hadj⟩
-        · have hp0 : h0 ∈ c.projSet A f m :=
-            c.mem_projSet.mpr (Or.inl ⟨hh0A, hMax.1.1 h0 hh0A m ⟨c.v m, Or.inl rfl, Finset.mem_coe.mp hmem⟩⟩)
-          exact Or.inl (Finset.mem_coe.mpr (hDset_of_A hh0A hp0))
-        · rw [boxProd_adj] at hadj
-          rcases hadj with ⟨hvm_y, rfl⟩ | ⟨hh02, rfl⟩
-          · by_cases hyQ : c.inQ y
-            · obtain ⟨r, hQr⟩ := hyQ
-              by_cases hrm : r = m
-              · subst hrm
-                have hp0 : h0 ∈ c.projSet A f r :=
-                  c.mem_projSet.mpr (Or.inl ⟨hh0A, hMax.1.1 h0 hh0A r ⟨y, hQr, Finset.mem_coe.mp hyD⟩⟩)
-                exact Or.inl (Finset.mem_coe.mpr (hDset_of_A hh0A hp0))
-              · have hrU1 : r ∈ c.U h1 := by
-                  obtain ⟨k1, i1, j1, _, _, hij1, hik1, hjk1, hU1, _, _, _, _, _, _⟩ := c.T21b_data hMax hh1A
-                  have hmk1 : m = k1 := by
-                    rcases fin3_exhaust hij1 hik1 hjk1 m with rfl | rfl | rfl
-                    · exact (hmnU1 (by rw [hU1]; simp)).elim
-                    · exact (hmnU1 (by rw [hU1]; simp)).elim
-                    · rfl
-                  subst hmk1
-                  rw [hU1]
-                  rcases fin3_exhaust hij1 hik1 hjk1 r with rfl | rfl | rfl
-                  · simp
-                  · simp
-                  · exact (hrm rfl).elim
-                exact ((c.mem_U.mp hrU1) y h0 hQr (Or.inr hadj01.symm) (Finset.mem_coe.mp hyD)).elim
-            · exact Or.inl (Finset.mem_coe.mpr
-                (hnb_outQ_in_Dk hh1A hmnU1 hadj01.symm (Finset.mem_coe.mp hyD) hyQ))
-          · have hh2A : h2 ∈ A := by
-              by_contra hnh2A
-              by_cases hmU2 : m ∈ c.U h2
-              · exact (c.mem_U.mp hmU2) (c.v m) h2 (Or.inl rfl) (Or.inl rfl) (Finset.mem_coe.mp hyD)
-              · exact (c.not_T21a hMax hnh2A (c.U_eq_two hMax hnh2A)).2 m hmU2 (Finset.mem_coe.mp hyD)
-            have hp2 : h2 ∈ c.projSet A f m :=
-              c.mem_projSet.mpr (Or.inl ⟨hh2A, hMax.1.1 h2 hh2A m ⟨c.v m, Or.inl rfl, Finset.mem_coe.mp hyD⟩⟩)
-            exact Or.inr ⟨h2, Finset.mem_coe.mpr (hDset_of_A hh2A hp2), hh02⟩
-    · obtain ⟨k, i, j, v', x, hij, hik, hjk, hUeq, _, hFeq, hPk, hnqx, hv'D, hxD⟩ := c.T21b_data hMax hh0A
-      obtain ⟨hiU, hjU, hij', hUij⟩ := hijRem hh0A
-      by_cases hmU : m ∈ c.U h0
-      · rw [hUij, Finset.mem_insert, Finset.mem_singleton] at hmU
-        rcases hmU with rfl | rfl
-        · have hv'inQ : c.inQ v' := ⟨k, Or.inr hPk⟩
-          exact Or.inl (Finset.mem_coe.mpr (hDset_mem.mpr
-            ⟨v', hv'D, by simp [fFinal, hh0A, hv'inQ]⟩))
-        · exact Or.inl (Finset.mem_coe.mpr (hDset_mem.mpr
-            ⟨x, hxD, by simp [fFinal, hh0A, hnqx]⟩))
-      · have hmk : m = k := by
-          rcases fin3_exhaust hij hik hjk m with rfl | rfl | rfl
-          · exact (hmU (by rw [hUeq]; simp)).elim
-          · exact (hmU (by rw [hUeq]; simp)).elim
-          · rfl
-        subst hmk
-        obtain ⟨y, hyv', hyx, hnyv', hnyx⟩ := c.not_dom_two v' x
-        have hnot_hor : ∀ w, (w, h0) ∈ c.D → w ≠ y ∧ ¬ c.G.Adj y w := by
-          intro w hwD
-          have : w ∈ c.F h0 := c.mem_F.mpr hwD
-          rw [hFeq, Finset.mem_insert, Finset.mem_singleton] at this
-          rcases this with rfl | rfl
-          · exact ⟨hyv'.symm, hnyv'⟩
-          · exact ⟨hyx.symm, hnyx⟩
-        have hex_nb : ∃ h', c.H.Adj h0 h' ∧ (y, h') ∈ c.D := by
-          rcases c.hD (y, h0) with hmem | ⟨⟨w, h'⟩, hwD, hadj⟩
-          · exact ((hnot_hor y (Finset.mem_coe.mp hmem)).1 rfl).elim
-          · rw [boxProd_adj] at hadj
-            rcases hadj with ⟨hyw, rfl⟩ | ⟨hh0', rfl⟩
-            · exact ((hnot_hor w (Finset.mem_coe.mp hwD)).2 hyw).elim
-            · exact ⟨h', hh0', Finset.mem_coe.mp hwD⟩
-        obtain ⟨h', hh0', hyD'⟩ := hex_nb
-        have hh'A : h' ∈ A := by
-          by_contra hnh'A; exact c.indep_rem hMax hh0A hnh'A hh0'
-        by_cases hyQ : c.inQ y
-        · obtain ⟨r, hQr⟩ := hyQ
-          have hrm : r = m := by
-            by_contra hne
-            have hrU : r ∈ c.U h0 := by
-              rw [hUeq]
-              rcases fin3_exhaust hij hik hjk r with rfl | rfl | rfl
-              · simp
-              · simp
-              · exact (hne rfl).elim
-            obtain ⟨w, hwD, hadj⟩ := c.hor_of_U hrU hQr
-            exact (hnot_hor w hwD).2 hadj
-          subst hrm
-          have hp' : h' ∈ c.projSet A f r :=
-            c.mem_projSet.mpr (Or.inl ⟨hh'A, hMax.1.1 h' hh'A r ⟨y, hQr, hyD'⟩⟩)
-          exact Or.inr ⟨h', Finset.mem_coe.mpr (hDset_of_A hh'A hp'), hh0'⟩
-        · exact Or.inr ⟨h', Finset.mem_coe.mpr (hnb_outQ_in_Dk hh0A hmU hh0' hyD' hyQ), hh0'⟩
-  have hsum_le : (Dset 0).card + (Dset 1).card + (Dset 2).card ≤ c.D.card := by
-    have hle : ∀ m : Fin 3, (Dset m).card ≤ (c.D.filter fun p => fFinal p = m).card :=
-      fun m => Finset.card_image_le
-    have hpart : (c.D.filter fun p => fFinal p = 0).card +
-        (c.D.filter fun p => fFinal p = 1).card +
-        (c.D.filter fun p => fFinal p = 2).card = c.D.card := by
-      have hd01 : Disjoint (c.D.filter fun p => fFinal p = 0) (c.D.filter fun p => fFinal p = 1) := by
-        rw [Finset.disjoint_filter]; intro p _ h0 h1; rw [h0] at h1; exact absurd h1 (by decide)
-      have hd012 : Disjoint ((c.D.filter fun p => fFinal p = 0) ∪ (c.D.filter fun p => fFinal p = 1))
-          (c.D.filter fun p => fFinal p = 2) := by
-        rw [Finset.disjoint_left]
-        intro p hp h2
-        simp only [Finset.mem_union, Finset.mem_filter] at hp h2
-        rcases hp with ⟨_, h0⟩ | ⟨_, h1⟩
-        · rw [h0] at h2; exact absurd h2.2 (by decide)
-        · rw [h1] at h2; exact absurd h2.2 (by decide)
-      rw [← Finset.card_union_of_disjoint hd01, ← Finset.card_union_of_disjoint hd012]
-      congr 1
-      ext p
-      simp only [Finset.mem_union, Finset.mem_filter]
-      constructor
-      · rintro ((⟨hp, _⟩ | ⟨hp, _⟩) | ⟨hp, _⟩) <;> exact hp
-      · intro hp
-        rcases fin3_eq (fFinal p) with h0 | h1 | h2
-        · exact Or.inl (Or.inl ⟨hp, h0⟩)
-        · exact Or.inl (Or.inr ⟨hp, h1⟩)
-        · exact Or.inr ⟨hp, h2⟩
-    have h0 := hle 0
-    have h1 := hle 1
-    have h2 := hle 2
-    omega
-  have hd0 := dominationNumber_le_of_isDominating c.H (Dset 0) (hDset_dom 0)
-  have hd1 := dominationNumber_le_of_isDominating c.H (Dset 1) (hDset_dom 1)
-  have hd2 := dominationNumber_le_of_isDominating c.H (Dset 2) (hDset_dom 2)
-  omega
+lemma vz_U_W {i : Fin 3} {y : β} {x : α} (hi : i ∈ vzU G H W a b c y) (hx : x ∈ W y) :
+    vzτ G a b c x ≠ {i} :=
+  vz_U_mem.1 hi y (.inl rfl) x hx
 
-end V3Ctx
+lemma vz_U_nb {i : Fin 3} {y y' : β} {x : α} (hi : i ∈ vzU G H W a b c y) (h : H.Adj y y')
+    (hx : x ∈ W y') : vzτ G a b c x ≠ {i} :=
+  vz_U_mem.1 hi y' (.inr h) x hx
 
-private lemma vizing_gamma_three_max {α β : Type} [Fintype α] [Fintype β]
-    [DecidableEq α] [DecidableEq β]
-    (G : SimpleGraph α) (H : SimpleGraph β)
-    (hG : G.dominationNumber = 3) (hmax : IsEdgeMaximal G) :
-    3 * H.dominationNumber ≤ (G □ H).dominationNumber := by
-  obtain ⟨v, hv_inj, hv_dom, hv02, hv12, hv01_cov⟩ := exists_good_triple G hG hmax
-  obtain ⟨D, hD, hDcard⟩ := exists_isNDominatingSet_dominationNumber (G □ H)
-  let c : V3Ctx α β := ⟨G, H, hG, v, hv_inj, hv_dom, hv02, hv12, hv01_cov, D, hD⟩
-  exact hDcard ▸ c.step3_bound
+lemma vz_A_mem {s : Finset (Fin 3)} {y : β} : s ∈ vzA G W a b c y ↔
+    s.card = min (W y).card 3 ∧ ∀ x ∈ W y, (s ∩ vzτ G a b c x).Nonempty := by
+  simp [vzA]
 
-theorem vizing_of_two_le_le_three {α β : Type} [Fintype α] [Fintype β]
-    [DecidableEq α] [DecidableEq β]
-    (G : SimpleGraph α) (H : SimpleGraph β)
-    (h2 : 2 ≤ G.dominationNumber) (h3 : G.dominationNumber ≤ 3) :
-    G.dominationNumber * H.dominationNumber ≤ (G □ H).dominationNumber := by
-  have hcases : G.dominationNumber = 2 ∨ G.dominationNumber = 3 := by omega
-  rcases hcases with hG2 | hG3
-  · rw [hG2]
-    exact edge_maximal_reduction 2 H (fun G' hG' hm => vizing_gamma_two_max G' H hG' hm) G hG2
-  · rw [hG3]
-    exact edge_maximal_reduction 3 H (fun G' hG' hm => vizing_gamma_three_max G' H hG' hm) G hG3
+lemma vz_L_mem {s : Finset (Fin 3)} {y : β} : s ∈ vzL G H W a b c y ↔
+    s ∈ vzA G W a b c y ∧ (vzU G H W a b c y = ∅ ∨ (s ∩ vzU G H W a b c y).Nonempty) := by
+  rw [vzL, mem_filter]
 
-end OMA.VizingLe3
+lemma vz_k0 {y : β} : vzk G H W a b c y = 0 ↔ vzStatic G H W a b c y := by
+  unfold vzk; split_ifs with h1 h2 <;> simp_all
+
+lemma vz_k2 {y : β} : vzk G H W a b c y = 2 ↔ vzLate G H W a b c y := by
+  unfold vzk; split_ifs with h1 h2 <;> simp_all [vzLate]
+
+lemma vz_k1 {y : β} : vzk G H W a b c y = 1 ↔
+    ¬ vzStatic G H W a b c y ∧ ¬ vzLate G H W a b c y := by
+  unfold vzk; split_ifs with h1 h2 <;> simp_all
+
+include hdom in
+lemma vz_D3a {i : Fin 3} {y : β} {u : α} (hi : i ∈ vzU G H W a b c y)
+    (hu : vzτ G a b c u = {i}) : ∃ x ∈ W y, G.Adj u x := by
+  rcases hdom y u with h | h | ⟨y', hy', h⟩
+  · exact (vz_U_W hi h hu).elim
+  · exact h
+  · exact (vz_U_nb hi hy' h hu).elim
+
+include hdom in
+lemma vz_D3b {y : β} {z : α} (hz : ∀ x ∈ W y, z ≠ x ∧ ¬ G.Adj z x) :
+    ∃ y', H.Adj y y' ∧ z ∈ W y' := by
+  rcases hdom y z with h | ⟨x, hx, h⟩ | h
+  · exact ((hz z h).1 rfl).elim
+  · exact ((hz x hx).2 h).elim
+  · exact h
+
+omit [Fintype α] [DecidableEq α] in
+lemma vz_two_cover (s : Finset α) (u0 : α) (h : s.card ≤ 2) :
+    ∃ u u', ∀ x ∈ s, x = u ∨ x = u' := by
+  classical
+  rcases Nat.lt_or_ge s.card 2 with h1 | h1
+  · rcases Nat.lt_or_ge s.card 1 with h0 | h0
+    · refine ⟨u0, u0, fun x hx => ?_⟩
+      have h0' : s.card = 0 := by omega
+      rw [card_eq_zero.1 h0'] at hx
+      simp at hx
+    · obtain ⟨u, hu⟩ := card_eq_one.1 (by omega : s.card = 1)
+      exact ⟨u, u, fun x hx => by rw [hu] at hx; exact .inl (mem_singleton.1 hx)⟩
+  · obtain ⟨u, u', -, hu⟩ := card_eq_two.1 (by omega : s.card = 2)
+    refine ⟨u, u', fun x hx => ?_⟩
+    rw [hu] at hx
+    simpa using hx
+
+include hG hN hdom in
+lemma vz_D3c {y : β} (h : (W y).card ≤ 2) : ∃ y', H.Adj y y' ∧ (W y').Nonempty := by
+  obtain ⟨u, u', hu⟩ := vz_two_cover (W y) a h
+  obtain ⟨z, h1, h2, h3, h4⟩ := vz_no_pair hG u u'
+  obtain ⟨y', hy', hz⟩ := vz_D3b hdom (y := y) (z := z) fun x hx => by
+    rcases hu x hx with rfl | rfl
+    · exact ⟨h1, h2⟩
+    · exact ⟨h3, h4⟩
+  exact ⟨y', hy', z, hz⟩
+
+include hG hN hdom in
+lemma vz_zlem {y : β} (k : Fin 3) (u : α) (hU : ∀ i, i ≠ k → i ∈ vzU G H W a b c y)
+    (hW : ∀ x ∈ W y, x = u ∨ x = vzv a b c k) :
+    ∃ y', H.Adj y y' ∧ ∃ z ∈ W y', vzτ G a b c z = univ.erase k := by
+  obtain ⟨z, h1, h2, h3, h4⟩ := vz_no_pair hG u (vzv a b c k)
+  obtain ⟨y', hy', hz⟩ := vz_D3b hdom (y := y) (z := z) fun x hx => by
+    rcases hW x hx with rfl | rfl
+    · exact ⟨h1, h2⟩
+    · exact ⟨h3, h4⟩
+  refine ⟨y', hy', z, hz, ?_⟩
+  have hne : ∀ i, i ≠ k → vzτ G a b c z ≠ {i} := fun i hi => vz_U_nb (hU i hi) hy' hz
+  rcases vz_I_or (a := a) (b := b) (c := c) z with ⟨l, rfl⟩ | ⟨ha, hb, hc⟩
+  · have hlk : l ≠ k := fun e => h3 (e ▸ rfl)
+    exact (hne l hlk (vz_tau_v hG hN l)).elim
+  · refine f3_two _ k (vz_tau_ne hG hN z) ?_ hne
+    rw [vz_tau_out ha hb hc]
+    exact h4
+
+
+include hG hN hdom in
+lemma vz_ns_size {y : β} (hns : ¬ vzStatic G H W a b c y) :
+    1 ≤ (W y).card ∧ (W y).card ≤ 2 := by
+  by_contra hcon
+  apply hns
+  rcases Nat.lt_or_ge (W y).card 1 with h0 | h3
+  · have hW : W y = ∅ := card_eq_zero.1 (by omega)
+    have hU : vzU G H W a b c y = ∅ := by
+      ext i
+      simp only [Finset.notMem_empty, iff_false]
+      intro hi
+      obtain ⟨x, hx, -⟩ := vz_D3a hdom hi (vz_tau_v hG hN i)
+      simp [hW] at hx
+    refine ⟨∅, vz_L_mem.2 ⟨vz_A_mem.2 ⟨by simp [hW], by simp [hW]⟩, .inl hU⟩, by simp [hU]⟩
+  · have h3 : 3 ≤ (W y).card := by omega
+    refine ⟨univ, vz_L_mem.2 ⟨vz_A_mem.2 ⟨by simp; omega, fun x _ => ?_⟩, ?_⟩, subset_univ _⟩
+    · rw [univ_inter]
+      exact nonempty_iff_ne_empty.2 (vz_tau_ne hG hN x)
+    · by_cases hU : vzU G H W a b c y = ∅
+      · exact .inl hU
+      · exact .inr (by rw [univ_inter]; exact nonempty_iff_ne_empty.2 hU)
+
+include hG hN hdom in
+lemma vz_ns1 {y : β} {x : α} (hns : ¬ vzStatic G H W a b c y) (hW : W y = {x}) :
+    vzU G H W a b c y ⊆ vzτ G a b c x ∧ 2 ≤ (vzU G H W a b c y).card ∧
+      ∀ s, s ∈ vzL G H W a b c y ↔ ∃ e ∈ vzU G H W a b c y, s = {e} := by
+  have hxW : x ∈ W y := by rw [hW]; exact mem_singleton_self x
+  have hsub : vzU G H W a b c y ⊆ vzτ G a b c x := by
+    intro i hi
+    obtain ⟨x', hx', hadj⟩ := vz_D3a hdom hi (vz_tau_v hG hN i)
+    rw [hW, mem_singleton] at hx'
+    subst hx'
+    have hne := vz_U_W hi hxW
+    rcases vz_I_or (a := a) (b := b) (c := c) x' with ⟨j, rfl⟩ | ⟨ha, hb, hc⟩
+    · have hji : j ≠ i := fun e => hne (e ▸ vz_tau_v hG hN j)
+      obtain ⟨u, hu, hτu⟩ := vz_T4 hG hN hji.symm hadj
+      obtain ⟨x'', hx'', hadj2⟩ := vz_D3a hdom hi hτu
+      rw [hW, mem_singleton] at hx''
+      subst hx''
+      exact (hu (vz_T3 hG hN hτu hji hadj2).1).elim
+    · exact (vz_tau_out ha hb hc i).2 hadj.symm
+  have hm : (W y).card = 1 := by rw [hW]; rfl
+  have h2 : 2 ≤ (vzU G H W a b c y).card := by
+    by_contra hlt
+    apply hns
+    rcases Nat.lt_or_ge (vzU G H W a b c y).card 1 with h0 | h1
+    · have hU : vzU G H W a b c y = ∅ := card_eq_zero.1 (by omega)
+      obtain ⟨e, he⟩ := nonempty_iff_ne_empty.2 (vz_tau_ne hG hN x)
+      refine ⟨{e}, vz_L_mem.2 ⟨vz_A_mem.2 ⟨by simp [hm], fun x' hx' => ?_⟩, .inl hU⟩,
+        by simp [hU]⟩
+      rw [hW, mem_singleton] at hx'
+      subst hx'
+      exact ⟨e, mem_inter.2 ⟨mem_singleton_self e, he⟩⟩
+    · obtain ⟨i, hi⟩ := card_eq_one.1 (by omega : (vzU G H W a b c y).card = 1)
+      have hix : i ∈ vzτ G a b c x := hsub (by rw [hi]; exact mem_singleton_self i)
+      refine ⟨{i}, vz_L_mem.2 ⟨vz_A_mem.2 ⟨by simp [hm], fun x' hx' => ?_⟩, .inr ?_⟩,
+        by rw [hi]⟩
+      · rw [hW, mem_singleton] at hx'
+        subst hx'
+        exact ⟨i, mem_inter.2 ⟨mem_singleton_self i, hix⟩⟩
+      · rw [hi]; simp
+  refine ⟨hsub, h2, fun s => ⟨fun hs => ?_, ?_⟩⟩
+  · obtain ⟨hA, hL⟩ := vz_L_mem.1 hs
+    obtain ⟨hc, -⟩ := vz_A_mem.1 hA
+    rw [hm] at hc
+    obtain ⟨e, rfl⟩ := card_eq_one.1 hc
+    rcases hL with hU | ⟨i, hi⟩
+    · rw [hU] at h2; simp at h2
+    · rw [mem_inter, mem_singleton] at hi
+      obtain ⟨rfl, hi⟩ := hi
+      exact ⟨i, hi, rfl⟩
+  · rintro ⟨e, he, rfl⟩
+    refine vz_L_mem.2 ⟨vz_A_mem.2 ⟨by simp [hm], fun x' hx' => ?_⟩, .inr ⟨e, by simp [he]⟩⟩
+    rw [hW, mem_singleton] at hx'
+    subst hx'
+    exact ⟨e, mem_inter.2 ⟨mem_singleton_self e, hsub he⟩⟩
+
+include hG hN hdom in
+lemma vz_bad2 {y : β} {p q : α} {e f g : Fin 3} (hW : W y = {p, q})
+    (hp : vzτ G a b c p = {e}) (hq : vzτ G a b c q = {f}) (hef : e ≠ f) (hge : g ≠ e)
+    (hgf : g ≠ f) (hg : g ∈ vzU G H W a b c y) (hadj : G.Adj (vzv a b c g) p) : False := by
+  obtain ⟨rfl, he2, hg2⟩ := vz_T3 hG hN hp hge hadj.symm
+  have hf2 : f = 2 := f3_third e f g hef hge hgf he2 hg2
+  subst hf2
+  have hqc : q = vzv a b c 2 := vz_T2 hG hN hq
+  obtain ⟨u, hu, hτu⟩ := vz_T4 hG hN hge hadj
+  obtain ⟨x, hx, hux⟩ := vz_D3a hdom hg hτu
+  rw [hW, mem_insert, mem_singleton] at hx
+  rcases hx with rfl | rfl
+  · exact hu (vz_T3 hG hN hτu hge.symm hux).1
+  · rw [hqc] at hux
+    exact hu (vz_T3 hG hN hτu hgf.symm hux).1
+
+include hG hN hdom in
+lemma vz_ns2 {y : β} (hns : ¬ vzStatic G H W a b c y) (hm : (W y).card = 2) :
+    2 ≤ (vzU G H W a b c y).card ∧
+      (∀ i, i ∉ vzU G H W a b c y → ∃ p ∈ W y, vzτ G a b c p = {i}) ∧
+      ∀ s, s ∈ vzL G H W a b c y ↔ ∃ d ∈ vzU G H W a b c y, s = univ.erase d := by
+  obtain ⟨p, q, hpq, hW⟩ := card_eq_two.1 hm
+  have hpW : p ∈ W y := by rw [hW]; simp
+  have hqW : q ∈ W y := by rw [hW]; simp
+  have hA : ∀ d, d ∈ vzU G H W a b c y → univ.erase d ∈ vzA G W a b c y := by
+    intro d hd
+    refine vz_A_mem.2 ⟨by rw [hm, f3_erase_card]; rfl, fun x hx => ?_⟩
+    exact f3_meet _ d (vz_tau_ne hG hN x) (vz_U_W hd hx)
+  have hP : ∀ d, d ∈ vzU G H W a b c y ∨ vzτ G a b c p = {d} ∨ vzτ G a b c q = {d} := by
+    intro d
+    by_contra hcon
+    push Not at hcon
+    obtain ⟨hdU, hdp, hdq⟩ := hcon
+    apply hns
+    have hsub : vzU G H W a b c y ⊆ univ.erase d := fun i hi =>
+      mem_erase.2 ⟨fun e => hdU (e ▸ hi), mem_univ i⟩
+    refine ⟨univ.erase d, vz_L_mem.2 ⟨vz_A_mem.2 ⟨by rw [hm, f3_erase_card]; rfl,
+      fun x hx => ?_⟩, ?_⟩, hsub⟩
+    · rw [hW, mem_insert, mem_singleton] at hx
+      rcases hx with rfl | rfl
+      · exact f3_meet _ d (vz_tau_ne hG hN x) hdp
+      · exact f3_meet _ d (vz_tau_ne hG hN x) hdq
+    · by_cases hU : vzU G H W a b c y = ∅
+      · exact .inl hU
+      · obtain ⟨i, hi⟩ := nonempty_iff_ne_empty.2 hU
+        exact .inr ⟨i, mem_inter.2 ⟨hsub hi, hi⟩⟩
+  have h2 : 2 ≤ (vzU G H W a b c y).card := by
+    by_contra hlt
+    obtain ⟨d1, d2, h12, h1, h2⟩ := f3_le1 (vzU G H W a b c y) (by omega)
+    have key : ∀ (p q : α) (e f : Fin 3), W y = {p, q} → vzτ G a b c p = {e} →
+        vzτ G a b c q = {f} → e ≠ f → (∀ d, d ∈ vzU G H W a b c y ∨ vzτ G a b c p = {d} ∨
+          vzτ G a b c q = {d}) → False := by
+      intro p q e f hW' hp hq hef hP'
+      obtain ⟨g, hge, hgf⟩ := f3_exists_third e f
+      have hg : g ∈ vzU G H W a b c y := by
+        rcases hP' g with h | h | h
+        · exact h
+        · exact (hge (singleton_inj.1 (h.symm.trans hp))).elim
+        · exact (hgf (singleton_inj.1 (h.symm.trans hq))).elim
+      obtain ⟨x, hx, hadj⟩ := vz_D3a hdom hg (vz_tau_v hG hN g)
+      rw [hW', mem_insert, mem_singleton] at hx
+      rcases hx with rfl | rfl
+      · exact vz_bad2 hG hN hdom hW' hp hq hef hge hgf hg hadj
+      · rw [pair_comm] at hW'
+        exact vz_bad2 hG hN hdom hW' hq hp hef.symm hgf hge hg hadj
+    rcases hP d1 with h | hp1 | hq1
+    · exact h1 h
+    · rcases hP d2 with h | hp2 | hq2
+      · exact h2 h
+      · exact h12 (singleton_inj.1 (hp1.symm.trans hp2))
+      · exact key p q d1 d2 hW hp1 hq2 h12 hP
+    · rcases hP d2 with h | hp2 | hq2
+      · exact h2 h
+      · exact key p q d2 d1 hW hp2 hq1 h12.symm hP
+      · exact h12 (singleton_inj.1 (hq1.symm.trans hq2))
+  refine ⟨h2, fun i hi => ?_, fun s => ⟨fun hs => ?_, ?_⟩⟩
+  · rcases hP i with h | h | h
+    · exact (hi h).elim
+    · exact ⟨p, hpW, h⟩
+    · exact ⟨q, hqW, h⟩
+  · obtain ⟨hAs, -⟩ := vz_L_mem.1 hs
+    obtain ⟨hc, hmeet⟩ := vz_A_mem.1 hAs
+    rw [hm] at hc
+    obtain ⟨d, rfl⟩ := f3_card2 s hc
+    refine ⟨d, ?_, rfl⟩
+    rcases hP d with h | h | h
+    · exact h
+    · have := hmeet p hpW
+      rw [h] at this
+      simp at this
+    · have := hmeet q hqW
+      rw [h] at this
+      simp at this
+  · rintro ⟨d, hd, rfl⟩
+    exact vz_L_mem.2 ⟨hA d hd, .inr (f3_meet2 _ d h2)⟩
+
+
+include hG hN hdom in
+lemma vz_ns {y : β} (hns : ¬ vzStatic G H W a b c y) :
+    2 ≤ (vzU G H W a b c y).card ∧
+      (((W y).card = 1 ∧ ∀ s, s ∈ vzL G H W a b c y ↔ ∃ e ∈ vzU G H W a b c y, s = {e}) ∨
+       ((W y).card = 2 ∧ ∀ s, s ∈ vzL G H W a b c y ↔
+          ∃ d ∈ vzU G H W a b c y, s = univ.erase d)) := by
+  obtain ⟨h1, h2⟩ := vz_ns_size hG hN hdom hns
+  rcases Nat.lt_or_ge (W y).card 2 with hm | hm
+  · obtain ⟨x, hx⟩ := card_eq_one.1 (by omega : (W y).card = 1)
+    obtain ⟨-, hU, hL⟩ := vz_ns1 hG hN hdom hns hx
+    exact ⟨hU, .inl ⟨by omega, hL⟩⟩
+  · obtain ⟨hU, -, hL⟩ := vz_ns2 hG hN hdom hns (by omega)
+    exact ⟨hU, .inr ⟨by omega, hL⟩⟩
+
+include hG hN hdom in
+lemma vz_pair {y y' : β} (hy : ¬ vzStatic G H W a b c y) (hy' : ¬ vzStatic G H W a b c y')
+    (h : ¬ ((W y).card = 1 ∧ (W y').card = 1)) :
+    ∃ s ∈ vzL G H W a b c y, ∃ s' ∈ vzL G H W a b c y',
+      vzU G H W a b c y ∪ vzU G H W a b c y' ⊆ s ∪ s' := by
+  obtain ⟨hU, hc⟩ := vz_ns hG hN hdom hy
+  obtain ⟨hU', hc'⟩ := vz_ns hG hN hdom hy'
+  rcases hc with ⟨hm, hL⟩ | ⟨hm, hL⟩ <;> rcases hc' with ⟨hm', hL'⟩ | ⟨hm', hL'⟩
+  · exact (h ⟨hm, hm'⟩).elim
+  · obtain ⟨e, he⟩ := f3_inter _ _ hU hU'
+    rw [mem_inter] at he
+    refine ⟨{e}, (hL _).2 ⟨e, he.1, rfl⟩, univ.erase e, (hL' _).2 ⟨e, he.2, rfl⟩, ?_⟩
+    rw [f3_cup1 e]; exact subset_univ _
+  · obtain ⟨e, he⟩ := f3_inter _ _ hU hU'
+    rw [mem_inter] at he
+    refine ⟨univ.erase e, (hL _).2 ⟨e, he.1, rfl⟩, {e}, (hL' _).2 ⟨e, he.2, rfl⟩, ?_⟩
+    rw [union_comm (univ.erase e), f3_cup1 e]; exact subset_univ _
+  · obtain ⟨d, hd⟩ := card_pos.1 (by omega : 0 < (vzU G H W a b c y).card)
+    obtain ⟨d', hd', hdd⟩ := exists_mem_ne (by omega : 1 < (vzU G H W a b c y').card) d
+    refine ⟨univ.erase d, (hL _).2 ⟨d, hd, rfl⟩, univ.erase d', (hL' _).2 ⟨d', hd', rfl⟩, ?_⟩
+    rw [f3_cup2 d d' hdd.symm]; exact subset_univ _
+
+include hG hN hdom in
+lemma vz_pair11 {y y' : β} (hy : ¬ vzStatic G H W a b c y) (hy' : ¬ vzStatic G H W a b c y')
+    (hm : (W y).card = 1) (hm' : (W y').card = 1)
+    (hUU : vzU G H W a b c y' = vzU G H W a b c y) (h2 : (vzU G H W a b c y).card = 2) :
+    ∃ s ∈ vzL G H W a b c y, ∃ s' ∈ vzL G H W a b c y',
+      vzU G H W a b c y ∪ vzU G H W a b c y' ⊆ s ∪ s' := by
+  obtain ⟨-, hc⟩ := vz_ns hG hN hdom hy
+  obtain ⟨-, hc'⟩ := vz_ns hG hN hdom hy'
+  obtain ⟨-, hL⟩ := hc.resolve_right (fun h => by omega)
+  obtain ⟨-, hL'⟩ := hc'.resolve_right (fun h => by omega)
+  obtain ⟨e, f, hef, hU⟩ := card_eq_two.1 h2
+  refine ⟨{e}, (hL _).2 ⟨e, by simp [hU], rfl⟩, {f}, (hL' _).2 ⟨f, by simp [hUU, hU], rfl⟩, ?_⟩
+  rw [hUU, union_self, hU]
+  intro i hi
+  simp at hi
+  simp [hi]
+
+include hG hN hdom in
+lemma vz_adapt1 {y y' : β} (hy : ¬ vzStatic G H W a b c y) (hm : (W y).card = 1)
+    (h : ∀ s' ∈ vzL G H W a b c y', (vzU G H W a b c y \ s').card ≤ 1) :
+    ∀ s' ∈ vzL G H W a b c y', ∃ s ∈ vzL G H W a b c y, vzU G H W a b c y ⊆ s ∪ s' := by
+  intro s' hs'
+  obtain ⟨hU, hc⟩ := vz_ns hG hN hdom hy
+  obtain ⟨-, hL⟩ := hc.resolve_right (fun h => by omega)
+  obtain ⟨e, he, hall⟩ : ∃ e ∈ vzU G H W a b c y,
+      ∀ i ∈ vzU G H W a b c y, i ∉ s' → i = e := by
+    by_cases hne : (vzU G H W a b c y \ s').Nonempty
+    · obtain ⟨e, he⟩ := hne
+      refine ⟨e, (mem_sdiff.1 he).1, fun i hi his => ?_⟩
+      exact card_le_one.1 (h s' hs') i (mem_sdiff.2 ⟨hi, his⟩) e he
+    · obtain ⟨e, he⟩ := card_pos.1 (by omega : 0 < (vzU G H W a b c y).card)
+      refine ⟨e, he, fun i hi his => (hne ⟨i, mem_sdiff.2 ⟨hi, his⟩⟩).elim⟩
+  refine ⟨{e}, (hL _).2 ⟨e, he, rfl⟩, fun i hi => ?_⟩
+  by_cases his : i ∈ s'
+  · exact mem_union_right _ his
+  · rw [hall i hi his]; exact mem_union_left _ (mem_singleton_self e)
+
+include hG hN hdom in
+lemma vz_adapt2 {y y' : β} (hy : ¬ vzStatic G H W a b c y) (hm : (W y).card = 2)
+    (h : ∀ s' ∈ vzL G H W a b c y', (s' ∩ vzU G H W a b c y).Nonempty) :
+    ∀ s' ∈ vzL G H W a b c y', ∃ s ∈ vzL G H W a b c y, vzU G H W a b c y ⊆ s ∪ s' := by
+  intro s' hs'
+  obtain ⟨hU, hc⟩ := vz_ns hG hN hdom hy
+  obtain ⟨-, hL⟩ := hc.resolve_left (fun h => by omega)
+  obtain ⟨d, hd⟩ := h s' hs'
+  rw [mem_inter] at hd
+  refine ⟨univ.erase d, (hL _).2 ⟨d, hd.2, rfl⟩, fun i hi => ?_⟩
+  by_cases hid : i = d
+  · rw [hid]; exact mem_union_right _ hd.1
+  · exact mem_union_left _ (mem_erase.2 ⟨hid, mem_univ i⟩)
+
+lemma vz_nlate {y y' : β} (hy : ¬ vzStatic G H W a b c y) (hadj : H.Adj y y')
+    (hl : vzLate G H W a b c y') :
+    (W y').card = 1 ∧ vzU G H W a b c y' = univ ∧ (W y).card ≤ 1 := by
+  rcases hl.2 with ⟨h1, h2, h3⟩ | ⟨-, -, -, h4⟩
+  · exact ⟨h1, h2, h3 y hadj.symm⟩
+  · exact (hy (h4 y hadj.symm)).elim
+
+include hG hN hdom in
+lemma vz_late_noI {y : β} (hl : vzLate G H W a b c y) (j : Fin 3) : vzv a b c j ∉ W y := by
+  intro hj
+  rcases hl.2 with ⟨h1, h2, -⟩ | ⟨-, h4, -, -⟩
+  · obtain ⟨x, hx⟩ := card_eq_one.1 h1
+    obtain ⟨hsub, -, -⟩ := vz_ns1 hG hN hdom hl.1 hx
+    rw [hx, mem_singleton] at hj
+    rw [h2, ← hj, vz_tau_v hG hN] at hsub
+    have := card_le_card hsub
+    simp at this
+  · have := h4 _ hj
+    fin_cases j <;> simp_all [vzv]
+
+include hG hN hdom in
+lemma vz_m1_eq {y : β} {z : α} (hns : ¬ vzStatic G H W a b c y) (hm : (W y).card = 1)
+    (hz : z ∈ W y) : W y = {z} ∧ vzU G H W a b c y ⊆ vzτ G a b c z := by
+  obtain ⟨x, hx⟩ := card_eq_one.1 hm
+  have : z = x := by rw [hx] at hz; exact mem_singleton.1 hz
+  subst this
+  exact ⟨hx, (vz_ns1 hG hN hdom hns hx).1⟩
+
+include hG hN hdom in
+lemma vz_exists_good {y : β} (hns : ¬ vzStatic G H W a b c y) (hnl : ¬ vzLate G H W a b c y) :
+    ∃ y', vzGood G H W a b c y y' := by
+  obtain ⟨hU2, hc⟩ := vz_ns hG hN hdom hns
+  have hU3 : (vzU G H W a b c y).card ≤ 3 := by
+    simpa using card_le_univ (vzU G H W a b c y)
+  have hk2 : ∀ y', ¬ vzLate G H W a b c y' → vzk G H W a b c y' ≠ 2 :=
+    fun y' h e => h (vz_k2.1 e)
+  have hk1 : ∀ y', vzk G H W a b c y' = 1 → ¬ vzStatic G H W a b c y' :=
+    fun y' h => (vz_k1.1 h).1
+  rcases hc with ⟨hm, hL⟩ | ⟨hm, hL⟩
+  · obtain ⟨x, hx⟩ := card_eq_one.1 hm
+    rcases Nat.lt_or_ge (vzU G H W a b c y).card 3 with h2 | h3
+    · obtain ⟨k, hk⟩ := f3_card2 (vzU G H W a b c y) (by omega)
+      obtain ⟨y', hadj, z, hz, hτz⟩ := vz_zlem hG hN hdom k x
+        (fun i hi => by rw [hk]; exact mem_erase.2 ⟨hi, mem_univ i⟩)
+        (fun x' hx' => by rw [hx] at hx'; exact .inl (mem_singleton.1 hx'))
+      rw [← hk] at hτz
+      have hsame : ¬ vzStatic G H W a b c y' → (W y').card = 1 →
+          vzU G H W a b c y' = vzU G H W a b c y := by
+        intro hns' hm'
+        have hsub := (vz_m1_eq hG hN hdom hns' hm' hz).2
+        rw [hτz] at hsub
+        have h5 := (vz_ns hG hN hdom hns').1
+        have h6 : (vzU G H W a b c y).card ≤ (vzU G H W a b c y').card := by omega
+        exact eq_of_subset_of_card_le hsub h6
+      refine ⟨y', hadj, hk2 y' fun hl => ?_, vz_adapt1 hG hN hdom hns hm fun s' hs' => ?_,
+        fun h1 => ?_⟩
+      · obtain ⟨h1, h2', -⟩ := vz_nlate hns hadj hl
+        have := hsame hl.1 h1
+        rw [h2'] at this
+        rw [← this] at h2
+        simp at h2
+      · obtain ⟨-, hmeet⟩ := vz_A_mem.1 (vz_L_mem.1 hs').1
+        have := hmeet z hz
+        rw [hτz] at this
+        exact f3_diff _ _ (by omega) this
+      · by_cases hm' : (W y').card = 1
+        · exact vz_pair11 hG hN hdom hns (hk1 y' h1) hm hm' (hsame (hk1 y' h1) hm') (by omega)
+        · exact vz_pair hG hN hdom hns (hk1 y' h1) fun h => hm' h.2
+    · have hUu : vzU G H W a b c y = univ := eq_univ_of_card _ (by simp; omega)
+      obtain ⟨y', hadj, hbig⟩ : ∃ y', H.Adj y y' ∧ 1 < (W y').card := by
+        by_contra hcon
+        push Not at hcon
+        exact hnl ⟨hns, .inl ⟨hm, hUu, hcon⟩⟩
+      refine ⟨y', hadj, hk2 y' fun hl => ?_, vz_adapt1 hG hN hdom hns hm fun s' hs' => ?_,
+        fun h1 => vz_pair hG hN hdom hns (hk1 y' h1) fun h => by omega⟩
+      · have := (vz_nlate hns hadj hl).1; omega
+      · obtain ⟨hcard, -⟩ := vz_A_mem.1 (vz_L_mem.1 hs').1
+        rw [hUu]
+        exact f3_diff_univ _ (by omega)
+  · rcases Nat.lt_or_ge (vzU G H W a b c y).card 3 with h2 | h3
+    · obtain ⟨i, hi⟩ := f3_card2 (vzU G H W a b c y) (by omega)
+      have hiU : i ∉ vzU G H W a b c y := by rw [hi]; simp
+      by_cases hI : ∃ j, vzv a b c j ∈ W y
+      · obtain ⟨j, hj⟩ := hI
+        have hji : j = i := by
+          by_contra hne
+          have hjU : j ∈ vzU G H W a b c y := by rw [hi]; exact mem_erase.2 ⟨hne, mem_univ j⟩
+          exact vz_U_W hjU hj (vz_tau_v hG hN j)
+        subst hji
+        obtain ⟨p, q, hpq, hW⟩ := card_eq_two.1 hm
+        obtain ⟨u, hu⟩ : ∃ u, ∀ x ∈ W y, x = u ∨ x = vzv a b c j := by
+          rw [hW, mem_insert, mem_singleton] at hj
+          rcases hj with hj | hj
+          · exact ⟨q, fun x hx => by
+              rw [hW, mem_insert, mem_singleton] at hx
+              rcases hx with rfl | rfl
+              · exact .inr hj.symm
+              · exact .inl rfl⟩
+          · exact ⟨p, fun x hx => by
+              rw [hW, mem_insert, mem_singleton] at hx
+              rcases hx with rfl | rfl
+              · exact .inl rfl
+              · exact .inr hj.symm⟩
+        obtain ⟨y', hadj, z, hz, hτz⟩ := vz_zlem hG hN hdom j u
+          (fun l hl => by rw [hi]; exact mem_erase.2 ⟨hl, mem_univ l⟩) hu
+        rw [← hi] at hτz
+        refine ⟨y', hadj, hk2 y' fun hl => ?_, vz_adapt2 hG hN hdom hns hm fun s' hs' => ?_,
+          fun h1 => vz_pair hG hN hdom hns (hk1 y' h1) fun h => by omega⟩
+        · have := (vz_nlate hns hadj hl).2.2; omega
+        · obtain ⟨-, hmeet⟩ := vz_A_mem.1 (vz_L_mem.1 hs').1
+          have := hmeet z hz
+          rwa [hτz] at this
+      · push Not at hI
+        obtain ⟨y', hadj, hns'⟩ : ∃ y', H.Adj y y' ∧ ¬ vzStatic G H W a b c y' := by
+          by_contra hcon
+          push Not at hcon
+          refine hnl ⟨hns, .inr ⟨hm, fun x hx => ⟨?_, ?_, ?_⟩, by omega, hcon⟩⟩
+          · rintro rfl; exact hI 0 hx
+          · rintro rfl; exact hI 1 hx
+          · rintro rfl; exact hI 2 hx
+        obtain ⟨p, hp, hτp⟩ := (vz_ns2 hG hN hdom hns hm).2.1 i hiU
+        have hiU' : i ∉ vzU G H W a b c y' := fun h =>
+          vz_U_mem.1 h y (.inr hadj.symm) p hp hτp
+        have hsub : vzU G H W a b c y' ⊆ vzU G H W a b c y := fun e he => by
+          rw [hi]
+          exact mem_erase.2 ⟨fun h => hiU' (h ▸ he), mem_univ e⟩
+        obtain ⟨hU2', hc'⟩ := vz_ns hG hN hdom hns'
+        have h6 : (vzU G H W a b c y).card ≤ (vzU G H W a b c y').card := by omega
+        have hUU : vzU G H W a b c y' = vzU G H W a b c y := eq_of_subset_of_card_le hsub h6
+        refine ⟨y', hadj, hk2 y' fun hl => ?_, vz_adapt2 hG hN hdom hns hm fun s' hs' => ?_,
+          fun h1 => vz_pair hG hN hdom hns (hk1 y' h1) fun h => by omega⟩
+        · have := (vz_nlate hns hadj hl).2.2; omega
+        · rcases hc' with ⟨-, hL'⟩ | ⟨-, hL'⟩
+          · obtain ⟨e, he, rfl⟩ := (hL' s').1 hs'
+            exact ⟨e, mem_inter.2 ⟨mem_singleton_self e, hUU ▸ he⟩⟩
+          · obtain ⟨d, -, rfl⟩ := (hL' s').1 hs'
+            exact f3_meet2 _ d (by omega)
+    · have hUu : vzU G H W a b c y = univ := eq_univ_of_card _ (by simp; omega)
+      obtain ⟨y', hadj, hne⟩ := vz_D3c hG hN hdom (y := y) (by omega)
+      refine ⟨y', hadj, hk2 y' fun hl => ?_, vz_adapt2 hG hN hdom hns hm fun s' hs' => ?_,
+        fun h1 => vz_pair hG hN hdom hns (hk1 y' h1) fun h => by omega⟩
+      · have := (vz_nlate hns hadj hl).2.2; omega
+      · obtain ⟨hcard, -⟩ := vz_A_mem.1 (vz_L_mem.1 hs').1
+        have : 0 < s'.card := by
+          rw [hcard]
+          have := card_pos.2 hne
+          omega
+        rw [hUu, inter_univ]
+        exact card_pos.1 this
+
+
+include hG hN hdom in
+lemma vz_late_ok {y : β} (hl : vzLate G H W a b c y) (C : β → Finset (Fin 3))
+    (hC : ∀ y', vzk G H W a b c y' ≠ 2 → C y' ∈ vzL G H W a b c y') :
+    ∃ s : Finset (Fin 3), s.card ≤ (W y).card ∧
+      (∀ i, i ∈ s ∨ ∃ y', H.Adj y y' ∧ vzk G H W a b c y' ≠ 2 ∧ i ∈ C y') ∧
+      (s ∈ vzL G H W a b c y ∨ ∀ y', H.Adj y y' → ∀ i,
+        i ∈ s ∨ i ∈ C y' ∨ ∃ y'', H.Adj y' y'' ∧ vzk G H W a b c y'' ≠ 2 ∧ i ∈ C y'') := by
+  have hns := hl.1
+  have hk2 : ∀ y', ¬ vzLate G H W a b c y' → vzk G H W a b c y' ≠ 2 :=
+    fun y' h e => h (vz_k2.1 e)
+  rcases hl.2 with ⟨hm, hUu, hnb⟩ | ⟨hm, -, hU2, hall⟩
+  · obtain ⟨x, hx⟩ := card_eq_one.1 hm
+    have hxW : x ∈ W y := by rw [hx]; exact mem_singleton_self x
+    have hye : ∀ e : Fin 3, ∃ y', H.Adj y y' ∧ vzk G H W a b c y' ≠ 2 ∧
+        ∃ c', C y' = {c'} ∧ c' ≠ e := by
+      intro e
+      obtain ⟨y', hadj, z, hz, hτz⟩ := vz_zlem hG hN hdom e x
+        (fun i _ => by rw [hUu]; exact mem_univ i)
+        (fun x' hx' => by rw [hx] at hx'; exact .inl (mem_singleton.1 hx'))
+      have hm' : (W y').card = 1 := le_antisymm (hnb y' hadj) (card_pos.2 ⟨z, hz⟩)
+      have hk : vzk G H W a b c y' ≠ 2 := hk2 y' fun hl' => by
+        have h1 := (vz_nlate hns hadj hl').2.1
+        have h2 := (vz_m1_eq hG hN hdom hl'.1 hm' hz).2
+        rw [h1, hτz] at h2
+        have := card_le_card h2
+        rw [f3_erase_card] at this
+        simp at this
+      obtain ⟨hcard, hmeet⟩ := vz_A_mem.1 (vz_L_mem.1 (hC y' hk)).1
+      rw [hm'] at hcard
+      obtain ⟨c', hc'⟩ := card_eq_one.1 hcard
+      refine ⟨y', hadj, hk, c', hc', fun hce => ?_⟩
+      have := hmeet z hz
+      rw [hc', hτz, hce] at this
+      simp at this
+    choose yy hadj hk cc hcc hne using hye
+    obtain ⟨d, hd⟩ := f3_pick (cc 0) (cc 1) (cc 2) (hne 0) (hne 1) (hne 2)
+    refine ⟨{d}, by rw [hm]; simp, fun i => ?_, .inl ?_⟩
+    · have hcov : ∀ e, cc e = i → ∃ y', H.Adj y y' ∧ vzk G H W a b c y' ≠ 2 ∧ i ∈ C y' :=
+        fun e he => ⟨yy e, hadj e, hk e, by rw [hcc e, he]; exact mem_singleton_self i⟩
+      rcases hd i with h | h | h | h
+      · exact .inl (by rw [h]; exact mem_singleton_self d)
+      · exact .inr (hcov 0 h)
+      · exact .inr (hcov 1 h)
+      · exact .inr (hcov 2 h)
+    · obtain ⟨-, -, hL⟩ := vz_ns1 hG hN hdom hns hx
+      exact (hL _).2 ⟨d, by rw [hUu]; exact mem_univ d, rfl⟩
+  · obtain ⟨i, hi⟩ := f3_card2 (vzU G H W a b c y) hU2
+    have hL := ((vz_ns2 hG hN hdom hns hm).2.2)
+    have hstat : ∀ y', H.Adj y y' → vzk G H W a b c y' ≠ 2 := fun y' hadj e => by
+      have := vz_k0.2 (hall y' hadj)
+      rw [this] at e
+      exact absurd e (by decide)
+    by_cases hα : ∃ y', H.Adj y y' ∧ ∃ d ∈ C y', d ≠ i
+    · obtain ⟨y', hadj, d, hd, hdi⟩ := hα
+      refine ⟨univ.erase d, by rw [hm, f3_erase_card], fun j => ?_, .inl ?_⟩
+      · by_cases hjd : j = d
+        · exact .inr ⟨y', hadj, hstat y' hadj, hjd ▸ hd⟩
+        · exact .inl (mem_erase.2 ⟨hjd, mem_univ j⟩)
+      · exact (hL _).2 ⟨d, by rw [hi]; exact mem_erase.2 ⟨hdi, mem_univ d⟩, rfl⟩
+    · push Not at hα
+      refine ⟨univ.erase i, by rw [hm, f3_erase_card], fun j => ?_, .inr fun y' hadj j => ?_⟩
+      · by_cases hji : j = i
+        · subst hji
+          obtain ⟨y', hadj, hne⟩ := vz_D3c hG hN hdom (y := y) (by omega)
+          obtain ⟨hcard, -⟩ := vz_A_mem.1 (vz_L_mem.1 (hC y' (hstat y' hadj))).1
+          have : 0 < (C y').card := by
+            rw [hcard]
+            have := card_pos.2 hne
+            omega
+          obtain ⟨d, hd⟩ := card_pos.1 this
+          exact .inr ⟨y', hadj, hstat y' hadj, hα y' hadj d hd ▸ hd⟩
+        · exact .inl (mem_erase.2 ⟨hji, mem_univ j⟩)
+      · by_cases hji : j = i
+        · subst hji
+          by_cases hne : (C y').Nonempty
+          · obtain ⟨d, hd⟩ := hne
+            exact .inr (.inl (hα y' hadj d hd ▸ hd))
+          · rw [not_nonempty_iff_eq_empty] at hne
+            obtain ⟨hcard, -⟩ := vz_A_mem.1 (vz_L_mem.1 (hC y' (hstat y' hadj))).1
+            rw [hne, card_empty] at hcard
+            have hW0 : W y' = ∅ := card_eq_zero.1 (by omega)
+            rcases hdom y' (vzv a b c j) with h | ⟨x', hx', -⟩ | ⟨y'', hadj'', h⟩
+            · rw [hW0] at h; simp at h
+            · rw [hW0] at hx'; simp at hx'
+            · have hk'' : vzk G H W a b c y'' ≠ 2 := hk2 y'' fun hl'' =>
+                vz_late_noI hG hN hdom hl'' j h
+              obtain ⟨-, hmeet⟩ := vz_A_mem.1 (vz_L_mem.1 (hC y'' hk'')).1
+              have := hmeet _ h
+              rw [vz_tau_v hG hN] at this
+              obtain ⟨d, hd⟩ := this
+              rw [mem_inter, mem_singleton] at hd
+              exact .inr (.inr ⟨y'', hadj'', hk'', hd.2 ▸ hd.1⟩)
+        · exact .inl (mem_erase.2 ⟨hji, mem_univ j⟩)
+
+end
+
+theorem vz_lemC : ∀ {α β : Type} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+    (G : SimpleGraph α) (H : SimpleGraph β) (W : β → Finset α),
+    G.dominationNumber = 3 →
+    (∃ a b c : α, ∀ x, (x = a ∨ G.Adj x a ∨ x = b ∨ G.Adj x b) ↔ x ≠ c) →
+    (∀ y x, x ∈ W y ∨ (∃ x' ∈ W y, G.Adj x x') ∨ ∃ y', H.Adj y y' ∧ x ∈ W y') →
+    ∃ (L : β → Finset (Finset (Fin 3))) (U : β → Finset (Fin 3)) (k : β → Fin 3) (w : β → β),
+      (∀ y, ∀ s ∈ L y, s.card ≤ (W y).card) ∧
+      (∀ y i, i ∉ U y → ∃ y', (y' = y ∨ H.Adj y y') ∧ ∀ s ∈ L y', i ∈ s) ∧
+      (∀ y, k y = 0 → ∃ s ∈ L y, U y ⊆ s) ∧
+      (∀ y, k y = 1 → H.Adj y (w y) ∧ k (w y) ≠ 2 ∧ (∀ s' ∈ L (w y), ∃ s ∈ L y, U y ⊆ s ∪ s') ∧
+        (k (w y) = 1 → ∃ s ∈ L y, ∃ s' ∈ L (w y), U y ∪ U (w y) ⊆ s ∪ s')) ∧
+      (∀ y, k y = 2 → ∀ C : β → Finset (Fin 3), (∀ y', k y' ≠ 2 → C y' ∈ L y') →
+        ∃ s : Finset (Fin 3), s.card ≤ (W y).card ∧
+          (∀ i, i ∈ s ∨ ∃ y', H.Adj y y' ∧ k y' ≠ 2 ∧ i ∈ C y') ∧
+          (s ∈ L y ∨ ∀ y', H.Adj y y' → ∀ i,
+            i ∈ s ∨ i ∈ C y' ∨ ∃ y'', H.Adj y' y'' ∧ k y'' ≠ 2 ∧ i ∈ C y'')) := by
+  intro α β _ _ _ _ G H W hG ⟨a, b, c, hN⟩ hdom
+  refine ⟨vzL G H W a b c, vzU G H W a b c, vzk G H W a b c, vzw G H W a b c,
+    fun y s hs => ?_, fun y i hi => ?_, fun y hy => vz_k0.1 hy, fun y hy => ?_,
+    fun y hy C hC => vz_late_ok hG hN hdom (vz_k2.1 hy) C hC⟩
+  · obtain ⟨hc, -⟩ := vz_A_mem.1 (vz_L_mem.1 hs).1
+    rw [hc]
+    exact min_le_left _ _
+  · rw [vz_U_mem] at hi
+    push Not at hi
+    obtain ⟨y', hy', x, hx, hτ⟩ := hi
+    refine ⟨y', hy', fun s hs => ?_⟩
+    obtain ⟨-, hmeet⟩ := vz_A_mem.1 (vz_L_mem.1 hs).1
+    obtain ⟨d, hd⟩ := hmeet x hx
+    rw [hτ, mem_inter, mem_singleton] at hd
+    exact hd.2 ▸ hd.1
+  · obtain ⟨hns, hnl⟩ := vz_k1.1 hy
+    have hex := vz_exists_good hG hN hdom hns hnl
+    have hw : vzw G H W a b c y = hex.choose := by simp [vzw, hex]
+    rw [hw]
+    exact hex.choose_spec
+
+end OMA
+
+theorem solution : VzSunB.SH2 :=
+  OMA.vz_lemC
+end ChildH2
+
+theorem vizingNormalFormInequalityProof : VzSunA.SH2 :=
+  VzSunB.main ChildH1.solution ChildH2.solution
+
+
+theorem vz_sun : VzSunTarget :=
+  VzSunA.main
+    vizingNormalFormProof vizingNormalFormInequalityProof
+
+
+end SmallDomination
+
+open SmallDomination SimpleGraph
 
 theorem OMA.solution : OMA.R_VizingConjecture_vizing_conjecture_R2_H2_R2.H1 := by
-  intro α β _ _ _ _ G H hGadj _ h3 _
-  by_cases h2 : 2 ≤ G.dominationNumber
-  · exact OMA.VizingLe3.vizing_of_two_le_le_three G H h2 h3
-  · by_cases h0 : G.dominationNumber = 0
-    · simp [h0]
-    · have h1 : G.dominationNumber = 1 := by omega
-      rw [h1, one_mul]
-      obtain ⟨a, _, _⟩ := hGadj
-      obtain ⟨D, hD, hDcard⟩ := SimpleGraph.exists_isNDominatingSet_dominationNumber (G □ H)
-      refine le_trans (SimpleGraph.dominationNumber_le_of_isDominating H (D.image Prod.snd) ?_) ?_
-      · intro h
-        rcases hD (a, h) with hm | ⟨⟨x, h1⟩, hx, hadj⟩
-        · exact Or.inl (Finset.mem_coe.mpr (Finset.mem_image_of_mem Prod.snd (Finset.mem_coe.mp hm)))
-        · rw [SimpleGraph.boxProd_adj] at hadj
-          rcases hadj with ⟨_, heq⟩ | ⟨hh, _⟩
-          · dsimp only at heq
-            subst heq
-            exact Or.inl (Finset.mem_coe.mpr (Finset.mem_image_of_mem Prod.snd (Finset.mem_coe.mp hx)))
-          · exact Or.inr ⟨h1, Finset.mem_coe.mpr (Finset.mem_image_of_mem Prod.snd (Finset.mem_coe.mp hx)), hh⟩
-      · exact Finset.card_image_le.trans (le_of_eq hDcard)
+  classical
+  intro α β _ _ _ _ G H hedge _ hhi _
+  rcases (show G.dominationNumber ≤ 1 ∨ G.dominationNumber = 2 ∨ G.dominationNumber = 3
+    by omega) with h | h | h
+  · obtain ⟨x, _, _⟩ := hedge
+    obtain ⟨D, hD, hc⟩ := exists_isNDominatingSet_dominationNumber (G □ H)
+    have hproj : H.dominationNumber ≤ (G □ H).dominationNumber := by
+      refine le_trans (dominationNumber_le_of_isDominating H (D.image Prod.snd) ?_)
+        (Finset.card_image_le.trans (le_of_eq hc))
+      intro y
+      rcases hD (x, y) with hxy | ⟨⟨u,v⟩, huv, hadj⟩
+      · exact Or.inl (Finset.mem_image_of_mem Prod.snd (Finset.mem_coe.mp hxy))
+      · have hv : v ∈ D.image Prod.snd := Finset.mem_image_of_mem Prod.snd (Finset.mem_coe.mp huv)
+        rcases boxProd_adj.mp hadj with ⟨_, heq⟩ | ⟨hadj', _⟩
+        · simp only at heq
+          subst v
+          exact Or.inl hv
+        · exact Or.inr ⟨v, hv, hadj'⟩
+    exact (Nat.mul_le_mul_right H.dominationNumber h).trans (by simpa using hproj)
+  · exact vz_bg G H h
+  · exact vz_sun G H h

@@ -1,441 +1,205 @@
 import OMAReductions.R_mse_1464339_R1_H2_R1_H2_R1
+import Mathlib
 
--- Prime witnesses indexed by odd candidates.
-private abbrev Row (i : ℕ) : Prop :=
-  let n := 2*i+1
-  n.Prime → ∃ q : ℕ, q.Prime ∧ ((n-1)*q-1).Prime
+namespace OMA.P_R_mse_1464339_R1_H2_R1_H2_R1_H1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25000 (i : ℕ) (lo : 25000 ≤ i) (hi : i ≤ 25009) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
+private lemma hp_q_50021 : Nat.Prime 41 := by norm_num
+private lemma hp_v_50021 : Nat.Prime 2050819 := by norm_num
+private lemma hp_q_50023 : Nat.Prime 2 := by norm_num
+private lemma hp_v_50023 : Nat.Prime 100043 := by norm_num
+private lemma hp_q_50033 : Nat.Prime 11 := by norm_num
+private lemma hp_v_50033 : Nat.Prime 550351 := by norm_num
+private lemma hp_q_50047 : Nat.Prime 17 := by norm_num
+private lemma hp_v_50047 : Nat.Prime 850781 := by norm_num
+private lemma hp_q_50051 : Nat.Prime 17 := by norm_num
+private lemma hp_v_50051 : Nat.Prime 850849 := by norm_num
+private lemma hp_q_50053 : Nat.Prime 2 := by norm_num
+private lemma hp_v_50053 : Nat.Prime 100103 := by norm_num
+private lemma hp_q_50069 : Nat.Prime 3 := by norm_num
+private lemma hp_v_50069 : Nat.Prime 150203 := by norm_num
+private lemma hp_q_50077 : Nat.Prime 2 := by norm_num
+private lemma hp_v_50077 : Nat.Prime 100151 := by norm_num
+private lemma hp_q_50087 : Nat.Prime 53 := by norm_num
+private lemma hp_v_50087 : Nat.Prime 2654557 := by norm_num
+private lemma hp_q_50093 : Nat.Prime 2 := by norm_num
+private lemma hp_v_50093 : Nat.Prime 100183 := by norm_num
+private lemma hp_q_50101 : Nat.Prime 3 := by norm_num
+private lemma hp_v_50101 : Nat.Prime 150299 := by norm_num
+private lemma hp_q_50111 : Nat.Prime 3 := by norm_num
+private lemma hp_v_50111 : Nat.Prime 150329 := by norm_num
+private lemma hp_q_50119 : Nat.Prime 11 := by norm_num
+private lemma hp_v_50119 : Nat.Prime 551297 := by norm_num
+private lemma hp_q_50123 : Nat.Prime 29 := by norm_num
+private lemma hp_v_50123 : Nat.Prime 1453537 := by norm_num
+private lemma hp_q_50129 : Nat.Prime 3 := by norm_num
+private lemma hp_v_50129 : Nat.Prime 150383 := by norm_num
+private lemma hp_q_50131 : Nat.Prime 13 := by norm_num
+private lemma hp_v_50131 : Nat.Prime 651689 := by norm_num
+private lemma hp_q_50147 : Nat.Prime 2 := by norm_num
+private lemma hp_v_50147 : Nat.Prime 100291 := by norm_num
+private lemma hp_q_50153 : Nat.Prime 11 := by norm_num
+private lemma hp_v_50153 : Nat.Prime 551671 := by norm_num
+private lemma hp_q_50159 : Nat.Prime 3 := by norm_num
+private lemma hp_v_50159 : Nat.Prime 150473 := by norm_num
+private lemma hp_q_50177 : Nat.Prime 23 := by norm_num
+private lemma hp_v_50177 : Nat.Prime 1154047 := by norm_num
+private lemma hp_q_50207 : Nat.Prime 2 := by norm_num
+private lemma hp_v_50207 : Nat.Prime 100411 := by norm_num
+private lemma hp_q_50221 : Nat.Prime 3 := by norm_num
+private lemma hp_v_50221 : Nat.Prime 150659 := by norm_num
+private lemma hp_q_50227 : Nat.Prime 13 := by norm_num
+private lemma hp_v_50227 : Nat.Prime 652937 := by norm_num
+private lemma hp_q_50231 : Nat.Prime 2 := by norm_num
+private lemma hp_v_50231 : Nat.Prime 100459 := by norm_num
+private lemma hp_q_50261 : Nat.Prime 2 := by norm_num
+private lemma hp_v_50261 : Nat.Prime 100519 := by norm_num
+private lemma hp_q_50263 : Nat.Prime 2 := by norm_num
+private lemma hp_v_50263 : Nat.Prime 100523 := by norm_num
+private lemma hp_q_50273 : Nat.Prime 5 := by norm_num
+private lemma hp_v_50273 : Nat.Prime 251359 := by norm_num
+private lemma hp_q_50287 : Nat.Prime 5 := by norm_num
+private lemma hp_v_50287 : Nat.Prime 251429 := by norm_num
+private lemma hp_q_50291 : Nat.Prime 3 := by norm_num
+private lemma hp_v_50291 : Nat.Prime 150869 := by norm_num
+private lemma hp_q_50311 : Nat.Prime 3 := by norm_num
+private lemma hp_v_50311 : Nat.Prime 150929 := by norm_num
+private lemma hp_q_50321 : Nat.Prime 3 := by norm_num
+private lemma hp_v_50321 : Nat.Prime 150959 := by norm_num
+private lemma hp_q_50329 : Nat.Prime 5 := by norm_num
+private lemma hp_v_50329 : Nat.Prime 251639 := by norm_num
+private lemma hp_q_50333 : Nat.Prime 47 := by norm_num
+private lemma hp_v_50333 : Nat.Prime 2365603 := by norm_num
+private lemma hp_q_50341 : Nat.Prime 31 := by norm_num
+private lemma hp_v_50341 : Nat.Prime 1560539 := by norm_num
+private lemma hp_q_50359 : Nat.Prime 5 := by norm_num
+private lemma hp_v_50359 : Nat.Prime 251789 := by norm_num
+private lemma hp_q_50363 : Nat.Prime 5 := by norm_num
+private lemma hp_v_50363 : Nat.Prime 251809 := by norm_num
+private lemma hp_q_50377 : Nat.Prime 5 := by norm_num
+private lemma hp_v_50377 : Nat.Prime 251879 := by norm_num
+private lemma hp_q_50383 : Nat.Prime 29 := by norm_num
+private lemma hp_v_50383 : Nat.Prime 1461077 := by norm_num
+private lemma hp_q_50387 : Nat.Prime 3 := by norm_num
+private lemma hp_v_50387 : Nat.Prime 151157 := by norm_num
+private lemma hp_q_50411 : Nat.Prime 17 := by norm_num
+private lemma hp_v_50411 : Nat.Prime 856969 := by norm_num
+private lemma hp_q_50417 : Nat.Prime 3 := by norm_num
+private lemma hp_v_50417 : Nat.Prime 151247 := by norm_num
+private lemma hp_q_50423 : Nat.Prime 11 := by norm_num
+private lemma hp_v_50423 : Nat.Prime 554641 := by norm_num
+private lemma hp_q_50441 : Nat.Prime 11 := by norm_num
+private lemma hp_v_50441 : Nat.Prime 554839 := by norm_num
+private lemma hp_q_50459 : Nat.Prime 5 := by norm_num
+private lemma hp_v_50459 : Nat.Prime 252289 := by norm_num
+private lemma hp_q_50461 : Nat.Prime 3 := by norm_num
+private lemma hp_v_50461 : Nat.Prime 151379 := by norm_num
+private lemma hp_q_50497 : Nat.Prime 7 := by norm_num
+private lemma hp_v_50497 : Nat.Prime 353471 := by norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25010 (i : ℕ) (lo : 25010 ≤ i) (hi : i ≤ 25019) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨41, by norm_num⟩
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨11, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
+private lemma prime_mem_list (p : ℕ) (hp : p.Prime) (h1 : 50001 ≤ p) (h2 : p ≤ 50500) :
+    p ∈ ([50021, 50023, 50033, 50047, 50051, 50053, 50069, 50077, 50087, 50093, 50101, 50111, 50119, 50123, 50129, 50131, 50147, 50153, 50159, 50177, 50207, 50221, 50227, 50231, 50261, 50263, 50273, 50287, 50291, 50311, 50321, 50329, 50333, 50341, 50359, 50363, 50377, 50383, 50387, 50411, 50417, 50423, 50441, 50459, 50461, 50497] : List ℕ) := by
+  by_contra hnot
+  have : ∀ x : ℕ, 50001 ≤ x → x ≤ 50500 → x ∉ ([50021, 50023, 50033, 50047, 50051, 50053, 50069, 50077, 50087, 50093, 50101, 50111, 50119, 50123, 50129, 50131, 50147, 50153, 50159, 50177, 50207, 50221, 50227, 50231, 50261, 50263, 50273, 50287, 50291, 50311, 50321, 50329, 50333, 50341, 50359, 50363, 50377, 50383, 50387, 50411, 50417, 50423, 50441, 50459, 50461, 50497] : List ℕ) → ¬ x.Prime := by
+    intro x hx1 hx2 hxnot
+    interval_cases x <;> first | (exfalso; apply hxnot; decide) | norm_num
+  exact this p h1 h2 hnot hp
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25020 (i : ℕ) (lo : 25020 ≤ i) (hi : i ≤ 25029) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨17, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨17, by norm_num⟩
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
+end OMA.P_R_mse_1464339_R1_H2_R1_H2_R1_H1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25030 (i : ℕ) (lo : 25030 ≤ i) (hi : i ≤ 25039) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25040 (i : ℕ) (lo : 25040 ≤ i) (hi : i ≤ 25049) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨53, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25050 (i : ℕ) (lo : 25050 ≤ i) (hi : i ≤ 25059) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨11, by norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25060 (i : ℕ) (lo : 25060 ≤ i) (hi : i ≤ 25069) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨29, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun _ => ⟨13, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25070 (i : ℕ) (lo : 25070 ≤ i) (hi : i ≤ 25079) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨11, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, by norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25080 (i : ℕ) (lo : 25080 ≤ i) (hi : i ≤ 25089) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨23, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25090 (i : ℕ) (lo : 25090 ≤ i) (hi : i ≤ 25099) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25100 (i : ℕ) (lo : 25100 ≤ i) (hi : i ≤ 25109) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25110 (i : ℕ) (lo : 25110 ≤ i) (hi : i ≤ 25119) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨13, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25120 (i : ℕ) (lo : 25120 ≤ i) (hi : i ≤ 25129) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25130 (i : ℕ) (lo : 25130 ≤ i) (hi : i ≤ 25139) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨5, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25140 (i : ℕ) (lo : 25140 ≤ i) (hi : i ≤ 25149) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨5, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25150 (i : ℕ) (lo : 25150 ≤ i) (hi : i ≤ 25159) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25160 (i : ℕ) (lo : 25160 ≤ i) (hi : i ≤ 25169) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨5, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨47, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25170 (i : ℕ) (lo : 25170 ≤ i) (hi : i ≤ 25179) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨31, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨5, by norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25180 (i : ℕ) (lo : 25180 ≤ i) (hi : i ≤ 25189) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨5, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨5, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25190 (i : ℕ) (lo : 25190 ≤ i) (hi : i ≤ 25199) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨29, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25200 (i : ℕ) (lo : 25200 ≤ i) (hi : i ≤ 25209) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨17, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25210 (i : ℕ) (lo : 25210 ≤ i) (hi : i ≤ 25219) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨11, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25220 (i : ℕ) (lo : 25220 ≤ i) (hi : i ≤ 25229) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨11, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨5, by norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25230 (i : ℕ) (lo : 25230 ≤ i) (hi : i ≤ 25239) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨3, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases25240 (i : ℕ) (lo : 25240 ≤ i) (hi : i ≤ 25249) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨7, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 1500000 in
-private theorem allCases (i : ℕ) (lo : 25000 ≤ i) (hi : i ≤ 25249) : Row i := by
-  by_cases hb25000 : i ≤ 25009
-  · exact cases25000 i (by omega) hb25000
-  by_cases hb25010 : i ≤ 25019
-  · exact cases25010 i (by omega) hb25010
-  by_cases hb25020 : i ≤ 25029
-  · exact cases25020 i (by omega) hb25020
-  by_cases hb25030 : i ≤ 25039
-  · exact cases25030 i (by omega) hb25030
-  by_cases hb25040 : i ≤ 25049
-  · exact cases25040 i (by omega) hb25040
-  by_cases hb25050 : i ≤ 25059
-  · exact cases25050 i (by omega) hb25050
-  by_cases hb25060 : i ≤ 25069
-  · exact cases25060 i (by omega) hb25060
-  by_cases hb25070 : i ≤ 25079
-  · exact cases25070 i (by omega) hb25070
-  by_cases hb25080 : i ≤ 25089
-  · exact cases25080 i (by omega) hb25080
-  by_cases hb25090 : i ≤ 25099
-  · exact cases25090 i (by omega) hb25090
-  by_cases hb25100 : i ≤ 25109
-  · exact cases25100 i (by omega) hb25100
-  by_cases hb25110 : i ≤ 25119
-  · exact cases25110 i (by omega) hb25110
-  by_cases hb25120 : i ≤ 25129
-  · exact cases25120 i (by omega) hb25120
-  by_cases hb25130 : i ≤ 25139
-  · exact cases25130 i (by omega) hb25130
-  by_cases hb25140 : i ≤ 25149
-  · exact cases25140 i (by omega) hb25140
-  by_cases hb25150 : i ≤ 25159
-  · exact cases25150 i (by omega) hb25150
-  by_cases hb25160 : i ≤ 25169
-  · exact cases25160 i (by omega) hb25160
-  by_cases hb25170 : i ≤ 25179
-  · exact cases25170 i (by omega) hb25170
-  by_cases hb25180 : i ≤ 25189
-  · exact cases25180 i (by omega) hb25180
-  by_cases hb25190 : i ≤ 25199
-  · exact cases25190 i (by omega) hb25190
-  by_cases hb25200 : i ≤ 25209
-  · exact cases25200 i (by omega) hb25200
-  by_cases hb25210 : i ≤ 25219
-  · exact cases25210 i (by omega) hb25210
-  by_cases hb25220 : i ≤ 25229
-  · exact cases25220 i (by omega) hb25220
-  by_cases hb25230 : i ≤ 25239
-  · exact cases25230 i (by omega) hb25230
-  exact cases25240 i (by omega) hi
-
+open OMA.P_R_mse_1464339_R1_H2_R1_H2_R1_H1 in
 theorem OMA.solution : OMA.R_mse_1464339_R1_H2_R1_H2_R1.H1 := by
-  intro n hp hl hh
-  obtain ⟨j,hj⟩ := hp.odd_of_ne_two (by omega)
-  have h := allCases (n / 2) (by omega) (by omega)
-  unfold Row at h
-  rw [show 2*(n/2)+1 = n by omega] at h
-  exact h hp
+  intro p hp hp1 hp2
+  have hmem := prime_mem_list p hp (by omega) hp2
+  by_cases h50021 : p = 50021
+  · subst h50021; exact ⟨41, hp_q_50021, hp_v_50021⟩
+  by_cases h50023 : p = 50023
+  · subst h50023; exact ⟨2, hp_q_50023, hp_v_50023⟩
+  by_cases h50033 : p = 50033
+  · subst h50033; exact ⟨11, hp_q_50033, hp_v_50033⟩
+  by_cases h50047 : p = 50047
+  · subst h50047; exact ⟨17, hp_q_50047, hp_v_50047⟩
+  by_cases h50051 : p = 50051
+  · subst h50051; exact ⟨17, hp_q_50051, hp_v_50051⟩
+  by_cases h50053 : p = 50053
+  · subst h50053; exact ⟨2, hp_q_50053, hp_v_50053⟩
+  by_cases h50069 : p = 50069
+  · subst h50069; exact ⟨3, hp_q_50069, hp_v_50069⟩
+  by_cases h50077 : p = 50077
+  · subst h50077; exact ⟨2, hp_q_50077, hp_v_50077⟩
+  by_cases h50087 : p = 50087
+  · subst h50087; exact ⟨53, hp_q_50087, hp_v_50087⟩
+  by_cases h50093 : p = 50093
+  · subst h50093; exact ⟨2, hp_q_50093, hp_v_50093⟩
+  by_cases h50101 : p = 50101
+  · subst h50101; exact ⟨3, hp_q_50101, hp_v_50101⟩
+  by_cases h50111 : p = 50111
+  · subst h50111; exact ⟨3, hp_q_50111, hp_v_50111⟩
+  by_cases h50119 : p = 50119
+  · subst h50119; exact ⟨11, hp_q_50119, hp_v_50119⟩
+  by_cases h50123 : p = 50123
+  · subst h50123; exact ⟨29, hp_q_50123, hp_v_50123⟩
+  by_cases h50129 : p = 50129
+  · subst h50129; exact ⟨3, hp_q_50129, hp_v_50129⟩
+  by_cases h50131 : p = 50131
+  · subst h50131; exact ⟨13, hp_q_50131, hp_v_50131⟩
+  by_cases h50147 : p = 50147
+  · subst h50147; exact ⟨2, hp_q_50147, hp_v_50147⟩
+  by_cases h50153 : p = 50153
+  · subst h50153; exact ⟨11, hp_q_50153, hp_v_50153⟩
+  by_cases h50159 : p = 50159
+  · subst h50159; exact ⟨3, hp_q_50159, hp_v_50159⟩
+  by_cases h50177 : p = 50177
+  · subst h50177; exact ⟨23, hp_q_50177, hp_v_50177⟩
+  by_cases h50207 : p = 50207
+  · subst h50207; exact ⟨2, hp_q_50207, hp_v_50207⟩
+  by_cases h50221 : p = 50221
+  · subst h50221; exact ⟨3, hp_q_50221, hp_v_50221⟩
+  by_cases h50227 : p = 50227
+  · subst h50227; exact ⟨13, hp_q_50227, hp_v_50227⟩
+  by_cases h50231 : p = 50231
+  · subst h50231; exact ⟨2, hp_q_50231, hp_v_50231⟩
+  by_cases h50261 : p = 50261
+  · subst h50261; exact ⟨2, hp_q_50261, hp_v_50261⟩
+  by_cases h50263 : p = 50263
+  · subst h50263; exact ⟨2, hp_q_50263, hp_v_50263⟩
+  by_cases h50273 : p = 50273
+  · subst h50273; exact ⟨5, hp_q_50273, hp_v_50273⟩
+  by_cases h50287 : p = 50287
+  · subst h50287; exact ⟨5, hp_q_50287, hp_v_50287⟩
+  by_cases h50291 : p = 50291
+  · subst h50291; exact ⟨3, hp_q_50291, hp_v_50291⟩
+  by_cases h50311 : p = 50311
+  · subst h50311; exact ⟨3, hp_q_50311, hp_v_50311⟩
+  by_cases h50321 : p = 50321
+  · subst h50321; exact ⟨3, hp_q_50321, hp_v_50321⟩
+  by_cases h50329 : p = 50329
+  · subst h50329; exact ⟨5, hp_q_50329, hp_v_50329⟩
+  by_cases h50333 : p = 50333
+  · subst h50333; exact ⟨47, hp_q_50333, hp_v_50333⟩
+  by_cases h50341 : p = 50341
+  · subst h50341; exact ⟨31, hp_q_50341, hp_v_50341⟩
+  by_cases h50359 : p = 50359
+  · subst h50359; exact ⟨5, hp_q_50359, hp_v_50359⟩
+  by_cases h50363 : p = 50363
+  · subst h50363; exact ⟨5, hp_q_50363, hp_v_50363⟩
+  by_cases h50377 : p = 50377
+  · subst h50377; exact ⟨5, hp_q_50377, hp_v_50377⟩
+  by_cases h50383 : p = 50383
+  · subst h50383; exact ⟨29, hp_q_50383, hp_v_50383⟩
+  by_cases h50387 : p = 50387
+  · subst h50387; exact ⟨3, hp_q_50387, hp_v_50387⟩
+  by_cases h50411 : p = 50411
+  · subst h50411; exact ⟨17, hp_q_50411, hp_v_50411⟩
+  by_cases h50417 : p = 50417
+  · subst h50417; exact ⟨3, hp_q_50417, hp_v_50417⟩
+  by_cases h50423 : p = 50423
+  · subst h50423; exact ⟨11, hp_q_50423, hp_v_50423⟩
+  by_cases h50441 : p = 50441
+  · subst h50441; exact ⟨11, hp_q_50441, hp_v_50441⟩
+  by_cases h50459 : p = 50459
+  · subst h50459; exact ⟨5, hp_q_50459, hp_v_50459⟩
+  by_cases h50461 : p = 50461
+  · subst h50461; exact ⟨3, hp_q_50461, hp_v_50461⟩
+  by_cases h50497 : p = 50497
+  · subst h50497; exact ⟨7, hp_q_50497, hp_v_50497⟩
+  exfalso; simp_all

@@ -1,71 +1,40 @@
 import OMAStatements.S_mo_289889
 import Mathlib
 
-namespace OMA.MO289889
-
-open OMA.S_mo_289889
-
-open OMA.S_mo_289889
-
-open OMA.S_mo_289889
-theorem main' : 
-    ∀ (n : ℕ) (G : (Fin n → ℝ) → (Fin n → ℝ))
-    (F x : Fin n → ℝ), Function.Injective G →
-    (∀ (t : ℝ) (u : Fin n → ℝ), G (fun i => t * u i) = fun i => t * G u i) →
-    G x = F →
-    (circle x ↔ ∃ (m : Fin n → ℤ) (s : ℝ), m ≠ 0 ∧ 0 < s ∧
-        F = fun i => s * G (fun j => (m j : ℝ)) i) ∧
-    (circle x ↔ x ≠ 0 ∧ ∃ s : ℝ, 0 < s ∧ ∀ i,
-       ∃ (a : ℤ) (b : ℕ), 0 < b ∧ (b : ℝ) * x i = s * a)
-    := by
-  intro n G F x hG hhom hGx
-  constructor
-  · constructor
-    · rintro ⟨hx, t, ht, hint⟩
-      choose a ha using hint
-      refine ⟨a, 1 / t, ?_, by positivity, ?_⟩
-      · intro h0
-        apply hx
-        funext i
-        have h2 : t * x i = 0 := by
-          rw [ha i, h0]
-          simp
-        rcases mul_eq_zero.mp h2 with h3 | h3
-        · exact absurd h3 ht.ne'
-        · exact h3
-      · have hxa : x = fun i => 1 / t * (a i : ℝ) := by
-          funext i
-          rw [← ha i, one_div, inv_mul_cancel_left₀ ht.ne']
-        exact hGx.symm.trans ((congrArg G hxa).trans (hhom (1 / t) (fun j => (a j : ℝ))))
-    · rintro ⟨m, s, hm, hs, hF⟩
-      have hx : x = fun i => s * (m i : ℝ) := hG (hGx.trans (hF.trans (hhom s (fun j => (m j : ℝ))).symm))
-      unfold circle
-      refine ⟨?_, 1 / s, by positivity, fun i => ⟨m i, ?_⟩⟩
-      · intro h0
-        apply hm
-        funext i
-        have h2 : s * (m i : ℝ) = 0 := congrFun (hx.symm.trans h0) i
-        rcases mul_eq_zero.mp h2 with h3 | h3
-        · exact absurd h3 hs.ne'
-        · exact (show m i = 0 by exact_mod_cast h3)
-      · rw [hx, one_div, inv_mul_cancel_left₀ hs.ne']
-  · constructor
-    · rintro ⟨hx, t, ht, hint⟩
-      refine ⟨hx, 1 / t, by positivity, fun i => ?_⟩
-      obtain ⟨a, ha⟩ := hint i
-      refine ⟨a, 1, Nat.one_pos, ?_⟩
-      rw [← ha, one_div, inv_mul_cancel_left₀ ht.ne', Nat.cast_one, one_mul]
-    · rintro ⟨hx, s, hs, hint⟩
-      choose a b hb hab using hint
-      unfold circle
-      refine ⟨hx, (∏ j, (b j : ℝ)) / s, div_pos (Finset.prod_pos fun j _ => Nat.cast_pos.mpr (hb j)) hs, fun i => ⟨(∏ j ∈ Finset.univ.erase i, (b j : ℤ)) * a i, ?_⟩⟩
-      have h1 : (∏ j, (b j : ℝ)) = (b i : ℝ) * ∏ j ∈ Finset.univ.erase i, (b j : ℝ) := (Finset.mul_prod_erase Finset.univ (fun j => (b j : ℝ)) (Finset.mem_univ i)).symm
-      rw [h1]
-      push_cast
-      rw [div_mul_eq_mul_div, div_eq_iff hs.ne']
-      linear_combination (∏ j ∈ Finset.univ.erase i, (b j : ℝ)) * hab i
-
-end OMA.MO289889
-
 theorem OMA.solution : type_of% @OMA.S_mo_289889.main := by
-  exact OMA.MO289889.main'
+  intro n G F x hinj hhom hGx
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
+  · rintro ⟨hx, t, ht, h⟩
+    choose a ha using h
+    refine ⟨a, 1/t, ?_, by positivity, ?_⟩
+    · intro hm; apply hx; funext i
+      have := ha i
+      rw [hm] at this
+      simp at this
+      simpa [ht.ne'] using this
+    · have : x = fun i => (1/t) * (a i : ℝ) := by
+        funext i; rw [← ha i]; field_simp
+      rw [← hGx, this, hhom]
+  · rintro ⟨m, s, hm, hs, hF⟩
+    have hxs : x = fun i => s * (m i : ℝ) := hinj (by rw [hGx, hF, hhom])
+    refine ⟨?_, 1/s, by positivity, fun i => ⟨m i, ?_⟩⟩
+    · intro h0; apply hm; funext i
+      have := congrFun hxs i
+      rw [h0] at this
+      rcases mul_eq_zero.mp this.symm with h1 | h1
+      · exact absurd h1 hs.ne'
+      · exact_mod_cast h1
+    · rw [hxs]; field_simp
+  · rintro ⟨hx, t, ht, h⟩
+    refine ⟨hx, 1/t, by positivity, fun i => ?_⟩
+    obtain ⟨a, ha⟩ := h i
+    refine ⟨a, 1, one_pos, ?_⟩
+    rw [← ha]; field_simp; simp
+  · rintro ⟨hx, s, hs, h⟩
+    choose a b hb hab using h
+    refine ⟨hx, (∏ j, (b j : ℝ)) / s, ?_, fun i => ⟨a i * ∏ j ∈ Finset.univ.erase i, (b j : ℤ), ?_⟩⟩
+    · exact div_pos (Finset.prod_pos fun j _ => by exact_mod_cast hb j) hs
+    · rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+      have hbi : (b i : ℝ) ≠ 0 := by have := hb i; positivity
+      have hx' : x i = s * a i / b i := by rw [eq_div_iff hbi, mul_comm, hab]
+      rw [hx']; push_cast; field_simp

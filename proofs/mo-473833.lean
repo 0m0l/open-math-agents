@@ -1,256 +1,174 @@
 import OMAStatements.S_mo_473833
 import Mathlib
 
-open OMA.S_mo_473833
-open scoped Matrix
+namespace OMA_H_S
+open Polynomial
 
-private lemma mod_quad_decomp {R : Type} [CommRing R] (f : Polynomial R) (hf : f.Monic)
-    (hdeg : f.natDegree = 2) (p : Polynomial R) :
-    ∃ a b : R, p - (Polynomial.C a + Polynomial.C b * Polynomial.X) ∈ Ideal.span {f} := by
-  rcases subsingleton_or_nontrivial R with hsub | hnt
-  · have := hsub
-    refine ⟨0, 0, ?_⟩
-    rw [Subsingleton.elim (p - (Polynomial.C 0 + Polynomial.C 0 * Polynomial.X)) 0]
-    exact Ideal.zero_mem _
-  · have := hnt
-    let r := p %ₘ f
-    refine ⟨r.coeff 0, r.coeff 1, ?_⟩
-    have hreq : r = Polynomial.C (r.coeff 0) + Polynomial.C (r.coeff 1) * Polynomial.X := by
-      apply Polynomial.ext; intro j
-      match j with
-      | 0 => simp
-      | 1 => simp
-      | j + 2 =>
-        rw [Polynomial.coeff_add, Polynomial.coeff_C, if_neg (by omega), zero_add,
-          Polynomial.coeff_C_mul, Polynomial.coeff_X, if_neg (by omega), mul_zero]
-        by_cases hr0 : r = 0
-        · rw [hr0]; simp
-        · have hlt := Polynomial.degree_modByMonic_lt p hf
-          change r.degree < f.degree at hlt
-          rw [Polynomial.degree_eq_natDegree hr0, Polynomial.degree_eq_natDegree hf.ne_zero,
-            hdeg] at hlt
-          have hnat : r.natDegree < 2 := WithBot.coe_lt_coe.mp hlt
-          exact Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
-    rw [← hreq, Ideal.mem_span_singleton]
-    refine ⟨p /ₘ f, ?_⟩
-    have hdiv : r + f * (p /ₘ f) = p := Polynomial.modByMonic_add_div p f
-    calc p - r = (r + f * (p /ₘ f)) - r := by rw [hdiv]
-      _ = f * (p /ₘ f) := by ring
+theorem inj {R S : Type} [CommRing R] [CommRing S] (g : R[X]) (hg : g.Monic) (hd : g.natDegree = 2 ∨ Subsingleton R)
+    {T : Type} [Ring T] (φ : R[X] ⧸ Ideal.span {g} →+* T)
+    (h : ∀ a b : R, φ (Ideal.Quotient.mk _ (C b * X + C a)) = 0 → a = 0 ∧ b = 0) :
+    Function.Injective φ := by
+  rw [injective_iff_map_eq_zero]
+  intro x hx
+  obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rcases hd with hd | hd
+  swap
+  · have : f = 0 := Subsingleton.elim _ _
+    simp [this]
+  nontriviality R
+  have e : Ideal.Quotient.mk (Ideal.span {g}) f = Ideal.Quotient.mk _ (f %ₘ g) := by
+    rw [Ideal.Quotient.eq, Ideal.mem_span_singleton]
+    exact ⟨f /ₘ g, by linear_combination -(modByMonic_add_div f g)⟩
+  have hlt : (f %ₘ g).degree ≤ 1 := by
+    have := degree_modByMonic_lt f hg
+    rw [degree_eq_natDegree hg.ne_zero, hd] at this
+    exact Order.le_of_lt_succ this
+  have e2 := eq_X_add_C_of_degree_le_one hlt
+  rw [e, e2] at hx ⊢
+  obtain ⟨h1, h2⟩ := h _ _ hx
+  rw [h1, h2]
+  simp
 
-private lemma regMat_alg {R : Type} [CommRing R] (δ : R) :
-    ∃ φ : (Polynomial R ⧸ Ideal.span {Polynomial.X ^ 2 + Polynomial.C δ}) →+* Matrix (Fin 2) (Fin 2) R,
-      Function.Injective φ ∧
-      φ (Ideal.Quotient.mk _ Polynomial.X) = regMat R δ 0 1 ∧
-      ∀ a b : R, (regMat R δ a b).det = a ^ 2 + δ * b ^ 2 ∧ (regMat R δ a b).trace = 2 * a := by
-  rcases subsingleton_or_nontrivial R with hsub | hnt
-  · have := hsub
-    refine ⟨{ toFun := fun _ => 0, map_one' := Subsingleton.elim _ _, map_mul' := fun _ _ => Subsingleton.elim _ _,
-              map_zero' := rfl, map_add' := fun _ _ => Subsingleton.elim _ _ },
-      fun x y _ => Subsingleton.elim x y, Subsingleton.elim _ _,
-      fun _ _ => ⟨Subsingleton.elim _ _, Subsingleton.elim _ _⟩⟩
-  · have := hnt
-    let f : Polynomial R := Polynomial.X ^ 2 + Polynomial.C δ
-    have hf_deg : f.natDegree = 2 := by
-      change (Polynomial.X ^ 2 + Polynomial.C δ).natDegree = 2
-      rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt]
-      · exact Polynomial.natDegree_X_pow 2
-      · rw [Polynomial.natDegree_C, Polynomial.natDegree_X_pow]; decide
-    have hf_mon : f.Monic := by
-      rw [Polynomial.Monic, Polynomial.leadingCoeff, hf_deg]
-      change (Polynomial.X ^ 2 + Polynomial.C δ).coeff 2 = 1
-      rw [Polynomial.coeff_add, Polynomial.coeff_X_pow_self, Polynomial.coeff_C, if_neg (by decide), add_zero]
-    let ev : Polynomial R →+* Matrix (Fin 2) (Fin 2) R :=
-      (Polynomial.aeval (R := R) (regMat R δ 0 1)).toRingHom
-    have hsq : regMat R δ 0 1 ^ 2 + algebraMap R (Matrix (Fin 2) (Fin 2) R) δ = 0 := by
-      rw [pow_two, Algebra.algebraMap_eq_smul_one]
-      ext i j; fin_cases i <;> fin_cases j <;>
-        (simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]; rw [Matrix.mul_apply]; simp [regMat, Fin.sum_univ_two]; try ring)
-    have hker : Ideal.span {f} ≤ RingHom.ker ev := by
-      rw [Ideal.span_le]; rintro _ rfl
-      change ev (Polynomial.X ^ 2 + Polynomial.C δ) = 0
-      simp only [ev, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_add, map_pow,
-        Polynomial.aeval_X, Polynomial.aeval_C]
-      exact hsq
-    let φ := Ideal.Quotient.lift (Ideal.span {f}) ev (fun a ha => hker ha)
-    have hev_lin : ∀ a b : R, ev (Polynomial.C a + Polynomial.C b * Polynomial.X) = regMat R δ a b := by
-      intro a b
-      simp only [ev, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_add, map_mul,
-        Polynomial.aeval_C, Polynomial.aeval_X, Algebra.algebraMap_eq_smul_one]
-      ext i j; fin_cases i <;> fin_cases j <;>
-        (simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]; rw [Matrix.mul_apply]; simp [regMat, Fin.sum_univ_two]; try ring)
-    refine ⟨φ, ?_, ?_, ?_⟩
-    · intro x y hxy
-      obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
-      obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective y
-      rw [Ideal.Quotient.eq]
-      obtain ⟨a, b, hab⟩ := mod_quad_decomp f hf_mon hf_deg (p - q)
-      have h0 : ev (p - q) = 0 := by
-        change φ (Ideal.Quotient.mk _ p) = φ (Ideal.Quotient.mk _ q) at hxy
-        rw [map_sub]; exact sub_eq_zero.mpr hxy
-      have hab0 : ev (Polynomial.C a + Polynomial.C b * Polynomial.X) = 0 := by
-        have := hker hab
-        change ev ((p - q) - (Polynomial.C a + Polynomial.C b * Polynomial.X)) = 0 at this
-        rw [map_sub, h0, zero_sub, neg_eq_zero] at this
-        exact this
-      rw [hev_lin] at hab0
-      have ha : a = 0 := by simpa [regMat] using congrFun (congrFun hab0 0) 0
-      have hb : b = 0 := by simpa [regMat] using congrFun (congrFun hab0 1) 0
-      subst ha; subst hb
-      simp only [map_zero, zero_mul, add_zero, sub_zero] at hab
-      exact hab
-    · change (Polynomial.aeval (R := R) (regMat R δ 0 1)) Polynomial.X = regMat R δ 0 1
-      exact Polynomial.aeval_X _
-    · intro a b
-      constructor
-      · rw [Matrix.det_fin_two]; simp [regMat]; ring
-      · simp only [regMat, Matrix.trace, Matrix.diag, Fin.sum_univ_two, Matrix.of_apply,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]; ring
+theorem le1 {S : Type} [CommRing S] (P x M : S) (h : x ^ 2 = -(P * M)) :
+    Ideal.span {P, x} ^ 2 ≤ Ideal.span {P} := by
+  rw [pow_two, Ideal.span_mul_span', Ideal.span_le]
+  rintro _ ⟨a, ha, b, hb, rfl⟩
+  rw [SetLike.mem_coe, Ideal.mem_span_singleton]
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb
+  rcases ha with rfl | rfl
+  · exact dvd_mul_right _ _
+  · rcases hb with rfl | rfl
+    · exact dvd_mul_left _ _
+    · dsimp only
+      rw [← pow_two, h, dvd_neg]
+      exact dvd_mul_right _ _
 
+theorem le2 {S : Type} [CommRing S] (P x M U V : S) (h : x ^ 2 = -(P * M))
+    (e : P = U * (P * P) + V * (P * M)) : Ideal.span {P} ≤ Ideal.span {P, x} ^ 2 := by
+  rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, pow_two]
+  have hP : P ∈ Ideal.span {P, x} := Ideal.subset_span (Set.mem_insert _ _)
+  have hx : x ∈ Ideal.span {P, x} := Ideal.subset_span (Set.mem_insert_of_mem _ rfl)
+  have e2 : P = U * (P * P) - V * (x * x) := by linear_combination e + V * h
+  have m : U * (P * P) - V * (x * x) ∈ Ideal.span {P, x} * Ideal.span {P, x} :=
+    sub_mem (Ideal.mul_mem_left _ _ (Ideal.mul_mem_mul hP hP))
+      (Ideal.mul_mem_left _ _ (Ideal.mul_mem_mul hx hx))
+  rwa [← e2] at m
+
+end OMA_H_S
+
+open Polynomial OMA.S_mo_473833 in
 theorem OMA.solution : type_of% @OMA.S_mo_473833.main := by
-  refine ⟨fun R _ δ => regMat_alg δ, ?_, ?_, ?_, by decide, by decide, ?_⟩
-  · intro k
-    let f : Polynomial ℤ := Polynomial.X ^ 2 - Polynomial.X + Polynomial.C k
-    have hf_deg : f.natDegree = 2 := by
-      have h1 : (Polynomial.X ^ 2 - Polynomial.X : Polynomial ℤ).natDegree = 2 := by
-        rw [sub_eq_add_neg, Polynomial.natDegree_add_eq_left_of_natDegree_lt]
-        · exact Polynomial.natDegree_X_pow 2
-        · rw [Polynomial.natDegree_neg, Polynomial.natDegree_X, Polynomial.natDegree_X_pow]; decide
-      change (Polynomial.X ^ 2 - Polynomial.X + Polynomial.C k).natDegree = 2
-      rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt]
-      · exact h1
-      · rw [Polynomial.natDegree_C, h1]; decide
-    have hf_mon : f.Monic := by
-      rw [Polynomial.Monic, Polynomial.leadingCoeff, hf_deg]
-      change (Polynomial.X ^ 2 - Polynomial.X + Polynomial.C k).coeff 2 = 1
-      rw [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_X_pow_self,
-        Polynomial.coeff_X, Polynomial.coeff_C, if_neg (by decide), if_neg (by decide)]
-      ring
-    let ev : Polynomial ℤ →+* Matrix (Fin 2) (Fin 2) ℤ :=
-      (Polynomial.aeval (R := ℤ) (maxRegMat k 0 1)).toRingHom
-    have hsq : maxRegMat k 0 1 ^ 2 - maxRegMat k 0 1 + algebraMap ℤ (Matrix (Fin 2) (Fin 2) ℤ) k = 0 := by
-      rw [pow_two, Algebra.algebraMap_eq_smul_one]
-      ext i j; fin_cases i <;> fin_cases j <;>
-        (simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]; rw [Matrix.mul_apply]; simp [maxRegMat, Fin.sum_univ_two]; try ring)
-    have hker : Ideal.span {f} ≤ RingHom.ker ev := by
-      rw [Ideal.span_le]; rintro _ rfl
-      change ev (Polynomial.X ^ 2 - Polynomial.X + Polynomial.C k) = 0
-      simp only [ev, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_add, map_sub, map_pow,
-        Polynomial.aeval_X, Polynomial.aeval_C]
-      exact hsq
-    let ψ := Ideal.Quotient.lift (Ideal.span {f}) ev (fun a ha => hker ha)
-    have hev_lin : ∀ a b : ℤ, ev (Polynomial.C a + Polynomial.C b * Polynomial.X) = maxRegMat k a b := by
-      intro a b
-      simp only [ev, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_add, map_mul,
-        Polynomial.aeval_C, Polynomial.aeval_X, Algebra.algebraMap_eq_smul_one]
-      ext i j; fin_cases i <;> fin_cases j <;>
-        (simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]; rw [Matrix.mul_apply]; simp [maxRegMat, Fin.sum_univ_two]; try ring)
-    refine ⟨ψ, ?_, by change (Polynomial.aeval (R := ℤ) (maxRegMat k 0 1)) Polynomial.X = maxRegMat k 0 1; exact Polynomial.aeval_X _, ?_⟩
-    · intro x y hxy
-      obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
-      obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective y
-      rw [Ideal.Quotient.eq]
-      obtain ⟨a, b, hab⟩ := mod_quad_decomp f hf_mon hf_deg (p - q)
-      have h0 : ev (p - q) = 0 := by
-        change ψ (Ideal.Quotient.mk _ p) = ψ (Ideal.Quotient.mk _ q) at hxy
-        rw [map_sub]; exact sub_eq_zero.mpr hxy
-      have hab0 : ev (Polynomial.C a + Polynomial.C b * Polynomial.X) = 0 := by
-        have := hker hab
-        change ev ((p - q) - (Polynomial.C a + Polynomial.C b * Polynomial.X)) = 0 at this
-        rw [map_sub, h0, zero_sub, neg_eq_zero] at this
-        exact this
-      rw [hev_lin] at hab0
-      have ha : a = 0 := by simpa [maxRegMat] using congrFun (congrFun hab0 0) 0
-      have hb : b = 0 := by simpa [maxRegMat] using congrFun (congrFun hab0 1) 0
-      subst ha; subst hb
-      simp only [map_zero, zero_mul, add_zero, sub_zero] at hab
-      exact hab
+  have p1 : ∀ (R : Type) [CommRing R] (δ : R), ∃ φ : (Polynomial R ⧸ Ideal.span {Polynomial.X ^ 2 + Polynomial.C δ}) →+* Matrix (Fin 2) (Fin 2) R, Function.Injective φ ∧ φ (Ideal.Quotient.mk _ Polynomial.X) = regMat R δ 0 1 ∧ (∀ a b : R, (regMat R δ a b).det = a ^ 2 + δ * b ^ 2 ∧ (regMat R δ a b).trace = 2 * a) := by
+    intro R _ δ
+    have eM : ∀ a b : R, regMat R δ a b = !![a, -δ * b; b, a] := fun _ _ => rfl
+    have hM : aeval (regMat R δ 0 1) (X ^ 2 + C δ) = 0 := by
+      rw [map_add, map_pow, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one]
+      rw [eM, pow_two, Matrix.one_fin_two]
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp
+    let φ : (R[X] ⧸ Ideal.span {X ^ 2 + C δ}) →+* Matrix (Fin 2) (Fin 2) R :=
+      Ideal.Quotient.lift _ (aeval (regMat R δ 0 1) : R[X] →ₐ[R] _).toRingHom (by
+        intro a ha
+        obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp ha
+        show aeval (regMat R δ 0 1) _ = 0
+        rw [map_mul, hM, zero_mul])
+    have hφ : ∀ f, φ (Ideal.Quotient.mk _ f) = aeval (regMat R δ 0 1) f := fun f => rfl
+    refine ⟨φ, ?_, ?_, ?_⟩
+    · refine OMA_H_S.inj (S := R) _ (monic_X_pow_add_C _ two_ne_zero) ?_ φ ?_
+      · rcases subsingleton_or_nontrivial R with h | h
+        · exact Or.inr h
+        · exact Or.inl (natDegree_X_pow_add_C)
+      · intro a b h
+        rw [hφ, map_add, map_mul, aeval_C, aeval_C, aeval_X, Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one] at h
+        have h0 := congrFun (congrFun h 0) 0
+        have h1 := congrFun (congrFun h 1) 0
+        rw [eM, Matrix.one_fin_two] at h0 h1
+        simp at h0 h1
+        exact ⟨h0, h1⟩
+    · rw [hφ, aeval_X]
     · intro a b
       constructor
-      · rw [Matrix.det_fin_two]; simp [maxRegMat]; ring
-      · simp only [maxRegMat, Matrix.trace, Matrix.diag, Fin.sum_univ_two, Matrix.of_apply,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]; ring
-  · intro δ A _ hfaith
-    obtain ⟨φ, hφ_inj, _, _⟩ := regMat_alg (R := ℤ) δ
-    refine ⟨(matAct A).comp φ, ?_⟩
-    have hact_inj : Function.Injective (matAct A) := by
-      intro M N hMN
+      · rw [eM, Matrix.det_fin_two_of]; ring
+      · rw [eM, Matrix.trace_fin_two_of]; ring
+  refine ⟨p1, ?_, ?_, ?_, by decide, by decide, ?_⟩
+  · intro k
+    have eM : ∀ a b : ℤ, maxRegMat k a b = !![a, -k * b; b, a + b] := fun _ _ => rfl
+    have hM : aeval (maxRegMat k 0 1) (X ^ 2 - X + C k : ℤ[X]) = 0 := by
+      rw [map_add, map_sub, map_pow, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one]
+      rw [eM, pow_two, Matrix.one_fin_two]
       ext i j
-      apply sub_eq_zero.mp
-      apply hfaith
-      intro x
-      fin_cases i <;> fin_cases j
-      · have h : (matAct A M (x, 0)).1 = (matAct A N (x, 0)).1 := congrArg Prod.fst (DFunLike.congr_fun hMN (x, 0))
-        change M 0 0 • x + M 0 1 • (0 : A) = N 0 0 • x + N 0 1 • (0 : A) at h
-        rw [smul_zero, add_zero, smul_zero, add_zero, ← sub_eq_zero, ← sub_smul] at h; exact h
-      · have h : (matAct A M (0, x)).1 = (matAct A N (0, x)).1 := congrArg Prod.fst (DFunLike.congr_fun hMN (0, x))
-        change M 0 0 • (0 : A) + M 0 1 • x = N 0 0 • (0 : A) + N 0 1 • x at h
-        rw [smul_zero, zero_add, smul_zero, zero_add, ← sub_eq_zero, ← sub_smul] at h; exact h
-      · have h : (matAct A M (x, 0)).2 = (matAct A N (x, 0)).2 := congrArg Prod.snd (DFunLike.congr_fun hMN (x, 0))
-        change M 1 0 • x + M 1 1 • (0 : A) = N 1 0 • x + N 1 1 • (0 : A) at h
-        rw [smul_zero, add_zero, smul_zero, add_zero, ← sub_eq_zero, ← sub_smul] at h; exact h
-      · have h : (matAct A M (0, x)).2 = (matAct A N (0, x)).2 := congrArg Prod.snd (DFunLike.congr_fun hMN (0, x))
-        change M 1 0 • (0 : A) + M 1 1 • x = N 1 0 • (0 : A) + N 1 1 • x at h
-        rw [smul_zero, zero_add, smul_zero, zero_add, ← sub_eq_zero, ← sub_smul] at h; exact h
-    exact hact_inj.comp hφ_inj
-  · intro δ p hp
-    let mk := Ideal.Quotient.mk (Ideal.span ({Polynomial.X ^ 2 + Polynomial.C δ} : Set (Polynomial ℤ)))
-    have hX2 : mk Polynomial.X ^ 2 = -mk (Polynomial.C δ) := by
-      apply eq_neg_of_add_eq_zero_left
-      rw [← map_pow, ← map_add, Ideal.Quotient.eq_zero_iff_mem]
-      exact Ideal.subset_span (Set.mem_singleton _)
-    have hle : (p : ℤ) ∣ δ → ramIdeal δ p ^ 2 ≤ Ideal.span {mk (Polynomial.C (p : ℤ))} := by
+      fin_cases i <;> fin_cases j <;> simp
+    let φ : quadMaxOrder k →+* Matrix (Fin 2) (Fin 2) ℤ :=
+      Ideal.Quotient.lift _ (aeval (maxRegMat k 0 1) : ℤ[X] →ₐ[ℤ] _).toRingHom (by
+        intro a ha
+        obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp ha
+        show aeval (maxRegMat k 0 1) _ = 0
+        rw [map_mul, hM, zero_mul])
+    have hφ : ∀ f, φ (Ideal.Quotient.mk _ f) = aeval (maxRegMat k 0 1) f := fun f => rfl
+    refine ⟨φ, ?_, ?_, ?_⟩
+    · refine OMA_H_S.inj (S := ℤ) (X ^ 2 - X + C k : ℤ[X]) (by monicity!) (Or.inl (by compute_degree!)) φ ?_
+      intro a b h
+      rw [hφ, map_add, map_mul, aeval_C, aeval_C, aeval_X, Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one] at h
+      have h0 := congrFun (congrFun h 0) 0
+      have h1 := congrFun (congrFun h 1) 0
+      rw [eM, Matrix.one_fin_two] at h0 h1
+      simp at h0 h1
+      exact ⟨h0, h1⟩
+    · rw [hφ, aeval_X]
+    · intro a b
+      constructor
+      · rw [eM, Matrix.det_fin_two_of]; ring
+      · rw [eM, Matrix.trace_fin_two_of]; ring
+  · intro δ A _ hA
+    obtain ⟨φ, hφ, -⟩ := p1 ℤ δ
+    suffices Function.Injective (matAct A) from
+      ⟨(matAct A).comp φ, fun x y h => hφ (this h)⟩
+    rw [injective_iff_map_eq_zero]
+    intro M hM
+    have h1 : ∀ x : A, (M 0 0 • x + M 0 1 • (0:A), M 1 0 • x + M 1 1 • (0:A)) = ((0, 0) : A × A) :=
+      fun x => DFunLike.congr_fun hM (x, 0)
+    have h2 : ∀ y : A, (M 0 0 • (0:A) + M 0 1 • y, M 1 0 • (0:A) + M 1 1 • y) = ((0, 0) : A × A) :=
+      fun y => DFunLike.congr_fun hM (0, y)
+    simp only [smul_zero, add_zero, zero_add, Prod.mk.injEq] at h1 h2
+    ext i j
+    fin_cases i <;> fin_cases j
+    · exact hA _ fun x => (h1 x).1
+    · exact hA _ fun x => (h2 x).1
+    · exact hA _ fun x => (h1 x).2
+    · exact hA _ fun x => (h2 x).2
+  · intro δ p _
+    have hX : (Ideal.Quotient.mk (Ideal.span {X ^ 2 + C δ}) X) ^ 2 = -(Ideal.Quotient.mk _ (C δ)) := by
+      rw [eq_neg_iff_add_eq_zero, ← map_pow, ← map_add, Ideal.Quotient.eq_zero_iff_mem]
+      exact Ideal.mem_span_singleton_self _
+    have hmap : ∀ m : ℤ, δ = p * m →
+        (Ideal.Quotient.mk (Ideal.span {X ^ 2 + C δ}) X) ^ 2 =
+        -(Ideal.Quotient.mk _ (C (p:ℤ)) * Ideal.Quotient.mk _ (C m)) := by
+      intro m hm
+      rw [hX, ← map_mul, ← C_mul, ← hm]
+    have le : (p : ℤ) ∣ δ → ramIdeal δ p ^ 2 ≤ Ideal.span {Ideal.Quotient.mk _ (Polynomial.C (p : ℤ))} := by
       rintro ⟨m, hm⟩
-      rw [pow_two (ramIdeal δ p), Ideal.mul_le]
-      intro x hx y hy
-      rw [ramIdeal, Ideal.mem_span_pair] at hx hy
-      obtain ⟨a, b, rfl⟩ := hx
-      obtain ⟨c, d, rfl⟩ := hy
-      have hfac : (a * mk (Polynomial.C (p : ℤ)) + b * mk Polynomial.X) *
-          (c * mk (Polynomial.C (p : ℤ)) + d * mk Polynomial.X) =
-          (a * c * mk (Polynomial.C (p : ℤ)) + a * d * mk Polynomial.X + b * c * mk Polynomial.X) *
-            mk (Polynomial.C (p : ℤ)) + b * d * mk Polynomial.X ^ 2 := by ring
-      have hδfac : mk (Polynomial.C δ) = mk (Polynomial.C (p : ℤ)) * mk (Polynomial.C m) := by
-        rw [← map_mul, ← Polynomial.C_mul, ← hm]
-      rw [hfac, hX2, hδfac]
-      refine Ideal.add_mem _ (Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_singleton _))) ?_
-      rw [Ideal.mem_span_singleton]
-      exact ⟨-(b * d * mk (Polynomial.C m)), by ring⟩
-    refine ⟨hle, ?_⟩
-    intro hpd hnp2
-    apply le_antisymm (hle hpd)
-    rw [Ideal.span_le]; rintro _ rfl
-    obtain ⟨m, hm⟩ := hpd
-    have hnot : ¬ ((p : ℤ) ∣ m) := fun hpm => hnp2 (by
-      obtain ⟨r, rfl⟩ := hpm; exact ⟨r, by rw [hm]; ring⟩)
-    have hcop : IsCoprime (p : ℤ) m := by
-      have hp_prime : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp.out
-      exact hp_prime.coprime_iff_not_dvd.mpr hnot
-    obtain ⟨u, v, huv⟩ := hcop
-    have hp_mem : mk (Polynomial.C (p : ℤ)) ∈ ramIdeal δ p := Ideal.subset_span (Set.mem_insert _ _)
-    have hX_mem : mk Polynomial.X ∈ ramIdeal δ p := Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _))
-    have hX2_mem : mk Polynomial.X ^ 2 ∈ ramIdeal δ p ^ 2 := by
-      exact Ideal.pow_mem_pow hX_mem 2
-    have hδ_mem : mk (Polynomial.C δ) ∈ ramIdeal δ p ^ 2 := by
-      have : mk (Polynomial.C δ) = -mk Polynomial.X ^ 2 := by rw [hX2, neg_neg]
-      rw [this]; exact neg_mem hX2_mem
-    have hp2_mem : mk (Polynomial.C (p : ℤ)) ^ 2 ∈ ramIdeal δ p ^ 2 := by
-      exact Ideal.pow_mem_pow hp_mem 2
-    have heq : mk (Polynomial.C (p : ℤ)) =
-        mk (Polynomial.C u) * mk (Polynomial.C (p : ℤ)) ^ 2 +
-        mk (Polynomial.C v) * mk (Polynomial.C δ) := by
-      have h1 : u * (p : ℤ) ^ 2 + v * δ = (p : ℤ) := by
-        calc u * (p : ℤ) ^ 2 + v * δ = u * (p : ℤ) ^ 2 + v * ((p : ℤ) * m) := by rw [hm]
-          _ = (u * (p : ℤ) + v * m) * (p : ℤ) := by ring
-          _ = 1 * (p : ℤ) := by rw [huv]
-          _ = (p : ℤ) := one_mul _
-      rw [← map_pow, ← map_mul, ← map_mul, ← map_add,
-        ← Polynomial.C_pow, ← Polynomial.C_mul, ← Polynomial.C_mul, ← Polynomial.C_add, h1]
-    rw [heq]
-    exact Ideal.add_mem _ (Ideal.mul_mem_left _ _ hp2_mem) (Ideal.mul_mem_left _ _ hδ_mem)
+      exact OMA_H_S.le1 _ _ _ (hmap m hm)
+    refine ⟨le, fun hd hn => le_antisymm (le hd) ?_⟩
+    obtain ⟨m, hm⟩ := hd
+    have hp : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp Fact.out
+    have hc : IsCoprime (p : ℤ) m := (Prime.coprime_iff_not_dvd hp).mpr (by
+      intro h
+      apply hn
+      have h' := mul_dvd_mul_left (p:ℤ) h
+      rwa [← hm, ← pow_two] at h')
+    obtain ⟨u, v, huv⟩ := hc
+    have e : (p : ℤ) = u * ((p:ℤ) * p) + v * ((p:ℤ) * m) := by
+      linear_combination -(p:ℤ) * huv
+    have e' := congrArg (fun z => Ideal.Quotient.mk (Ideal.span {X ^ 2 + C δ}) (C z)) e
+    simp only [map_add, map_mul C, map_mul (Ideal.Quotient.mk _)] at e'
+    exact OMA_H_S.le2 _ _ _ _ _ (hmap m hm) e'
   · intro δ hδ a b
-    have hdet : (regMat ℤ δ a b).det = a ^ 2 + δ * b ^ 2 := by rw [Matrix.det_fin_two]; simp [regMat]; ring
-    rw [hdet]
-    refine ⟨by nlinarith [sq_nonneg a, sq_nonneg b], ?_⟩
-    constructor
-    · intro h; constructor <;> nlinarith [sq_nonneg a, sq_nonneg b]
-    · rintro ⟨rfl, rfl⟩; ring
+    have : (regMat ℤ δ a b).det = a ^ 2 + δ * b ^ 2 := by
+      rw [show regMat ℤ δ a b = !![a, -δ * b; b, a] from rfl, Matrix.det_fin_two_of]; ring
+    rw [this]
+    have h1 := sq_nonneg a
+    have h2 := mul_nonneg hδ.le (sq_nonneg b)
+    refine ⟨by omega, fun h => ?_, fun ⟨ha, hb⟩ => by simp [ha, hb]⟩
+    have ha : a ^ 2 = 0 := by omega
+    have hb : δ * b ^ 2 = 0 := by omega
+    exact ⟨by simpa using ha, by simpa [hδ.ne'] using hb⟩

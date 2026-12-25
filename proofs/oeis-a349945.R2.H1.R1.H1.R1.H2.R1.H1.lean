@@ -1,235 +1,57 @@
 import OMAReductions.R_oeis_a349945_R2_H1_R1_H1_R1_H2_R1
+import Mathlib
 
--- Odd targets, indexed by (n-1)/2.
-open OMA.S_oeis_a349945
+namespace OMA.P_oeis_a349945_H1
 
-private abbrev Row (i : ℕ) : Prop :=
-  ∃ x y z w : ℕ, P (2 * i + 1) x y z w
+private def ws1 : List (ℕ × ℕ × ℕ × ℕ) := [(0,0,0,0), (3,30,0,10), (0,0,0,0), (2,29,1,27), (0,0,0,0), (4,27,0,10), (0,0,0,0), (1,31,0,15), (0,0,0,0), (5,8,0,40), (0,0,0,0), (2,31,1,13), (0,0,0,0), (2,30,1,22), (0,0,0,0), (3,23,0,45), (0,0,0,0), (4,21,0,40), (0,0,0,0), (4,27,1,13), (0,0,0,0), (0,29,0,30), (0,0,0,0), (5,19,2,13), (0,0,0,0), (1,32,0,0), (0,0,0,0), (1,32,1,3), (0,0,0,0), (0,32,0,5), (0,0,0,0), (5,19,0,15), (0,0,0,0), (1,26,2,42), (0,0,0,0), (1,32,1,7), (0,0,0,0), (2,29,0,30), (0,0,0,0), (5,17,0,25), (0,0,0,0), (0,31,0,20), (0,0,0,0), (3,31,1,2), (0,0,0,0), (2,32,0,5), (0,0,0,0), (3,31,0,5), (0,0,0,0), (0,27,0,40), (0,0,0,0), (5,19,1,18), (0,0,0,0), (2,32,1,8), (0,0,0,0), (3,27,0,35), (0,0,0,0), (2,31,0,20), (0,0,0,0), (1,32,1,13), (0,0,0,0), (3,30,0,20), (0,0,0,0), (3,21,1,52), (0,0,0,0), (4,27,0,20), (0,0,0,0), (5,21,1,2), (0,0,0,0), (0,32,0,15), (0,0,0,0), (5,21,0,5), (0,0,0,0), (2,30,1,28), (0,0,0,0), (2,29,1,33), (0,0,0,0), (4,24,0,35), (0,0,0,0), (5,7,0,45), (0,0,0,0), (1,30,0,30), (0,0,0,0), (1,32,1,17), (0,0,0,0), (2,32,0,15), (0,0,0,0), (3,31,0,15), (0,0,0,0), (0,33,0,0), (0,0,0,0), (1,33,1,2), (0,0,0,0), (4,22,1,42), (0,0,0,0), (1,33,0,5), (0,0,0,0), (4,29,0,0), (0,0,0,0), (4,29,1,3), (0,0,0,0), (0,16,0,65), (0,0,0,0), (1,33,1,8), (0,0,0,0), (2,33,0,0), (0,0,0,0), (2,33,1,3), (0,0,0,0), (5,22,0,0), (0,0,0,0), (5,21,0,15), (0,0,0,0), (5,22,2,2), (0,0,0,0), (2,33,1,7), (0,0,0,0), (4,29,0,10), (0,0,0,0), (5,22,1,7), (0,0,0,0), (1,20,0,60), (0,0,0,0), (0,33,1,13), (0,0,0,0), (2,33,0,10), (0,0,0,0), (3,21,0,55), (0,0,0,0), (5,22,0,10), (0,0,0,0), (4,29,1,13), (0,0,0,0), (2,24,1,52), (0,0,0,0), (1,33,0,15), (0,0,0,0), (4,6,0,65), (0,0,0,0), (2,33,1,13), (0,0,0,0), (0,31,0,30), (0,0,0,0), (5,22,1,13), (0,0,0,0), (0,30,0,35), (0,0,0,0), (0,33,1,17), (0,0,0,0), (0,32,0,25)]
+private def ws2 : List (ℕ × ℕ × ℕ × ℕ) := [(0,0,0,0), (5,11,0,45), (0,0,0,0), (2,28,1,42), (0,0,0,0), (5,23,1,2), (0,0,0,0), (1,34,0,0), (0,0,0,0), (5,23,0,5), (0,0,0,0), (0,34,0,5), (0,0,0,0), (2,33,1,17), (0,0,0,0), (2,32,0,25), (0,0,0,0), (3,31,0,25), (0,0,0,0), (0,33,0,20), (0,0,0,0), (3,33,1,2), (0,0,0,0), (2,34,1,2), (0,0,0,0), (3,33,0,5), (0,0,0,0), (2,34,0,5), (0,0,0,0), (0,31,1,33), (0,0,0,0), (0,24,0,55), (0,0,0,0), (3,33,1,8), (0,0,0,0), (2,33,0,20), (0,0,0,0), (1,33,1,22), (0,0,0,0), (5,22,0,20), (0,0,0,0), (5,21,0,25), (0,0,0,0), (0,34,2,13), (0,0,0,0), (0,33,1,23), (0,0,0,0), (4,21,0,50), (0,0,0,0), (5,23,0,15), (0,0,0,0), (5,24,0,0), (0,0,0,0), (5,24,1,3), (0,0,0,0), (1,32,0,30), (0,0,0,0), (1,31,0,35), (0,0,0,0), (2,34,2,13), (0,0,0,0), (5,24,1,7), (0,0,0,0), (2,29,2,42), (0,0,0,0), (3,33,0,15), (0,0,0,0), (4,31,0,0), (0,0,0,0), (4,31,1,3), (0,0,0,0), (5,24,0,10), (0,0,0,0), (5,21,1,28), (0,0,0,0), (0,35,0,0), (0,0,0,0), (1,35,1,2), (0,0,0,0), (0,27,0,50), (0,0,0,0), (1,35,0,5), (0,0,0,0), (2,26,1,52), (0,0,0,0), (0,35,1,7), (0,0,0,0), (3,34,0,0), (0,0,0,0), (5,3,0,55), (0,0,0,0), (2,35,0,0), (0,0,0,0), (2,35,1,3), (0,0,0,0), (0,35,0,10), (0,0,0,0), (1,29,0,45), (0,0,0,0), (0,23,0,60), (0,0,0,0), (5,25,1,2), (0,0,0,0), (0,34,1,22), (0,0,0,0), (5,25,0,5), (0,0,0,0), (3,34,0,10), (0,0,0,0), (0,35,1,13), (0,0,0,0), (2,35,0,10), (0,0,0,0), (5,25,1,8), (0,0,0,0), (2,23,0,60), (0,0,0,0), (3,33,1,22), (0,0,0,0), (0,33,0,30), (0,0,0,0), (1,35,0,15), (0,0,0,0), (2,35,2,12), (0,0,0,0), (2,35,1,13), (0,0,0,0), (4,29,0,30), (0,0,0,0), (5,23,0,25), (0,0,0,0), (5,24,0,20), (0,0,0,0), (0,35,1,17), (0,0,0,0), (4,32,0,5), (0,0,0,0), (3,31,0,35), (0,0,0,0), (5,22,0,30), (0,0,0,0), (1,35,1,18), (0,0,0,0), (4,32,1,8), (0,0,0,0), (5,25,0,15), (0,0,0,0), (1,36,0,0), (0,0,0,0), (1,36,1,3), (0,0,0,0)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases500 (i : ℕ) (lo : 500 ≤ i) (hi : i ≤ 514) : Row i := by
-  interval_cases i
-  · exact ⟨0, 5, 4, 68, by unfold P; decide⟩
-  · exact ⟨0, 9, 7, 47, by unfold P; decide⟩
-  · exact ⟨0, 5, 0, 70, by unfold P; decide⟩
-  · exact ⟨1, 6, 5, 65, by unfold P; decide⟩
-  · exact ⟨0, 9, 2, 68, by unfold P; decide⟩
-  · exact ⟨0, 19, 1, 57, by unfold P; decide⟩
-  · exact ⟨0, 8, 4, 67, by unfold P; decide⟩
-  · exact ⟨1, 7, 8, 27, by unfold P; decide⟩
-  · exact ⟨0, 13, 8, 12, by unfold P; decide⟩
-  · exact ⟨0, 7, 5, 65, by unfold P; decide⟩
-  · exact ⟨0, 0, 7, 52, by unfold P; decide⟩
-  · exact ⟨1, 1, 7, 52, by unfold P; decide⟩
-  · exact ⟨0, 1, 8, 32, by unfold P; decide⟩
-  · exact ⟨0, 19, 3, 57, by unfold P; decide⟩
-  · exact ⟨0, 1, 6, 62, by unfold P; decide⟩
+private def checkRow (n : ℕ) (w : ℕ × ℕ × ℕ × ℕ) : Bool :=
+  decide (n % 2 = 0) || (decide (5 ∣ w.2.2.1 ^ 4 + w.2.2.2 ^ 2) && decide (w.1 ^ 4 + w.2.1 ^ 2 + (w.2.2.1 ^ 4 + w.2.2.2 ^ 2) / 5 = n))
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases515 (i : ℕ) (lo : 515 ≤ i) (hi : i ≤ 529) : Row i := by
-  interval_cases i
-  · exact ⟨1, 3, 7, 52, by unfold P; decide⟩
-  · exact ⟨0, 3, 8, 32, by unfold P; decide⟩
-  · exact ⟨0, 11, 3, 67, by unfold P; decide⟩
-  · exact ⟨0, 0, 1, 72, by unfold P; decide⟩
-  · exact ⟨1, 1, 1, 72, by unfold P; decide⟩
-  · exact ⟨0, 1, 2, 72, by unfold P; decide⟩
-  · exact ⟨0, 1, 7, 53, by unfold P; decide⟩
-  · exact ⟨0, 12, 2, 67, by unfold P; decide⟩
-  · exact ⟨1, 2, 7, 53, by unfold P; decide⟩
-  · exact ⟨0, 3, 2, 72, by unfold P; decide⟩
-  · exact ⟨0, 3, 7, 53, by unfold P; decide⟩
-  · exact ⟨0, 0, 3, 72, by unfold P; decide⟩
-  · exact ⟨1, 1, 3, 72, by unfold P; decide⟩
-  · exact ⟨0, 2, 3, 72, by unfold P; decide⟩
-  · exact ⟨0, 19, 7, 33, by unfold P; decide⟩
+private def checkAll (n : ℕ) : List (ℕ × ℕ × ℕ × ℕ) → Bool
+  | [] => true
+  | x :: rest => checkRow n x && checkAll (n + 1) rest
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases530 (i : ℕ) (lo : 530 ≤ i) (hi : i ≤ 544) : Row i := by
-  interval_cases i
-  · exact ⟨0, 9, 0, 70, by unfold P; decide⟩
-  · exact ⟨1, 3, 3, 72, by unfold P; decide⟩
-  · exact ⟨0, 5, 2, 72, by unfold P; decide⟩
-  · exact ⟨0, 1, 1, 73, by unfold P; decide⟩
-  · exact ⟨0, 0, 2, 73, by unfold P; decide⟩
-  · exact ⟨1, 1, 2, 73, by unfold P; decide⟩
-  · exact ⟨0, 2, 2, 73, by unfold P; decide⟩
-  · exact ⟨0, 3, 1, 73, by unfold P; decide⟩
-  · exact ⟨0, 7, 6, 62, by unfold P; decide⟩
-  · exact ⟨1, 3, 2, 73, by unfold P; decide⟩
-  · exact ⟨0, 19, 0, 60, by unfold P; decide⟩
-  · exact ⟨0, 1, 3, 73, by unfold P; decide⟩
-  · exact ⟨0, 4, 2, 73, by unfold P; decide⟩
-  · exact ⟨1, 2, 3, 73, by unfold P; decide⟩
-  · exact ⟨0, 1, 4, 72, by unfold P; decide⟩
+private theorem ws1_len : ws1.length = 150 := by decide +kernel
+private theorem ws2_len : ws2.length = 151 := by decide +kernel
+private theorem ws1_ok : checkAll 1000 ws1 = true := by decide +kernel
+private theorem ws2_ok : checkAll 1150 ws2 = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases545 (i : ℕ) (lo : 545 ≤ i) (hi : i ≤ 559) : Row i := by
-  interval_cases i
-  · exact ⟨0, 3, 3, 73, by unfold P; decide⟩
-  · exact ⟨0, 0, 8, 37, by unfold P; decide⟩
-  · exact ⟨1, 1, 8, 37, by unfold P; decide⟩
-  · exact ⟨0, 2, 8, 37, by unfold P; decide⟩
-  · exact ⟨0, 17, 3, 63, by unfold P; decide⟩
-  · exact ⟨0, 8, 1, 72, by unfold P; decide⟩
-  · exact ⟨1, 3, 8, 37, by unfold P; decide⟩
-  · exact ⟨0, 0, 5, 70, by unfold P; decide⟩
-  · exact ⟨0, 5, 3, 73, by unfold P; decide⟩
-  · exact ⟨0, 1, 8, 38, by unfold P; decide⟩
-  · exact ⟨1, 13, 3, 68, by unfold P; decide⟩
-  · exact ⟨0, 5, 4, 72, by unfold P; decide⟩
-  · exact ⟨0, 7, 1, 73, by unfold P; decide⟩
-  · exact ⟨0, 0, 4, 73, by unfold P; decide⟩
-  · exact ⟨1, 1, 4, 73, by unfold P; decide⟩
+private theorem checkAll_exists (l : List (ℕ × ℕ × ℕ × ℕ)) (s i : ℕ) (hi : i < l.length)
+    (h : checkAll s l = true) : ∃ w, checkRow (s + i) w = true := by
+  induction l generalizing s i with
+  | nil => simp at hi
+  | cons x rest ih =>
+    unfold checkAll at h
+    simp only [Bool.and_eq_true] at h
+    cases i with
+    | zero => exact ⟨x, by simpa using h.1⟩
+    | succ j =>
+      obtain ⟨w, hw⟩ := ih (s + 1) j (by simpa using hi) h.2
+      have hidx : s + 1 + j = s + (j + 1) := by omega
+      exact ⟨w, by rwa [hidx] at hw⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases560 (i : ℕ) (lo : 560 ≤ i) (hi : i ≤ 574) : Row i := by
-  interval_cases i
-  · exact ⟨0, 2, 4, 73, by unfold P; decide⟩
-  · exact ⟨0, 9, 7, 53, by unfold P; decide⟩
-  · exact ⟨0, 0, 0, 75, by unfold P; decide⟩
-  · exact ⟨1, 1, 0, 75, by unfold P; decide⟩
-  · exact ⟨0, 2, 0, 75, by unfold P; decide⟩
-  · exact ⟨0, 1, 7, 57, by unfold P; decide⟩
-  · exact ⟨0, 4, 4, 73, by unfold P; decide⟩
-  · exact ⟨1, 2, 7, 57, by unfold P; decide⟩
-  · exact ⟨0, 7, 4, 72, by unfold P; decide⟩
-  · exact ⟨0, 3, 7, 57, by unfold P; decide⟩
-  · exact ⟨0, 4, 0, 75, by unfold P; decide⟩
-  · exact ⟨1, 5, 4, 73, by unfold P; decide⟩
-  · exact ⟨0, 11, 8, 32, by unfold P; decide⟩
-  · exact ⟨0, 9, 1, 73, by unfold P; decide⟩
-  · exact ⟨0, 11, 6, 62, by unfold P; decide⟩
+private theorem prove_row (n : ℕ) (w : ℕ × ℕ × ℕ × ℕ) (hodd : Odd n) (hck : checkRow n w = true) :
+    ∃ x y z u : ℕ, OMA.S_oeis_a349945.P n x y z u := by
+  simp only [checkRow, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hck
+  rcases hck with hev | ⟨h5, heq⟩
+  · rw [Nat.odd_iff] at hodd; omega
+  · exact ⟨w.1, w.2.1, w.2.2.1, w.2.2.2, h5, heq⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases575 (i : ℕ) (lo : 575 ≤ i) (hi : i ≤ 589) : Row i := by
-  interval_cases i
-  · exact ⟨1, 5, 0, 75, by unfold P; decide⟩
-  · exact ⟨0, 0, 7, 58, by unfold P; decide⟩
-  · exact ⟨0, 5, 7, 57, by unfold P; decide⟩
-  · exact ⟨0, 0, 6, 67, by unfold P; decide⟩
-  · exact ⟨1, 1, 6, 67, by unfold P; decide⟩
-  · exact ⟨0, 2, 6, 67, by unfold P; decide⟩
-  · exact ⟨0, 9, 3, 73, by unfold P; decide⟩
-  · exact ⟨0, 12, 7, 52, by unfold P; decide⟩
-  · exact ⟨1, 3, 6, 67, by unfold P; decide⟩
-  · exact ⟨0, 4, 7, 58, by unfold P; decide⟩
-  · exact ⟨0, 19, 3, 63, by unfold P; decide⟩
-  · exact ⟨0, 1, 8, 42, by unfold P; decide⟩
-  · exact ⟨1, 7, 0, 75, by unfold P; decide⟩
-  · exact ⟨0, 18, 8, 13, by unfold P; decide⟩
-  · exact ⟨0, 7, 7, 57, by unfold P; decide⟩
+end OMA.P_oeis_a349945_H1
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases590 (i : ℕ) (lo : 590 ≤ i) (hi : i ≤ 604) : Row i := by
-  interval_cases i
-  · exact ⟨0, 3, 8, 42, by unfold P; decide⟩
-  · exact ⟨1, 5, 6, 67, by unfold P; decide⟩
-  · exact ⟨0, 1, 6, 68, by unfold P; decide⟩
-  · exact ⟨0, 1, 1, 77, by unfold P; decide⟩
-  · exact ⟨0, 0, 2, 77, by unfold P; decide⟩
-  · exact ⟨1, 1, 2, 77, by unfold P; decide⟩
-  · exact ⟨0, 2, 2, 77, by unfold P; decide⟩
-  · exact ⟨0, 3, 1, 77, by unfold P; decide⟩
-  · exact ⟨0, 5, 8, 42, by unfold P; decide⟩
-  · exact ⟨1, 3, 2, 77, by unfold P; decide⟩
-  · exact ⟨0, 15, 4, 68, by unfold P; decide⟩
-  · exact ⟨0, 1, 3, 77, by unfold P; decide⟩
-  · exact ⟨0, 4, 2, 77, by unfold P; decide⟩
-  · exact ⟨1, 2, 3, 77, by unfold P; decide⟩
-  · exact ⟨0, 5, 6, 68, by unfold P; decide⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases605 (i : ℕ) (lo : 605 ≤ i) (hi : i ≤ 619) : Row i := by
-  interval_cases i
-  · exact ⟨0, 3, 3, 77, by unfold P; decide⟩
-  · exact ⟨0, 12, 2, 73, by unfold P; decide⟩
-  · exact ⟨1, 5, 2, 77, by unfold P; decide⟩
-  · exact ⟨0, 0, 1, 78, by unfold P; decide⟩
-  · exact ⟨0, 27, 7, 7, by unfold P; decide⟩
-  · exact ⟨0, 1, 2, 78, by unfold P; decide⟩
-  · exact ⟨1, 6, 1, 77, by unfold P; decide⟩
-  · exact ⟨0, 6, 2, 77, by unfold P; decide⟩
-  · exact ⟨0, 5, 3, 77, by unfold P; decide⟩
-  · exact ⟨0, 3, 2, 78, by unfold P; decide⟩
-  · exact ⟨1, 10, 7, 57, by unfold P; decide⟩
-  · exact ⟨0, 0, 3, 78, by unfold P; decide⟩
-  · exact ⟨0, 7, 1, 77, by unfold P; decide⟩
-  · exact ⟨0, 0, 4, 77, by unfold P; decide⟩
-  · exact ⟨1, 1, 4, 77, by unfold P; decide⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases620 (i : ℕ) (lo : 620 ≤ i) (hi : i ≤ 634) : Row i := by
-  interval_cases i
-  · exact ⟨0, 2, 4, 77, by unfold P; decide⟩
-  · exact ⟨0, 27, 7, 13, by unfold P; decide⟩
-  · exact ⟨0, 5, 2, 78, by unfold P; decide⟩
-  · exact ⟨1, 3, 4, 77, by unfold P; decide⟩
-  · exact ⟨0, 0, 7, 62, by unfold P; decide⟩
-  · exact ⟨0, 1, 5, 75, by unfold P; decide⟩
-  · exact ⟨0, 2, 7, 62, by unfold P; decide⟩
-  · exact ⟨1, 2, 5, 75, by unfold P; decide⟩
-  · exact ⟨0, 10, 6, 67, by unfold P; decide⟩
-  · exact ⟨0, 3, 5, 75, by unfold P; decide⟩
-  · exact ⟨0, 0, 8, 47, by unfold P; decide⟩
-  · exact ⟨1, 1, 8, 47, by unfold P; decide⟩
-  · exact ⟨0, 2, 8, 47, by unfold P; decide⟩
-  · exact ⟨0, 9, 1, 77, by unfold P; decide⟩
-  · exact ⟨0, 1, 4, 78, by unfold P; decide⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases635 (i : ℕ) (lo : 635 ≤ i) (hi : i ≤ 649) : Row i := by
-  interval_cases i
-  · exact ⟨1, 3, 8, 47, by unfold P; decide⟩
-  · exact ⟨0, 6, 4, 77, by unfold P; decide⟩
-  · exact ⟨0, 1, 7, 63, by unfold P; decide⟩
-  · exact ⟨0, 3, 4, 78, by unfold P; decide⟩
-  · exact ⟨1, 2, 7, 63, by unfold P; decide⟩
-  · exact ⟨0, 1, 0, 80, by unfold P; decide⟩
-  · exact ⟨0, 3, 7, 63, by unfold P; decide⟩
-  · exact ⟨0, 6, 7, 62, by unfold P; decide⟩
-  · exact ⟨1, 5, 8, 47, by unfold P; decide⟩
-  · exact ⟨0, 3, 0, 80, by unfold P; decide⟩
-  · exact ⟨0, 15, 1, 73, by unfold P; decide⟩
-  · exact ⟨0, 5, 4, 78, by unfold P; decide⟩
-  · exact ⟨1, 13, 0, 75, by unfold P; decide⟩
-  · exact ⟨0, 1, 6, 72, by unfold P; decide⟩
-  · exact ⟨0, 5, 7, 63, by unfold P; decide⟩
-
-set_option maxHeartbeats 1500000 in
-private theorem allCases (i : ℕ) (lo : 500 ≤ i) (hi : i ≤ 649) : Row i := by
-  by_cases hb500 : i ≤ 514
-  · exact cases500 i (by omega) hb500
-  by_cases hb515 : i ≤ 529
-  · exact cases515 i (by omega) hb515
-  by_cases hb530 : i ≤ 544
-  · exact cases530 i (by omega) hb530
-  by_cases hb545 : i ≤ 559
-  · exact cases545 i (by omega) hb545
-  by_cases hb560 : i ≤ 574
-  · exact cases560 i (by omega) hb560
-  by_cases hb575 : i ≤ 589
-  · exact cases575 i (by omega) hb575
-  by_cases hb590 : i ≤ 604
-  · exact cases590 i (by omega) hb590
-  by_cases hb605 : i ≤ 619
-  · exact cases605 i (by omega) hb605
-  by_cases hb620 : i ≤ 634
-  · exact cases620 i (by omega) hb620
-  exact cases635 i (by omega) hi
-
+open OMA.P_oeis_a349945_H1 in
 theorem OMA.solution : OMA.R_oeis_a349945_R2_H1_R1_H1_R1_H2_R1.H1 := by
-  intro n ho hl hu
-  obtain ⟨i, hi⟩ := ho
-  subst n
-  exact allCases i (by omega) (by omega)
+  intro n hodd hn1 hn2
+  by_cases hmid : n ≤ 1149
+  · let i := n - 1000
+    have hi : i < ws1.length := by rw [ws1_len]; omega
+    obtain ⟨w, hck⟩ := checkAll_exists ws1 1000 i hi ws1_ok
+    rw [show 1000 + i = n from by omega] at hck
+    exact prove_row n w hodd hck
+  · let i := n - 1150
+    have hi : i < ws2.length := by rw [ws2_len]; omega
+    obtain ⟨w, hck⟩ := checkAll_exists ws2 1150 i hi ws2_ok
+    rw [show 1150 + i = n from by omega] at hck
+    exact prove_row n w hodd hck

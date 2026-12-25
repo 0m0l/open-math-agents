@@ -1,80 +1,61 @@
 import OMAStatements.S_mo_166193
-import Mathlib
-
-namespace OMA.MO166193
 
 open OMA.S_mo_166193
 
-open OMA.S_mo_166193
+namespace OMA.P_mo_166193
 
-open OMA.S_mo_166193
-theorem main' : 
-    ∀ (I Q K : Type) (zero : K) (add : K → K → K)
-    (deg : I → Nat) (bad : I → List Nat) (rank det : Q → Nat)
-    (terms : Q → List K) (factors : Q → K → List I),
-    add zero zero = zero →
-    (∀ i, 12 * deg i = sum (fun j => j+1) (bad i)) →
-    (∀ q, 0 < rank q) →
-    (∀ q, expand add zero (terms q) ≠ zero) →
-    (∀ q t, t ∈ terms q → t ≠ zero →
-      (factors q t).length = rank q ∧ ∃ z, det q = sum deg (factors q t) + z) →
-    ((∀ i, bad i ≠ []) → ∀ q, rank q ≤ det q) ∧
-    ((∀ i, ∃ q, det q = deg i) →
-      ((∀ q, 0 < det q) ↔ ∀ i, bad i ≠ []))
-    := by
-  intro I Q K zero add deg bad rank det terms factors hzero hdeg hrank hexp hfac
-  have hexp0 : ∀ l : List K, (∀ t ∈ l, t = zero) → expand add zero l = zero := by
-    intro l
-    induction l with
-    | nil =>
-      intro _
-      rfl
-    | cons x xs ih =>
-      intro h
-      show add x (expand add zero xs) = zero
-      rw [h x (by simp), ih (fun t ht => h t (List.mem_cons_of_mem x ht)), hzero]
-  have hsum : ∀ l : List I, (∀ i, 1 ≤ deg i) → l.length ≤ sum deg l := by
-    intro l hpos
-    induction l with
-    | nil => exact Nat.le_refl 0
-    | cons x xs ih =>
-      show xs.length + 1 ≤ deg x + sum deg xs
-      have hx := hpos x
-      omega
-  have hbadpos : ∀ i, bad i ≠ [] → 1 ≤ deg i := by
-    intro i hi
-    have h12 := hdeg i
-    cases hb : bad i with
-    | nil => exact absurd hb hi
-    | cons j js =>
-      rw [hb] at h12
-      have h1 : sum (fun j => j + 1) (j :: js) = (j + 1) + sum (fun j => j + 1) js := rfl
-      omega
-  have hA : (∀ i, bad i ≠ []) → ∀ q, rank q ≤ det q := by
-    intro hbad q
-    have hex : ∃ t ∈ terms q, t ≠ zero := by
-      by_contra hcon
-      exact hexp q (hexp0 (terms q) (fun t ht => Classical.byContradiction (fun htz => hcon ⟨t, ht, htz⟩)))
-    obtain ⟨t, ht, htz⟩ := hex
-    obtain ⟨hlen, z, hz⟩ := hfac q t ht htz
-    have h1 := hsum (factors q t) (fun i => hbadpos i (hbad i))
-    omega
-  refine ⟨hA, ?_⟩
-  intro hdet
-  constructor
-  · intro hpos i hi
-    obtain ⟨q, hq⟩ := hdet i
-    have h1 := hpos q
-    have h12 := hdeg i
-    rw [hi] at h12
-    have h0 : sum (fun j => j + 1) ([] : List Nat) = 0 := rfl
-    omega
-  · intro hbad q
-    have h1 := hA hbad q
-    have h2 := hrank q
+theorem exists_nonzero {K : Type} (zero : K) (add : K → K → K)
+    (hzero : add zero zero = zero) (xs : List K)
+    (h : expand add zero xs ≠ zero) : ∃ t ∈ xs, t ≠ zero := by
+  classical
+  induction xs with
+  | nil => exact (h rfl).elim
+  | cons x xs ih =>
+    by_cases hx : x = zero
+    · have hs : expand add zero xs ≠ zero := by
+        intro hs
+        apply h
+        simp [expand, hx, hs, hzero]
+      obtain ⟨t, ht, hn⟩ := ih hs
+      exact ⟨t, List.mem_cons_of_mem _ ht, hn⟩
+    · exact ⟨x, by simp, hx⟩
+
+theorem length_le_sum {I : Type} (deg : I → Nat) (h : ∀ i, 0 < deg i)
+    (xs : List I) : xs.length ≤ sum deg xs := by
+  induction xs with
+  | nil => exact Nat.le_refl 0
+  | cons x xs ih =>
+    have hx := h x
+    change xs.length + 1 ≤ deg x + sum deg xs
     omega
 
-end OMA.MO166193
+end OMA.P_mo_166193
 
 theorem OMA.solution : type_of% @OMA.S_mo_166193.main := by
-  exact OMA.MO166193.main'
+  intro I Q K zero add deg bad rank det terms factors hzero hdeg hrank hterms hfactors
+  have positive (hb : ∀ i, bad i ≠ []) (i : I) : 0 < deg i := by
+    have he := hdeg i
+    cases hi : bad i with
+    | nil => exact (hb i hi).elim
+    | cons n ns =>
+      rw [hi] at he
+      change 12 * deg i = n + 1 + sum (fun j => j + 1) ns at he
+      omega
+  have bound (hb : ∀ i, bad i ≠ []) (q : Q) : rank q ≤ det q := by
+    obtain ⟨t, ht, hn⟩ :=
+      OMA.P_mo_166193.exists_nonzero zero add hzero (terms q) (hterms q)
+    obtain ⟨hl, z, hz⟩ := hfactors q t ht hn
+    have hs := OMA.P_mo_166193.length_le_sum deg (positive hb) (factors q t)
+    omega
+  refine ⟨bound, ?_⟩
+  intro hquot
+  constructor
+  · intro hdet i hi
+    obtain ⟨q, hq⟩ := hquot i
+    have hp := hdet q
+    have he := hdeg i
+    rw [hi] at he
+    change 12 * deg i = 0 at he
+    omega
+  · intro hb q
+    exact Nat.lt_of_lt_of_le (hrank q) (bound hb q)

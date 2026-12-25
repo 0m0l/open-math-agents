@@ -1,26 +1,23 @@
 import OMAStatements.S_mo_76767
-import Mathlib.LinearAlgebra.Dimension.DivisionRing
-
-open OMA.S_mo_76767
+import Mathlib
+-- Credit: @pankajarm
 
 theorem OMA.solution : type_of% @OMA.S_mo_76767.main := by
   intro K _ TX _ _ _ TY _ _ _ dπ
-  have surjOfSection (h : ∃ ds : TY →ₗ[K] TX, dπ ∘ₗ ds = LinearMap.id) :
-      Function.Surjective dπ := by
-    obtain ⟨ds, hds⟩ := h
-    intro y
-    exact ⟨ds y, congrArg (fun f : TY →ₗ[K] TY => f y) hds⟩
-  have rankNullity (hs : Function.Surjective dπ) :
+  have key : Function.Surjective dπ →
       Module.finrank K (LinearMap.ker dπ) + Module.finrank K TY = Module.finrank K TX := by
-    have h := (LinearMap.ker dπ).finrank_quotient_add_finrank
-    rw [LinearEquiv.finrank_eq (dπ.quotKerEquivOfSurjective hs)] at h
-    exact (Nat.add_comm _ _).trans h
-  have kerRank (hs : Function.Surjective dπ) :
-      Module.finrank K (LinearMap.ker dπ) = Module.finrank K TX - Module.finrank K TY := by
-    rw [← rankNullity hs, Nat.add_sub_cancel]
-  constructor
-  · intro h
-    exact ⟨surjOfSection h, rankNullity (surjOfSection h), kerRank (surjOfSection h)⟩
-  · intro h
-    have nonsurj : ¬ Function.Surjective dπ := fun hs => (Nat.ne_of_lt h) (kerRank hs).symm
-    exact ⟨nonsurj, fun hds => nonsurj (surjOfSection hds)⟩
+    intro hs
+    have h := LinearMap.finrank_range_add_finrank_ker dπ
+    rw [LinearMap.range_eq_top.mpr hs, finrank_top] at h
+    omega
+  have surj : (∃ ds : TY →ₗ[K] TX, dπ ∘ₗ ds = LinearMap.id) → Function.Surjective dπ := by
+    rintro ⟨ds, hds⟩ y
+    exact ⟨ds y, by simpa using LinearMap.congr_fun hds y⟩
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have hs := surj h
+    have e := key hs
+    exact ⟨hs, e, by omega⟩
+  · have ns : ¬ Function.Surjective dπ := fun hs => by
+      have e := key hs
+      omega
+    exact ⟨ns, fun h' => ns (surj h')⟩

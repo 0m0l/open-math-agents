@@ -1,874 +1,594 @@
 import OMAStatements.S_mo_133651
-
-/-!
-# An affine action gives a maximal finite-depth subfactor
-Source: https://mathoverflow.net/questions/133651/is-there-a-maximal-finite-depth-infinite-index-irreducible-subfactor
-Credit: @Cameron-Lyons
-
-Take a countably generated free group B acting through all affine
-permutations of the rational line. Include infinitely many free letters
-acting as the identity. Put H = the stabilizer of 0. The affine group is
-doubly transitive, whence H is maximal, and B/H is infinite.
-
-Here are the analytic details that make this work even for infinite
-index. The core of H has infinite conjugacy orbits on B minus {1},
-as is seen using free letters. This gives the trivial relative commutant
-and, more strongly, recovers every intermediate von Neumann algebra
-from its group elements. For an intermediate P, project δ_g onto the
-closure of Pδ_1. Conjugation about g by core elements fixes the
-projection, forcing its support to lie in {g}. Thus any nonzero
-coefficient at g puts δ_g in the closure. The bicommutant argument in
-recover turns this into membership of the translation itself, without
-needing a bounded approximation assumption.
-
-Finally an ordered tuple on the line is either constant, or an ordered
-pair of distinct anchors with a shape recording the remaining affine
-coordinates. The shape sets for triples and quadruples are both countably
-infinite. Relabeling only the shapes gives an equivariant bijection and
-hence a unitary between the two higher relative tensor powers. The
-index and fusion coordinates are detailed in the statement.
--/
-
-namespace OMA.S_mo_133651
-
-open Set Function
-open scoped Classical ComplexConjugate InnerProductSpace lp Topology
-
+import Mathlib
+open OMA.S_mo_133651
+open scoped InnerProductSpace Classical
+namespace OMA_Helpers
 noncomputable section
 
-/-! ## Permutation unitaries and point masses -/
-
-section
-
-variable {I J : Type}
-
-def changeLabels (e : I ≃ J) (x : Space I) : Space J :=
-  ⟨fun j => x (e.symm j), memℓp_gen <|
-    e.symm.summable_iff.mpr ((lp.memℓp x).summable (by norm_num))⟩
-
-def reindex (e : I ≃ J) : Space I ≃ₗᵢ[ℂ] Space J where
-  toFun := changeLabels e
-  invFun := changeLabels e.symm
-  left_inv x := lp.ext <| funext fun i => by
-    change x (e.symm (e i)) = x i
-    rw [e.symm_apply_apply]
-  right_inv x := lp.ext <| funext fun j => by
-    change x (e (e.symm j)) = x j
-    rw [e.apply_symm_apply]
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  norm_map' x := by
-    rw [lp.norm_eq_tsum_rpow (by norm_num), lp.norm_eq_tsum_rpow (by norm_num)]
-    exact congrArg (fun t : ℝ => t ^ (1 / (2 : ENNReal).toReal))
-      (e.symm.tsum_eq (fun i => ‖x i‖ ^ (2 : ENNReal).toReal))
-
-@[simp] lemma index_apply (e : I ≃ J) (v : Space I) (j : J) :
-    reindex e v j = v (e.symm j) := rfl
-
-lemma coord (i : I) (v : Space I) : ⟪delta i, v⟫_ℂ = v i := by
-  simp [delta, lp.inner_single_left, RCLike.inner_apply]
-
-lemma delta_val (i j : I) : delta i j = if j = i then 1 else 0 := by
-  by_cases h : j = i
-  · subst j
-    simp [delta]
-  · simp [delta,h]
-
-@[simp] lemma delta_self (i : I) : delta i i = 1 := by simp [delta_val]
-
-lemma op_ext {X Y : Op I} (h : ∀ i, X (delta i) = Y (delta i)) : X = Y := by
-  have ha : star X = star Y := by
-    refine ContinuousLinearMap.ext (fun v => lp.ext (funext fun i => ?_))
-    rw [← coord, ← coord, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.star_eq_adjoint,
-      ContinuousLinearMap.adjoint_inner_right, ContinuousLinearMap.adjoint_inner_right, h]
-  exact star_injective ha
-
-end
-
-/-! ## The concrete group von Neumann algebra -/
-
-section
-
-variable {B : Type} [Group B]
-
-def shift (b : B) : Op B := (reindex (Equiv.mulLeft b)).toContinuousLinearEquiv.toContinuousLinearMap
-
-def right (b : B) : Op B := (reindex (Equiv.mulRight b)).toContinuousLinearEquiv.toContinuousLinearMap
-
-@[simp] lemma shift_act (a : B) (v : Space B) (x : B) : shift a v x = v (a⁻¹ * x) := rfl
-
-@[simp] lemma right_act (a : B) (v : Space B) (x : B) : right a v x = v (x * a⁻¹) := rfl
-
-@[simp] lemma shift_delta (a b : B) : shift a (delta b) = delta (a*b) := by
-  exact lp.ext <| funext fun i => by simp [delta_val, inv_mul_eq_iff_eq_mul]
-
-@[simp] lemma right_delta (a b : B) : right a (delta b) = delta (b*a) := by
-  exact lp.ext <| funext fun i => by simp [delta_val, mul_inv_eq_iff_eq_mul]
-
-lemma shift_mul (a b : B) : shift (a*b) = shift a * shift b := by
-  exact op_ext fun i => by simp [mul_assoc]
-
-@[simp] lemma star_shift (a : B) : star (shift a) = shift a⁻¹ := by
-  refine ContinuousLinearMap.ext fun v => lp.ext (funext fun i => ?_)
-  rw [← coord, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-  change ⟪reindex (Equiv.mulLeft a) (delta i), v⟫_ℂ = _
-  rw [LinearIsometryEquiv.inner_map_eq_flip, coord, shift_act, inv_inv]
-  rfl
-
-lemma gen_iff (H : Subgroup B) (T : Op B) :
-    T ∈ generators H ↔ ∃ h ∈ H, T = shift h := by
-  constructor
-  · rintro ⟨h, hh, ht⟩
-    exact ⟨h, hh, ContinuousLinearMap.ext (fun v => lp.ext (funext (ht v)))⟩
-  · rintro ⟨h, hh, rfl⟩
-    exact ⟨h, hh, fun _ _ => rfl⟩
-
-def algebra (H : Subgroup B) : VonNeumannAlgebra (Space B) where
-  toStarSubalgebra := StarSubalgebra.centralizer ℂ
-    (StarSubalgebra.centralizer ℂ (generators H) : Set (Op B))
-  centralizer_centralizer' := by
-    exact Set.centralizer_centralizer_centralizer _
-
-lemma algebra_eq (H : Subgroup B) :
-    (algebra H : Set (Op B)) = regular H := by
-  have hs : star (generators H) ⊆ generators H := by
-    intro T hT
-    obtain ⟨h, hh, hs⟩ := (gen_iff H (star T)).mp hT
-    exact (gen_iff H T).mpr ⟨h⁻¹, H.inv_mem hh, by rw [← star_shift, ← hs, star_star]⟩
-  change (StarSubalgebra.centralizer ℂ
-    (StarSubalgebra.centralizer ℂ (generators H) : Set (Op B)) : Set (Op B)) = _
-  rw [StarSubalgebra.coe_centralizer_centralizer, union_eq_self_of_subset_right hs]
-  rfl
-
-end
-
-/-! ## Columns and convolution -/
-
-section
-
-variable {B : Type} [Group B]
-
-lemma shift_mem {H : Subgroup B} {b : B} (hb : b ∈ H) : shift b ∈ algebra H := by
-  rw [← SetLike.mem_coe, algebra_eq]
-  exact Set.subset_centralizer_centralizer ((gen_iff H _).mpr ⟨b,hb,rfl⟩)
-
-lemma contains {H : Subgroup B} {P : VonNeumannAlgebra (Space B)}
-    (h : ∀ b ∈ H, shift b ∈ P) : algebra H ≤ P := by
-  intro X hX
-  rw [← SetLike.mem_coe, algebra_eq] at hX
-  rw [← SetLike.mem_coe, ← P.centralizer_centralizer]
-  exact Set.centralizer_subset (Set.centralizer_subset (by
-    intro T ht
-    obtain ⟨g, hg, rfl⟩ := (gen_iff H T).mp ht
-    exact h g hg)) hX
-
-lemma rcomm {H : Subgroup B} {X : Op B} (h : X ∈ algebra H) (g : B) :
-    right g * X = X * right g := by
-  rw [← SetLike.mem_coe, algebra_eq] at h
-  apply Set.mem_centralizer_iff.mp h
-  rw [Set.mem_centralizer_iff]
-  intro T hT
-  obtain ⟨t, _, rfl⟩ := (gen_iff H T).mp hT
-  exact op_ext fun i => by simp [mul_assoc]
-
-def vec (X : Op B) := X (delta 1)
-
-lemma column {H : Subgroup B} {X : Op B} (h : X ∈ algebra H) (b : B) :
-    X (delta b) = right b (vec X) := by
-  change _ = (right b * X) (delta 1)
-  rw [rcomm h]
-  simp
-
-lemma vec_unique {H : Subgroup B} {X Y : Op B} (h : X ∈ algebra H) (k : Y ∈ algebra H)
-    (he : vec X = vec Y) : X = Y := by
-  exact op_ext fun b => by rw [column h, column k, he]
-
-lemma row {H : Subgroup B} {X : Op B} (h : X ∈ algebra H) (i j : B) :
-    conj (star X (delta i) j) = vec X (i * j⁻¹) := by
-  rw [← coord, inner_conj_symm, ContinuousLinearMap.star_eq_adjoint,
-    ContinuousLinearMap.adjoint_inner_left, coord, column h, right_act]
-
-lemma convolution {H : Subgroup B} {X : Op B} (h : X ∈ algebra H) (v : Space B) (i : B) :
-    X v i = ∑' j, v j * vec X (i * j⁻¹) := by
-  rw [← coord, ← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint,
-    lp.inner_eq_tsum]
-  exact tsum_congr fun j => by rw [RCLike.inner_apply, row h]
-
-end
-
-/-! ## The trace and the pairing for fixed matrix coefficients -/
-
-section
-
-variable {B : Type} [Group B]
-
-lemma trace_mul {H : Subgroup B} {X Y : Op B} (h : X ∈ algebra H) (k : Y ∈ algebra H) :
-    tr (X * Y) = tr (Y * X) := by
-  change X (vec Y) 1 = Y (vec X) 1
-  rw [convolution h, convolution k, ← (Equiv.inv B).tsum_eq
-      (fun j => vec Y j * vec X (1 * j⁻¹))]
-  exact tsum_congr fun j => by simp [mul_comm]
-
-lemma trace_faithful {H : Subgroup B} {X : Op B} (h : X ∈ algebra H)
-    (ht : tr (star X * X) = 0) : X = 0 := by
-  change star X (vec X) 1 = 0 at ht
-  rw [← coord, ContinuousLinearMap.star_eq_adjoint,
-    ContinuousLinearMap.adjoint_inner_right] at ht
-  have h0 : vec X = 0 := inner_self_eq_zero.mp ht
-  exact vec_unique h (zero_mem _) (by simpa [vec] using h0)
-
-def pairVector (v : Space B) (i : B) : Space B :=
-  star (changeLabels ((Equiv.inv B).trans (Equiv.mulRight i)).symm v)
-
-lemma pairing {H : Subgroup B} {X : Op B} (h : X ∈ algebra H) (v : Space B) (i : B) :
-    X v i = ⟪pairVector v i, vec X⟫_ℂ := by
-  rw [convolution h, lp.inner_eq_tsum,
-    ← ((Equiv.inv B).trans (Equiv.mulRight i)).tsum_eq (fun j => v j * vec X (i * j⁻¹))]
-  apply tsum_congr
-  intro j
-  rw [RCLike.inner_apply]
-  change v (j⁻¹ * i) * vec X (i * (j⁻¹*i)⁻¹) = vec X j * conj (conj (v (j⁻¹ * i)))
-  simp [← mul_assoc, mul_comm (v _)]
-
-end
-
-/-! ## Recovering an operator from the closure of the vector space -/
-
-section
-
-variable {B : Type} [Group B]
-
-abbrev AlgebraOn (B : Type) := VonNeumannAlgebra (Space B)
-
-def vectors (P : AlgebraOn B) : Submodule ℂ (Space B) where
-  carrier := {v | ∃ X ∈ P, vec X = v}
-  zero_mem' := ⟨0, zero_mem _, rfl⟩
-  add_mem' := by
-    rintro _ _ ⟨X, h, rfl⟩ ⟨Y, k, rfl⟩
-    exact ⟨X + Y, add_mem h k, rfl⟩
-  smul_mem' := by
-    rintro c _ ⟨X, h, rfl⟩
-    exact ⟨c • X, P.toStarSubalgebra.smul_mem h c, rfl⟩
-
-abbrev closedVectors (P : AlgebraOn B) := (vectors P).topologicalClosure
-
-lemma vec_mem {P : AlgebraOn B} {X : Op B} (hX : X ∈ P) : vec X ∈ closedVectors P :=
-  (vectors P).le_topologicalClosure ⟨X,hX,rfl⟩
-
-lemma recover {P : AlgebraOn B} (hp : P ≤ algebra ⊤) {X : Op B} (hx : X ∈ algebra ⊤)
-    (hv : vec X ∈ closedVectors P) : X ∈ P := by
-  rw [← SetLike.mem_coe, ← P.centralizer_centralizer, Set.mem_centralizer_iff]
-  intro Y hy
-  refine op_ext fun j => lp.ext (funext fun i => ?_)
-  let F := fun v : Space B => ⟪delta i, Y (right j v)⟫_ℂ
-  let G := fun v : Space B => ⟪pairVector (Y (delta j)) i, v⟫_ℂ
-  have cf : Continuous F := continuous_const.inner (Y.continuous.comp (right j).continuous)
-  have cg : Continuous G := continuous_const.inner continuous_id
-  have agree : ∀ T ∈ P, F (vec T) = G (vec T) := by
-    intro T ht
-    dsimp only [F,G]
-    rw [coord, ← column (hp ht), ← pairing (hp ht)]
-    change (Y*T) (delta j) i = (T*Y) (delta j) i
-    rw [Set.mem_centralizer_iff.mp hy T ht]
-  have hfg : F (vec X) = G (vec X) := by
-    refine closure_minimal (s := (vectors P : Set (Space B))) ?_ (isClosed_eq cf cg) hv
-    rintro _ ⟨T, ht, rfl⟩
-    exact agree T ht
-  dsimp only [F,G] at hfg
-  rw [coord, ← column hx, ← pairing hx] at hfg
-  exact hfg
-
-end
-
-/-! ## The sign on the subgroup separates Fourier supports -/
-
-section
-
-variable {B : Type} [Group B]
-
-def reflectCoset (H : Subgroup B) (v : Space B) : Space B :=
-  ⟨fun i => if i ∈ H then v i else -v i, memℓp_gen (by
-    convert (lp.memℓp v).summable (by norm_num) using 1
-    refine funext fun i => ?_
-    split <;> simp)⟩
-
-def signOp (H : Subgroup B) : Op B :=
-  LinearIsometry.toContinuousLinearMap ({
-    toFun := reflectCoset H
-    map_add' := by
-      intro v w
-      refine lp.ext (funext fun i => ?_)
-      simp only [reflectCoset, lp.coeFn_add, Pi.add_apply]
-      split <;> simp [add_comm]
-    map_smul' := by
-      intro c v
-      refine lp.ext (funext fun i => ?_)
-      simp only [reflectCoset, lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply]
-      split <;> simp
-    norm_map' := by
-      intro v
-      rw [lp.norm_eq_tsum_rpow (by norm_num), lp.norm_eq_tsum_rpow (by norm_num)]
-      congr 1
-      refine tsum_congr fun i => ?_
-      change ‖if i ∈ H then v i else -v i‖ ^ _ = _
-      split <;> simp
-  } : Space B →ₗᵢ[ℂ] Space B)
-
-lemma sign_apply (H : Subgroup B) (v : Space B) (i : B) :
-    signOp H v i = if i ∈ H then v i else -v i := rfl
-
-lemma support {H : Subgroup B} {X : Op B} (hx : X ∈ algebra H) {i : B}
-    (hi : i ∉ H) : vec X i = 0 := by
-  rw [← SetLike.mem_coe, algebra_eq] at hx
-  have hc : signOp H * X = X * signOp H := by
-    apply Set.mem_centralizer_iff.mp hx
-    rw [Set.mem_centralizer_iff]
-    intro T ht
-    obtain ⟨b,hb,rfl⟩ := (gen_iff H T).mp ht
-    refine ContinuousLinearMap.ext fun v => lp.ext (funext fun j => ?_)
-    simp [sign_apply, H.mul_mem_cancel_left (H.inv_mem hb)]
-  have he : signOp H (delta 1) = delta 1 := by
-    refine lp.ext (funext fun j => ?_)
-    by_cases hj : j = 1 <;> simp [sign_apply, delta_val, hj]
-  have hf : signOp H (vec X) = vec X := by
-    change (signOp H * X) (delta 1) = _
-    rw [hc, mul_apply_eq_comp, he]
-    rfl
-  have hn : signOp H (vec X) i = vec X i := congrArg (fun v : Space B => v i) hf
-  rw [sign_apply, if_neg hi] at hn
-  exact neg_eq_self.mp hn
-
-end
-
-/-! ## Infinite conjugacy orbits in the normal core -/
-
-section
-
-variable {B : Type} [Group B]
-
-def coreElement (H : Subgroup B) (k : B) := ∀ g : B, g⁻¹ * k * g ∈ H
-
-def disperses (H : Subgroup B) : Prop :=
-  ∀ x : B, x ≠ 1 → ∃ k : ℕ → B, (∀ n, coreElement H (k n)) ∧
-    Injective (fun n => k n * x * (k n)⁻¹)
-
-def around (g k : B) : Equiv.Perm B :=
-  (Equiv.mulLeft k).trans (Equiv.mulRight (g⁻¹ * k⁻¹ * g))
-
-lemma centered (g k : B) : around g k g = g := by
-  change k * g * (g⁻¹ * k⁻¹ * g) = g
-  group
-
-lemma inv_around (g k : B) : (around g k).symm = around g k⁻¹ := by
-  ext i
-  change k⁻¹ * (i * (g⁻¹ * k⁻¹ * g)⁻¹) = k⁻¹ * i * (g⁻¹ * k⁻¹⁻¹ * g)
-  group
-
-lemma vanishes {H : Subgroup B} (hd : disperses H) {g : B} {v : Space B}
-    (hv : ∀ k, coreElement H k → reindex (around g k) v = v) :
-    v = v g • delta g := by
-  refine lp.ext (funext fun i => ?_)
-  by_cases hi : i = g
-  · subst i
-    simp
-  rw [lp.coeFn_smul, Pi.smul_apply, delta_val, if_neg hi, smul_zero]
-  by_contra hne
-  obtain ⟨k,hk,hk'⟩ := hd (i*g⁻¹) (fun h => hi (mul_inv_eq_one.mp h))
-  let f := fun n => around g (k n) i
-  have inj : Injective f := by
-    intro n m he
-    apply hk'
-    change k n * i * (g⁻¹ * (k n)⁻¹ * g) = k m * i * (g⁻¹ * (k m)⁻¹ * g) at he
-    apply mul_right_cancel (b := g)
-    simpa only [mul_assoc] using he
-  have same (n : ℕ) : v (f n) = v i := by
-    conv_lhs => rw [← hv (k n) (hk n)]
-    simp [f]
-  have hs : Summable (fun _ : ℕ => ‖v i‖ ^ (2 : ENNReal).toReal) := by
-    simpa only [comp_def, same] using ((lp.memℓp v).summable (by norm_num)).comp_injective inj
-  exact Set.infinite_univ (Set.Finite.of_summable_const (Real.rpow_pos_of_pos
-    (norm_pos_iff.mpr hne) _) hs)
-
-end
-
-/-! ## Relative commutant and invariance of the intermediate space -/
-
-section
-
-variable {B : Type} [Group B]
-
-lemma core_inv {H : Subgroup B} {k : B} (hk : coreElement H k) : coreElement H k⁻¹ := by
-  intro g
-  simpa [mul_assoc] using H.inv_mem (hk g)
-
-lemma core_mem {H : Subgroup B} {k : B} (hk : coreElement H k) : k ∈ H := by
-  simpa using hk 1
-
-lemma transport {X : Op B} (hx : X ∈ algebra ⊤) (g k : B) :
-    reindex (around g k) (vec X) = vec (shift k * X * shift (g⁻¹ * k⁻¹ * g)) := by
-  refine lp.ext (funext fun i => ?_)
-  conv_rhs => unfold vec
-  rw [mul_apply_eq_comp, shift_delta, mul_one, mul_apply_eq_comp, column hx]
-  change vec X (k⁻¹ * (i * (g⁻¹ * k⁻¹ * g)⁻¹)) = vec X (k⁻¹ * i * (g⁻¹ * k⁻¹ * g)⁻¹)
-  simp only [mul_assoc]
-
-lemma irreducible {H : Subgroup B} (hd : disperses H) {X : Op B}
-    (hx : X ∈ algebra ⊤) (hc : ∀ Y ∈ algebra H, X * Y = Y * X) :
-    ∃ c : ℂ, X = c • (1 : Op B) := by
-  have hv : ∀ k, coreElement H k → reindex (around 1 k) (vec X) = vec X := by
-    intro k hk
-    rw [transport hx, ← hc _ (shift_mem (core_mem hk)), mul_assoc,
-      ← shift_mul, inv_one, one_mul, mul_one, mul_inv_cancel]
-    have h1 : shift (1 : B) = 1 := op_ext fun b => by simp
-    rw [h1, mul_one]
-  refine ⟨vec X 1, vec_unique hx ?_ (vanishes hd hv)⟩
-  exact (algebra (⊤ : Subgroup B)).toStarSubalgebra.smul_mem (one_mem _) _
-
-lemma invariant {H : Subgroup B} {P : AlgebraOn B} (h : algebra H ≤ P) (hp : P ≤ algebra ⊤)
-    (g : B) {k : B} (hk : coreElement H k) {v : Space B} (hv : v ∈ closedVectors P) :
-    reindex (around g k) v ∈ closedVectors P := by
-  refine closure_minimal (s := (vectors P : Set (Space B)))
-    (t := (reindex (around g k)) ⁻¹' (closedVectors P : Set (Space B))) ?_
-    ((vectors P).isClosed_topologicalClosure.preimage (reindex _).continuous) hv
-  rintro _ ⟨X,hX,rfl⟩
-  rw [mem_preimage, transport (hp hX)]
-  exact vec_mem (mul_mem (mul_mem (h (shift_mem (core_mem hk))) hX)
-    (h (shift_mem (core_inv hk g))))
-
-end
-
-/-! ## Isolating a nonzero coefficient by orthogonal projection -/
-
-section
-
-variable {B : Type} [Group B]
-
-lemma perm_delta {I : Type} (e : Equiv.Perm I) {i : I} (he : e i = i) :
-    reindex e (delta i) = delta i := by
-  refine lp.ext (funext fun j => ?_)
-  simp [delta_val, Equiv.symm_apply_eq, he]
-
-omit [Group B] in
-lemma fixed_projection {W : Submodule ℂ (Space B)} [W.HasOrthogonalProjection]
-    {e : Equiv.Perm B} {g : B} (he : e g = g)
-    (hf : ∀ v ∈ W, reindex e v ∈ W) (hi : ∀ v ∈ W, reindex e.symm v ∈ W) :
-    reindex e (W.starProjection (delta g)) = W.starProjection (delta g) := by
-  symm
-  refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero (hf _ (W.starProjection_apply_mem _)) ?_
-  intro w hw
-  rw [show delta g - reindex e (W.starProjection (delta g)) =
-      reindex e (delta g - W.starProjection (delta g)) by rw [map_sub, perm_delta e he],
-      LinearIsometryEquiv.inner_map_eq_flip]
-  exact (W.mem_orthogonal' _).mp (Submodule.sub_starProjection_mem_orthogonal _)
-    _ (hi w hw)
-
-lemma extract {H : Subgroup B} {P : AlgebraOn B} (hd : disperses H)
-    (h : algebra H ≤ P) (hp : P ≤ algebra ⊤) {X : Op B} (hx : X ∈ P)
-    {g : B} (hn : vec X g ≠ 0) : shift g ∈ P := by
-  let W := closedVectors P
-  have : IsClosed (W : Set (Space B)) := (vectors P).isClosed_topologicalClosure
-  have : CompleteSpace W := IsClosed.completeSpace_coe
-  let v := W.starProjection (delta g)
-  have hv : ∀ k, coreElement H k → reindex (around g k) v = v := by
-    intro k hk
-    refine fixed_projection (centered g k) (fun _ => invariant h hp g hk) ?_
-    rw [inv_around]
-    exact fun _ => invariant h hp g (core_inv hk)
-  have hs := vanishes hd hv
-  have hn' : v g ≠ 0 := by
-    intro hz
-    have hzero : W.starProjection (delta g) = 0 := hs.trans (by rw [hz, zero_smul])
-    have ho := (W.mem_orthogonal' _).mp (Submodule.sub_starProjection_mem_orthogonal (delta g))
-      (vec X) (vec_mem hx)
-    rw [hzero, sub_zero, coord] at ho
-    exact hn ho
-  have hg : delta g ∈ W := (W.smul_mem_iff hn').mp (hs ▸ W.starProjection_apply_mem (delta g))
-  apply recover hp (shift_mem (Subgroup.mem_top _))
-  simpa [vec] using hg
-
-end
-
-/-! ## All intermediate algebras come from subgroups -/
-
-section
-
-variable {B : Type} [Group B]
-
-lemma algebra_mono {H J : Subgroup B} (h : H ≤ J) : algebra H ≤ algebra J :=
-  contains fun _ hb => shift_mem (h hb)
-
-lemma from_support {X : Op B} {H : Subgroup B} (hx : X ∈ algebra ⊤)
-    (hs : ∀ g, g ∉ H → vec X g = 0) : X ∈ algebra H := by
-  apply recover (algebra_mono le_top) hx
-  rw [closedVectors, ← Submodule.orthogonal_orthogonal_eq_closure,
-    Submodule.mem_orthogonal]
-  intro v hv
-  rw [lp.inner_eq_tsum]
-  refine (tsum_congr (g := fun _ : B => (0 : ℂ)) ?_).trans tsum_zero
+variable {I J G : Type} [Group G]
+def D (I : Type) : HilbertBasis I ℂ (Space I) := ⟨LinearIsometryEquiv.refl _ _⟩
+lemma coord (i : I) (v : Space I) : ⟪delta i,v⟫_ℂ = v i :=
+  ((D I).repr_apply_apply v i).symm
+def U (e : J ≃ I) : Space I ≃ₗᵢ[ℂ] Space J :=
+  (HilbertBasis.mk ((D I).orthonormal.comp e e.injective) (by
+    rw [Set.range_comp,e.surjective.range_eq,Set.image_univ,(D I).dense_span])).repr
+lemma uc (e : J ≃ I) (v : Space I) (j : J) : U e v j = v (e j) := by
+  unfold U
+  rw [HilbertBasis.repr_apply_apply,HilbertBasis.coe_mk]
+  exact coord _ _
+def shift (e : Equiv.Perm I) : Op I :=
+  (U e.symm).toContinuousLinearEquiv.toContinuousLinearMap
+lemma sc (e : Equiv.Perm I) (v : Space I) (i : I) : shift e v (e i) = v i := by
+  change U e.symm v (e i) = _
+  rw [uc,e.symm_apply_apply]
+lemma sd (e : Equiv.Perm I) (i : I) : shift e (delta i) = delta (e i) := by
+  apply lp.ext
+  funext j
+  obtain ⟨k,rfl⟩ := e.surjective j
+  rw [sc]
+  simp [delta,lp.single_apply,Pi.single_apply]
+lemma extOp {a b : Op I} (h : ∀ i, a (delta i) = b (delta i)) : a = b := by
+  apply ContinuousLinearMap.ext
+  intro v
+  have x := a.hasSum ((D I).hasSum_repr v)
+  have y := b.hasSum ((D I).hasSum_repr v)
+  change ∀ i, a (D I i) = b (D I i) at h
+  simp only [map_smul,h] at x y
+  exact x.unique y
+lemma sa (e : Equiv.Perm I) : star (shift e) = shift e.symm := by
+  apply extOp
   intro i
-  by_cases hi : i ∈ H
-  · have hm : delta i ∈ vectors (algebra H) := ⟨shift i, shift_mem hi, by simp [vec]⟩
-    have hz := (Submodule.mem_orthogonal _ _).mp hv (delta i) hm
-    rw [coord] at hz
-    rw [hz, inner_zero_left]
-  · rw [hs i hi, inner_zero_right]
+  apply lp.ext
+  funext j
+  change (shift e).adjoint (delta i) j = U e (delta i) j
+  rw [← coord,ContinuousLinearMap.adjoint_inner_right,sd,coord,uc]
+def L (g : G) := shift (Equiv.mulLeft g)
+def R (g : G) := shift (Equiv.mulRight g)
+@[simp] lemma ll (g i : G) : L g (delta i) = delta (g*i) := sd _ _
+@[simp] lemma rr (g i : G) : R g (delta i) = delta (i*g) := sd _ _
+lemma lc (g i : G) (v : Space G) : L g v (g*i) = v i := sc (Equiv.mulLeft g) v i
+lemma rc (g i : G) (v : Space G) : R g v (i*g) = v i := sc (Equiv.mulRight g) v i
+lemma ce {a b : Op I} (h : Commute a b) (v : Space I) : a (b v) = b (a v) :=
+  DFunLike.congr_fun h.eq v
+lemma gen (S : Subgroup G) : generators S = L '' (S : Set G) := by
+  ext a
+  constructor
+  · rintro ⟨g,hg,h⟩
+    refine ⟨g,hg,ContinuousLinearMap.ext fun v => lp.ext ?_⟩
+    funext x
+    exact (uc (Equiv.mulLeft g).symm v x).trans (h v x).symm
+  · rintro ⟨g,hg,rfl⟩
+    exact ⟨g,hg,fun v x => uc (Equiv.mulLeft g).symm v x⟩
+def alg (s : Set (Op I)) : VonNeumannAlgebra (Space I) where
+  toStarSubalgebra := StarSubalgebra.centralizer ℂ s
+  centralizer_centralizer' := by
+    apply Set.Subset.antisymm
+    · intro a ha
+      apply (StarSubalgebra.mem_centralizer_iff ℂ).mpr
+      intro b hb
+      exact ⟨ha b (fun c hc => ((StarSubalgebra.mem_centralizer_iff ℂ).mp hc b hb).1.symm),
+        ha (star b) (fun c hc => ((StarSubalgebra.mem_centralizer_iff ℂ).mp hc b hb).2.symm)⟩
+    · exact fun a ha b hb => (hb a ha).symm
+lemma alg_eq (s : Set (Op I)) (hs : ∀ a ∈ s, star a ∈ s) :
+    (alg s : Set (Op I)) = Set.centralizer s := by
+  ext a
+  change a ∈ StarSubalgebra.centralizer ℂ s ↔ _
+  rw [StarSubalgebra.mem_centralizer_iff]
+  exact ⟨fun h b hb => (h b hb).1,fun h b hb => ⟨h b hb,h _ (hs b hb)⟩⟩
+lemma sl (g : G) : star (L g) = L g⁻¹ := by
+  unfold L
+  rw [sa]
+  congr 1
+  ext
+  rfl
+lemma sr (g : G) : star (R g) = R g⁻¹ := by
+  unfold R
+  rw [sa]
+  congr 1
+  ext
+  rfl
+def A (S : Subgroup G) := alg (alg (generators S) : Set (Op G))
+lemma reg (S : Subgroup G) : (A S : Set (Op G)) = regular S := by
+  unfold A regular
+  rw [alg_eq _ (fun _ h => star_mem h),alg_eq,gen]
+  rw [gen]
+  rintro _ ⟨g,hg,rfl⟩
+  exact ⟨g⁻¹,S.inv_mem hg,(sl g).symm⟩
 
-def detected (P : AlgebraOn B) : Subgroup B where
-  carrier := {b | shift b ∈ P}
-  one_mem' := by
-    have h1 : shift (1 : B) = 1 := op_ext fun b => by simp
-    change shift (1 : B) ∈ P
-    rw [h1]
-    exact one_mem P
+abbrev M (G : Type) [Group G] := A (⊤ : Subgroup G)
+lemma la {S : Subgroup G} {g : G} (hg : g ∈ S) : L g ∈ A S := by
+  rw [← SetLike.mem_coe,reg,regular,gen]
+  exact fun b hb => (hb _ ⟨g,hg,rfl⟩).symm
+lemma am (S : Subgroup G) : A S ≤ M G := by
+  intro a ha
+  rw [← SetLike.mem_coe,reg,regular,gen] at ha
+  rw [← SetLike.mem_coe,M,reg,regular,gen]
+  exact fun b hb => ha b (fun _ ⟨g,_,e⟩ => hb _ ⟨g,Subgroup.mem_top g,e⟩)
+lemma comm {a : Op G} (ha : a ∈ M G) (g : G) : Commute a (R g) := by
+  rw [← SetLike.mem_coe,M,reg,regular,gen] at ha
+  apply Commute.symm
+  apply ha
+  rintro _ ⟨i,_,rfl⟩
+  apply extOp
+  intro j
+  simp [mul_assoc]
+lemma col {a : Op G} (ha : a ∈ M G) (g : G) : a (delta g) = R g (a (delta 1)) := by
+  rw [← ce (comm ha g),rr,one_mul]
+lemma conv {a : Op G} (ha : a ∈ M G) (i j : G) :
+    a (delta j) i = a (delta 1) (i*j⁻¹) := by
+  rw [col ha j,← rc j (i*j⁻¹),inv_mul_cancel_right]
+lemma sep {a b : Op G} (ha : a ∈ M G) (hb : b ∈ M G)
+    (h : a (delta 1) = b (delta 1)) : a = b := by
+  apply extOp
+  intro i
+  rw [col ha,col hb,h]
+lemma cyclic {a b : Op G} (ha : a ∈ M G) (hb : b ∈ M G) : tr (a*b) = tr (b*a) := by
+  have x := (D G).hasSum_inner_mul_inner (a.adjoint (delta 1)) (b (delta 1))
+  have y := (Equiv.inv G).hasSum_iff.mpr
+    ((D G).hasSum_inner_mul_inner (b.adjoint (delta 1)) (a (delta 1)))
+  have d : ⇑(D G) = delta := rfl
+  simp only [d,ContinuousLinearMap.adjoint_inner_left,Function.comp_def,Equiv.inv_apply,coord] at x y
+  refine HasSum.unique x ?_
+  convert y using 1 <;> try rfl
+  funext i
+  rw [conv ha 1 i,conv hb 1 i⁻¹,one_mul,one_mul,inv_inv,mul_comm]
+lemma pos (a : Op G) : tr (star a*a) = ⟪a (delta 1),a (delta 1)⟫_ℂ := by
+  change a.adjoint (a (delta 1)) 1 = _
+  rw [← coord,ContinuousLinearMap.adjoint_inner_right]
+lemma iso {a : Op G} (ha : a ∈ M G) : ‖star a (delta 1)‖ = ‖a (delta 1)‖ := by
+  have e := (pos (star a)).symm
+  rw [star_star,cyclic ha (star_mem ha),pos,inner_self_eq_norm_sq_to_K,
+    inner_self_eq_norm_sq_to_K] at e
+  have h : ‖star a (delta 1)‖^2 = ‖a (delta 1)‖^2 := by exact_mod_cast e
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp h
+
+variable (P : VonNeumannAlgebra (Space G))
+def E : Submodule ℂ (Space G) where
+  carrier := {v | ∃ b ∈ P, v = b (delta 1)}
+  zero_mem' := ⟨0,zero_mem _,rfl⟩
+  add_mem' := by
+    rintro _ _ ⟨a,ha,rfl⟩ ⟨b,hb,rfl⟩
+    exact ⟨a+b,add_mem ha hb,rfl⟩
+  smul_mem' := by
+    rintro z _ ⟨a,ha,rfl⟩
+    exact ⟨z • a,P.toStarSubalgebra.smul_mem ha z,rfl⟩
+abbrev V := (E P).topologicalClosure
+lemma vm {a : Op G} (ha : a ∈ P) : a (delta 1) ∈ V P :=
+  (E P).le_topologicalClosure (show a (delta 1) ∈ E P from ⟨a,ha,rfl⟩)
+lemma recover (hp : P ≤ M G) (a : Op G) (ha : a ∈ M G)
+    (hv : a (delta 1) ∈ V P) : a ∈ P := by
+  rw [← SetLike.mem_coe,← P.centralizer_centralizer]
+  intro b hb
+  apply extOp
+  intro j
+  apply lp.ext
+  funext i
+  change b (a (delta j)) i = a (b (delta j)) i
+  have aux (c : Op G) (v : Space G) :
+      c v i = ⟪(star c) (delta i),v⟫_ℂ := by
+    rw [← coord,← ContinuousLinearMap.adjoint_inner_left c]
+    rfl
+  let W := {p : Space G × Space G | ⟪delta i,b (R j p.1)⟫_ℂ = ⟪R i p.2,b (delta j)⟫_ℂ}
+  have hw : IsClosed W := isClosed_eq (by fun_prop) (by fun_prop)
+  have he (c : Op G) (hc : c ∈ P) : (c (delta 1),star c (delta 1)) ∈ W := by
+    change ⟪delta i,b (R j (c (delta 1)))⟫_ℂ = ⟪R i (star c (delta 1)),b (delta j)⟫_ℂ
+    rw [coord,← col (hp hc),← col (hp (star_mem hc)),← aux c]
+    rw [ce (show Commute b c from (hb c hc).symm)]
+  have ht : (a (delta 1),star a (delta 1)) ∈ W := by
+    apply hw.closure_subset
+    apply Metric.mem_closure_iff.mpr
+    intro ε hε
+    change a (delta 1) ∈ closure (E P : Set (Space G)) at hv
+    obtain ⟨_,⟨c,hc,rfl⟩,hd⟩ := Metric.mem_closure_iff.mp hv ε hε
+    refine ⟨_,he c hc,?_⟩
+    have h := iso (sub_mem ha (hp hc))
+    simp only [star_sub,sub_apply] at h
+    rw [Prod.dist_eq,max_lt_iff,dist_eq_norm,dist_eq_norm,h]
+    rw [dist_eq_norm] at hd
+    exact ⟨hd,hd⟩
+  rw [col ha j,aux a,col (star_mem ha) i,← coord]
+  exact ht
+lemma inside (hp : P ≤ M G) (a : Op G) (ha : a ∈ M G)
+    (h : ∀ i, a (delta 1) i ≠ 0 → L i ∈ P) : a ∈ P := by
+  apply recover P hp a ha
+  apply (E P).isClosed_topologicalClosure.mem_of_tendsto ((D G).hasSum_repr (a (delta 1)))
+  apply Filter.Eventually.of_forall
+  intro s
+  apply Submodule.sum_mem
+  intro i _
+  change a (delta 1) i • delta i ∈ V P
+  by_cases e : a (delta 1) i = 0
+  · rw [e,zero_smul]
+    exact zero_mem _
+  apply Submodule.smul_mem
+  simpa only [ll,mul_one] using vm P (h i e)
+
+omit [Group G] in
+lemma proj (W : Submodule ℂ (Space G)) [W.HasOrthogonalProjection] (a : Op G)
+    (h : ∀ v ∈ W, a v ∈ W) (k : ∀ v ∈ W, star a v ∈ W) :
+    Commute a W.starProjection := by
+  apply ContinuousLinearMap.ext
+  intro v
+  change a (W.starProjection v) = W.starProjection (a v)
+  have pm (x : Space G) : W.starProjection x ∈ W := (W.orthogonalProjectionOnto x).property
+  have pi' (x w : Space G) (hw : w ∈ W) : ⟪w,W.starProjection x⟫_ℂ = ⟪w,x⟫_ℂ := by
+    have e : ⟪w,x - W.starProjection x⟫_ℂ = 0 := Submodule.sub_starProjection_mem_orthogonal x w hw
+    rw [inner_sub_right] at e
+    exact (sub_eq_zero.mp e).symm
+  apply sub_eq_zero.mp
+  apply (inner_self_eq_zero (𝕜 := ℂ)).mp
+  have m := W.sub_mem (h _ (pm v)) (pm (a v))
+  rw [inner_sub_right,pi' _ _ m,← ContinuousLinearMap.adjoint_inner_left a,
+    pi' _ (a.adjoint _) (k _ m),ContinuousLinearMap.adjoint_inner_left,sub_self]
+lemma proper {S : Subgroup G} {i : G} (hi : i ∉ S) : A S < M G := by
+  refine lt_of_le_not_ge (am S) fun h => ?_
+  let T := Submodule.span ℂ (delta '' (S : Set G))
+  let W := T.topologicalClosure
+  have st (g : G) (hg : g ∈ S) : ∀ v ∈ W, L g v ∈ W := by
+    have le : T ≤ W.comap (L g).toLinearMap := by
+      apply Submodule.span_le.mpr
+      rintro _ ⟨j,hj,rfl⟩
+      change L g (delta j) ∈ W
+      rw [ll]
+      exact T.le_topologicalClosure (Submodule.subset_span ⟨_,S.mul_mem hg hj,rfl⟩)
+    exact fun _ hv => closure_minimal (t := L g ⁻¹' (W : Set (Space G))) le
+      (T.isClosed_topologicalClosure.preimage (L g).continuous) hv
+  have hc : W.starProjection ∈ Set.centralizer (generators S) := by
+    rw [gen]
+    rintro _ ⟨g,hg,rfl⟩
+    exact (proj W _ (st g hg) (by rw [sl]; exact st _ (S.inv_mem hg))).eq
+  have hl := h (la (Subgroup.mem_top i))
+  rw [← SetLike.mem_coe,reg,regular] at hl
+  have e := ce (show Commute W.starProjection (L i) from hl _ hc) (delta 1)
+  have hm : delta (1:G) ∈ W := T.le_topologicalClosure (Submodule.subset_span ⟨1,S.one_mem,rfl⟩)
+  rw [Submodule.starProjection_eq_self_iff.mpr hm,ll,mul_one] at e
+  have hh : T ≤ LinearMap.ker (innerSL ℂ (delta i)).toLinearMap := by
+    apply Submodule.span_le.mpr
+    rintro _ ⟨j,hj,rfl⟩
+    change ⟪delta i,delta j⟫_ℂ = 0
+    rw [coord]
+    simp [delta,lp.single_apply,show i ≠ j from fun e => hi (e ▸ hj)]
+  have z : ⟪delta i,delta i⟫_ℂ = 0 :=
+    closure_minimal (t := {x | ⟪delta i,x⟫_ℂ = 0}) hh (isClosed_eq (by fun_prop) continuous_const)
+      (Submodule.starProjection_eq_self_iff.mp e)
+  exact (D G).orthonormal.ne_zero i (inner_self_eq_zero.mp z)
+omit [Group G] in
+lemma orbit (v : Space G) (i : G) (f : ℕ → G) (hf : Function.Injective f)
+    (h : ∀ n, v (f n) = v i) : v i = 0 := by
+  have hs := (((D G).hasSum_inner_mul_inner v v).summable.comp_injective hf).tendsto_cofinite_zero
+  have hc (j : G) : ⟪v,delta j⟫_ℂ = starRingEnd ℂ (v j) := by
+    rw [← inner_conj_symm,coord]
+  simp only [Function.comp_def,hc,show ⇑(D G) = delta from rfl,coord,h] at hs
+  have hz : starRingEnd ℂ (v i) * v i = 0 := tendsto_nhds_unique tendsto_const_nhds hs
+  simpa using hz
+
+structure F where
+  x : ℚ
+  s : ℚˣ
+  y : ℚ
+  t : ℚˣ
+  u : ℚ
+lemma F.ext {a b : F} (h : a.x = b.x) (i : a.s = b.s) (j : a.y = b.y) (k : a.t = b.t)
+    (l : a.u = b.u) : a = b := by cases a; cases b; simp_all
+instance : Countable F :=
+  Function.Injective.countable (f := fun a : F => (a.x,a.s.val,a.y,a.t.val,a.u)) (by
+    intro a b e
+    simp only [Prod.mk.injEq] at e
+    exact F.ext e.1 (Units.ext e.2.1) e.2.2.1 (Units.ext e.2.2.2.1) e.2.2.2.2)
+instance : One F := ⟨⟨0,1,0,1,0⟩⟩
+instance : Mul F where
+  mul a b := ⟨a.x+a.s.val*b.x,a.s*b.s,a.y+a.t.val*b.y+a.u*b.x,a.t*b.t,a.t.val*b.u+a.u*b.s.val⟩
+instance : Inv F where
+  inv a := ⟨-(a.s⁻¹).val*a.x,a.s⁻¹,(a.t⁻¹).val*(a.u*(a.s⁻¹).val*a.x-a.y),
+    a.t⁻¹,-(a.t⁻¹).val*a.u*(a.s⁻¹).val⟩
+@[simp] lemma mx (a b : F) : (a*b).x = a.x+a.s.val*b.x := rfl
+@[simp] lemma ms (a b : F) : (a*b).s = a.s*b.s := rfl
+@[simp] lemma my (a b : F) : (a*b).y = a.y+a.t.val*b.y+a.u*b.x := rfl
+@[simp] lemma mt (a b : F) : (a*b).t = a.t*b.t := rfl
+@[simp] lemma mu (a b : F) : (a*b).u = a.t.val*b.u+a.u*b.s.val := rfl
+@[simp] lemma ivx (a : F) : (a⁻¹).x = -(a.s⁻¹).val*a.x := rfl
+@[simp] lemma ivs (a : F) : (a⁻¹).s = a.s⁻¹ := rfl
+@[simp] lemma ivy (a : F) : (a⁻¹).y = (a.t⁻¹).val*(a.u*(a.s⁻¹).val*a.x-a.y) := rfl
+@[simp] lemma ivt (a : F) : (a⁻¹).t = a.t⁻¹ := rfl
+@[simp] lemma ivu (a : F) : (a⁻¹).u = -(a.t⁻¹).val*a.u*(a.s⁻¹).val := rfl
+lemma ofOne : (1:F) = ⟨0,1,0,1,0⟩ := rfl
+instance : Group F where
+  mul_assoc a b c := by apply F.ext <;> simp [mul_assoc] <;> ring
+  one_mul a := by apply F.ext <;> simp [ofOne]
+  mul_one a := by apply F.ext <;> simp [ofOne]
+  inv_mul_cancel a := by
+    apply F.ext <;> simp [ofOne]
+    ring
+def S : Subgroup F where
+  carrier := {g | g.x = 0}
+  one_mem' := rfl
   mul_mem' := by
     intro a b ha hb
-    change shift (a*b) ∈ P
-    rw [shift_mul]
-    exact mul_mem ha hb
+    change a.x = 0 at ha
+    change b.x = 0 at hb
+    change a.x+a.s.val*b.x = 0
+    simp [ha,hb]
   inv_mem' := by
     intro a ha
-    change shift a⁻¹ ∈ P
-    rw [← star_shift]
-    exact star_mem ha
+    change a.x = 0 at ha
+    change -(a.s⁻¹).val*a.x = 0
+    simp [ha]
+def ker (g : F) := g.x = 0 ∧ g.s = 1
+lemma conjInf (a : F) (ha : a ≠ 1) :
+    ∃ f : ℕ → F, (∀ n, ker (f n)) ∧ Function.Injective (fun n => f n * a * (f n)⁻¹) := by
+  by_cases ht : a.t = 1
+  · by_cases hx : a.x = 0 ∧ a.s = 1
+    · have h : a.y ≠ 0 ∨ a.u ≠ 0 := by
+        by_contra! h
+        exact ha (F.ext hx.1 hx.2 h.1 ht h.2)
+      let z (n : ℕ) := Units.mk0 ((n : ℚ)+1) (by positivity)
+      refine ⟨fun n => ⟨0,1,0,z n,0⟩,fun n => ⟨rfl,rfl⟩,?_⟩
+      intro m n e
+      rcases h with h|h
+      · have q := congrArg F.y e
+        simp [z] at q
+        exact q.resolve_right h
+      · have q := congrArg F.u e
+        simp [z] at q
+        exact q.resolve_right h
+    refine ⟨fun n => ⟨0,1,0,1,n⟩,fun n => ⟨rfl,rfl⟩,?_⟩
+    intro m n e
+    have q := congrArg F.y e
+    have p := congrArg F.u e
+    simp at q p
+    by_contra ne
+    have d : (m:ℚ)-n ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast ne)
+    apply hx
+    constructor
+    · exact q.resolve_left ne
+    · apply Units.ext
+      rw [ht] at p
+      simp only [Units.val_one] at p ⊢
+      exact sub_eq_zero.mp ((mul_eq_zero.mp (show ((m:ℚ)-n)*(a.s.val-1) = 0 by linarith)).resolve_left d)
+  refine ⟨fun n => ⟨0,1,n,1,0⟩,fun n => ⟨rfl,rfl⟩,?_⟩
+  intro m n e
+  have q := congrArg F.y e
+  simp at q
+  have d : 1-a.t.val ≠ 0 := sub_ne_zero.mpr (fun h => ht (Units.ext h.symm))
+  exact_mod_cast sub_eq_zero.mp ((mul_eq_zero.mp (show ((m:ℚ)-n)*(1-a.t.val) = 0 by linarith)).resolve_right d)
 
-lemma intermediate {H : Subgroup B} {P : AlgebraOn B} (hd : disperses H)
-    (h : algebra H ≤ P) (hp : P ≤ algebra ⊤) : P = algebra (detected P) := by
-  refine le_antisymm ?_ (contains (fun _ hb => hb))
-  intro X hx
-  apply from_support (hp hx)
-  intro g hg
-  by_contra hn
-  exact hg (extract hd h hp hx hn)
+lemma stable (hp : P ≤ M G) {g : G} (hg : L g ∈ P) :
+    Commute (L g) (V P).starProjection ∧ Commute (R g) (V P).starProjection := by
+  have st (i : G) (hi : L i ∈ P) (a : Op G) (h : a = L i ∨ a = R i) :
+      ∀ v ∈ V P, a v ∈ V P := by
+    have le : (E P : Set (Space G)) ⊆ a ⁻¹' (V P : Set (Space G)) := by
+      rintro _ ⟨b,hb,rfl⟩
+      change a (b (delta 1)) ∈ V P
+      rcases h with rfl|rfl
+      · exact vm P (mul_mem hi hb)
+      · rw [← col (hp hb)]
+        simpa only [mul_apply_eq_comp,ll,mul_one] using vm P (mul_mem hb hi)
+    exact fun _ hv => closure_minimal le ((E P).isClosed_topologicalClosure.preimage a.continuous) hv
+  have hj : L g⁻¹ ∈ P := sl g ▸ star_mem hg
+  exact ⟨proj _ _ (st g hg _ (.inl rfl)) (st _ hj _ (.inl (sl g))),
+    proj _ _ (st g hg _ (.inr rfl)) (st _ hj _ (.inr (sr g)))⟩
+lemma extract (B : VonNeumannAlgebra (Space F)) (hn : A S ≤ B) (hp : B ≤ M F)
+    (a : Op F) (ha : a ∈ B) (i : F) (hi : a (delta 1) i ≠ 0) : L i ∈ B := by
+  let Q := (V B).starProjection
+  let v := Q (delta i)
+  have he : v = v i • delta i := by
+    apply lp.ext
+    funext j
+    change v j = v i * delta i j
+    by_cases h : j = i
+    · simp [h,delta,lp.single_apply]
+    simp only [delta,lp.single_apply,Pi.single_apply,if_neg h,mul_zero]
+    obtain ⟨f,hf,ho⟩ := conjInf (j*i⁻¹) (fun e => h (mul_inv_eq_one.mp e))
+    apply orbit v j (fun n => f n*(j*i⁻¹)*(f n)⁻¹*i) (fun _ _ e => ho (mul_right_cancel e))
+    intro n
+    let g := f n
+    let b := i⁻¹*g⁻¹*i
+    have hg : g ∈ S := (hf n).1
+    have hb : b ∈ S := by
+      change (i⁻¹*(f n)⁻¹*i).x = 0
+      simp [(hf n).1,(hf n).2]
+    have fix : L g (R b v) = v := by
+      unfold v Q
+      rw [ce (stable B hp (hn (la hb))).2,ce (stable B hp (hn (la hg))).1,rr,ll,
+        show g*(i*b) = i by unfold b; group]
+    rw [show f n*(j*i⁻¹)*(f n)⁻¹*i = g*(j*b) by unfold b g; group]
+    exact (congrArg (fun x : Space F => x (g*(j*b))) fix.symm).trans ((lc g (j*b) _).trans (rc b j v))
+  have hz : v i ≠ 0 := by
+    intro z
+    have hv : v = 0 := he.trans (by rw [z,zero_smul])
+    have e : ⟪a (delta 1),delta i - v⟫_ℂ = 0 :=
+      Submodule.sub_starProjection_mem_orthogonal _ _ (vm B ha)
+    rw [hv,sub_zero,← inner_conj_symm,coord] at e
+    exact hi (by simpa using e)
+  apply recover B hp _ (la (Subgroup.mem_top i))
+  rw [ll,mul_one]
+  have hv : v ∈ V B := ((V B).orthogonalProjectionOnto (delta i)).property
+  rw [he] at hv
+  simpa [hz] using (V B).smul_mem (v i)⁻¹ hv
+lemma maximal (B : VonNeumannAlgebra (Space F)) (hn : A S ≤ B) (hp : B ≤ M F) :
+    B = A S ∨ B = M F := by
+  by_cases he : ∀ i, L i ∈ B → i ∈ S
+  · left
+    refine le_antisymm ?_ hn
+    intro a ha
+    exact inside _ (am S) _ (hp ha) fun i hi => la (he i (extract B hn hp _ ha i hi))
+  push Not at he
+  obtain ⟨i,hi,his⟩ := he
+  right
+  refine le_antisymm hp ?_
+  intro a ha
+  apply inside _ hp _ ha
+  intro j _
+  by_cases hj : j ∈ S
+  · exact hn (la hj)
+  change j.x ≠ 0 at hj
+  change i.x ≠ 0 at his
+  let g : F := ⟨0,Units.mk0 (j.x/i.x) (div_ne_zero hj his),0,1,0⟩
+  have hh : (g*i)⁻¹*j ∈ S := by
+    change ((g*i)⁻¹*j).x = 0
+    rw [mx,ivx,ivs,show (g*i).x = j.x by simp [g,his]]
+    ring
+  have h : L j = L g * L i * L ((g*i)⁻¹*j) := by
+    apply extOp
+    intro k
+    simp only [mul_apply_eq_comp,ll]
+    congr 1
+    group
+  rw [h]
+  exact mul_mem (mul_mem (hn (la (show g ∈ S from rfl))) hi) (hn (la hh))
+lemma irr (a : Op F) (ha : a ∈ M F) (hc : ∀ b ∈ A S, a*b = b*a) :
+    ∃ z : ℂ, a = z • (1 : Op F) := by
+  refine ⟨tr a,sep ha ((M F).toStarSubalgebra.smul_mem (one_mem _) _) ?_⟩
+  apply lp.ext
+  funext i
+  change a (delta 1) i = tr a * delta (1:F) i
+  by_cases hi : i = 1
+  · simp [hi,tr,delta,lp.single_apply]
+  simp only [delta,lp.single_apply,Pi.single_apply,if_neg hi,mul_zero]
+  obtain ⟨f,hf,ho⟩ := conjInf i hi
+  apply orbit _ i _ ho
+  intro n
+  have eq := ce (show Commute a (L (f n)) from hc _ (la (show f n ∈ S from (hf n).1))) (delta 1)
+  rw [ll,mul_one] at eq
+  exact (conv ha (f n*i) (f n)).symm.trans (by rw [eq,lc]; rfl)
 
-lemma strict {H : Subgroup B} {g : B} (hg : g ∉ H) : algebra H < algebra (⊤ : Subgroup B) := by
-  refine lt_of_le_not_ge (algebra_mono le_top) fun h => ?_
-  have h0 := support (h (shift_mem (Subgroup.mem_top g))) hg
-  simp [vec] at h0
-
-end
-
-/-! ## Fresh generators give infinite orbits -/
-
-section
-
-open FreeGroup
-
-variable {A : Type} [DecidableEq A]
-
-lemma no_cancel (a : A) {x : FreeGroup A} {b : A × Bool} {l : List (A × Bool)}
-    (h : x.toWord = b :: l) (hne : a ≠ b.1) :
-    (of a * x).toWord = (a,true) :: b :: l := by
-  rw [toWord_mul, toWord_of, List.singleton_append, reduce.cons, reduce_toWord, h]
-  simp [hne]
-
-lemma lead {x : FreeGroup A} (hx : x ≠ 1) :
-    ∃ a b : A, ∀ i : A, i ≠ a → i ≠ b →
-      (of i * x * (of i)⁻¹).toWord.head? = some (i,true) := by
-  obtain ⟨c,l,h⟩ := List.exists_cons_of_ne_nil (mt toWord_eq_nil_iff.mp hx)
-  obtain ⟨d,t,hd⟩ := List.exists_cons_of_ne_nil (mt toWord_eq_nil_iff.mp (inv_ne_one.mpr hx))
-  refine ⟨c.1,d.1,fun i h1 h2 => ?_⟩
-  have hr : (x * (of i)⁻¹).toWord = (c :: l) ++ invRev [(i,true)] := by
-    rw [← inv_inv (x * _), mul_inv_rev, inv_inv (of i), toWord_inv,
-      no_cancel i hd h2, invRev_cons, ← hd, toWord_inv, invRev_invRev, h]
-  rw [mul_assoc, no_cancel i (show (x * (of i)⁻¹).toWord =
-    c :: (l ++ invRev [(i,true)]) from hr) h1, List.head?_cons]
-
-lemma disperse_free {H : Subgroup (FreeGroup A)} (D : Set A) (hD : D.Infinite)
-    (hcore : ∀ i ∈ D, coreElement H (of i)) : disperses H := by
-  intro x hx
-  obtain ⟨a,b,hl⟩ := lead hx
-  let e := Set.Infinite.natEmbedding _ (hD.sdiff ((Set.finite_singleton b).insert a))
-  refine ⟨fun n => of (e n).val,fun n => hcore _ (e n).property.1, ?_⟩
-  have hh (n : ℕ) : (of (e n).val * x * (of (e n).val)⁻¹).toWord.head? =
-      some ((e n).val,true) :=
-    hl _ (fun he => (e n).property.2 (Or.inl he)) (fun he => (e n).property.2 (Or.inr he))
-  intro n m he
-  have t := congrArg (fun w : FreeGroup A => w.toWord.head?) he
-  change (of (e n).val * x * (of (e n).val)⁻¹).toWord.head? =
-    (of (e m).val * x * (of (e m).val)⁻¹).toWord.head? at t
-  rw [hh, hh] at t
-  exact e.injective (Subtype.ext (congrArg Prod.fst (Option.some.inj t)))
-
-end
-
-/-! ## An explicit countable lift of the affine action -/
-
-abbrev Alphabet := ℕ ⊕ (ℚˣ × ℚ)
-abbrev Acting := FreeGroup Alphabet
-
-def affinePerm (a : ℚˣ) (b : ℚ) : Equiv.Perm ℚ where
-  toFun x := (a : ℚ) * x + b
-  invFun y := (y-b)/(a : ℚ)
-  left_inv x := by simp [a.ne_zero]
-  right_inv y := by dsimp only; rw [mul_div_cancel₀ _ a.ne_zero, sub_add_cancel]
-
-def letter : Alphabet → Equiv.Perm ℚ
-  | .inl _ => 1
-  | .inr (a,b) => affinePerm a b
-
-def action : Acting →* Equiv.Perm ℚ := FreeGroup.lift letter
-
-def aff (a : ℚˣ) (b : ℚ) : Acting := FreeGroup.of (.inr (a,b))
-
-@[simp] lemma act_aff (a : ℚˣ) (b x : ℚ) : action (aff a b) x = (a : ℚ) * x + b := by
-  rw [action, aff, FreeGroup.lift_apply_of]
-  rfl
-
-lemma perm_cancel (e : Equiv.Perm ℚ) (x : ℚ) : e (e⁻¹ x) = x := e.apply_symm_apply x
-
-lemma affine_action (g : Acting) :
-    ∃ a b : ℚ, a ≠ 0 ∧ ∀ x, action g x = a * x + b := by
-  induction g using FreeGroup.induction_on with
-  | C1 => exact ⟨1,0,one_ne_zero,by simp⟩
-  | of i =>
-    rcases i with n|⟨a,b⟩
-    · exact ⟨1,0,one_ne_zero,by simp [action, letter]⟩
-    · exact ⟨a,b,a.ne_zero,act_aff a b⟩
-  | inv_of i ih =>
-    obtain ⟨a,b,ha,h⟩ := ih
-    refine ⟨a⁻¹,-b / a,inv_ne_zero ha,fun x => ?_⟩
-    apply (action (FreeGroup.of i)).injective
-    rw [map_inv, perm_cancel, h]
+def act : F →* Equiv.Perm ℚ where
+  toFun g :=
+    { toFun := fun q => g.x+g.s.val*q
+      invFun := fun q => (g.s⁻¹).val*(q-g.x)
+      left_inv := by intro q; simp
+      right_inv := by intro q; simp }
+  map_one' := by ext q; change 0+(1:ℚ)*q = q; ring
+  map_mul' := by
+    intro g h
+    ext q
+    change (g*h).x+(g*h).s.val*q = g.x+g.s.val*(h.x+h.s.val*q)
+    simp
+    ring
+abbrev Tup (n : ℕ) := Fin (n+1) → ℚ
+variable {n : ℕ}
+def idx (x : Tup n) : Fin (n+1) := Classical.epsilon fun i => x i ≠ x 0
+def diff (x : Tup n) := x (idx x) - x 0
+lemma flat (x : Tup n) (h : diff x = 0) (i : Fin (n+1)) : x i = x 0 := by
+  by_contra e
+  exact (show x (idx x) ≠ x 0 from Classical.epsilon_spec (p := fun j => x j ≠ x 0) ⟨i,e⟩)
+    (sub_eq_zero.mp h)
+def aff (a b : ℚ) (x : Tup n) : Tup n := fun i => a+b*x i
+lemma da (a b : ℚ) (hb : b ≠ 0) (x : Tup n) : diff (aff a b x) = b*diff x := by
+  have e : idx (aff a b x) = idx x := by
+    unfold idx
+    congr 1
+    funext j
+    simp [aff,hb]
+  unfold diff
+  rw [e]
+  unfold aff
+  ring
+def normed (x : Tup n) := aff (-(x 0)/diff x) (diff x)⁻¹ x
+abbrev Shape (n : ℕ) := {x : Tup n // x 0 = 0 ∧ diff x = 1}
+def shape (x : Tup n) (h : diff x ≠ 0) : Shape n :=
+  ⟨normed x,by simp [normed,aff,div_eq_mul_inv,mul_comm],by
+    unfold normed
+    rw [da _ _ (inv_ne_zero h),inv_mul_cancel₀ h]⟩
+lemma many (n : ℕ) : Infinite (Shape (n+2)) := by
+  let x (q : ℚ) : Tup (n+2) := fun i => if i.val = 0 then 0 else if i.val = 1 then 1 else q
+  have z (q : ℚ) : x q 0 = 0 := rfl
+  have o (q : ℚ) : x q ⟨1,by omega⟩ = 1 := rfl
+  have t (q : ℚ) : x q ⟨2,by omega⟩ = q := rfl
+  have h (q : ℚ) : diff (x q) ≠ 0 := fun e => one_ne_zero ((o q).symm.trans ((flat _ e _).trans (z q)))
+  apply Infinite.of_injective (fun q => shape (x q) (h q))
+  intro p q e
+  have c (i : Fin (n+2+1)) := congrFun (congrArg Subtype.val e) i
+  have u := c ⟨1,by omega⟩
+  have v := c ⟨2,by omega⟩
+  simp only [shape,normed,aff,z,o,t,neg_zero,zero_div,zero_add,mul_one] at u v
+  rw [u] at v
+  exact mul_left_cancel₀ (inv_ne_zero (h q)) v
+abbrev Code (n : ℕ) := ℚ × Option (ℚˣ × Shape n)
+def enc (x : Tup n) : Code n :=
+  (x 0,if h : diff x = 0 then none else some (Units.mk0 _ h,shape x h))
+def dec (p : Code n) : Tup n :=
+  match p.2 with
+  | none => fun _ => p.1
+  | some (b,y) => aff p.1 b.val y.val
+def pack (n : ℕ) : Tup n ≃ Code n where
+  toFun := enc
+  invFun := dec
+  left_inv := by
+    intro x
+    by_cases h : diff x = 0
+    · funext i
+      simpa [dec,enc,h] using (flat x h i).symm
+    funext i
+    simp [dec,enc,h,shape,normed,aff]
     field_simp
     ring
-  | mul g j hg hj =>
-    obtain ⟨a,b,ha,h⟩ := hg
-    obtain ⟨c,d,hc,k⟩ := hj
-    exact ⟨a*c,a*d+b,mul_ne_zero ha hc,fun x => by
-      rw [map_mul,Equiv.Perm.mul_apply,h,k]
-      ring⟩
-
-def zeroStab : Subgroup Acting where
-  carrier := {g | action g 0 = 0}
-  one_mem' := by simp
-  mul_mem' := by
-    intro g k hg hk
-    change action k 0 = 0 at hk
-    change action (g*k) 0 = 0
-    rwa [map_mul, Equiv.Perm.mul_apply,hk]
-  inv_mem' := by
-    intro g hg
-    change action g⁻¹ 0 = 0
-    apply (action g).injective
-    rw [map_inv, perm_cancel]
-    exact Eq.symm hg
-
-/-! ## The point stabilizer is infinite, of infinite index and maximal -/
-
-lemma countable_acting : Countable Acting := by
-  have : Countable ℚˣ := (Units.val_injective (α := ℚ)).countable
-  exact (FreeGroup.toWord_injective (α := Alphabet)).countable
-
-lemma dummy_core (n : ℕ) : coreElement zeroStab (FreeGroup.of (.inl n)) := by
-  intro g
-  change action (g⁻¹ * FreeGroup.of (.inl n) * g) 0 = 0
-  have hid : action (FreeGroup.of (.inl n)) = 1 := FreeGroup.lift_apply_of
-  rw [map_mul,map_mul,map_inv,hid,mul_one,inv_mul_cancel]
-  rfl
-
-lemma dispersion : disperses zeroStab := by
-  refine disperse_free (Set.range (Sum.inl : ℕ → Alphabet))
-    (Set.infinite_range_of_injective Sum.inl_injective) ?_
-  rintro _ ⟨i,rfl⟩
-  exact dummy_core i
-
-lemma infinite_stab : Infinite zeroStab := by
-  refine Infinite.of_injective
-    (fun n : ℕ => (⟨FreeGroup.of (.inl n),core_mem (dummy_core n)⟩ : zeroStab)) ?_
-  intro n m h
-  exact Sum.inl.inj (FreeGroup.of_injective (congrArg Subtype.val h))
-
-lemma same_coset (a b : Acting) : a⁻¹ * b ∈ zeroStab ↔ action a 0 = action b 0 := by
-  change action (a⁻¹ * b) 0 = 0 ↔ _
-  rw [← (action a).injective.eq_iff, map_mul, map_inv, Equiv.Perm.mul_apply, perm_cancel, eq_comm]
-
-lemma infinite_index : Infinite (Acting ⧸ zeroStab) := by
-  refine Infinite.of_injective (fun q : ℚ => (aff 1 q : Acting ⧸ zeroStab)) ?_
-  intro p q h
-  simpa only [act_aff, mul_zero, zero_add] using
-    (same_coset (aff 1 p) (aff 1 q)).mp (QuotientGroup.eq.mp h)
-
-lemma maximal_stab {J : Subgroup Acting} (hj : zeroStab ≤ J) : J = zeroStab ∨ J = ⊤ := by
-  by_cases h : J ≤ zeroStab
-  · exact Or.inl (le_antisymm h hj)
-  obtain ⟨g,hg,hn⟩ := Set.not_subset.mp h
-  change action g 0 ≠ 0 at hn
-  right
-  rw [Subgroup.eq_top_iff']
-  intro t
-  by_cases ht : action t 0 = 0
-  · exact hj ht
-  let d : ℚˣ := Units.mk0 (action t 0 / action g 0) (div_ne_zero ht hn)
-  have ha : aff d 0 ∈ zeroStab := by
-    change action (aff d 0) 0 = 0
-    simp
-  have he : (aff d 0 * g)⁻¹ * t ∈ zeroStab := by
-    rw [same_coset, map_mul, Equiv.Perm.mul_apply, act_aff, add_zero]
-    exact div_mul_cancel₀ _ hn
-  simpa only [mul_inv_cancel_left] using J.mul_mem (J.mul_mem (hj ha) hg) (hj he)
-
-/-! ## Anchors and normalized coordinates -/
-
-section
-
-abbrev Two := {p : ℚ × ℚ // p.1 ≠ p.2}
-abbrev Frame (P : Type) := ℚ ⊕ (Two × P)
-
-def ratio (p : Two) (x : ℚ) : ℚ := (x-p.val.1)/(p.val.2-p.val.1)
-def point (p : Two) (z : ℚ) : ℚ := p.val.1 + z * (p.val.2-p.val.1)
-
-lemma point_ratio (p : Two) (x : ℚ) : point p (ratio p x) = x := by
-  have hn : p.val.2 - p.val.1 ≠ 0 := sub_ne_zero.mpr p.property.symm
-  rw [point, ratio, div_mul_cancel₀ _ hn, add_sub_cancel]
-
-lemma ratio_point (p : Two) (z : ℚ) : ratio p (point p z) = z := by
-  have hn : p.val.2 - p.val.1 ≠ 0 := sub_ne_zero.mpr p.property.symm
-  rw [ratio, point, add_sub_cancel_left, mul_div_cancel_right₀ _ hn]
-
-variable {P : Type}
-
-def addPoint : ℚ × Frame P → Frame (Option (P × ℚ))
-  | (x, .inl y) => if h : y = x then .inl y else .inr (⟨(y,x),h⟩,none)
-  | (x, .inr (p,t)) => .inr (p,some (t,ratio p x))
-
-def dropPoint : Frame (Option (P × ℚ)) → ℚ × Frame P
-  | .inl y => (y,.inl y)
-  | .inr (p,none) => (p.val.2,.inl p.val.1)
-  | .inr (p,some (t,z)) => (point p z,.inr (p,t))
-
-def grow (P : Type) : ℚ × Frame P ≃ Frame (Option (P × ℚ)) where
-  toFun := addPoint
-  invFun := dropPoint
-  left_inv := by
-    rintro ⟨x,y|⟨p,t⟩⟩
-    · by_cases h : y = x
-      · subst y
-        simp [addPoint, dropPoint]
-      · simp [addPoint, h, dropPoint]
-    · simp [addPoint, dropPoint, point_ratio]
   right_inv := by
-    rintro (y|⟨p,_|⟨t,z⟩⟩)
-    · simp [addPoint, dropPoint]
-    · simp [dropPoint, addPoint, p.property]
-    · simp [addPoint, dropPoint, ratio_point]
+    rintro ⟨a,_|⟨b,y⟩⟩
+    · simp [dec,enc,diff]
+    change enc (aff a b.val y.val) = _
+    have d : diff (aff a b.val y.val) = b.val := by rw [da _ _ b.ne_zero,y.property.2,mul_one]
+    have z : aff a b.val y.val 0 = a := by simp [aff,y.property.1]
+    unfold enc
+    rw [dif_neg (show diff (aff a b.val y.val) ≠ 0 by rw [d]; exact b.ne_zero),z]
+    congr 3
+    · exact Units.ext d
+    · apply Subtype.ext
+      funext i
+      change normed (aff a b.val y.val) i = y.val i
+      unfold normed
+      rw [z,d]
+      simp only [aff]
+      field_simp
+      ring
 
+def push (g : F) (p : Code n) : Code n :=
+  (act g p.1,p.2.map fun t => (g.s*t.1,t.2))
+lemma dp (g : F) (p : Code n) : (pack n).symm (push g p) = fun j => act g ((pack n).symm p j) := by
+  change dec (push g p) = fun j => g.x+g.s.val*dec p j
+  rcases p with ⟨a,_|⟨b,y⟩⟩
+  · rfl
+  funext j
+  change g.x+g.s.val*a+(g.s*b).val*y.val j = g.x+g.s.val*(a+b.val*y.val j)
+  rw [Units.val_mul]
+  ring
+lemma stab : stabilizes act := by
+  let : Infinite (Shape 2) := many 0
+  let : Infinite (Shape 3) := many 1
+  let e : Shape 2 ≃ Shape 3 := nonempty_equiv_of_countable.some
+  let c : Code 2 ≃ Code 3 := Equiv.prodCongr (Equiv.refl _) (Equiv.optionCongr (Equiv.prodCongr (Equiv.refl _) e))
+  have cp (g : F) (p : Code 2) : c (push g p) = push g (c p) := by
+    rcases p with ⟨a,_|⟨b,y⟩⟩ <;> rfl
+  let t := (pack 2).trans (c.trans (pack 3).symm)
+  have ht (g : F) (x : Tup 2) : t (fun j => act g (x j)) = fun j => act g (t x j) := by
+    obtain ⟨p,rfl⟩ := (pack 2).symm.surjective x
+    rw [← dp]
+    simp only [t,Equiv.trans_apply,Equiv.apply_symm_apply,cp]
+    exact dp _ _
+  let m : Labels F 3 ≃ Labels F 4 := Equiv.prodCongr (Equiv.refl _) t
+  refine ⟨U m,?_⟩
+  intro a b v w h y
+  rw [uc,uc,show m (move act a b y) = move act a b (m y) from Prod.ext rfl (ht a y.2),h]
+def X (q : ℚ) : F := ⟨q,1,0,1,0⟩
 end
-
-/-! ## A recursive equivariant description of tuples -/
-
-def actPair (a : Acting) (p : Two) : Two :=
-  ⟨(action a p.val.1, action a p.val.2), (action a).injective.ne p.property⟩
-
-def actFrame {P : Type} (a : Acting) : Frame P → Frame P
-  | .inl y => .inl (action a y)
-  | .inr (p,t) => .inr (actPair a p,t)
-
-lemma ratio_invariant (a : Acting) (p : Two) (x : ℚ) :
-    ratio (actPair a p) (action a x) = ratio p x := by
-  obtain ⟨c,d,hc,h⟩ := affine_action a
-  change (action a x-action a p.val.1)/(action a p.val.2-action a p.val.1) = _
-  rw [h,h,h,add_sub_add_right_eq_sub,add_sub_add_right_eq_sub,← mul_sub,← mul_sub,
-    mul_div_mul_left _ _ hc]
-  rfl
-
-lemma grow_natural {P : Type} (a : Acting) (x : ℚ) (f : Frame P) :
-    grow P (action a x,actFrame a f) = actFrame a (grow P (x,f)) := by
-  rcases f with y|⟨p,t⟩
-  · by_cases h : y = x
-    · subst y
-      simp [grow, addPoint, actFrame]
-    · have hn := (action a).injective.ne h
-      simp [grow, addPoint, actFrame, h, hn, actPair]
-  · simp [grow, addPoint, actFrame, ratio_invariant]
-
-def Shape : ℕ → Type
-  | 0 => Empty
-  | n+1 => Option (Shape n × ℚ)
-
-def describe : (n : ℕ) → (Fin (n+1) → ℚ) ≃ Frame (Shape n)
-  | 0 =>
-    { toFun := fun f => .inl (f 0)
-      invFun := fun s => Sum.elim (fun y _ => y) (fun t => Empty.elim t.2) s
-      left_inv := fun f => funext fun i => congrArg f (by omega)
-      right_inv := by
-        rintro (y|⟨p,t⟩)
-        · rfl
-        exact Empty.elim t }
-  | n+1 =>
-    (Fin.consEquiv (fun _ : Fin (n+2) => ℚ)).symm.trans
-      ((Equiv.prodCongr (Equiv.refl _) (describe n)).trans (grow (Shape n)))
-
-lemma describe_natural (a : Acting) (n : ℕ) (x : Fin (n+1) → ℚ) :
-    describe n (fun j => action a (x j)) = actFrame a (describe n x) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    change grow (Shape n) (action a (x 0), describe n (fun j => action a (x j.succ))) =
-      actFrame a (grow (Shape n) (x 0,describe n (fun j => x j.succ)))
-    rw [ih (fun j => x j.succ), grow_natural]
-
-/-! ## The isomorphism between the two fusion spaces -/
-
-lemma shape_equiv : Nonempty (Shape 2 ≃ Shape 3) := by
-  have cs (n : ℕ) : Countable (Shape n) := by
-    induction n with
-    | zero => exact inferInstanceAs (Countable Empty)
-    | succ n ih =>
-      change Countable (Option (Shape n × ℚ))
-      infer_instance
-  have inf (n : ℕ) : Infinite (Shape (n+2)) := by
-    let f := fun q : ℚ => some ((none : Option (Shape n × ℚ)),q)
-    exact Infinite.of_injective f (fun _ _ h => congrArg Prod.snd (Option.some.inj h))
-  have : Countable (Shape 2) := cs 2
-  have : Countable (Shape 3) := cs 3
-  have : Infinite (Shape 2) := inf 0
-  have : Infinite (Shape 3) := inf 1
-  exact nonempty_equiv_of_countable
-
-def changeShape (e : Shape 2 ≃ Shape 3) : Frame (Shape 2) ≃ Frame (Shape 3) :=
-  Equiv.sumCongr (Equiv.refl _) (Equiv.prodCongr (Equiv.refl _) e)
-
-lemma change_natural (e : Shape 2 ≃ Shape 3) (a : Acting) (f : Frame (Shape 2)) :
-    changeShape e (actFrame a f) = actFrame a (changeShape e f) := by
-  rcases f with y|⟨p,t⟩ <;> rfl
-
-def expand (e : Shape 2 ≃ Shape 3) : (Fin 3 → ℚ) ≃ (Fin 4 → ℚ) :=
-  (describe 2).trans ((changeShape e).trans (describe 3).symm)
-
-lemma expand_natural (e : Shape 2 ≃ Shape 3) (a : Acting) (x : Fin 3 → ℚ) :
-    expand e (fun j => action a (x j)) = fun j => action a (expand e x j) := by
-  apply (describe 3).injective
-  rw [describe_natural a 3 (expand e x)]
-  simp only [expand, Equiv.trans_apply, Equiv.apply_symm_apply]
-  rw [describe_natural a 2 x, change_natural]
-
-lemma stabilization : stabilizes action := by
-  obtain ⟨e⟩ := shape_equiv
-  let E : Labels Acting 3 ≃ Labels Acting 4 := Equiv.prodCongr (Equiv.refl _) (expand e)
-  refine ⟨reindex E.symm,fun a b v w h y => ?_⟩
-  have hm : E (move action a b y) = move action a b (E y) :=
-    Prod.ext rfl (expand_natural e a y.2)
-  change w (E (move action a b y)) = v (E y)
-  rw [hm,h]
-
-end
-
-end OMA.S_mo_133651
-
-open OMA.S_mo_133651
-
+end OMA_Helpers
+open OMA_Helpers
 theorem OMA.solution : type_of% @OMA.S_mo_133651.main := by
-  refine ⟨Acting, inferInstance, countable_acting, action, zeroStab, algebra zeroStab, algebra ⊤,
-    infinite_stab, infinite_index, fun _ => Iff.rfl, ?_, algebra_eq _, algebra_eq _, ?_,
-    fun _ hx _ hy => trace_mul hx hy, fun _ hx => trace_faithful hx,
-    fun _ hx => irreducible dispersion hx, ?_, stabilization⟩
-  · exact fun q => ⟨aff 1 q, by simp⟩
-  · apply strict (g := aff 1 1)
-    change action (aff 1 1) 0 ≠ 0
+  refine ⟨F,inferInstance,inferInstance,act,S,A S,M F,?_,?_,?_,?_,reg S,reg ⊤,
+    proper (show X 1 ∉ S from one_ne_zero),fun _ h _ k => cyclic h k,?_,irr,maximal,stab⟩
+  · apply Infinite.of_injective (fun q : ℚ => (⟨⟨0,1,q,1,0⟩,rfl⟩ : S))
+    exact fun _ _ e => congrArg (fun a : S => a.val.y) e
+  · apply Infinite.of_injective (fun q : ℚ => (X q : F ⧸ S))
+    intro p q e
+    have h := QuotientGroup.eq.mp e
+    change ((X p)⁻¹*X q).x = 0 at h
+    simp [X] at h
+    linarith
+  · intro b
+    change b.x = 0 ↔ b.x+b.s.val*0 = 0
     simp
-  · intro P h hp
-    have hd : zeroStab ≤ detected P := fun _ hg => h (shift_mem hg)
-    have he := intermediate dispersion h hp
-    rcases maximal_stab hd with ht|ht
-    · exact Or.inl (he.trans (congrArg algebra ht))
-    · exact Or.inr (he.trans (congrArg algebra ht))
+  · intro q
+    exact ⟨X q,by change q+(1:ℚ)*0 = q; ring⟩
+  · intro a ha e
+    rw [pos,inner_self_eq_zero] at e
+    exact sep ha (zero_mem _) e

@@ -1,13 +1,16 @@
 import OMAReductions.R_Erdos23_erdos_23_variants_n5_R2_H2_R2_H2_R2
 
-/-! A triangle-free graph of order 23 and minimum degree eight maps to the ninth
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/0bba996eb5af8901edf8e08c7a413fd274e4f830/proofs/Erdos23.erdos_23.variants.n5.R2.H2.R2.H2.R2.H1.lean
+-- Original proof by @AlexZander-666. Shortening by @marchandb.
+-- Use Mathlib's common clique in a maximal graph, then force successive ranks by induction.
+/- A triangle-free graph of order 23 and minimum degree eight maps to the ninth
 Andrásfai graph. In a maximal triangle-free completion, degree counting rules out
 an induced hexagon. A maximal Andrásfai subgraph then determines a type for each
 vertex by its neighbours on that subgraph.
 
 The hexagon and attachment arguments follow Łuczak, Polcyn and Reiher,
-Strong Brandt–Thomassé Theorems, Section 3. The maximal completion lemma is adapted
-from the merged Erdos23.erdos_23.variants.n5.R3.H2.R1.H1 by @GoyoBjS, Apache-2.0.
+Strong Brandt–Thomassé Theorems, Section 3. The original maximal completion argument credited
+Erdos23.erdos_23.variants.n5.R3.H2.R1.H1 by @GoyoBjS, Apache-2.0.
 -/
 
 namespace Order23
@@ -153,98 +156,6 @@ lemma deg_mono {G H : SimpleGraph (Fin 23)} (hGH : G ≤ H) (x : Fin 23) :
   intro y hy
   rw [mem_neighborFinset] at hy ⊢
   exact hGH hy
-
-/-- every triangle-free graph lies in a maximal one, in which two distinct non-adjacent vertices
-always have a common neighbour -/
-lemma exists_mtf (G : SimpleGraph (Fin 23)) (tri : G.CliqueFree 3) :
-    ∃ H : SimpleGraph (Fin 23), G ≤ H ∧ H.CliqueFree 3 ∧
-      ∀ u v, u ≠ v → ¬ H.Adj u v → ∃ z, H.Adj u z ∧ H.Adj v z := by
-  obtain ⟨H, hGH, hmax⟩ := Set.Finite.exists_le_maximal
-    (Set.toFinite {H : SimpleGraph (Fin 23) | H.CliqueFree 3}) tri
-  have htri : H.CliqueFree 3 := hmax.prop
-  refine ⟨H, hGH, htri, ?_⟩
-  intro u v huv hnadj
-  by_contra hcon
-  have hno : ∀ z, H.Adj u z → H.Adj v z → False := fun z h1 h2 => hcon ⟨z, h1, h2⟩
-  let H' : SimpleGraph (Fin 23) :=
-    { Adj := fun a b => H.Adj a b ∨ (a = u ∧ b = v ∨ a = v ∧ b = u)
-      symm := ⟨by
-        intro a b h
-        rcases h with h | ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · exact Or.inl h.symm
-        · exact Or.inr (Or.inr ⟨h2, h1⟩)
-        · exact Or.inr (Or.inl ⟨h2, h1⟩)⟩
-      loopless := ⟨by
-        intro a h
-        rcases h with h | ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · exact H.ne_of_adj h rfl
-        · exact huv (h1.symm.trans h2)
-        · exact huv (h2.symm.trans h1)⟩ }
-  have hle : H ≤ H' := fun a b h => Or.inl h
-  have hnew2 : ∀ x y z : Fin 23, (x = u ∧ y = v ∨ x = v ∧ y = u) →
-      (x = u ∧ z = v ∨ x = v ∧ z = u) → y = z := by
-    intro x y z h1 h2
-    rcases h1 with ⟨a1, a2⟩ | ⟨a1, a2⟩ <;> rcases h2 with ⟨b1, b2⟩ | ⟨b1, b2⟩
-    · rw [a2, b2]
-    · exact absurd (a1.symm.trans b1) huv
-    · exact absurd (b1.symm.trans a1) huv
-    · rw [a2, b2]
-  have hsw : ∀ x y : Fin 23, (x = u ∧ y = v ∨ x = v ∧ y = u) →
-      (y = u ∧ x = v ∨ y = v ∧ x = u) := by
-    intro x y h
-    rcases h with ⟨a1, a2⟩ | ⟨a1, a2⟩
-    · exact Or.inr ⟨a2, a1⟩
-    · exact Or.inl ⟨a2, a1⟩
-  have htri' : H'.CliqueFree 3 := by
-    intro s hs
-    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := is3Clique_iff.mp hs
-    have hab_ne : a ≠ b := H'.ne_of_adj hab
-    have hac_ne : a ≠ c := H'.ne_of_adj hac
-    have hbc_ne : b ≠ c := H'.ne_of_adj hbc
-    have hab' : H.Adj a b ∨ (a = u ∧ b = v ∨ a = v ∧ b = u) := hab
-    have hac' : H.Adj a c ∨ (a = u ∧ c = v ∨ a = v ∧ c = u) := hac
-    have hbc' : H.Adj b c ∨ (b = u ∧ c = v ∨ b = v ∧ c = u) := hbc
-    by_cases n1 : (a = u ∧ b = v ∨ a = v ∧ b = u)
-    · have oac : H.Adj a c := by
-        rcases hac' with h | h
-        · exact h
-        · exact absurd (hnew2 a b c n1 h) hbc_ne
-      have obc : H.Adj b c := by
-        rcases hbc' with h | h
-        · exact h
-        · exact absurd (hnew2 b a c (hsw a b n1) h) hac_ne
-      rcases n1 with ⟨a1, a2⟩ | ⟨a1, a2⟩
-      · exact hno c (a1 ▸ oac) (a2 ▸ obc)
-      · exact hno c (a2 ▸ obc) (a1 ▸ oac)
-    · have oab : H.Adj a b := by
-        rcases hab' with h | h
-        · exact h
-        · exact absurd h n1
-      by_cases n2 : (a = u ∧ c = v ∨ a = v ∧ c = u)
-      · have obc : H.Adj b c := by
-          rcases hbc' with h | h
-          · exact h
-          · exact absurd (hnew2 c a b (hsw a c n2) (hsw b c h)) hab_ne
-        rcases n2 with ⟨a1, a2⟩ | ⟨a1, a2⟩
-        · exact hno b (a1 ▸ oab) (a2 ▸ obc.symm)
-        · exact hno b (a2 ▸ obc.symm) (a1 ▸ oab)
-      · have oac : H.Adj a c := by
-          rcases hac' with h | h
-          · exact h
-          · exact absurd h n2
-        by_cases n3 : (b = u ∧ c = v ∨ b = v ∧ c = u)
-        · rcases n3 with ⟨a1, a2⟩ | ⟨a1, a2⟩
-          · exact hno a (a1 ▸ oab.symm) (a2 ▸ oac.symm)
-          · exact hno a (a2 ▸ oac.symm) (a1 ▸ oab.symm)
-        · have obc : H.Adj b c := by
-            rcases hbc' with h | h
-            · exact h
-            · exact absurd h n3
-          exact tf htri oab oac obc
-  have hle' : H' ≤ H := hmax.le_of_ge htri' hle
-  have huv' : H'.Adj u v := Or.inr (Or.inl ⟨rfl, rfl⟩)
-  exact hnadj (hle' huv')
-
 
 private lemma hexTrace {G : SimpleGraph (Fin 23)} (tri : G.CliqueFree 3)
     (hd : ∀ v, 8 ≤ G.degree v) (v0 v1 v2 v3 v4 v5 : Fin 23)
@@ -633,45 +544,37 @@ end Order23
 
 theorem OMA.solution : OMA.R_Erdos23_erdos_23_variants_n5_R2_H2_R2_H2_R2.H1 := by
   intro K tri deg
-  obtain ⟨G, le, htri, common⟩ := Order23.exists_mtf K tri
   classical
+  obtain ⟨G, le, hmax⟩ := Set.Finite.exists_le_maximal
+    (Set.toFinite {H : SimpleGraph (Fin 23) | H.CliqueFree 3}) tri
+  have ht : G.CliqueFree 3 := hmax.prop
   have hd (v : Fin 23) : 8 ≤ G.degree v := by
     apply le_trans _ (Order23.deg_mono le v)
     simpa [← K.card_neighborFinset_eq_degree, K.neighborFinset_eq_filter] using deg v
   have hc : Order23.Common G := by
-    intro u v missing
-    by_cases e : u=v
-    · subst v
-      have pos : 0 < (G.neighborFinset u).card := by
+    intro x y miss
+    by_cases h : x = y
+    · subst y
+      obtain ⟨z,hz⟩ := Finset.card_pos.mp (show 0 < (G.neighborFinset x).card by
         rw [G.card_neighborFinset_eq_degree]
-        have := hd u
-        omega
-      obtain ⟨z,hz⟩ := Finset.card_pos.mp pos
+        exact lt_of_lt_of_le (by decide) (hd x))
       exact ⟨z, (G.mem_neighborFinset _ _).mp hz, (G.mem_neighborFinset _ _).mp hz⟩
-    exact common _ _ e missing
-  have chords := Order23.chord htri hd hc
-  suffices maps : Order23.Maps G by
-    obtain ⟨f,hf⟩ := maps
-    exact ⟨f,fun u v e ↦ hf u v (le e)⟩
-  by_cases h0 : Order23.Has G 0
-  swap
-  · exact Order23.noFive htri hc h0
-  by_cases h1 : Order23.Has G 1
-  swap
-  · exact Order23.finishRank (k := 0) htri chords hc h1 h0
-  by_cases h2 : Order23.Has G 2
-  swap
-  · exact Order23.finishRank (k := 1) htri chords hc h2 h1
-  by_cases h3 : Order23.Has G 3
-  swap
-  · exact Order23.finishRank (k := 2) htri chords hc h3 h2
-  by_cases h4 : Order23.Has G 4
-  swap
-  · exact Order23.finishRank (k := 3) htri chords hc h4 h3
-  by_cases h5 : Order23.Has G 5
-  swap
-  · exact Order23.finishRank (k := 4) htri chords hc h5 h4
-  by_cases h6 : Order23.Has G 6
-  swap
-  · exact Order23.finishRank (k := 5) htri chords hc h6 h5
-  exact Order23.finishRank (k := 6) htri chords hc (Order23.noNine htri) h6
+    obtain ⟨s,hx,hy,cx,cy⟩ :=
+      SimpleGraph.exists_of_maximal_cliqueFree_not_adj (n := 2) hmax h miss
+    have size := cx.card_eq
+    rw [Finset.card_insert_of_notMem hx] at size
+    obtain ⟨z,hz⟩ := Finset.card_pos.mp (show 0 < s.card by omega)
+    exact ⟨z, cx.1 (by simp) (by simp [hz]) (by rintro rfl; contradiction),
+      cy.1 (by simp) (by simp [hz]) (by rintro rfl; contradiction)⟩
+  have ch := Order23.chord ht hd hc
+  have maps : Order23.Maps G := by
+    by_contra bad
+    have build (n : ℕ) (hn : n ≤ 7) : Order23.Has G n := by
+      induction n with
+      | zero => exact by_contra fun no => bad (Order23.noFive ht hc no)
+      | succ n ih =>
+        by_contra no
+        exact bad (Order23.finishRank (k := ⟨n, by omega⟩) ht ch hc no (ih (by omega)))
+    exact Order23.noNine ht (build 7 le_rfl)
+  obtain ⟨f, hf⟩ := maps
+  exact ⟨f, fun u v e => hf u v (le e)⟩

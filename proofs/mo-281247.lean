@@ -1,536 +1,296 @@
 import OMAStatements.S_mo_281247
-
-/-!
-# Local retractions characterize Hurewicz fibrations over manifolds
-Source: https://mathoverflow.net/questions/281247/what-is-the-local-structure-of-a-fibration
-Credit: @Cameron-Lyons
-
-A product retract over U is a family of idempotents. In one direction,
-include the graph of p in the product and use the retraction in model.
-Conversely, given maps i into U × A and j back, over U with j i = id,
-take T(e,b) = j(b,pr₂(i(e))). All homeomorphisms over U are allowed.
-Such objects restrict along open embeddings. This class is strictly
-smaller than all Hurewicz fibrations, as witnessed by the circle cover.
-
-Choose endpoints of local paths at a time tending to zero as the
-endpoints coalesce. Evaluating a lift then gives T even if the original
-lifting operation need not respect constant paths.
-
-For the converse we construct a lift, without assuming the local-to-
-global theorem for fibrations. Choose countably many pairs V ⊂ U with
-closure(V) ⊆ U. At a given path and time, half the distance in path
-space times the interval to the complement of evaluation-in-V gives
-a continuous safe step size. Visit every chart infinitely often. The
-subdivision reaches its target in locally finitely many steps. At the
-supremum of the times some chart has positive step size, so at a late
-visit the unclipped step goes strictly past that supremum. The lift
-therefore stabilizes locally. It is stationary on constant paths.
--/
-
-namespace OMA.S_mo_281247
-
-open Function Filter Set Metric Topology
+import Mathlib
+open Function Filter Set Metric Topology OMA.S_mo_281247
 open scoped Classical unitInterval
+namespace OMA_Helpers
+universe u
+variable {B E : Type u} [MetricSpace B] [TopologicalSpace E] {p : E → B}
 
 noncomputable section
+abbrev Z (B : Type u) [MetricSpace B] := C(I,B) × I
 
-/-! ## A fibration outside the class of global models -/
+structure Patch (p : E → B) where
+  U : Set B
+  m : model p U
+  f : C(Z B, ℝ)
+  good : ∀ (z : Z B) (t : I), z.2 ≤ t → t.val ≤ f z → z.1 t ∈ U
 
-lemma cover_lifts : hurewicz Circle.exp := by
+lemma patches [SecondCountableTopology B] [Nonempty B] (h : localModel p) :
+    ∃ D : ℕ → Patch p, ∀ z : Z B, ∃ n, z.2.val < (D n).f z := by
+  have aux (w : Z B) : ∃ d : Patch p, w.2.val < d.f w := by
+    obtain ⟨U,hw,ho,hm⟩ := h (w.1 w.2)
+    have hc : Continuous (fun z : Z B => z.1 z.2) := by fun_prop
+    obtain ⟨r,hr,hb⟩ := Metric.isOpen_iff.mp (ho.preimage hc) w hw
+    refine ⟨⟨U,hm,⟨fun z => z.2.val + (r/2 - dist z w), by fun_prop⟩, ?_⟩, ?_⟩
+    · intro z t ht he
+      change t.val ≤ z.2.val + (r/2 - dist z w) at he
+      change z.2.val ≤ t.val at ht
+      apply hb (show (z.1,t) ∈ ball w r from ?_)
+      rw [mem_ball]
+      apply lt_of_le_of_lt (dist_triangle _ z _)
+      have hd : dist (z.1,t) z = t.val - z.2.val := by
+        rw [Prod.dist_eq, dist_self, max_eq_right dist_nonneg, Subtype.dist_eq,
+          Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr ht)]
+      rw [hd]
+      linarith
+    · change w.2.val < w.2.val + (r/2 - dist w w)
+      rw [dist_self]
+      linarith
+  choose d hd using aux
+  let V := fun w => {z : Z B | z.2.val < (d w).f z}
+  have hv (w) : IsOpen (V w) := isOpen_lt (by fun_prop) (d w).f.continuous
+  let : Nonempty (Z B) := ⟨(ContinuousMap.const I (Classical.arbitrary B),0)⟩
+  obtain ⟨a,ha⟩ := isLindelof_univ.indexed_countable_subcover V hv
+    (fun z _ => mem_iUnion.mpr ⟨z,hd z⟩)
+  exact ⟨fun n => d (a n), fun z => mem_iUnion.mp (ha (mem_univ z))⟩
+
+variable {Y : Type u} [TopologicalSpace Y] {H : C(Y,C(I,B))} {t : C(Y,I)}
+
+structure Stage (p : E → B) (H : C(Y,C(I,B))) (t : C(Y,I)) where
+  s : C(Y,I)
+  e : C(Y,E)
+  le : ∀ y, s y ≤ t y
+  lift : ∀ y, p (e y) = H y (s y)
+
+def posn (A : Stage p H t) : C(Y,Z B) := ⟨fun y => (H y,A.s y), by fun_prop⟩
+
+lemma advance (d : Patch p) (A : Stage p H t) :
+    ∃ R : Stage p H t, ∀ y, A.s y ≤ R.s y ∧
+      (R.s y = t y ∨ d.f (posn A y) ≤ (R.s y).val) ∧
+      (H y (R.s y) = H y (A.s y) → R.e y = A.e y) := by
+  obtain ⟨T,hc,hl,hi⟩ := d.m
+  let f := d.f.comp (posn A)
+  let r : C(Y,I) := ⟨fun y => ⟨min (t y).val (max (A.s y).val (f y)),
+    le_min (t y).property.1 (le_max_of_le_left (A.s y).property.1),
+    (min_le_left _ _).trans (t y).property.2⟩, by fun_prop⟩
+  have hr (y) : A.s y ≤ r y := show (A.s y).val ≤ (r y).val from le_min (show (A.s y).val ≤ (t y).val from A.le y) (le_max_left _ _ : (A.s y).val ≤ max _ (f y))
+  have hs (y) (h : f y ≤ (A.s y).val) : r y = A.s y := by
+    apply Subtype.ext
+    exact (min_eq_right (show max (A.s y).val (f y) ≤ (t y).val by
+      rw [max_eq_left h]; exact A.le y)).trans (max_eq_left h)
+  have hu (y) (h : (A.s y).val ≤ f y) :
+      p (A.e y) ∈ d.U ∧ H y (r y) ∈ d.U := by
+    rw [A.lift]
+    exact ⟨d.good (posn A y) _ le_rfl h, d.good (posn A y) _ (hr y)
+      ((min_le_right _ _).trans (max_eq_right h).le)⟩
+  let e := fun y => if (A.s y).val ≤ f y then T (A.e y,H y (r y)) else A.e y
+  have he (y) (h : H y (r y) = H y (A.s y)) : e y = A.e y := by
+    unfold e
+    split
+    · rename_i hy
+      rw [h, ← A.lift, hi _ (hu y hy).1]
+    · rfl
+  have ce : Continuous e := by
+    refine continuous_if_le (by fun_prop) f.continuous ?_ A.e.continuous.continuousOn ?_
+    · exact hc.comp (show Continuous (fun y => (A.e y,H y (r y))) by fun_prop).continuousOn
+        (fun y h => hu y h)
+    · intro y h
+      rw [hs y h.ge, ← A.lift, hi _ (hu y h.le).1]
+  refine ⟨⟨r,⟨e,ce⟩,fun y => show (r y).val ≤ (t y).val from min_le_left _ _, ?_⟩, ?_⟩
+  · intro y
+    change p (e y) = _
+    unfold e
+    split
+    · rename_i h
+      exact hl _ _ (hu y h).1 (hu y h).2
+    · rename_i h
+      rw [hs y (not_le.mp h).le, A.lift]
+  · intro y
+    refine ⟨hr y, ?_, he y⟩
+    rcases le_total (t y).val (max (A.s y).val (f y)) with h|h
+    · exact Or.inl (Subtype.ext (min_eq_left h))
+    · exact Or.inr (le_min ((le_max_right _ _).trans h) (le_max_right _ _))
+
+lemma finishStages [SecondCountableTopology B] [Nonempty B] (h : localModel p)
+    (A : Stage p H t) :
+    ∃ F : C(Y,E), (∀ y, p (F y) = H y (t y)) ∧
+      ∀ y, (∀ s : I, s ≤ t y → H y s = H y 0) → F y = A.e y := by
+  obtain ⟨D,hD⟩ := patches h
+  choose step hs using (fun n (R : Stage p H t) => advance (D (Nat.unpair n).2) R)
+  let R : ℕ → Stage p H t := Nat.rec A step
+  have move (n : ℕ) (y : Y) := hs n (R n) y
+  have mono (y : Y) : Monotone (fun n => (R n).s y) :=
+    monotone_nat_of_le_succ (fun n => (move n y).1)
+  have doneAt (y : Y) : ∃ n, ∀ᶠ x in 𝓝 y, (R n).s x = t x := by
+    let a := ⨆ n, (R n).s y
+    obtain ⟨i,hi⟩ := hD (H y,a)
+    have ht : Tendsto (fun n => posn (R n) y) atTop (𝓝 (H y,a)) :=
+      tendsto_const_nhds.prodMk_nhds (tendsto_atTop_iSup (mono y))
+    have ev := ((D i).f.continuous.continuousAt.tendsto.comp ht).eventually
+      (lt_mem_nhds hi)
+    obtain ⟨m,hm⟩ := eventually_atTop.1 ev
+    let k := Nat.pair m i
+    have hk : a.val < (D i).f (posn (R k) y) := hm k (Nat.left_le_pair m i)
+    have bound : ((R (k+1)).s y).val ≤ a.val :=
+      show (R (k+1)).s y ≤ a from le_iSup (fun n => (R n).s y) (k+1)
+    refine ⟨k+1, ?_⟩
+    have hc : Continuous (fun x => ((R (k+1)).s x).val) := by fun_prop
+    filter_upwards [isOpen_lt hc ((D i).f.comp (posn (R k))).continuous |>.mem_nhds
+      (show ((R (k+1)).s y).val < (D i).f (posn (R k) y) from bound.trans_lt hk)] with x hx
+    have hx' : ((R (k+1)).s x).val < (D i).f (posn (R k) x) := hx
+    apply (move k x).2.1.resolve_right
+    rw [show (Nat.unpair k).2 = i by simp [k]]
+    exact hx'.not_ge
+  choose N hN using doneAt
+  have stable (x : Y) (n m : ℕ) (hn : (R n).s x = t x) (le : n ≤ m) :
+      (R m).e x = (R n).e x := by
+    induction m, le using Nat.le_induction with
+    | base => rfl
+    | succ m hm ih =>
+      have eq (j) (hj : n ≤ j) : (R j).s x = t x :=
+        le_antisymm ((R j).le x) (hn ▸ mono x hj : t x ≤ (R j).s x)
+      exact ((move m x).2.2 (congrArg (H x)
+        ((eq (m+1) (by omega)).trans (eq m hm).symm))).trans ih
+  let F := fun x => (R (N x)).e x
+  have cF : Continuous F := by
+    rw [continuous_iff_continuousAt]
+    intro y
+    apply (R (N y)).e.continuous.continuousAt.congr
+    filter_upwards [hN y] with x hx
+    rcases le_total (N x) (N y) with l|l
+    · exact stable x _ _ (hN x).self_of_nhds l
+    · exact (stable x _ _ hx l).symm
+  refine ⟨⟨F,cF⟩,fun y => ((R (N y)).lift y).trans
+    (congrArg (H y) (hN y).self_of_nhds), ?_⟩
+  intro y hy
+  suffices ∀ n, (R n).e y = A.e y from this (N y)
+  intro n
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    exact ((move n y).2.2 ((hy _ ((R (n+1)).le y)).trans
+      (hy _ ((R n).le y)).symm)).trans ih
+
+lemma regular [SecondCountableTopology B] (h : localModel p) : regularLifts p := by
   intro X _ H g hg
-  let K : C(I × X, Circle) :=
-    ⟨fun q => H q.2 q.1, (H.continuous.comp continuous_snd).eval continuous_fst⟩
-  have h : ∀ x, K (0,x) = Circle.exp (g x) := fun x => (hg x).symm
-  let cov := Circle.isCoveringMap_exp
-  let L := cov.liftHomotopy K g h
-  refine ⟨⟨fun q => L q.swap, L.continuous.comp continuous_swap⟩,
-    cov.liftHomotopy_zero K g h, ?_⟩
-  exact fun x t => congrFun (cov.liftHomotopy_lifts K g h) (t,x)
+  cases isEmpty_or_nonempty B with
+  | inl he =>
+    exact ⟨⟨fun z => g z.1, by fun_prop⟩,fun _ => rfl,
+      fun x => isEmptyElim (H x 0),fun _ _ _ => rfl⟩
+  | inr he =>
+    let K : C(X × I,C(I,B)) := ⟨fun z => H z.1, by fun_prop⟩
+    let t : C(X × I,I) := ⟨Prod.snd, continuous_snd⟩
+    let A : Stage p K t := ⟨ContinuousMap.const _ 0, ⟨fun z => g z.1, by fun_prop⟩,
+      fun z => (z.2).property.1, fun z => hg z.1⟩
+    obtain ⟨F,hF,hg'⟩ := finishStages h A
+    refine ⟨F,fun x => hg' (x,0) ?_,fun x s => hF (x,s),fun x hx s => hg' (x,s) (fun u _ => hx u)⟩
+    intro u hu
+    exact congrArg (H x) (le_antisymm hu u.property.1)
 
-lemma cover_not_model : ¬ model Circle.exp univ := by
-  rintro ⟨T, hc, he, hi⟩
-  have ct : Continuous T := by simpa using hc
-  let f := fun r : ℝ => T (0, Circle.exp r)
-  have cf : Continuous f := ct.comp (continuous_const.prodMk Circle.exp.continuous)
-  have e : Circle.exp ∘ f = Circle.exp ∘ id :=
-    funext fun _ => he _ _ (mem_univ _) (mem_univ _)
-  have eq := Circle.isCoveringMap_exp.eq_of_comp_eq cf continuous_id e 0 (hi 0 (mem_univ _))
-  have hs : f (2 * Real.pi) = f 0 := by simp only [f, Circle.exp_two_pi, Circle.exp_zero]
-  rw [eq] at hs
-  exact (mul_pos zero_lt_two Real.pi_pos).ne' hs
+lemma speed (c : C(Y × I,B)) (d : C(Y,I))
+    (h : ∀ y, d y = 0 → ∀ s, c (y,s) = c (y,0)) :
+    ∃ H : C(Y,C(I,B)), ∀ y, H y 0 = c (y,0) ∧ H y (d y) = c (y,1) := by
+  let f := fun z : Y × I => projIcc (0:ℝ) 1 zero_le_one (z.2.val / (d z.1).val)
+  let F := fun z : Y × I => c (z.1,f z)
+  have hc : Continuous F := by
+    rw [continuous_iff_continuousAt]
+    intro z
+    by_cases hz : d z.1 = 0
+    · rw [ContinuousAt, tendsto_def]
+      intro s hs
+      obtain ⟨w,hw,ho,hm⟩ := _root_.mem_nhds_iff.mp hs
+      have sub : ({z.1} : Set Y) ×ˢ (univ : Set I) ⊆ c ⁻¹' w := by
+        rintro ⟨y,t⟩ ⟨hy,_⟩
+        change y = z.1 at hy
+        subst y
+        change c (z.1,t) ∈ w
+        rwa [(h _ hz t).trans (h _ hz (f z)).symm]
+      obtain ⟨u,v,hu,_,ha,hb,hsu⟩ := generalized_tube_lemma isCompact_singleton
+        isCompact_univ (ho.preimage c.continuous) sub
+      exact mem_of_superset ((hu.preimage continuous_fst).mem_nhds (ha (mem_singleton _)))
+        (fun x hx => hw (hsu (show (x.1,f x) ∈ u ×ˢ v from ⟨hx,hb (mem_univ _)⟩)))
+    · have hn : (d z.1).val ≠ 0 := fun he => hz (Subtype.ext he)
+      have cf : ContinuousAt f z := continuous_projIcc.continuousAt.comp
+        (ContinuousAt.div (by fun_prop) (by fun_prop) hn)
+      exact c.continuous.continuousAt.comp (continuousAt_fst.prodMk_nhds cf)
+  refine ⟨(⟨F,hc⟩ : C(Y × I,B)).curry, fun y => ?_⟩
+  change c (y,f (y,0)) = _ ∧ c (y,f (y,d y)) = _
+  constructor
+  · have eq : f (y,0) = 0 := by
+      apply Subtype.ext
+      simp [f]
+    rw [eq]
+  · by_cases hy : d y = 0
+    · exact (h y hy _).trans (h y hy _).symm
+    have hn : (d y).val ≠ 0 := fun he => hy (Subtype.ext he)
+    have eq : f (y,d y) = 1 := by
+      apply Subtype.ext
+      simp [f,div_self hn]
+    rw [eq]
 
-/-! ## Reparametrization near the diagonal -/
-
-lemma constant_slice {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
-    (c : C(A × I, B)) (r : A × I → I) {z : A × I}
-    (h : ∀ u : I, c (z.1,u) = c (z.1, r z)) :
-    ContinuousAt (fun q => c (q.1,r q)) z := by
-  apply continuousAt_def.mpr
-  intro W hw
-  obtain ⟨O, ho, oo, hm⟩ := mem_nhds_iff.mp hw
-  have sub : {z.1} ×ˢ (univ : Set I) ⊆ c ⁻¹' O := by
-    rintro ⟨x,y⟩ ⟨hx, _⟩
-    change x = z.1 at hx
-    change c (x,y) ∈ O
-    rwa [hx, h]
-  obtain ⟨U,V,ou,_,hu,hv,hs⟩ := generalized_tube_lemma isCompact_singleton
-    isCompact_univ (oo.preimage c.continuous) sub
-  apply mem_of_superset ((ou.preimage continuous_fst).mem_nhds
-    (show z.1 ∈ U from hu (mem_singleton _)))
-  exact fun q hq => ho (hs (show (q.1, r q) ∈ U ×ˢ V from ⟨hq,hv (mem_univ _)⟩))
-
-def deadline {A : Type*} [MetricSpace A] (u : A × A) : I :=
-  projIcc 0 1 zero_le_one (dist u.1 u.2)
-
-lemma deadline_cont {A : Type*} [MetricSpace A] : Continuous (@deadline A _) :=
-  continuous_projIcc.comp (continuous_fst.dist continuous_snd)
-
-lemma deadline_zero {A : Type*} [MetricSpace A] (x y : A) :
-    deadline (x,y) = 0 ↔ x = y := by simp [deadline]
-
-def speedup {A : Type*} [MetricSpace A] (q : (A × A) × I) : I :=
-  projIcc 0 1 zero_le_one ((q.2 : ℝ) / (deadline q.1 : ℝ))
-
-lemma compressed {A B : Type*} [MetricSpace A] [TopologicalSpace B]
-    (c : C((A × A) × I, B)) (h : ∀ x t, c ((x,x),t) = c ((x,x),0)) :
-    Continuous (fun q : (A × A) × I => c (q.1, speedup q)) := by
-  apply continuous_iff_continuousAt.mpr
-  rintro ⟨⟨x,y⟩,t⟩
-  by_cases e : x = y
-  · subst y
-    exact constant_slice c speedup (fun u => (h x u).trans (h x _).symm)
-  · have hd : (deadline (x,y) : ℝ) ≠ 0 :=
-      fun he => e ((deadline_zero x y).mp (Subtype.ext he))
-    have d : ContinuousAt (@speedup A _) ((x,y),t) :=
-      continuous_projIcc.continuousAt.comp
-        ((continuous_subtype_val.comp continuous_snd).continuousAt.div
-          (continuous_subtype_val.comp (deadline_cont.comp continuous_fst)).continuousAt hd)
-    exact c.continuous.continuousAt.comp (continuous_fst.continuousAt.prodMk_nhds d)
-
-/-! ## A lifting property produces the local retractions -/
-
-section
-
-universe v
-
-variable {B E : Type v} [MetricSpace B] [TopologicalSpace E] {p : E → B}
-
-lemma compressed_paths {U : Set B} (c : C((U × U) × I, B))
-    (he : ∀ x y : U, c ((x,y),0) = x.val ∧ c ((x,y),1) = y.val)
-    (h : ∀ (x : U) (t : I), c ((x,x),t) = x.val) :
-    ∃ K : C(U × U,C(I,B)), ∀ x y : U,
-      K (x,y) 0 = x.val ∧ K (x,y) (deadline (x,y)) = y.val := by
-  let k : C((U × U) × I, B) := ⟨_, compressed c
-    (fun x t => (h x t).trans (h x 0).symm)⟩
-  refine ⟨k.curry, fun x y => ?_⟩
-  change c ((x,y), speedup ((x,y), 0)) = x.val ∧
-    c ((x,y), speedup ((x,y), deadline (x,y))) = y.val
-  have h0 : speedup ((x,y), 0) = 0 := by simp [speedup]
-  rw [h0]
-  refine ⟨(he x y).1, ?_⟩
-  by_cases hxy : x = y
-  · subst y
-    exact h _ _
-  have hd : (deadline (x,y) : ℝ) ≠ 0 :=
-    fun hz => hxy ((deadline_zero x y).mp (Subtype.ext hz))
-  have h1 : speedup ((x,y), deadline (x,y)) = 1 := by
-    apply projIcc_eq_one.mpr
-    exact le_of_eq (div_self hd).symm
-  rw [h1]
-  exact (he x y).2
-
-lemma necessary (hp : Continuous p) (hb : localPaths B) (hl : hurewicz p) :
+lemma converse (hp : Continuous p) (paths : localPaths B) (h : hurewicz p) :
     localModel p := by
   intro b
-  obtain ⟨U,hbU,ho,c,he,h⟩ := hb b
-  obtain ⟨K,hK⟩ := compressed_paths c he h
-  let A : Set (E × B) := (p ⁻¹' U) ×ˢ U
-  let g : C(A, E) := ⟨fun z => z.val.1, continuous_fst.comp continuous_subtype_val⟩
-  let a : C(A,U) := ⟨fun z => ⟨p (g z), z.property.1⟩,
-    (hp.comp g.continuous).subtype_mk _⟩
-  let d : C(A,U) := ⟨fun z => ⟨z.val.2, z.property.2⟩,
-    (continuous_snd.comp continuous_subtype_val).subtype_mk _⟩
-  let j : C(A,U × U) := ⟨fun z => (a z,d z), a.continuous.prodMk d.continuous⟩
-  obtain ⟨F,F0,Fl⟩ := hl A (K.comp j) g (fun z => (hK (a z) (d z)).1.symm)
-  let r : C(A,E) := ⟨fun z => F (z,deadline (j z)),
-    F.continuous.comp (continuous_id.prodMk (deadline_cont.comp j.continuous))⟩
-  let T : E × B → E := fun z => if hz : z ∈ A then r ⟨z,hz⟩ else z.1
-  have tr (z : A) : T z.val = r z := dif_pos z.property
-  refine ⟨U, hbU, ho, T, continuousOn_iff_continuous_domRestrict.mpr ?_, ?_, ?_⟩
-  · exact r.continuous.congr (fun z => (tr z).symm)
-  · intro e y he hy
-    let z : A := ⟨(e,y),he,hy⟩
-    rw [show T (e,y) = r z from tr z]
-    exact (Fl z (deadline (j z))).trans (hK (a z) (d z)).2
+  obtain ⟨U,hb,ho,c,hc,hd⟩ := paths b
+  refine ⟨U,hb,ho,?_⟩
+  let S := (p ⁻¹' U) ×ˢ U
+  let g : C(S,E) := ⟨fun y => y.val.1, by fun_prop⟩
+  let a : C(S,U) := ⟨fun y => ⟨p y.val.1,y.property.1⟩, by fun_prop⟩
+  let q : C(S,U) := ⟨fun y => ⟨y.val.2,y.property.2⟩, by fun_prop⟩
+  let d : C(S,I) := ⟨fun y => ⟨min (dist (a y) (q y)) 1,
+    le_min dist_nonneg zero_le_one,min_le_right _ _⟩, by fun_prop⟩
+  have dz (y : S) : d y = 0 ↔ a y = q y := by
+    rw [Subtype.ext_iff]
+    change min (dist (a y) (q y)) 1 = (0:ℝ) ↔ _
+    constructor
+    · intro he
+      by_contra hn
+      exact (lt_min (dist_pos.mpr hn) zero_lt_one).ne' he
+    · intro he
+      simp [he]
+  let C' : C(S × I,B) := ⟨fun z => c ((a z.1,q z.1),z.2), by fun_prop⟩
+  obtain ⟨H,hH⟩ := speed C' d (by
+    intro y hy s
+    change c ((a y,q y),s) = c ((a y,q y),0)
+    rw [(dz y).mp hy,hd,hd])
+  obtain ⟨F,hF,hpF⟩ := h S H g (fun y =>
+    ((hH y).1.trans (hc (a y) (q y)).1).symm)
+  let T := fun z : E × B => if hz : z ∈ S then F (⟨z,hz⟩,d ⟨z,hz⟩) else z.1
+  refine ⟨T,continuousOn_iff_continuous_domRestrict.mpr ?_,?_,?_⟩
+  · have eq : S.domRestrict T = fun y => F (y,d y) := by
+      funext y
+      change T y.val = _
+      simp [T,y.property]
+    rw [eq]
+    fun_prop
+  · intro e x he hx
+    let y : S := ⟨(e,x),he,hx⟩
+    rw [show T (e,x) = F (y,d y) from dif_pos y.property,hpF,(hH y).2]
+    exact (hc (a y) (q y)).2
   · intro e he
-    let z : A := ⟨(e,p e),he,he⟩
-    have same : deadline (j z) = 0 := (deadline_zero (a z) (d z)).mpr (Subtype.ext rfl)
-    rw [show T (e,p e) = F (z, deadline (j z)) from tr z, same]
-    exact F0 z
+    let y : S := ⟨(e,p e),he,he⟩
+    rw [show T (e,p e) = F (y,d y) from dif_pos y.property,(dz y).mpr rfl,hF]
+    rfl
+
+lemma circle : Continuous Circle.exp ∧ hurewicz Circle.exp ∧ ¬ model Circle.exp univ := by
+  have cov := Circle.isCoveringMap_exp
+  refine ⟨cov.continuous,?_,?_⟩
+  · intro X _ H g hg
+    let K : C(I × X,Circle) := ⟨fun z => H z.2 z.1, by fun_prop⟩
+    have hK : ∀ x, K (0,x) = Circle.exp (g x) := fun x => (hg x).symm
+    let L := cov.liftHomotopy K g hK
+    refine ⟨⟨fun z => L (z.2,z.1), by fun_prop⟩,cov.liftHomotopy_zero K g hK,?_⟩
+    intro x s
+    exact congrFun (cov.liftHomotopy_lifts K g hK) (s,x)
+  · rintro ⟨T,hc,hl,hi⟩
+    have ct : Continuous T := by simpa using hc
+    let f := fun x : ℝ => T (0,Circle.exp x)
+    have cf : Continuous f := ct.comp (continuous_const.prodMk cov.continuous)
+    have eq : f = id := cov.eq_of_comp_eq cf continuous_id
+      (funext fun x => hl 0 _ (mem_univ _) (mem_univ _)) 0 (hi 0 (mem_univ _))
+    have per : Circle.exp (2 * Real.pi) = Circle.exp 0 :=
+      Circle.exp_eq_exp.mpr ⟨1,by simp⟩
+    have bad : f (2 * Real.pi) = f 0 := by unfold f; rw [per]
+    rw [eq,id_eq,id_eq] at bad
+    exact (by positivity : 0 < 2 * Real.pi).ne' bad
 
 end
-
-/-! ## A countable shrinking and a safe step size in path space -/
-
-section
-
-universe v
-
-variable {B E : Type v} [MetricSpace B] [TopologicalSpace E] {p : E → B}
-
-lemma countable_charts [Nonempty B] [SecondCountableTopology B] (hl : localModel p) :
-    ∃ V U : ℕ → Set B, (∀ b, ∃ n, b ∈ V n) ∧
-      ∀ n, IsOpen (V n) ∧ closure (V n) ⊆ U n ∧ IsOpen (U n) ∧ model p (U n) := by
-  choose U hU ho hm using hl
-  have sh (b : B) : ∃ V, IsOpen V ∧ b ∈ V ∧ closure V ⊆ U b := by
-    obtain ⟨V, hV, hs, hh⟩ :=
-      normal_exists_closure_subset (isClosed_singleton (x := b)) (ho b) (singleton_subset_iff.mpr (hU b))
-    exact ⟨V, hV, hs (mem_singleton _), hh⟩
-  choose V hV hv hvu using sh
-  obtain ⟨S, hs, hc⟩ := TopologicalSpace.countable_cover_nhds (fun b => (hV b).mem_nhds (hv b))
-  have cover (b : B) : ∃ x ∈ S, b ∈ V x := by
-    simpa only [mem_iUnion, exists_prop] using (show b ∈ ⋃ x ∈ S, V x by rw [hc]; exact mem_univ _)
-  obtain ⟨x,hx,_⟩ := cover (Classical.arbitrary B)
-  obtain ⟨f,hf⟩ := Set.Countable.exists_surjective ⟨x,hx⟩ hs
-  refine ⟨fun n => V (f n), fun n => U (f n), ?_,
-    fun n => ⟨hV _, hvu _, ho _, hm _⟩⟩
-  intro b
-  obtain ⟨y,hy,he⟩ := cover b
-  obtain ⟨n,hn⟩ := hf ⟨y,hy⟩
-  exact ⟨n, by change b ∈ V (f n); rw [hn]; exact he⟩
-
-abbrev Track (B : Type*) [MetricSpace B] := C(I,B) × I
-
-def located (V : Set B) : Set (Track B) := {q | q.1 q.2 ∈ V}
-
-lemma safe_radius {V : Set B} (ho : IsOpen V) :
-    ∃ d : C(Track B,ℝ), ∀ a : Track B,
-      0 ≤ d a ∧ (0 < d a ↔ a.1 a.2 ∈ V) ∧
-      ∀ b, dist a b < 2 * d a → b ∈ located V := by
-  let W := (located V)ᶜ
-  have hc : IsClosed W := (ho.preimage (continuous_fst.eval continuous_snd)).isClosed_compl
-  by_cases hn : W.Nonempty
-  · let d : C(Track B,ℝ) := ⟨fun a => infDist a W / 2,
-      (continuous_infDist_pt W).div_const _⟩
-    refine ⟨d, fun a => ⟨div_nonneg infDist_nonneg zero_le_two, ?_, ?_⟩⟩
-    · change 0 < infDist a W / 2 ↔ a ∈ located V
-      rw [div_pos_iff_of_pos_right zero_lt_two, ← hc.notMem_iff_infDist_pos hn]
-      exact not_not
-    · intro b hb
-      change dist a b < 2 * (infDist a W / 2) at hb
-      by_contra hn'
-      have hle := infDist_le_dist_of_mem (x := a) (show b ∈ W from hn')
-      linarith
-  · have ha : ∀ a, a ∈ located V := fun a => by
-      by_contra h
-      exact hn ⟨a,h⟩
-    exact ⟨ContinuousMap.const _ 1, fun a => ⟨zero_le_one, iff_of_true zero_lt_one (ha a),
-      fun b _ => ha b⟩⟩
-
-end
-
-/-! ## Applying a local retraction without a jump -/
-
-section
-
-universe v
-
-variable {B E : Type v} [MetricSpace B] [TopologicalSpace E] {p : E → B}
-
-lemma move {U V : Set B} (hu : IsOpen U) (hv : closure V ⊆ U)
-    (ht : model p U) (hp : Continuous p)
-    {X : Type*} [TopologicalSpace X] (a b : C(X,B))
-    (inside : ∀ x, a x ∈ V → b x ∈ U) (away : ∀ x, a x ∉ V → b x = a x)
-    (g : C(X,E)) (hg : ∀ x, p (g x) = a x) :
-    ∃ f : C(X,E), (∀ x, p (f x) = b x) ∧ ∀ x, b x = a x → f x = g x := by
-  obtain ⟨T,tc,tp,ti⟩ := ht
-  let f : X → E := fun x => if a x ∈ U then T (g x,b x) else g x
-  have stay (x) (h : b x = a x) : f x = g x := by
-    unfold f
-    split
-    · rename_i hx
-      rw [h, ← hg x]
-      exact ti _ ((hg x).symm ▸ hx)
-    · rfl
-  have jumps (x) (h : a x ∈ U) : b x ∈ U := by
-    by_cases ha : a x ∈ V
-    · exact inside x ha
-    · rwa [away x ha]
-  have fc : Continuous f := by
-    apply continuous_iff_continuousAt.mpr
-    intro x
-    by_cases hx : a x ∈ U
-    · have mt : (g x, b x) ∈ (p ⁻¹' U) ×ˢ U :=
-        ⟨show p (g x) ∈ U by rwa [hg], jumps x hx⟩
-      have dt : ContinuousAt T (g x,b x) :=
-        tc.continuousAt (((hu.preimage hp).prod hu).mem_nhds mt)
-      apply (dt.comp (f := fun z => (g z, b z)) (x := x) (g.continuous.prodMk b.continuous).continuousAt).congr
-      exact (a.continuous.continuousAt.eventually_mem (hu.mem_nhds hx)).mono
-        fun y hy => (if_pos hy).symm
-    · have ne : a x ∈ (closure V)ᶜ := fun h => hx (hv h)
-      apply g.continuous.continuousAt.congr
-      exact (a.continuous.continuousAt.eventually_mem
-        (isClosed_closure.isOpen_compl.mem_nhds ne)).mono
-          fun y hy => (stay y (away y (fun h => hy (subset_closure h)))).symm
-  refine ⟨⟨f,fc⟩, ?_, stay⟩
-  intro x
-  change p (f x) = b x
-  by_cases hx : a x ∈ U
-  · simp only [f, if_pos hx]
-    exact tp _ _ (by rwa [hg]) (jumps x hx)
-  · have ne : a x ∉ V := fun h => hx (hv (subset_closure h))
-    exact (congrArg p (stay x (away x ne))).trans ((hg x).trans (away x ne).symm)
-
-end
-
-/-! ## Visiting the charts and advancing the time -/
-
-section
-
-universe v
-
-variable {B X : Type v} [MetricSpace B] [TopologicalSpace X]
-
-def visit (n : ℕ) : ℕ := (Nat.unpair n).1
-
-lemma visit_late (k N : ℕ) : ∃ n ≥ N, visit n = k :=
-  ⟨Nat.pair k N, (Nat.le_add_left _ _).trans (Nat.add_le_pair k N),
-    by simp [visit]⟩
-
-lemma make_times (H : C(X,C(I,B))) (r : C(X,I)) (d : ℕ → C(Track B,ℝ))
-    (hd : ∀ k q, 0 ≤ d k q) :
-    ∃ s : ℕ → C(X,I), (∀ x, s 0 x = 0) ∧
-      (∀ n x, (s (n+1) x : ℝ) =
-        min (r x : ℝ) ((s n x : ℝ) + d (visit n) (H x,s n x))) ∧
-      (∀ n x, s n x ≤ r x) ∧ ∀ x, Monotone (fun n => s n x) := by
-  let bump (n : ℕ) (a : C(X,I)) := fun x =>
-    min (r x : ℝ) ((a x : ℝ) + d (visit n) (H x, a x))
-  have cb (n : ℕ) (a : C(X,I)) : Continuous (bump n a) :=
-    (continuous_subtype_val.comp r.continuous).min
-      ((continuous_subtype_val.comp a.continuous).add
-        ((d (visit n)).continuous.comp (H.continuous.prodMk a.continuous)))
-  have bounds (n : ℕ) (a : C(X,I)) (x : X) : bump n a x ∈ Icc (0 : ℝ) 1 :=
-    ⟨le_min (r x).property.1 (add_nonneg (a x).property.1 (hd _ _)),
-      (min_le_left _ _).trans (r x).property.2⟩
-  let next (n : ℕ) (a : C(X,I)) : C(X,I) :=
-    ⟨fun x => ⟨_, bounds n a x⟩, (cb n a).subtype_mk _⟩
-  let s : ℕ → C(X,I) := Nat.rec (motive := fun _ => C(X,I)) (ContinuousMap.const _ 0) next
-  have ub (n : ℕ) (x : X) : s n x ≤ r x := by
-    cases n with
-    | zero => exact (r x).property.1
-    | succ n => exact min_le_left (r x : ℝ) ((s n x : ℝ) + d (visit n) (H x,s n x))
-  refine ⟨s, fun _ => rfl, fun _ _ => rfl, ub, ?_⟩
-  intro x
-  apply monotone_nat_of_le_succ
-  intro n
-  change (s n x : ℝ) ≤ min (r x : ℝ) ((s n x : ℝ) + d (visit n) (H x,s n x))
-  exact le_min (ub n x) (le_add_of_nonneg_right (hd _ _))
-
-end
-
-/-! ## The clipped times reach their target locally in finitely many steps -/
-
-section
-
-universe v
-
-variable {B X : Type v} [MetricSpace B] [TopologicalSpace X]
-
-lemma finite_near (H : C(X,C(I,B))) (r : C(X,I)) (d : ℕ → C(Track B,ℝ))
-    (pos : ∀ q, ∃ k, 0 < d k q) (s : ℕ → C(X,I))
-    (step : ∀ n x, (s (n+1) x : ℝ) = min (r x : ℝ)
-      ((s n x : ℝ) + d (visit n) (H x,s n x)))
-    (mono : ∀ x, Monotone (fun n => s n x)) (x : X) :
-    ∃ n, ∀ᶠ y in 𝓝 x, s n y = r y := by
-  let c : I := ⨆ n, s n x
-  obtain ⟨k,hk⟩ := pos (H x,c)
-  have t : Tendsto (fun n => s n x) atTop (𝓝 c) := tendsto_atTop_iSup (mono x)
-  have u : Tendsto (fun n => (s n x : ℝ) + d k (H x, s n x)) atTop
-      (𝓝 ((c : ℝ) + d k (H x,c))) :=
-    (continuous_subtype_val.continuousAt.tendsto.comp t).add
-      ((d k).continuous.continuousAt.tendsto.comp (tendsto_const_nhds.prodMk_nhds t))
-  obtain ⟨N,hN⟩ := eventually_atTop.1 (u.eventually_const_lt (lt_add_of_pos_right _ hk))
-  obtain ⟨n,hn,hnk⟩ := visit_late k N
-  have hs : (s (n+1) x : ℝ) ≤ c := le_iSup (fun n => s n x) (n+1)
-  rw [step, hnk] at hs
-  have hr : (r x : ℝ) ≤ c := (min_le_iff.mp hs).resolve_right (hN n hn).not_ge
-  have hc : Continuous (fun y => (s n y : ℝ) + d k (H y, s n y)) :=
-    (continuous_subtype_val.comp (s n).continuous).add
-      ((d k).continuous.comp (H.continuous.prodMk (s n).continuous))
-  have lt := (continuous_subtype_val.comp r.continuous).continuousAt.eventually_lt
-    hc.continuousAt (hr.trans_lt (hN n hn))
-  refine ⟨n+1, lt.mono ?_⟩
-  intro y hy
-  exact Subtype.ext (by rw [step, hnk]; exact min_eq_left hy.le)
-
-end
-
-/-! ## Continuous times controlled by the charts -/
-
-section
-
-universe v
-
-variable {B X : Type v} [MetricSpace B] [TopologicalSpace X]
-
-lemma subdivision (V : ℕ → Set B) (ho : ∀ k, IsOpen (V k)) (cov : ∀ b, ∃ k, b ∈ V k)
-    (H : C(X,C(I,B))) (r : C(X,I)) :
-    ∃ s : ℕ → C(X,I), (∀ x, s 0 x = 0) ∧ (∀ n x, s n x ≤ r x) ∧
-      (∀ x, Monotone (fun n => s n x)) ∧
-      (∀ x, ∃ n, ∀ᶠ y in 𝓝 x, s n y = r y) ∧
-      ∀ n x, (H x (s n x) ∈ V (visit n) → H x (s (n+1) x) ∈ V (visit n)) ∧
-        (H x (s n x) ∉ V (visit n) → s (n+1) x = s n x) := by
-  choose d hd using fun k => safe_radius (ho k)
-  have pos : ∀ q, ∃ k, 0 < d k q := by
-    intro q
-    obtain ⟨k,hk⟩ := cov (q.1 q.2)
-    exact ⟨k, (hd k q).2.1.mpr hk⟩
-  obtain ⟨s,h0,step,ub,mono⟩ := make_times H r d (fun k q => (hd k q).1)
-  refine ⟨s,h0,ub,mono,finite_near H r d pos s step mono, ?_⟩
-  intro n x
-  let a : Track B := (H x, s n x)
-  let b : Track B := (H x, s (n+1) x)
-  let e := d (visit n) a
-  have le : (s n x : ℝ) ≤ s (n+1) x := mono x (Nat.le_succ n)
-  have eq : (s (n+1) x : ℝ) = min (r x : ℝ) ((s n x : ℝ) + e) := step n x
-  have bound : (s (n+1) x : ℝ) ≤ (s n x : ℝ) + e := eq.le.trans (min_le_right _ _)
-  obtain ⟨hn,hp,hs⟩ := hd (visit n) a
-  constructor
-  · intro hi
-    have he : 0 < e := hp.mpr hi
-    have hd' : dist a b < 2 * e := by
-      rw [Prod.dist_eq]
-      change max (dist (H x) (H x)) (dist (s n x) (s (n+1) x)) < 2 * e
-      rw [dist_self, Subtype.dist_eq, Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr le)]
-      exact max_lt (by linarith) (by linarith)
-    exact hs b hd'
-  · intro ho'
-    have he : e = 0 := le_antisymm (not_lt.mp (mt hp.mp ho')) hn
-    apply Subtype.ext
-    rw [eq, he, add_zero]
-    exact min_eq_right (ub n x)
-
-end
-
-/-! ## Iterating the retractions and gluing stationary values -/
-
-section
-
-universe v
-
-variable {B X E : Type v} [MetricSpace B] [TopologicalSpace X] [TopologicalSpace E]
-  {p : E → B}
-
-lemma iterate_moves (a : ℕ → C(X,B)) (g : C(X,E)) (hg : ∀ x, p (g x) = a 0 x)
-    (step : ∀ (n : ℕ) (f : C(X,E)), (∀ x, p (f x) = a n x) →
-      ∃ j : C(X,E), (∀ x, p (j x) = a (n+1) x) ∧
-        ∀ x, a (n+1) x = a n x → j x = f x) :
-    ∃ f : ℕ → C(X,E), f 0 = g ∧ (∀ n x, p (f n x) = a n x) ∧
-      ∀ n x, a (n+1) x = a n x → f (n+1) x = f n x := by
-  let D := fun n => {i : C(X,E) // ∀ x, p (i x) = a n x}
-  let h (n : ℕ) (f : D n) := step n f.val f.property
-  let next (n : ℕ) (f : D n) : D (n+1) :=
-    ⟨Classical.choose (h n f), (Classical.choose_spec (h n f)).1⟩
-  let f : ∀ n, D n := Nat.rec (motive := D) ⟨g,hg⟩ next
-  exact ⟨fun n => (f n).val, rfl, fun n => (f n).property,
-    fun n => (Classical.choose_spec (h n (f n))).2⟩
-
-lemma glue_stable (r : C(X,I)) (s : ℕ → C(X,I)) (f : ℕ → C(X,E))
-    (ub : ∀ n x, s n x ≤ r x) (mono : ∀ x, Monotone (fun n => s n x))
-    (done : ∀ x, ∃ n, ∀ᶠ y in 𝓝 x, s n y = r y)
-    (fixed : ∀ n x, s (n+1) x = s n x → f (n+1) x = f n x) :
-    ∃ F : C(X,E), ∀ n x, s n x = r x → F x = f n x := by
-  have stable (x) (n m) (hn : s n x = r x) (hm : n ≤ m) : f m x = f n x := by
-    induction m, hm using Nat.le_induction with
-    | base => rfl
-    | succ m h ih =>
-      have eq : s m x = r x := le_antisymm (ub m x) (hn ▸ mono x h)
-      exact (fixed m x (le_antisymm ((ub (m+1) x).trans eq.ge)
-        (mono x (Nat.le_succ m)))).trans ih
-  choose k hk using done
-  let F : X → E := fun x => f (k x) x
-  have agrees (n x) (hn : s n x = r x) : F x = f n x := by
-    have hx := (hk x).self_of_nhds
-    rcases le_total n (k x) with h|h
-    · exact stable x _ _ hn h
-    · exact (stable x _ _ hx h).symm
-  have hc : Continuous F := by
-    apply continuous_iff_continuousAt.mpr
-    intro x
-    exact (f (k x)).continuous.continuousAt.congr
-      ((hk x).mono fun y hy => (agrees _ y hy).symm)
-  exact ⟨⟨F,hc⟩, agrees⟩
-
-end
-
-/-! ## Lifting to a variable target time -/
-
-section
-
-universe v
-
-variable {B X E : Type v} [MetricSpace B] [TopologicalSpace X] [TopologicalSpace E]
-  {p : E → B}
-
-lemma lift_target [SecondCountableTopology B] (hp : Continuous p) (hl : localModel p)
-    (H : C(X,C(I,B))) (g : C(X,E)) (hg : ∀ x, p (g x) = H x 0) (r : C(X,I)) :
-    ∃ F : C(X,E), (∀ x, p (F x) = H x (r x)) ∧ (∀ x, r x = 0 → F x = g x) ∧
-      ∀ x, (∀ t, H x t = H x 0) → F x = g x := by
-  rcases isEmpty_or_nonempty B with he|he
-  · exact ⟨g, fun x => isEmptyElim (p (g x)), fun _ _ => rfl, fun _ _ => rfl⟩
-  obtain ⟨V,U,cov,hm⟩ := countable_charts hl
-  obtain ⟨s,h0,ub,mono,done,jump⟩ := subdivision V (fun k => (hm k).1) cov H r
-  let a (n : ℕ) : C(X,B) := ⟨fun x => H x (s n x), H.continuous.eval (s n).continuous⟩
-  have init (x) : p (g x) = a 0 x := (hg x).trans (congrArg (H x) (h0 x).symm)
-  have step (n : ℕ) (f : C(X,E)) (hf : ∀ x, p (f x) = a n x) :
-      ∃ j : C(X,E), (∀ x, p (j x) = a (n+1) x) ∧
-        ∀ x, a (n+1) x = a n x → j x = f x := by
-    obtain ⟨_,hv,hu,ht⟩ := hm (visit n)
-    exact move hu hv ht hp _ _
-      (fun x hx => hv (subset_closure ((jump n x).1 hx)))
-      (fun x hx => congrArg (H x) ((jump n x).2 hx)) f hf
-  obtain ⟨f,hf0,hf,fix⟩ := iterate_moves a g init step
-  obtain ⟨F,hF⟩ := glue_stable r s f ub mono done
-    (fun n x hx => fix n x (congrArg (H x) hx))
-  refine ⟨F, ?_, ?_, ?_⟩
-  · intro x
-    obtain ⟨n,hn⟩ := done x
-    rw [hF _ _ hn.self_of_nhds, hf]
-    exact congrArg (H x) hn.self_of_nhds
-  · intro x hx
-    rw [hF 0 x ((h0 x).trans hx.symm), hf0]
-  · intro x hx
-    have eq (n : ℕ) : f n x = g x := by
-      induction n with
-      | zero => rw [hf0]
-      | succ n ih => exact (fix n x ((hx _).trans (hx _).symm)).trans ih
-    obtain ⟨n,hn⟩ := done x
-    exact (hF _ _ hn.self_of_nhds).trans (eq n)
-
-lemma sufficient [SecondCountableTopology B] (hp : Continuous p) (hl : localModel p) :
-    regularLifts p := by
-  intro Y _ H g hg
-  let q : C(Y × I,Y) := ⟨Prod.fst,continuous_fst⟩
-  let r : C(Y × I,I) := ⟨Prod.snd,continuous_snd⟩
-  obtain ⟨F,hf,h0,hc⟩ := lift_target hp hl (H.comp q) (g.comp q) (fun z => hg z.1) r
-  exact ⟨F, fun y => h0 (y,0) rfl, fun y t => hf (y,t),
-    fun y he t => hc (y,t) he⟩
-
-lemma ordinary (hr : regularLifts p) : hurewicz p := by
-  intro Y _ H g hg
-  obtain ⟨F,hg',hf,_⟩ := hr Y H g hg
-  exact ⟨F,hg',hf⟩
-
-end
-
-end
-
-end OMA.S_mo_281247
-
-open OMA.S_mo_281247
+end OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_281247.main := by
-  refine ⟨?_, Circle.exp.continuous, cover_lifts, cover_not_model⟩
+  refine ⟨?_,OMA_Helpers.circle⟩
   intro B E _ _ _ p hp
-  exact ⟨sufficient hp, fun hb =>
-    ⟨necessary hp hb, fun h => ordinary (sufficient hp h)⟩⟩
+  refine ⟨OMA_Helpers.regular,fun paths => ⟨OMA_Helpers.converse hp paths,?_⟩⟩
+  intro h X _ H g hg
+  obtain ⟨F,hF,hl,_⟩ := OMA_Helpers.regular h X H g hg
+  exact ⟨F,hF,hl⟩

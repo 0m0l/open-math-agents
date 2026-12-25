@@ -1,17 +1,7 @@
 import OMAStatements.S_mo_354043
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_354043.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro P _ KY X hX; rw [hX, add_neg_cancel]
-  · intro χOX d hχ ⟨c, hc⟩
-    exact ⟨c, hc, by rw [hc, hχ]; omega, by omega⟩
-  · decide
-  · intro K _ h2 α p q mul σ
-    refine ⟨by simp [σ], by ext <;> simp [σ, mul] <;> ring, ?_⟩
-    constructor
-    · intro hp
-      have hsnd : -p.2 = p.2 := congrArg Prod.snd hp
-      have h2p : (2 : K) * p.2 = 0 := by linear_combination -hsnd
-      exact (mul_eq_zero.mp h2p).resolve_left h2
-    · intro hp2; ext <;> simp [σ, hp2]
+  refine ⟨fun P _ KY X h => by rw [h, add_neg_cancel], fun χ d hχ ⟨c, hc⟩ => ⟨c, hc, by omega, by omega⟩,
+    by decide, fun K _ h2 α p q => ⟨by simp, by ext <;> simp <;> ring, fun h => ?_, fun h => by ext <;> simp [h]⟩⟩
+  have h' : -p.2 = p.2 := congrArg Prod.snd h
+  exact (mul_eq_zero.mp (by linear_combination -h' : (2 : K) * p.2 = 0)).resolve_left h2

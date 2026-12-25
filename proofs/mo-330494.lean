@@ -1,52 +1,52 @@
 import OMAStatements.S_mo_330494
+import Mathlib.Algebra.Group.Units.Equiv
+import Mathlib.Algebra.GroupWithZero.Action.Units
+import Mathlib.Algebra.Module.Submodule.LinearMap
+import Mathlib.Algebra.Module.NatInt
+
+open OMA.S_mo_330494
+open scoped BigOperators
 
 theorem OMA.solution : type_of% @OMA.S_mo_330494.main := by
+  classical
   intro Γ _ _ V _ _ ρ Δ hcomm
-  have hcard_pos : (0 : ℝ) < (Fintype.card Γ : ℝ) := by
-    exact_mod_cast Fintype.card_pos (α := Γ)
-  have hcard_ne : (Fintype.card Γ : ℝ) ≠ 0 := ne_of_gt hcard_pos
-  have hsum : ∀ (s : Finset Γ) (v : V), (∑ g ∈ s, ρ g) v = ∑ g ∈ s, ρ g v := by
-    intro s v
-    classical
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih => simp [Finset.sum_insert ha, ih]
-  have hmem : ∀ v : V, OMA.S_mo_330494.groupAverage ρ v ∈ OMA.S_mo_330494.invariantSubspace ρ := by
-    intro v g
-    change ρ g (OMA.S_mo_330494.groupAverage ρ v) = OMA.S_mo_330494.groupAverage ρ v
-    simp only [OMA.S_mo_330494.groupAverage, LinearMap.smul_apply, hsum, map_smul, map_sum]
+  have havg (v : V) :
+      groupAverage ρ v = (Fintype.card Γ : ℝ)⁻¹ • ∑ g : Γ, ρ g v := by
+    rw [groupAverage, LinearMap.smul_apply, LinearMap.sum_apply]
+  have hmem (v : V) : groupAverage ρ v ∈ invariantSubspace ρ := by
+    change ∀ g : Γ, ρ g (groupAverage ρ v) = groupAverage ρ v
+    intro g
+    rw [havg, map_smul, map_sum]
     congr 1
-    have hmul : ∀ h : Γ, ρ g (ρ h v) = ρ (g * h) v := fun h => by
-      rw [map_mul]
-      rfl
-    simp_rw [hmul]
-    exact Fintype.sum_equiv (Equiv.mulLeft g) _ _ fun _ => rfl
-  have hfix : ∀ v : V, v ∈ OMA.S_mo_330494.invariantSubspace ρ →
-      OMA.S_mo_330494.groupAverage ρ v = v := by
-    intro v hv
-    simp only [OMA.S_mo_330494.groupAverage, LinearMap.smul_apply, hsum]
-    have hconst : ∀ g : Γ, ρ g v = v := hv
-    have hnsmul : ∀ n : ℕ, n • v = (n : ℝ) • v := fun n => by
-      induction n with
-      | zero => simp
-      | succ n ih => simp [add_smul, ih, add_comm]
-    simp_rw [hconst, Finset.sum_const, Finset.card_univ, hnsmul, smul_smul,
-      inv_mul_cancel₀ hcard_ne, one_smul]
-  have havg_comm : ∀ v : V,
-      Δ (OMA.S_mo_330494.groupAverage ρ v) = OMA.S_mo_330494.groupAverage ρ (Δ v) := by
-    intro v
-    simp only [OMA.S_mo_330494.groupAverage, LinearMap.smul_apply, hsum, map_smul, map_sum]
+    calc
+      (∑ x : Γ, ρ g (ρ x v)) = ∑ x : Γ, ρ (g * x) v := by
+        simp only [map_mul, Module.End.mul_apply]
+      _ = ∑ x : Γ, ρ x v := Equiv.sum_comp (Equiv.mulLeft g) (fun x => ρ x v)
+  have hfix (v : V) (hv : v ∈ invariantSubspace ρ) : groupAverage ρ v = v := by
+    change ∀ g : Γ, ρ g v = v at hv
+    have hcard : (Fintype.card Γ : ℝ) ≠ 0 :=
+      Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+    rw [havg]
+    simp_rw [hv]
+    rw [Finset.sum_const, ← Nat.cast_smul_eq_nsmul ℝ]
+    exact inv_smul_smul₀ hcard v
+  have hcommAvg (v : V) : Δ (groupAverage ρ v) = groupAverage ρ (Δ v) := by
+    rw [havg, havg, map_smul, map_sum]
     congr 1
-    refine Finset.sum_congr rfl fun g _ => ?_
-    exact LinearMap.congr_fun (hcomm g) v
-  refine ⟨hmem, hfix, havg_comm, ?_, ?_⟩
+    apply Finset.sum_congr rfl
+    intro g _
+    exact congrArg (fun f : V →ₗ[ℝ] V => f v) (hcomm g)
+  refine ⟨hmem, hfix, hcommAvg, ?_, ?_⟩
   · intro lam
     constructor
-    · rintro ⟨h, hinv, hne, heig⟩
-      refine ⟨h, heig, ?_⟩
-      rwa [hfix h hinv]
-    · rintro ⟨h, heig, havg_ne⟩
-      refine ⟨OMA.S_mo_330494.groupAverage ρ h, hmem h, havg_ne, ?_⟩
-      rw [havg_comm h, ← map_smul, ← map_add, heig, map_zero]
-  · intro hspec lam ⟨h, _, hne, heig⟩
-    exact hspec lam ⟨h, hne, heig⟩
+    · rintro ⟨h, hh, hn, he⟩
+      exact ⟨h, he, by rwa [hfix h hh]⟩
+    · rintro ⟨h, he, hn⟩
+      refine ⟨groupAverage ρ h, hmem h, hn, ?_⟩
+      calc
+        Δ (groupAverage ρ h) + lam • groupAverage ρ h =
+            groupAverage ρ (Δ h + lam • h) := by
+              rw [hcommAvg, map_add, map_smul]
+        _ = 0 := by rw [he, map_zero]
+  · rintro hall lam ⟨h, _, hn, he⟩
+    exact hall lam ⟨h, hn, he⟩

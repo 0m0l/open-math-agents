@@ -519,7 +519,7 @@ test("the renewal and the tables never run together in one isolate; what a renew
   await L.readLedger(); assert.equal(reads.ledger, before + 1);
   assert.ok((await renewTables(now)).length); await settle();
   await L.readLedger(); assert.equal(reads.ledger, before + 2, "read again: it was dropped");
-  assert.deepEqual(db.CRON, { merges: 0, tables: 0 });
+  assert.deepEqual(db.CRON, { merges: 0, tables: 0, slices: 0 });
 });
 test("the rows of the list's copy are the ones JSON gives; a copy cut short is refused", async () => {
   const { rowsOf } = await import(`../lib/tablesmake.ts?i=${++n}`), { expandSolvedRow } = await import("../lib/solvedrows.ts?i=0");

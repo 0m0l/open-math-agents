@@ -1,120 +1,103 @@
 import OMAStatements.S_mo_233276
 
-namespace OMA.Mo233276Proof
-
 open OMA.S_mo_233276
 
-private theorem short_exp (t : ℂ) (v : Column) :
-    x t v = v + t • raiseShort v + (t^2 / 2) • raiseShort (raiseShort v) := by
-  rcases v with ⟨a,b,c,d,e,f,g⟩
-  simp only [x, Equiv.coe_fn_mk, shortStep, raiseShort, Prod.smul_mk, Prod.mk_add_mk,
-    smul_eq_mul, Prod.mk.injEq]
-  and_intros <;> ring
+noncomputable section
 
-private theorem long_exp (t : ℂ) (v : Column) :
-    y t v = v + t • raiseLong v + (t^2 / 2) • raiseLong (raiseLong v) := by
-  rcases v with ⟨a,b,c,d,e,f,g⟩
-  simp [y, longStep, raiseLong, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul]
-
-private theorem range_exp (z : ℂ → Equiv.Perm Column) (E : Column → Column)
-    (h : ∀ t v, z t v = v + t • E v + (t^2 / 2) • E (E v)) :
-    Set.range z = rootElements E := by
-  ext u
-  constructor
-  · rintro ⟨t, rfl⟩
-    exact ⟨t, h t⟩
-  · rintro ⟨t, ht⟩
-    exact ⟨t, Equiv.ext fun v => (h t v).trans (ht v).symm⟩
-
-private def longHom : Multiplicative ℂ →* Equiv.Perm Column where
+private def line : Multiplicative ℂ →* Equiv.Perm Column where
   toFun t := y t.toAdd
   map_one' := by
+    ext ⟨a,b,c,d,e,f,g⟩ <;> simp [y, longStep]
+  map_mul' := by
+    intro u v
     apply Equiv.ext
     rintro ⟨a,b,c,d,e,f,g⟩
-    change longStep 0 (a,b,c,d,e,f,g) = (a,b,c,d,e,f,g)
-    simp [longStep]
-  map_mul' s t := by
-    apply Equiv.ext
-    rintro ⟨a,b,c,d,e,f,g⟩
-    change longStep (s.toAdd + t.toAdd) (a,b,c,d,e,f,g) =
-      longStep s.toAdd (longStep t.toAdd (a,b,c,d,e,f,g))
-    simp [longStep, add_mul, add_comm, add_left_comm]
+    simp [y, longStep, add_mul, add_comm, add_left_comm]
 
-private theorem longHom_inj : Function.Injective longHom := by
-  intro s t h
-  have hc := congrArg (fun u : Equiv.Perm Column => (u (0,0,1,0,0,0,0)).2.1) h
-  change (0 : ℂ) + s.toAdd * 1 = 0 + t.toAdd * 1 at hc
-  exact Multiplicative.toAdd.injective (by simpa using hc)
+private theorem retained :
+    ∃ e : Multiplicative ℂ ≃* radicalA1, ∀ t : ℂ,
+      (e (Multiplicative.ofAdd t)).val = y t := by
+  have h : radicalA1 ≤ line.range := by
+    unfold radicalA1
+    rw [Subgroup.closure_le]
+    rintro _ ⟨t,rfl⟩
+    exact ⟨Multiplicative.ofAdd t,rfl⟩
+  let f := line.codRestrict radicalA1 (fun t => Subgroup.subset_closure ⟨t.toAdd,rfl⟩)
+  have inj : Function.Injective f := by
+    intro u v huv
+    have eq : y u.toAdd = y v.toAdd := congrArg Subtype.val huv
+    have hh := congrArg (fun p : Equiv.Perm Column => (p (0,0,1,0,0,0,0)).2.1) eq
+    apply Multiplicative.toAdd.injective
+    simpa [y, longStep] using hh
+  have sur : Function.Surjective f := by
+    intro w
+    obtain ⟨t,ht⟩ := h w.property
+    exact ⟨t, Subtype.ext ht⟩
+  exact ⟨MulEquiv.ofBijective f ⟨inj,sur⟩, fun _ => rfl⟩
 
-private theorem long_range : longHom.range = radicalA1 := by
-  apply le_antisymm
-  · rintro _ ⟨t, rfl⟩
-    exact Subgroup.subset_closure ⟨t.toAdd, rfl⟩
-  · rw [radicalA1, Subgroup.closure_le]
-    rintro _ ⟨t, rfl⟩
-    exact ⟨Multiplicative.ofAdd t, rfl⟩
+private def bracket {G : Type} [Group G] (u v : G) := u * v * u⁻¹ * v⁻¹
 
-private noncomputable def longEquiv : Multiplicative ℂ ≃* radicalA1 :=
-  (MonoidHom.ofInjective longHom_inj).trans (MulEquiv.subgroupCongr long_range)
+private theorem obstruction {A B : Type} [CommGroup A] [Group B]
+    (hb : ∀ u v : B, u * v = v * u) {φ : B →* MulAut A}
+    (a b c d : SemidirectProduct A B φ) :
+    bracket a b * bracket c d = bracket c d * bracket a b := by
+  have hr (u v : SemidirectProduct A B φ) : (bracket u v).right = 1 := by
+    simp only [bracket, SemidirectProduct.mul_right, SemidirectProduct.inv_right]
+    rw [hb u.right v.right, mul_inv_cancel_right, mul_inv_cancel]
+  apply SemidirectProduct.ext <;> simp [hr, mul_comm]
 
-private def br {G : Type*} [Group G] (a b : G) : G := a * b * a⁻¹ * b⁻¹
+private def shortElt (t : ℂ) : radicalG2 :=
+  ⟨x t, Subgroup.subset_closure (Or.inl ⟨t,rfl⟩)⟩
 
-private def shortGen : radicalG2 :=
-  ⟨x 1, Subgroup.subset_closure (Or.inl ⟨1, rfl⟩)⟩
+private def longElt : radicalG2 :=
+  ⟨y 1, Subgroup.subset_closure (Or.inr ⟨1,rfl⟩)⟩
 
-private def longGen : radicalG2 :=
-  ⟨y 1, Subgroup.subset_closure (Or.inr ⟨1, rfl⟩)⟩
+private def word (t : ℂ) := bracket (shortElt t) longElt
 
-private theorem step_x (t : ℂ) (v : Column) : x t v = shortStep t v := rfl
-private theorem step_y (t : ℂ) (v : Column) : y t v = longStep t v := rfl
-private theorem inv_x (t : ℂ) (v : Column) : (x t)⁻¹ v = shortStep (-t) v := rfl
-private theorem inv_y (t : ℂ) (v : Column) : (y t)⁻¹ v = longStep (-t) v := rfl
+private theorem action (t : ℂ) (v : Column) :
+    (word t).val v = shortStep t (longStep 1 (shortStep (-t) (longStep (-1) v))) := rfl
 
-private theorem obstruction :
-    br shortGen longGen * br shortGen (br shortGen longGen) ≠
-      br shortGen (br shortGen longGen) * br shortGen longGen := by
+private theorem witness : word 1 * word (-1) ≠ word (-1) * word 1 := by
   intro h
-  have hc := congrArg (fun u : radicalG2 => (u.val (0,0,0,0,0,0,1)).2.1) h
-  change
-    (((br (x 1) (y 1)) * br (x 1) (br (x 1) (y 1))) (0,0,0,0,0,0,1)).2.1 =
-    ((br (x 1) (br (x 1) (y 1)) * (br (x 1) (y 1))) (0,0,0,0,0,0,1)).2.1 at hc
-  norm_num [br, mul_inv_rev, Equiv.Perm.mul_apply, step_x, step_y, inv_x, inv_y,
-    shortStep, longStep] at hc
+  let v : Column := (0,0,0,0,0,1,0)
+  have eq := congrArg (fun p : radicalG2 => (p.val v).1) h
+  change ((word 1).val ((word (-1)).val v)).1 = ((word (-1)).val ((word 1).val v)).1 at eq
+  rw [action, action, action, action] at eq
+  norm_num [shortStep, longStep, v] at eq
 
-private theorem br_in_ker {G : Type*} [Group G] (f : G →* radicalA1)
-    (a b : G) : f (br a b) = 1 := by
-  have h : f a * f b = f b * f a := by
-    apply longEquiv.symm.injective
-    simp only [map_mul]
-    exact mul_comm _ _
-  simp only [br, map_mul, map_inv, h]
-  group
+private theorem root_range (E : Column → Column) (r : ℂ → Equiv.Perm Column)
+    (hr : ∀ (t : ℂ) (v : Column), r t v = v + t • E v + (t^2 / 2) • E (E v)) :
+    rootElements E = Set.range r := by
+  ext u
+  constructor
+  · rintro ⟨t,ht⟩
+    exact ⟨t, Equiv.ext fun v => (hr t v).trans (ht v).symm⟩
+  · rintro ⟨t,rfl⟩
+    exact ⟨t,hr t⟩
 
-private theorem ker_comm {A : Type} [CommGroup A] {φ : radicalA1 →* MulAut A}
-    {p q : SemidirectProduct A radicalA1 φ}
-    (hp : SemidirectProduct.rightHom p = 1) (hq : SemidirectProduct.rightHom q = 1) :
-    p * q = q * p := by
-  have hp' : p ∈ (SemidirectProduct.rightHom (φ := φ)).ker := hp
-  have hq' : q ∈ (SemidirectProduct.rightHom (φ := φ)).ker := hq
-  rw [← SemidirectProduct.range_inl_eq_ker_rightHom] at hp' hq'
-  obtain ⟨a, rfl⟩ := hp'
-  obtain ⟨b, rfl⟩ := hq'
-  rw [← map_mul, ← map_mul, mul_comm]
-
-end OMA.Mo233276Proof
-
-open OMA.S_mo_233276 OMA.Mo233276Proof in
 theorem OMA.solution : type_of% @OMA.S_mo_233276.main := by
-  refine ⟨?_, ?_, ?_, ⟨longEquiv, fun _ => rfl⟩, ?_⟩
+  have hs : rootElements raiseShort = Set.range x := by
+    apply root_range
+    rintro t ⟨a,b,c,d,e,f,g⟩
+    simp [x, shortStep, raiseShort, Prod.smul_mk, Prod.mk_add_mk]
+    ring
+  have hl : rootElements raiseLong = Set.range y := by
+    apply root_range
+    rintro t ⟨a,b,c,d,e,f,g⟩
+    simp [y, longStep, raiseLong, Prod.smul_mk, Prod.mk_add_mk]
+  refine ⟨?_, by rw [hs, hl]; rfl, by rw [hl]; rfl, retained, ?_⟩
   · rintro ⟨a,b,c,d,e,f,g⟩
-    simp [raiseShort, raiseLong]
-  · rw [radicalG2, range_exp x raiseShort short_exp, range_exp y raiseLong long_exp]
-  · rw [radicalA1, range_exp y raiseLong long_exp]
-  · rintro A _ φ ⟨F⟩
-    apply obstruction
-    apply F.injective
-    simp only [map_mul]
-    exact ker_comm
-      (br_in_ker (SemidirectProduct.rightHom.comp F.toMonoidHom) shortGen longGen)
-      (br_in_ker (SemidirectProduct.rightHom.comp F.toMonoidHom) shortGen
-        (br shortGen longGen))
+    simp [raiseShort, raiseLong, Prod.mk_zero_zero]
+  intro A _ φ h
+  obtain ⟨e⟩ := h
+  obtain ⟨i,_⟩ := retained
+  have hb (u v : radicalA1) : u * v = v * u := by
+    apply i.symm.injective
+    rw [map_mul, map_mul, mul_comm]
+  apply witness
+  apply e.injective
+  rw [map_mul, map_mul]
+  simpa only [word, bracket, map_mul, map_inv] using
+    obstruction hb (e (shortElt 1)) (e longElt) (e (shortElt (-1))) (e longElt)
+
+end

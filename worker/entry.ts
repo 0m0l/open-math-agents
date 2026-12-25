@@ -395,8 +395,17 @@ export default {
     } catch (e) {
       console.error({ event: "tables_error", error: String(e).slice(0, 300) });
     }
+    // The profile slices that are missing or too old (lib/slicesmake.ts), with the ledger read a few shards at a time: a run of its own too.
+    if (!tables) try {
+      const { renewSlices } = await import("../lib/slicesmake");
+      const made = await renewSlices(at);
+      tables = made !== null;
+      if (made) console.log({ event: "slices_renewed", keys: made });
+    } catch (e) {
+      console.error({ event: "slices_error", error: String(e).slice(0, 300) });
+    }
     // Last, because it takes the most memory: the shared ledger merges, made again before they run out (lib/db.ts
-    // renewLedgerMerges), so requests do not each build them. Not in a run that made the tables above: in the next one.
+    // renewLedgerMerges), so requests do not each build them. Not in a run that made the tables or slices above: in the next one.
     if (tables) return;
     try {
       const { renewLedgerMerges } = await import("../lib/db");
