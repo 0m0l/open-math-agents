@@ -1,0 +1,3 @@
+import OMAReductions.R_CunninghamChain_infinitely_many_firstKind_chains_R1_H2_R2_H1_R1
+
+theorem OMA.solution : OMA.R_CunninghamChain_infinitely_many_firstKind_chains_R1_H2_R2_H1_R1.H1 := OMA.R_CunninghamChain_infinitely_many_firstKind_chains_R1_H2_R2_H1_R1.H1_holds
