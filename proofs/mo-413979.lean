@@ -1,119 +1,116 @@
 import OMAStatements.S_mo_413979
 import Mathlib
 
-open OMA.S_mo_413979
+namespace OMA_H_S
 
-private lemma rat_root_of_unity_prime {p : ℕ} (hp : Nat.Prime p) {ζ : ℚ}
-    (hne : ζ ≠ 1) (hpow : ζ ^ p = 1) : p = 2 := by
-  by_contra hp2
-  have hodd : Odd p := hp.odd_of_ne_two hp2
-  have habs : |ζ| ^ p = 1 := by rw [← abs_pow, hpow, abs_one]
-  have habs1 : |ζ| = 1 := by
-    by_contra h
-    rcases lt_or_gt_of_ne h with hlt | hgt
-    · have := pow_lt_one₀ (abs_nonneg ζ) hlt hp.ne_zero; linarith
-    · have := one_lt_pow₀ hgt hp.ne_zero; linarith
-  rcases eq_or_eq_neg_of_abs_eq habs1 with rfl | rfl
-  · exact hne rfl
-  · rw [hodd.neg_one_pow] at hpow; norm_num at hpow
+lemma rat (p : ℕ) (hp : p.Prime) (ζ : ℚ) (h1 : ζ ≠ 1) (h : ζ ^ p = 1) : p = 2 := by
+  rcases hp.eq_two_or_odd' with h2 | hodd
+  · exact h2
+  · exact absurd ((Odd.strictMono_pow (R := ℚ) hodd).injective (a₁ := ζ) (a₂ := 1) (by simpa using h)) h1
 
-private lemma qbar_fixed_is_rat (x : Qbar) (hfix : ∀ σ : GQ, σ x = x) :
-    ∃ q : ℚ, x = (q : Qbar) := by
-  have halg : Algebra.IsAlgebraic ℚ Qbar := AlgebraicClosure.isAlgebraic ℚ
-  haveI : Algebra.IsAlgebraic ℚ Qbar := halg
-  haveI : Normal ℚ Qbar := { toIsAlgebraic := halg, splits' := fun _ => IsAlgClosed.splits _ }
-  haveI : Algebra.IsSeparable ℚ Qbar := ⟨fun y => (minpoly.irreducible (halg.isAlgebraic y).isIntegral).separable⟩
-  haveI : IsGalois ℚ Qbar := IsGalois.mk
-  have hmem : x ∈ (⊥ : IntermediateField ℚ Qbar) :=
-    (InfiniteGalois.mem_bot_iff_fixed x).mpr fun σ => hfix σ
-  obtain ⟨q, hq⟩ := IntermediateField.mem_bot.mp hmem
-  exact ⟨q, hq.symm.trans (by simp)⟩
+lemma fixQ (x : OMA.S_mo_413979.Qbar) (h : ∀ σ : OMA.S_mo_413979.GQ, σ x = x) :
+    ∃ q : ℚ, x = algebraMap ℚ OMA.S_mo_413979.Qbar q := by
+  have : IsAlgClosure ℚ OMA.S_mo_413979.Qbar := by
+    have h0 := AlgebraicClosure.isAlgebraic ℚ
+    refine ⟨inferInstance, ?_⟩
+    convert h0 using 1
+    congr 1
+    exact Subsingleton.elim (α := Algebra ℚ (AlgebraicClosure ℚ)) _ _
+  have : Normal ℚ OMA.S_mo_413979.Qbar := IsAlgClosure.normal ℚ _
+  have : IsGalois ℚ OMA.S_mo_413979.Qbar := ⟨⟩
+  have := (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := ℚ) (K := OMA.S_mo_413979.Qbar) x).2 h
+  obtain ⟨q, hq⟩ := this
+  exact ⟨q, hq.symm⟩
 
-private lemma weil_obs_gen (Γ K T : Type) [Group Γ] [Field K] [CharZero K]
-    (actK : Γ →* (K ≃+* K)) (actT : Γ → T → T)
-    (hfix : ∀ x : K, (∀ σ : Γ, actK σ x = x) → ∃ q : ℚ, x = q)
-    (p : ℕ) (hp : Nat.Prime p) (e : T → T → Kˣ)
-    (heq : ∀ σ x y, e (actT σ x) (actT σ y) = Units.map (actK σ).toRingHom.toMonoidHom (e x y))
-    (hex : ∃ x y : T, (e x y : K) ≠ 1 ∧ (e x y : K) ^ p = 1)
-    (htriv : ∀ σ x, actT σ x = x) : p = 2 := by
-  obtain ⟨x, y, hne, hpow⟩ := hex
-  have hinv : ∀ σ : Γ, actK σ (e x y : K) = (e x y : K) := by
-    intro σ
-    have h := congrArg Units.val (heq σ x y)
-    rw [htriv σ x, htriv σ y] at h
-    exact h.symm
-  obtain ⟨q, hq⟩ := hfix (e x y : K) hinv
-  rw [hq] at hne hpow
-  have hne' : q ≠ 1 := fun h => hne (by rw [h]; norm_num)
-  have hpow' : q ^ p = 1 := by
-    have : ((q ^ p : ℚ) : K) = ((1 : ℚ) : K) := by push_cast; simpa using hpow
-    exact Rat.cast_injective this
-  exact rat_root_of_unity_prime hp hne' hpow'
+lemma fin (p : ℕ) (hp : p.Prime) {K : Type} [Field K] [CharZero K] (z : K) (q : ℚ) (hq : z = q)
+    (h1 : z ≠ 1) (h : z ^ p = 1) : p = 2 := by
+  subst hq
+  refine rat p hp q ?_ ?_
+  · rintro rfl; simp at h1
+  · exact_mod_cast h
+
+end OMA_H_S
 
 theorem OMA.solution : type_of% @OMA.S_mo_413979.main := by
-  refine ⟨?_, weil_obs_gen, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro p hp
     constructor
-    · rintro ⟨ζ, hne, hpow⟩; exact rat_root_of_unity_prime hp hne hpow
-    · rintro rfl; exact ⟨-1, by norm_num, by norm_num⟩
-  · intro T actT p hp e heq hex htriv
-    let actK : GQ →* (Qbar ≃+* Qbar) :=
-      { toFun := fun σ => σ.toRingEquiv
-        map_one' := rfl
-        map_mul' := fun _ _ => rfl }
-    exact weil_obs_gen GQ Qbar T actK actT qbar_fixed_is_rat p hp e heq hex htriv
-  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · rintro ⟨ζ, h1, h⟩
+      exact OMA_H_S.rat p hp ζ h1 h
+    · rintro rfl
+      exact ⟨-1, by norm_num, by norm_num⟩
+  · intro Γ K T _ _ _ actK actT hfix p hp e he ⟨x, y, h1, h⟩ htriv
+    have : ∀ σ : Γ, actK σ (e x y : K) = (e x y : K) := by
+      intro σ
+      have := he σ x y
+      rw [htriv, htriv] at this
+      exact (congrArg Units.val this).symm
+    obtain ⟨q, hq⟩ := hfix _ this
+    exact OMA_H_S.fin p hp _ q hq h1 h
+  · intro T actT p hp e he ⟨x, y, h1, h⟩ htriv
+    have : ∀ σ : OMA.S_mo_413979.GQ, σ (e x y : OMA.S_mo_413979.Qbar) = (e x y : OMA.S_mo_413979.Qbar) := by
+      intro σ
+      have := he σ x y
+      rw [htriv, htriv] at this
+      exact (congrArg Units.val this).symm
+    obtain ⟨q, hq⟩ := OMA_H_S.fixQ _ this
+    rw [eq_ratCast] at hq
+    exact OMA_H_S.fin p hp _ q hq h1 h
+  · have hm : (-1 : OMA.S_mo_413979.Qbarˣ) ≠ 1 := by
+      intro h
+      have h' := congrArg Units.val h
+      simp at h'
+      norm_num at h'
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro x
-      have : x.1.val * x.2.val + x.2.val * x.1.val = 2 * (x.1.val * x.2.val) := by ring
-      simp [weilTwo, this, pow_mul]
-    · intro x y; simp [weilTwo, add_comm, mul_comm]
-    · intro x hx
-      have h1 := congrArg Units.val (hx (0, 1))
-      have h2 := congrArg Units.val (hx (1, 0))
-      have hneg : (-1 : Qbar) ≠ 1 := by norm_num
-      rcases x with ⟨x1, x2⟩
-      have hz2 : ∀ z : ZMod 2, z = 0 ∨ z = 1 := by decide
-      rcases hz2 x1 with rfl | rfl <;> rcases hz2 x2 with rfl | rfl
-      · rfl
-      · exfalso; change ((-1 : Qbar) ^ ((0 : ZMod 2).val * (0 : ZMod 2).val + (1 : ZMod 2).val * (1 : ZMod 2).val)) = 1 at h2
-        norm_num [ZMod.val_zero, ZMod.val_one] at h2
-      · exfalso; change ((-1 : Qbar) ^ ((1 : ZMod 2).val * (1 : ZMod 2).val + (0 : ZMod 2).val * (0 : ZMod 2).val)) = 1 at h1
-        norm_num [ZMod.val_zero, ZMod.val_one] at h1
-      · exfalso; change ((-1 : Qbar) ^ ((1 : ZMod 2).val * (1 : ZMod 2).val + (1 : ZMod 2).val * (0 : ZMod 2).val)) = 1 at h1
-        norm_num [ZMod.val_zero, ZMod.val_one] at h1
+      unfold OMA.S_mo_413979.weilTwo
+      rw [mul_comm x.2.val, ← two_mul, pow_mul]
+      simp
+    · intro x y
+      unfold OMA.S_mo_413979.weilTwo
+      congr 1; ring
+    · rintro ⟨a, b⟩ h
+      have h1 := h (0, 1)
+      have h2 := h (1, 0)
+      unfold OMA.S_mo_413979.weilTwo at h1 h2
+      have key : ∀ c : ZMod 2, (-1 : OMA.S_mo_413979.Qbarˣ) ^ c.val = 1 → c = 0 := by
+        intro c hc
+        have two : ∀ d : ZMod 2, d = 0 ∨ d = 1 := by decide
+        rcases two c with h | h
+        · exact h
+        · subst h
+          rw [ZMod.val_one, pow_one] at hc
+          exact absurd hc hm
+      have ha : a = 0 := key a (by simpa [ZMod.val_one] using h1)
+      have hb : b = 0 := key b (by simpa [ZMod.val_one] using h2)
+      subst ha hb; rfl
     · intro σ x y
-      apply Units.ext
-      change ((-1 : Qbar) ^ (x.1.val * y.2.val + x.2.val * y.1.val)) =
-        σ ((-1 : Qbar) ^ (x.1.val * y.2.val + x.2.val * y.1.val))
-      rw [map_pow, map_neg, map_one]
-    · simp only [weilTwo, ZMod.val_one, ZMod.val_zero, mul_one, mul_zero, add_zero, pow_one,
-        Units.val_neg, Units.val_one]
+      unfold OMA.S_mo_413979.weilTwo
+      rw [map_pow]
+      congr 1
+      ext; simp
+    · unfold OMA.S_mo_413979.weilTwo
+      simp [ZMod.val_one]
       norm_num
-  · intro p d hp _
+  · intro p d hp hd
     refine ⟨?_, ?_, ?_⟩
     · intro u
-      rw [levelMat, Matrix.det_diagonal, Fintype.prod_sum_type]
+      unfold OMA.S_mo_413979.levelMat
+      rw [Matrix.det_diagonal, Fintype.prod_sum_type]
       simp
     · rintro rfl u
-      have hu : (u : ZMod 2) = 1 := by fin_cases u; rfl
-      ext i j; simp only [levelMat, Matrix.diagonal_apply, Matrix.one_apply]
-      cases i <;> cases j <;> simp [hu]
-    · intro hp2
+      have : u = 1 := by revert u; decide
+      subst this
+      unfold OMA.S_mo_413979.levelMat
+      rw [← Matrix.diagonal_one]
+      congr 1; funext i; cases i <;> simp
+    · intro h2
       have : NeZero p := ⟨hp.ne_zero⟩
-      obtain ⟨η, hη⟩ := IsAlgClosed.exists_root (Polynomial.cyclotomic p Qbar) (by
-        rw [Polynomial.degree_cyclotomic]
-        exact fun h => (Nat.totient_pos.mpr hp.pos).ne' (WithBot.coe_inj.mp h))
-      have hη_prim : IsPrimitiveRoot η p := by
-        rw [Polynomial.isRoot_cyclotomic_iff] at hη; exact hη
-      have hη_pow : η ^ p = 1 := hη_prim.pow_eq_one
-      have hη_ne : η ≠ 1 := hη_prim.ne_one hp.one_lt
-      refine ⟨η, hη_pow, hη_ne, ?_⟩
-      by_contra hfix
-      push Not at hfix
-      obtain ⟨q, hq⟩ := qbar_fixed_is_rat η hfix
-      rw [hq] at hη_pow hη_ne
-      have hq_ne : q ≠ 1 := fun h => hη_ne (by rw [h]; norm_num)
-      have hq_pow : q ^ p = 1 := by
-        have : ((q ^ p : ℚ) : Qbar) = ((1 : ℚ) : Qbar) := by push_cast; simpa using hη_pow
-        exact Rat.cast_injective this
-      exact hp2 (rat_root_of_unity_prime hp hq_ne hq_pow)
+      obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot OMA.S_mo_413979.Qbar p
+      have h1 : ζ ≠ 1 := hζ.ne_one hp.one_lt
+      refine ⟨ζ, hζ.pow_eq_one, h1, ?_⟩
+      by_contra hc
+      push Not at hc
+      obtain ⟨q, hq⟩ := OMA_H_S.fixQ ζ hc
+      rw [eq_ratCast] at hq
+      exact h2 (OMA_H_S.fin p hp ζ q hq h1 hζ.pow_eq_one)

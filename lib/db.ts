@@ -236,7 +236,7 @@ function rememberRead(key: string, entry: Entry<unknown>) {
   if (key === STEPS_COMPACT) STEPS_TEXT = null; // (one form of the list per isolate: stepsText)
 }
 /** The steps list's key, and its text in this isolate (stepsText below). */
-const STEPS_COMPACT = "steps_compact?{}";
+export const STEPS_COMPACT = "steps_compact?{}";
 let STEPS_TEXT: SharedText | null = null;
 const INFLIGHT = new Map<string, Flight>();
 const CACHE_ORIGIN = (process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "https://lefttosolve.com").replace(/\/$/, "");
@@ -1322,7 +1322,7 @@ export const laterProofsDb = async (): Promise<Solved[] | null> => {
   }
 };
 export async function renewLedgerMerges(): Promise<string[]> {
-  if (!deskOnline || recent(CRON.tables) || !(await mergesDue()).due) return [];
+  if (!deskOnline || recent(CRON.tables) || recent(CRON.slices) || !(await mergesDue()).due) return [];
   CRON.merges = Date.now();
   try {
     return await renewMerges();
@@ -1330,19 +1330,24 @@ export async function renewLedgerMerges(): Promise<string[]> {
     CRON.merges = 0;
   }
 }
-/** When this isolate began the renewal, or the tables (lib/tablesmake.ts), that it is still in (0: none): the two never run together in
+/** When this isolate began the renewal, the tables (lib/tablesmake.ts) or the slices (lib/slicesmake.ts), that it is still in (0: none): no two run together in
  * one isolate. Read with its age, because a run that was cut off never clears it. */
-export const CRON = { merges: 0, tables: 0 };
+export const CRON = { merges: 0, tables: 0, slices: 0 };
 const recent = (since: number) => Date.now() - since < 120_000;
 /** Whether this isolate is free for the tables. What a renewal that was cut off left in memory (the ledger) is dropped first. */
 export async function freeForTables(): Promise<boolean> {
-  if (recent(CRON.merges) || recent(CRON.tables)) return false;
+  if (recent(CRON.merges) || recent(CRON.tables) || recent(CRON.slices)) return false;
   if (CRON.merges) {
     BASE = null;
     (await import("@/lib/ledger")).releaseLedger();
     CRON.merges = 0;
   }
   return true;
+}
+/** Lets go of the whole ledger that a page or a run may have left in this isolate, before a run that must stay small. */
+export async function dropBase(): Promise<void> {
+  BASE = null;
+  (await import("@/lib/ledger")).releaseLedger();
 }
 /** Whether the merges are to be made again, and when the solved list's copy was made (0: none). */
 export async function mergesDue(): Promise<{ due: boolean; listAt: number }> {

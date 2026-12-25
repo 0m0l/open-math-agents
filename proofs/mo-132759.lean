@@ -1,17 +1,24 @@
 import OMAStatements.S_mo_132759
 
+/-!
+Source: https://mathoverflow.net/questions/132759
+Credit: @Kay0k1
+
+For any product homeomorphism with Euclidean ambient space, the zero slice is closed and hence complete in the restricted ambient metric. No asymptotic classification or intrinsic distance claim.
+-/
+
+open OMA.S_mo_132759
+
 theorem OMA.solution : type_of% @OMA.S_mo_132759.main := by
   intro W _ e
-  have h : Set.range (fun w => e (0,w)) = e '' ({(0:ℝ)} ×ˢ Set.univ) := by
-    ext y
+  have h : Set.range (fun w => e (0,w)) = {x | (e.symm x).1 = 0} := by
+    ext x
     constructor
-    · rintro ⟨w, rfl⟩
-      exact ⟨(0, w), ⟨rfl, trivial⟩, rfl⟩
-    · rintro ⟨⟨a, w⟩, ⟨ha, -⟩, rfl⟩
-      simp only [Set.mem_singleton_iff] at ha
-      subst ha
-      exact ⟨w, rfl⟩
-  have hc : IsClosed (Set.range (fun w => e (0,w))) := by
-    rw [h]
-    exact e.isClosedMap _ (isClosed_singleton.prod isClosed_univ)
+    · rintro ⟨w,rfl⟩
+      simp
+    · intro hx
+      change (e.symm x).1 = 0 at hx
+      exact ⟨(e.symm x).2, by rw [← hx]; exact e.apply_symm_apply x⟩
+  rw [h]
+  have hc := isClosed_eq (continuous_fst.comp e.symm.continuous) (continuous_const (y := (0 : ℝ)))
   exact ⟨hc, hc.isComplete⟩
