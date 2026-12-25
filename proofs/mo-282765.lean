@@ -1,58 +1,44 @@
 import OMAStatements.S_mo_282765
 
-open CategoryTheory
-
+open CategoryTheory OMA.S_mo_282765
 universe u
 
-namespace OMA.Mo282765Aux
-
-private theorem type_small_of_cat_small [Small.{u} Cat.{u,u}] :
-    Small.{u} (Type u) := by
-  apply small_of_surjective (f := fun C : Cat.{u,u} => (C : Type u))
-  intro X
-  let cat : Category.{u} X :=
-    { Hom := fun _ _ => PUnit.{u+1}
-      id := fun _ => PUnit.unit
-      comp := fun _ _ => PUnit.unit
-      id_comp := fun _ => Subsingleton.elim _ _
-      comp_id := fun _ => Subsingleton.elim _ _ }
-  exact ⟨@Cat.of _ cat, rfl⟩
-
-private theorem cat_not_small : ¬ Small.{u} Cat.{u,u} :=
-  fun h => not_small_type.{u,u} (@type_small_of_cat_small h)
-
-private theorem arrows_not_small : ¬ Small.{u} OMA.S_mo_282765.Arrows.{u} := by
-  intro h
-  apply cat_not_small
-  exact small_of_surjective (f := fun A : OMA.S_mo_282765.Arrows.{u} => A.1)
-    (fun C => ⟨⟨C, C, 𝟙 C⟩, rfl⟩)
-
-private theorem operations : OMA.S_mo_282765.Operations.{u} := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro X
-    exact ⟨ULift.{u+1} X, ⟨Equiv.ulift.symm⟩⟩
+private theorem operations : Operations.{u} := by
+  refine ⟨fun X => ⟨ULift.{u+1} X, ⟨Equiv.ulift.symm⟩⟩, ?_, ?_, ?_⟩
   · intro P
-    exact ⟨Subtype P, Subtype.val, Subtype.val_injective, fun X =>
-      ⟨fun ⟨y, hy⟩ => hy ▸ y.property, fun h => ⟨⟨X, h⟩, rfl⟩⟩⟩
+    refine ⟨Subtype P, Subtype.val, Subtype.val_injective, fun X => ?_⟩
+    exact ⟨fun ⟨y, h⟩ => h ▸ y.property, fun h => ⟨⟨X, h⟩, rfl⟩⟩
   · intro X P F r
     exact ⟨small_self _, small_self _, small_self _, small_self _, small_self _⟩
   · intro X Y f hf
-    exact ⟨Function.surjInv hf, Function.injective_surjInv hf, Function.comp_surjInv hf⟩
+    obtain ⟨g, hg⟩ := hf.hasRightInverse
+    exact ⟨g, hg.injective, funext hg⟩
 
-private theorem all_categories : OMA.S_mo_282765.AllCategories.{u} := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ⟨small_self _, cat_not_small⟩,
-    ⟨small_self _, arrows_not_small⟩⟩
-  · intro X _
+/-- The object projection covers every type, using the chaotic category. -/
+private theorem large : ¬ Small.{u} Cat.{u,u} := by
+  intro h
+  have hs : Function.Surjective (fun C : Cat.{u,u} => (C : Type u)) := by
+    intro X
+    let _ : Category.{u} X := {
+      Hom := fun _ _ => PUnit
+      id := fun _ => PUnit.unit
+      comp := fun _ _ => PUnit.unit
+      id_comp := by intros; rfl
+      comp_id := by intros; rfl
+      assoc := by intros; rfl }
     exact ⟨Cat.of X, rfl⟩
-  · intro C D
-    exact (Functor.equivCatHom C D).symm.bijective
-  · intro C
-    rfl
-  · intro C D E f g
-    rfl
-  · exact ⟨Cat.of (AsSmall.{u+1} Cat.{u,u}), ⟨AsSmall.equiv⟩⟩
+  exact not_small_type.{u,u} (small_of_surjective hs)
 
-end OMA.Mo282765Aux
+private theorem categories : AllCategories.{u} := by
+  refine ⟨fun X _ => ⟨Cat.of X, rfl⟩,
+    fun C D => (Cat.Hom.equivFunctor C D).bijective,
+    fun _ => rfl, fun _ _ _ _ _ => rfl,
+    ⟨Cat.of (AsSmall.{u+1} Cat.{u,u}), ⟨AsSmall.equiv⟩⟩,
+    ⟨small_self _, large⟩, small_self _, ?_⟩
+  intro h
+  have hs : Function.Surjective (fun a : Arrows.{u} => a.1) :=
+    fun C => ⟨⟨C, C, 𝟙 C⟩, rfl⟩
+  exact large (small_of_surjective hs)
 
-theorem OMA.solution : type_of% @OMA.S_mo_282765.main :=
-  ⟨OMA.Mo282765Aux.operations, OMA.Mo282765Aux.all_categories⟩
+theorem OMA.solution : type_of% @OMA.S_mo_282765.main := by
+  exact ⟨operations, categories⟩

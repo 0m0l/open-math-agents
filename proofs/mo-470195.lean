@@ -1,95 +1,99 @@
 import OMAStatements.S_mo_470195
+
+open OMA.S_mo_470195 Lean.Grind
+
 namespace OMA.P_mo_470195
-open OMA.S_mo_470195
-theorem dot_zero {K : Type} [Lean.Grind.Field K] : ∀ {m : Nat} (y : Fin m → K),
-    dot (fun _ => (0 : K)) y = 0
-  | 0, _ => rfl
-  | m + 1, y => by
-    simp only [dot]
-    rw [dot_zero (m := m) (fun j => y j.succ)]
+
+variable {K : Type} [Field K]
+
+theorem dot_zero_left (m : Nat) (y : Fin m → K) :
+    dot (fun _ => 0) y = 0 := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    simp only [dot, Semiring.zero_mul, ih]
     grind
-theorem dot_split {K : Type} [Lean.Grind.Field K] : ∀ {m : Nat} (a y : Fin m → K) (i : Fin m),
-    dot a y = dot a (patch y i 0) + a i * y i
-  | 0, _, _, i => i.elim0
-  | m + 1, a, y, i => by
-    induction i using Fin.cases with
-    | zero =>
-      have h : (fun j : Fin m => patch y 0 (0 : K) j.succ) = fun j => y j.succ := by
+
+theorem dot_patch {m : Nat} (a y : Fin m → K) (i : Fin m) (c : K) :
+    dot a (patch y i c) = dot a y + a i * (c - y i) := by
+  induction m with
+  | zero => exact Fin.elim0 i
+  | succ m ih =>
+    refine Fin.cases ?_ (fun j => ?_) i
+    · have head : patch y 0 c 0 = c := by simp [patch]
+      have tail : (fun j : Fin m => patch y 0 c j.succ) = fun j => y j.succ := by
         funext j
-        simp only [patch, Fin.succ_ne_zero, if_false]
-      simp only [dot]
-      rw [h]
-      simp only [patch, if_true]
+        simp [patch, Fin.succ_ne_zero]
+      simp only [dot, head, tail]
       grind
-    | succ i' =>
-      have ih := dot_split (fun j => a j.succ) (fun j => y j.succ) i'
-      have h : (fun j : Fin m => patch y i'.succ (0 : K) j.succ) =
-          patch (fun j => y j.succ) i' 0 := by
-        funext j
-        simp only [patch, Fin.succ_inj]
-      have h0 : patch y i'.succ (0 : K) 0 = y 0 := by
-        simp only [patch]
-        rw [if_neg (Fin.succ_ne_zero i').symm]
-      simp only [dot]
-      rw [h, h0, ih]
+    · have head : patch y j.succ c 0 = y 0 := by
+        exact if_neg (Ne.symm (Fin.succ_ne_zero j))
+      have tail : (fun k : Fin m => patch y j.succ c k.succ) =
+          patch (fun k => y k.succ) j c := by
+        funext k
+        simp [patch, Fin.succ_inj]
+      simp only [dot, head, tail, ih]
       grind
-theorem patch_patch {K : Type} {m : Nat} (y : Fin m → K) (i : Fin m) (c d : K) :
-    patch (patch y i c) i d = patch y i d := by
-  funext j
-  simp only [patch]
-  by_cases h : j = i <;> simp [h]
-theorem patch_at {K : Type} {m : Nat} (y : Fin m → K) (i : Fin m) (c : K) :
-    patch y i c i = c := by
-  simp [patch]
-theorem dot_patch {K : Type} [Lean.Grind.Field K] {m : Nat} (a y : Fin m → K) (i : Fin m) (c : K) :
-    dot a (patch y i c) = dot a (patch y i 0) + a i * c := by
-  rw [dot_split a (patch y i c) i, patch_patch, patch_at]
+
 end OMA.P_mo_470195
-/-- On constant labelings both sides vanish; otherwise pick an edge i with distinct endpoint labels and solve the linear equation for the i-th edge coordinate. -/
+
+open OMA.P_mo_470195
+
 theorem OMA.solution : type_of% @OMA.S_mo_470195.main := by
-  intro K _ n m l r o F hconn x
-  refine ⟨?_, ?_⟩
-  · intro hc y
-    unfold OMA.S_mo_470195.eqn
-    have ha : (fun j => x (l j) - x (r j)) = fun _ => (0 : K) := by
+  intro K _ n m l r o F connected x
+  constructor
+  · intro hx y
+    have hx' : x = fun _ => x o := funext hx
+    have ha : (fun j => x (l j) - x (r j)) = fun _ => 0 := by
       funext j
-      rw [hc (l j), hc (r j)]
+      rw [hx (l j), hx (r j)]
       grind
-    have hx : (fun _ : Fin n => x o) = x := funext fun j => (hc j).symm
-    rw [ha, OMA.P_mo_470195.dot_zero, hx]
+    unfold eqn
+    rw [ha, dot_zero_left, ← hx']
     grind
-  · intro hnc
-    have hex : ∃ i, x (l i) ≠ x (r i) :=
-      Classical.byContradiction fun h =>
-        hnc (hconn x fun i => Classical.byContradiction fun h' => h ⟨i, h'⟩)
-    obtain ⟨i, hi⟩ := hex
-    have hai : x (l i) - x (r i) ≠ 0 := by grind
-    refine ⟨i, fun y => OMA.S_mo_470195.patch y i
-      ((F (fun _ => x o) - F x - OMA.S_mo_470195.dot (fun j => x (l j) - x (r j))
-        (OMA.S_mo_470195.patch y i 0)) / (x (l i) - x (r i))), ?_, ?_⟩
+  · intro hx
+    have edge : ∃ i, x (l i) ≠ x (r i) := by
+      apply Classical.byContradiction
+      intro hn
+      apply hx
+      apply connected x
+      intro j
+      exact Classical.byContradiction (fun hj => hn ⟨j, hj⟩)
+    obtain ⟨i, hi⟩ := edge
+    let a : Fin m → K := fun j => x (l j) - x (r j)
+    let b : K := F (fun _ => x o) - F x
+    have ha : a i ≠ 0 := by
+      intro hz
+      apply hi
+      change x (l i) - x (r i) = 0 at hz
+      grind
+    refine ⟨i, fun y => patch y i ((b - dot a y) / a i), ?_, ?_⟩
     · intro y hy
       constructor
-      · unfold OMA.S_mo_470195.eqn
-        rw [OMA.P_mo_470195.dot_patch]
+      · change dot a (patch y i ((b - dot a y) / a i)) = b
+        rw [dot_patch, hy]
+        have hc : a i * ((b - dot a y) / a i) = b - dot a y := by
+          rw [CommSemiring.mul_comm (a i), Field.div_mul_cancel ha]
         grind
-      · rw [OMA.P_mo_470195.patch_patch]
-        funext j
-        simp only [OMA.S_mo_470195.patch]
-        by_cases h : j = i
-        · subst h; simp [hy]
-        · simp [h]
+      · funext j
+        by_cases hj : j = i
+        · subst j
+          simp [patch, hy]
+        · simp [patch, hj]
     · intro y hy
+      change dot a y = b at hy
       constructor
-      · exact OMA.P_mo_470195.patch_at _ _ _
-      · unfold OMA.S_mo_470195.eqn at hy
-        have hs := OMA.P_mo_470195.dot_split (fun j => x (l j) - x (r j)) y i
-        simp only [OMA.P_mo_470195.patch_patch]
-        have hc : (F (fun _ => x o) - F x - OMA.S_mo_470195.dot (fun j => x (l j) - x (r j))
-            (OMA.S_mo_470195.patch y i 0)) / (x (l i) - x (r i)) = y i := by
+      · simp [patch]
+      · have hnum : b - dot a (patch y i 0) = y i * a i := by
+          rw [dot_patch]
           grind
+        have hc : (b - dot a (patch y i 0)) / a i = y i := by
+          rw [hnum, Field.div_eq_mul_inv, Semiring.mul_assoc, Field.mul_inv_cancel ha,
+            Semiring.mul_one]
+        change patch (patch y i 0) i ((b - dot a (patch y i 0)) / a i) = y
         rw [hc]
         funext j
-        simp only [OMA.S_mo_470195.patch]
-        by_cases h : j = i
-        · subst h; simp
-        · simp [h]
+        by_cases hj : j = i
+        · subst j
+          simp [patch]
+        · simp [patch, hj]

@@ -1,5 +1,8 @@
 import OMAReductions.R_CernyConjecture_cerny_conjecture_R1_H1_R2_H1_R1_H1_R1
 
+-- Credit: @pankajarm
+-- Shorter proof by KoaOkano.
+
 open Finset
 
 theorem OMA.solution : OMA.R_CernyConjecture_cerny_conjecture_R1_H1_R2_H1_R1_H1_R1.H2 := by
