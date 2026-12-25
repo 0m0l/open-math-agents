@@ -1,161 +1,135 @@
 import OMAStatements.S_mo_219520
-import Mathlib
 
 open OMA.S_mo_219520
+open scoped BigOperators
 
-private lemma sympR_dil (n : ℕ) (t : ℝ) (u v : Fin (2 * n) → ℝ) :
-    sympR n (Real.exp (t / 2) • u) (Real.exp (t / 2) • v) = Real.exp t * sympR n u v := by
-  have he : Real.exp (t / 2) * Real.exp (t / 2) = Real.exp t := by
-    rw [← Real.exp_add]; congr 1; ring
-  unfold sympR
-  simp only [LinearMap.coe_mk, AddHom.coe_mk, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  linear_combination (u ⟨2 * i.val, by omega⟩ * v ⟨2 * i.val + 1, by omega⟩ -
-    u ⟨2 * i.val + 1, by omega⟩ * v ⟨2 * i.val, by omega⟩) * he
+private theorem dilation (n : ℕ) (t : ℝ) (u v : Fin (2 * n) → ℝ) :
+    sympR n (Real.exp (t / 2) • u) (Real.exp (t / 2) • v) =
+      Real.exp t * sympR n u v := by
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  rw [← mul_assoc, ← Real.exp_add]
+  congr 2 <;> ring
 
-private lemma sympR_nondeg (n : ℕ) (u : Fin (2 * n) → ℝ)
-    (h : ∀ w, sympR n u w = 0) : u = 0 := by
-  ext k
-  have hk : k.val < 2 * n := k.isLt
-  let i : Fin n := ⟨k.val / 2, by omega⟩
-  by_cases hev : k.val % 2 = 0
-  · let e1 : Fin (2 * n) := ⟨2 * i.val + 1, by omega⟩
-    let v1 : Fin (2 * n) → ℝ := Pi.single e1 1
-    have hval := h v1
-    unfold sympR at hval
-    simp only [LinearMap.coe_mk, AddHom.coe_mk] at hval
-    have hsum : (∑ j : Fin n,
-        (u ⟨2 * j.val, by omega⟩ * v1 ⟨2 * j.val + 1, by omega⟩ -
-         u ⟨2 * j.val + 1, by omega⟩ * v1 ⟨2 * j.val, by omega⟩)) =
-        u ⟨2 * i.val, by omega⟩ := by
-      rw [Finset.sum_eq_single i]
-      · simp [v1, e1, Fin.ext_iff]
-      · intro j _ hji
-        have h1 : (2 * j.val + 1 : ℕ) ≠ 2 * i.val + 1 := by intro h; exact hji (by ext; omega)
-        have h2 : (2 * j.val : ℕ) ≠ 2 * i.val + 1 := by omega
-        simp [v1, e1, Pi.single_apply, Fin.ext_iff, h2, show j.val ≠ i.val from fun hj => hji (Fin.ext hj)]
-      · intro hi; exact absurd (Finset.mem_univ i) hi
-    rw [hsum] at hval
-    have hidx : (⟨2 * i.val, by omega⟩ : Fin (2 * n)) = k := by ext; dsimp [i]; omega
-    rwa [hidx] at hval
-  · let e0 : Fin (2 * n) := ⟨2 * i.val, by omega⟩
-    let v0 : Fin (2 * n) → ℝ := Pi.single e0 1
-    have hval := h v0
-    unfold sympR at hval
-    simp only [LinearMap.coe_mk, AddHom.coe_mk] at hval
-    have hsum : (∑ j : Fin n,
-        (u ⟨2 * j.val, by omega⟩ * v0 ⟨2 * j.val + 1, by omega⟩ -
-         u ⟨2 * j.val + 1, by omega⟩ * v0 ⟨2 * j.val, by omega⟩)) =
-        -u ⟨2 * i.val + 1, by omega⟩ := by
-      rw [Finset.sum_eq_single i]
-      · simp [v0, e0, Fin.ext_iff]
-      · intro j _ hji
-        have h1 : (2 * j.val + 1 : ℕ) ≠ 2 * i.val := by omega
-        have h2 : (2 * j.val : ℕ) ≠ 2 * i.val := by intro h; exact hji (by ext; omega)
-        simp [v0, e0, Fin.ext_iff, h1, h2]
-      · intro hi; exact absurd (Finset.mem_univ i) hi
-    rw [hsum] at hval
-    have hidx : (⟨2 * i.val + 1, by omega⟩ : Fin (2 * n)) = k := by ext; dsimp [i]; omega
-    rw [hidx] at hval
-    exact neg_eq_zero.mp hval
+private theorem dot_smul (n : ℕ) (c : ℝ) (z : Fin (2 * n) → ℝ) :
+    dotR n (c • z) z = c * dotR n z z := by
+  unfold dotR
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  simp [Pi.smul_apply, smul_eq_mul, mul_assoc]
+
+private theorem dot_pos (n : ℕ) (z : Fin (2 * n) → ℝ) (hz : z ≠ 0) :
+    0 < dotR n z z := by
+  classical
+  have h : ∃ i, z i ≠ 0 := by
+    by_contra! h
+    exact hz (funext h)
+  obtain ⟨i, hi⟩ := h
+  exact Finset.sum_pos' (fun j _ => mul_self_nonneg (z j))
+    ⟨i, Finset.mem_univ _, mul_self_pos.mpr hi⟩
+
+private theorem symp_J (n : ℕ) (z : Fin (2 * n) → ℝ) :
+    sympR n z (stdJ n z) = dotR n z z := by
+  let e : Fin n × Fin 2 ≃ Fin (2 * n) :=
+    finProdFinEquiv.trans (finCongr (Nat.mul_comm n 2))
+  unfold dotR
+  rw [← e.sum_comp, Fintype.sum_prod_type]
+  change (∑ i : Fin n,
+    (z ⟨2 * i.val, by omega⟩ * stdJ n z ⟨2 * i.val + 1, by omega⟩ -
+     z ⟨2 * i.val + 1, by omega⟩ * stdJ n z ⟨2 * i.val, by omega⟩)) = _
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Fin.sum_univ_two]
+  have he : e (i, 0) = ⟨2 * i.val, by omega⟩ := by
+    apply Fin.ext
+    change 0 + 2 * i.val = 2 * i.val
+    omega
+  have ho : e (i, 1) = ⟨2 * i.val + 1, by omega⟩ := by
+    apply Fin.ext
+    change 1 + 2 * i.val = 2 * i.val + 1
+    omega
+  rw [he, ho]
+  have hEven : (2 * i.val) % 2 = 0 := by omega
+  have hOdd : (2 * i.val + 1) % 2 ≠ 0 := by omega
+  simp only [stdJ, hEven, hOdd, dite_true, dite_false]
+  have hs : (⟨2 * i.val + 1 - 1, by omega⟩ : Fin (2 * n)) =
+      ⟨2 * i.val, by omega⟩ := by
+    apply Fin.ext
+    simp
+  rw [hs]
+  ring
+
+private def jLinear (n : ℕ) : (Fin (2 * n) → ℝ) →ₗ[ℝ] (Fin (2 * n) → ℝ) where
+  toFun := stdJ n
+  map_add' u v := by
+    funext i
+    unfold stdJ
+    by_cases h : i.val % 2 = 0 <;> simp [h, Pi.add_apply, add_comm]
+  map_smul' c v := by
+    funext i
+    unfold stdJ
+    by_cases h : i.val % 2 = 0 <;> simp [h, Pi.smul_apply, smul_eq_mul]
+
+private theorem isotropic_bound (n : ℕ) (I : Submodule ℝ (Fin (2 * n) → ℝ))
+    (hI : ∀ u ∈ I, ∀ v ∈ I, sympR n u v = 0) :
+    Module.finrank ℝ I ≤ n := by
+  have hinj : Function.Injective (jLinear n) := by
+    apply (LinearMap.ker_eq_bot).mp
+    rw [Submodule.eq_bot_iff]
+    intro z hz
+    by_contra hne
+    have hzero : stdJ n z = 0 := hz
+    have hp := dot_pos n z hne
+    rw [← symp_J, hzero, map_zero] at hp
+    exact (lt_irrefl _ hp)
+  have hd : Disjoint I (I.map (jLinear n)) := by
+    rw [Submodule.disjoint_def]
+    intro x hx hm
+    obtain ⟨z, hz, rfl⟩ := hm
+    by_contra hne
+    have hz0 : z ≠ 0 := fun h => hne (by rw [h, map_zero])
+    have hp := dot_pos n z hz0
+    rw [← symp_J] at hp
+    exact (lt_irrefl 0 ((hI z hz (jLinear n z) hx) ▸ hp))
+  have hdim := Submodule.finrank_sup_add_finrank_inf_eq I (I.map (jLinear n))
+  rw [hd.eq_bot, finrank_bot, add_zero, ← (Submodule.equivMapOfInjective (jLinear n) hinj I).finrank_eq] at hdim
+  have hb := Submodule.finrank_le (I ⊔ I.map (jLinear n))
+  rw [hdim, Module.finrank_pi, Fintype.card_fin] at hb
+  omega
 
 theorem OMA.solution : type_of% @OMA.S_mo_219520.main := by
   refine ⟨?_, ?_, ?_⟩
-  · -- (1) Standard Liouville structure on ℝ^{2n}
-    intro n t u v z
-    have hdot_split : ∀ f : Fin (2 * n) → ℝ,
-        dotR n f f = ∑ i : Fin n, ((f ⟨2 * i.val, by omega⟩) ^ 2 + (f ⟨2 * i.val + 1, by omega⟩) ^ 2) :=
-      fun f => by
-        unfold dotR
-        let e : Fin n × Fin 2 ≃ Fin (2 * n) :=
-          { toFun := fun p => ⟨2 * p.1.val + p.2.val, by omega⟩
-            invFun := fun k => (⟨k.val / 2, by omega⟩, ⟨k.val % 2, by omega⟩)
-            left_inv := fun ⟨i, b⟩ => by
-              ext <;> simp only <;> omega
-            right_inv := fun k => by ext; simp only; omega }
-        rw [← Fintype.sum_equiv e (fun p => f (e p) * f (e p)) (fun k => f k * f k) (fun _ => rfl),
-          Fintype.sum_prod_type]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Fin.sum_univ_two]; simp [e, sq]
-    have hdot_z : dotR n ((1 / 2 : ℝ) • z) z = dotR n z z / 2 := by
-      unfold dotR; rw [Finset.sum_div]
-      refine Finset.sum_congr rfl fun k _ => by simp; ring
-    have hreeb : sympR n ((1 / 2 : ℝ) • z) (stdJ n z) = dotR n z z / 2 := by
-      rw [hdot_split z, Finset.sum_div]
-      unfold sympR stdJ
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, Pi.smul_apply, smul_eq_mul]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      have hev : (2 * i.val) % 2 = 0 := by omega
-      have hodd : ¬ ((2 * i.val + 1) % 2 = 0) := by omega
-      simp only [dif_pos hev, dif_neg hodd, Nat.add_sub_cancel]
+  · intro n t u v z
+    have hd := (Real.hasDerivAt_exp 0).mul_const (sympR n u v)
+    simp only [Real.exp_zero, one_mul] at hd
+    have hj : sympR n ((1 / 2 : ℝ) • z) (stdJ n z) = dotR n z z / 2 := by
+      simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, symp_J]
       ring
-    have hpos_z : z ≠ 0 → 0 < dotR n ((1 / 2 : ℝ) • z) z ∧ 0 < sympR n ((1 / 2 : ℝ) • z) (stdJ n z) :=
-      fun hne => by
-        have hdot_pos : 0 < dotR n z z := by
-          unfold dotR
-          have hex : ∃ k : Fin (2 * n), z k ≠ 0 := by
-            by_contra h; push Not at h; exact hne (funext h)
-          obtain ⟨k₀, hk₀⟩ := hex
-          exact Finset.sum_pos' (fun k _ => mul_self_nonneg _)
-            ⟨k₀, Finset.mem_univ k₀, mul_self_pos.mpr hk₀⟩
-        exact ⟨by linarith, by linarith⟩
-    have hd : HasDerivAt (fun s => sympR n (Real.exp (s / 2) • u) (Real.exp (s / 2) • v))
-        (sympR n u v) 0 := by
-      have hfn : (fun s => sympR n (Real.exp (s / 2) • u) (Real.exp (s / 2) • v)) =
-          fun s => Real.exp s * sympR n u v := funext fun s => sympR_dil n s u v
-      rw [hfn]
-      simpa using (Real.hasDerivAt_exp 0).mul_const (sympR n u v)
-    exact ⟨sympR_dil n t u v, hd, hdot_z, hreeb, hpos_z⟩
-  · -- (2) Weinstein isotropic handle index bound k ≤ n
-    intro n k I hn hk hiso hfr
-    let m := n - 1
-    let ψ : (Fin (2 * m) → ℝ) →ₗ[ℝ] Module.Dual ℝ I :=
-      ((sympR m).comp I.subtype).flip
-    have hφ_inj : Function.Injective (sympR m) := by
-      rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-      intro u hu; exact sympR_nondeg m u fun w => congr_arg (fun f => f w) hu
-    have hφ_bij : Function.Bijective (sympR m) :=
-      ⟨hφ_inj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-        Subspace.dual_finrank_eq.symm).mp hφ_inj⟩
-    have hψ_surj : Function.Surjective ψ := by
-      intro g
-      obtain ⟨C, hC⟩ := Submodule.exists_isCompl I
-      let eqT : (I × C) ≃ₗ[ℝ] (Fin (2 * m) → ℝ) := Submodule.prodEquivOfIsCompl I C hC
-      let gext : Module.Dual ℝ (Fin (2 * m) → ℝ) := (g.coprod 0).comp eqT.symm.toLinearMap
-      obtain ⟨w, hw⟩ := hφ_bij.2 gext
-      refine ⟨-w, LinearMap.ext fun u => ?_⟩
-      have hs : eqT.symm u.1 = (u, 0) := eqT.symm_apply_eq.mpr (by simp [eqT])
-      have h2 : sympR m w u.1 = g u := by
-        have := congr_arg (fun f => f u.1) hw
-        simpa [gext, hs] using this
-      change sympR m u.1 (-w) = g u
-      unfold sympR at h2 ⊢
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, Pi.neg_apply] at h2 ⊢
-      rw [← h2]
-      exact Finset.sum_congr rfl fun i _ => by ring
-    have hle : I ≤ LinearMap.ker ψ := fun u hu =>
-      LinearMap.ext fun v => hiso v.1 v.2 u hu
-    have hrn := LinearMap.finrank_range_add_finrank_ker ψ
-    rw [LinearMap.range_eq_top.mpr hψ_surj, finrank_top, Subspace.dual_finrank_eq,
-      Module.finrank_fin_fun] at hrn
-    have hrn' : Module.finrank ℝ I + Module.finrank ℝ (LinearMap.ker ψ) = 2 * (n - 1) := hrn
-    have hmono := Submodule.finrank_mono hle
-    rw [hfr] at hrn' hmono
-    have h2 : k - 1 + (k - 1) ≤ k - 1 + Module.finrank ℝ (LinearMap.ker ψ) :=
-      Nat.add_le_add_left hmono (k - 1)
-    rw [hrn'] at h2
+    have hdot : dotR n ((1 / 2 : ℝ) • z) z = dotR n z z / 2 := by
+      rw [dot_smul]
+      ring
+    refine ⟨dilation n t u v, ?_, hdot, hj, ?_⟩
+    · simpa only [dilation] using hd
+    · intro hz
+      rw [hdot, hj]
+      exact ⟨by linarith [dot_pos n z hz], by linarith [dot_pos n z hz]⟩
+  · intro n k I hn hk hI hdim
+    have hb := isotropic_bound (n - 1) I hI
     omega
-  · -- (3) Product symplectic bundle fiberwise-dilation obstruction
-    intro ub uf vb vf t
-    dsimp only
-    have hprod : sympR 1 ub vb + sympR 1 (Real.exp (t / 2) • uf) (Real.exp (t / 2) • vf) =
-        sympR 1 ub vb + Real.exp t * sympR 1 uf vf := by
-      rw [sympR_dil 1 t uf vf]
-    have hd : HasDerivAt (fun s => sympR 1 ub vb + sympR 1 (Real.exp (s / 2) • uf) (Real.exp (s / 2) • vf))
-        (sympR 1 uf vf) 0 := by
-      have hfn : (fun s => sympR 1 ub vb + sympR 1 (Real.exp (s / 2) • uf) (Real.exp (s / 2) • vf)) =
-          fun s => sympR 1 ub vb + Real.exp s * sympR 1 uf vf := funext fun s => by
-        rw [sympR_dil 1 s uf vf]
-      rw [hfn]
-      simpa using ((Real.hasDerivAt_exp 0).mul_const (sympR 1 uf vf)).const_add (sympR 1 ub vb)
-    exact ⟨hprod, hd, fun hb heq => hb (by linarith)⟩
+  · intro ub uf vb vf t
+    change (sympR 1 ub vb + sympR 1 (Real.exp (t / 2) • uf) (Real.exp (t / 2) • vf) =
+      sympR 1 ub vb + Real.exp t * sympR 1 uf vf) ∧
+      HasDerivAt (fun s => sympR 1 ub vb +
+        sympR 1 (Real.exp (s / 2) • uf) (Real.exp (s / 2) • vf)) (sympR 1 uf vf) 0 ∧
+      (sympR 1 ub vb ≠ 0 → sympR 1 uf vf ≠ sympR 1 ub vb + sympR 1 uf vf)
+    refine ⟨congrArg (fun x => sympR 1 ub vb + x) (dilation 1 t uf vf), ?_, ?_⟩
+    · have heq :
+          (fun s : ℝ => sympR 1 ub vb +
+            sympR 1 (Real.exp (s / 2) • uf) (Real.exp (s / 2) • vf)) =
+          (fun s : ℝ => sympR 1 ub vb + Real.exp s * sympR 1 uf vf) :=
+        funext fun s => congrArg (fun x => sympR 1 ub vb + x) (dilation 1 s uf vf)
+      rw [heq]
+      simpa only [Real.exp_zero, one_mul] using
+          ((Real.hasDerivAt_exp 0).mul_const (sympR 1 uf vf)).const_add (sympR 1 ub vb)
+    · intro h he
+      exact h (by linarith)
