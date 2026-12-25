@@ -1,155 +1,106 @@
 import OMAStatements.S_mo_121887
-import Mathlib
-
-/-!
-# The spectrum criterion in every ZF model of the prime ideal theorem
-Source: https://mathoverflow.net/questions/121887
-Credit: @Cameron-Lyons
-
-The relative consistency input is Halpern and Lévy, "The Boolean prime
-ideal theorem does not imply the axiom of choice", Proc. Sympos. Pure
-Math. 13, part 1 (1971), 83–134. The proof below is a model-by-model
-transfer, using PIT in its equivalent disjoint-ideal form. In particular
-we never choose a maximal ideal by Zorn's lemma. Classical logic in the
-metatheory gives no choice function *inside* the model.
--/
-
-namespace OMA.S_mo_121887
-
-noncomputable section
-
-/-! ## First-order codes for the sets used in the argument -/
-
-section
-
-variable {M R : Type} {e : M → M → Prop} {p : M → M → M} {j : R → M}
-
-lemma code_singleton (hz : ZF e p) (x : R) (hj : Function.Injective j) :
-    internal e j (fun y => y = x) := by
-  refine ⟨p (j x) (j x),fun y => ?_⟩
-  rw [hz.2.2.2.1]
-  exact ⟨fun h => h.elim (fun h' => hj h') (fun h' => hj h'),
-    fun h => Or.inl (congrArg j h)⟩
-
-lemma pair_term {A : Type} {s t : A → M} (hs : Term p s) (ht : Term p t) :
-    Term p (fun a => opair p (s a) (t a)) :=
-  .pair (.pair hs hs) (.pair hs ht)
-
-lemma product_formula (p : M → M → M) (e : M → M → Prop) (c a b g : M) :
-    Formula e p (fun u : M × Unit =>
-      ∃ x y, e x c ∧ e y c ∧ ¬e x a ∧ ¬e y b ∧
-        e (opair p (opair p x y) u.1) g) :=
-  .ex (f := fun v : M × M × Unit =>
-    ∃ y, e v.1 c ∧ e y c ∧ ¬e v.1 a ∧ ¬e y b ∧
-      e (opair p (opair p v.1 y) v.2.1) g)
-   (.ex (f := fun w : M × M × M × Unit =>
-      e w.2.1 c ∧ e w.1 c ∧ ¬e w.2.1 a ∧ ¬e w.1 b ∧
-        e (opair p (opair p w.2.1 w.1) w.2.2.1) g)
-    (.and (.mem (.pop .top) (.const c))
-    (.and (.mem .top (.const c))
-    (.and (.neg (.mem (.pop .top) (.const a)))
-    (.and (.neg (.mem .top (.const b)))
-      (.mem (pair_term (pair_term (.pop .top) .top) (.pop (.pop .top))) (.const g)))))))
-
-end
-
-/-! ## Products of complements are internal multiplicative sets -/
-
-section
-
-variable {M R : Type} {e : M → M → Prop} {p : M → M → M} {j : R → M} [CommRing R]
-
-def multSet (P Q : R → Prop) (x : R) : Prop :=
-  ∃ a b, ¬P a ∧ ¬Q b ∧ a * b = x
-
-lemma mult_internal (hz : ZF e p) (hc : ringCode e p j) {P Q : R → Prop}
-    (hp : internal e j P) (hq : internal e j Q) :
-    internal e j (multSet P Q) := by
-  obtain ⟨_,⟨c,hc⟩,_,g,hg⟩ := hc
-  obtain ⟨a,ha⟩ := hp
-  obtain ⟨b,hb⟩ := hq
-  obtain ⟨s,hs⟩ := hz.1 _ (product_formula p e c a b g) c
-  refine ⟨s,fun x => ?_⟩
-  rw [hs]
-  constructor
-  · rintro ⟨_,z,w,hz,hw,hza,hwb,hprod⟩
-    obtain ⟨u,rfl⟩ := (hc z).mp hz
-    obtain ⟨v,rfl⟩ := (hc w).mp hw
-    exact ⟨u,v,fun h => hza ((ha _).mpr h),fun h => hwb ((hb _).mpr h),
-      (hg _ _ _).mp hprod⟩
-  · rintro ⟨u,v,hp,hq,hprod⟩
-    have h (y : R) : e (j y) c := (hc _).mpr ⟨y,rfl⟩
-    exact ⟨h x,j u,j v,h u,h v,fun h' => hp ((ha _).mp h'),
-      fun h' => hq ((hb _).mp h'), (hg _ _ _).mpr hprod⟩
-
-lemma mult_closed {P Q : R → Prop} (hp : point e j P) (hq : point e j Q)
-    (x y : R) (hx : multSet P Q x) (hy : multSet P Q y) : multSet P Q (x*y) := by
-  obtain ⟨a,b,ha,hb,rfl⟩ := hx
-  obtain ⟨c,d,hc,hd,rfl⟩ := hy
-  exact ⟨a*c,b*d,fun h => (hp.2.2.2 a c h).elim ha hc,
-    fun h => (hq.2.2.2 b d h).elim hb hd,mul_mul_mul_comm a c b d⟩
-
-end
-
-/-! ## Separating basic opens and excluding proper extensions -/
-
-section
-
-variable {M R : Type} {e : M → M → Prop} {p : M → M → M} {j : R → M} [CommRing R] [Nontrivial R]
-
-omit [Nontrivial R] in
-lemma zero_ideal : idealSet (fun y : R => y = 0) := by
-  exact ⟨rfl, fun _ _ h h' => by rw [h,h',add_zero],
-    fun _ _ h => by rw [h,mul_zero]⟩
-
-lemma to_hausdorff (hz : ZF e p) (pit : PIT e p) (hc : ringCode e p j)
-    (hd : zeroDim e j) : hausdorff e j := by
-  intro P Q hp hq hne
-  have hzero : multSet P Q 0 := by
-    by_contra h
-    have one : multSet P Q 1 := ⟨1,1,hp.2.2.1,hq.2.2.1,one_mul _⟩
-    have disj : ∀ x : R, x = 0 → ¬multSet P Q x := by
-      rintro _ rfl
-      exact h
-    obtain ⟨T,ht,_,hs⟩ := pit R j hc _ _ (code_singleton hz 0 hc.1)
-      zero_ideal (mult_internal hz hc hp.1 hq.1) one (mult_closed hp hq) disj
-    have tp : ∀ x, T x → P x := by
-      intro x hx
-      by_contra hh
-      exact hs x hx ⟨x,1,hh,hq.2.2.1,mul_one x⟩
-    have tq : ∀ x, T x → Q x := by
-      intro x hx
-      by_contra hh
-      exact hs x hx ⟨1,x,hp.2.2.1,hh,one_mul x⟩
-    have pt := hd T ht P hp.1 hp.2.1 hp.2.2.1 tp
-    have qt := hd T ht Q hq.1 hq.2.1 hq.2.2.1 tq
-    exact hne (fun x => ⟨fun hx => tq x (pt x hx),fun hx => tp x (qt x hx)⟩)
-  obtain ⟨a,b,ha,hb,hab⟩ := hzero
-  exact ⟨a,b,ha,hb,fun T ht => ht.2.2.2 a b (hab.symm ▸ ht.2.1.1)⟩
-
-lemma to_zeroDim (hz : ZF e p) (pit : PIT e p) (hc : ringCode e p j)
-    (hh : hausdorff e j) : zeroDim e j := by
-  intro P hp I hi hI hproper hpi x hx
-  obtain ⟨Q,hq,hiq,_⟩ := pit R j hc I _ hi hI (code_singleton hz 1 hc.1)
-    rfl (by rintro _ _ rfl rfl; exact one_mul _) (by rintro _ h rfl; exact hproper h)
-  by_contra hn
-  have hne : ¬∀ y, P y ↔ Q y := fun h => hn ((h x).mpr (hiq x hx))
-  obtain ⟨a,b,ha,hb,hd⟩ := hh P Q hp hq hne
-  exact (hd P hp).elim ha (fun h => hb (hiq _ (hpi _ h)))
-
-end
-
-end
-
-end OMA.S_mo_121887
 
 open OMA.S_mo_121887
 
+namespace OMA
+
+private theorem singletonCode {M A : Type} {e : M → M → Prop} {p : M → M → M}
+    (h : ZF e p) {k : A → M} (hk : Function.Injective k) (a : A) :
+    internal e k (fun x => x = a) := by
+  refine ⟨p (k a) (k a), fun x => ?_⟩
+  rw [h.2.2.2.1, or_self]
+  exact hk.eq_iff
+
+private theorem productCode {M A : Type} {e : M → M → Prop} {p : M → M → M}
+    [CommRing A] (h : ZF e p) {k : A → M} (hk : ringCode e p k)
+    {P Q : A → Prop} (hp : internal e k P) (hq : internal e k Q) :
+    internal e k (fun t => ∃ u v, ¬P u ∧ ¬Q v ∧ u * v = t) := by
+  obtain ⟨c, hc⟩ := hk.2.1
+  obtain ⟨g, hg⟩ := hk.2.2.2
+  obtain ⟨i, hi⟩ := hp
+  obtain ⟨j, hj⟩ := hq
+  let F : M × Unit → Prop := fun a =>
+    ∃ v u, (e u c ∧ ¬e u i) ∧ (e v c ∧ ¬e v j) ∧
+      e (opair p (opair p u v) a.1) g
+  have U : Term p (fun a : M × M × M × Unit => a.1) := .top
+  have V : Term p (fun a : M × M × M × Unit => a.2.1) := .pop .top
+  have T : Term p (fun a : M × M × M × Unit => a.2.2.1) := .pop (.pop .top)
+  have pairTerm {B : Type} {f g : B → M} (hf : Term p f) (hg : Term p g) :
+      Term p (fun a => opair p (f a) (g a)) :=
+    .pair (.pair hf hf) (.pair hf hg)
+  have hF : Formula e p F :=
+    .ex (.ex (.and
+      (.and (.mem U (.const c)) (.neg (.mem U (.const i))))
+      (.and (.and (.mem V (.const c)) (.neg (.mem V (.const j))))
+        (.mem (pairTerm (pairTerm U V) T) (.const g)))))
+  obtain ⟨s, hs⟩ := h.1 F hF c
+  refine ⟨s, fun t => ?_⟩
+  rw [hs]
+  change (e (k t) c ∧ ∃ v u, (e u c ∧ ¬e u i) ∧ (e v c ∧ ¬e v j) ∧
+    e (opair p (opair p u v) (k t)) g) ↔ ∃ u v, ¬P u ∧ ¬Q v ∧ u * v = t
+  constructor
+  · rintro ⟨_, v, u, ⟨hu, hui⟩, ⟨hv, hvj⟩, huv⟩
+    obtain ⟨u, rfl⟩ := (hc _).mp hu
+    obtain ⟨v, rfl⟩ := (hc _).mp hv
+    exact ⟨u, v, fun hu => hui ((hi _).mpr hu), fun hv => hvj ((hj _).mpr hv),
+      (hg _ _ _).mp huv⟩
+  · rintro ⟨u, v, hu, hv, rfl⟩
+    exact ⟨(hc _).mpr ⟨_, rfl⟩, k v, k u,
+      ⟨(hc _).mpr ⟨_, rfl⟩, fun hu' => hu ((hi _).mp hu')⟩,
+      ⟨(hc _).mpr ⟨_, rfl⟩, fun hv' => hv ((hj _).mp hv')⟩,
+      (hg _ _ _).mpr rfl⟩
+
+private theorem criterion {M : Type} {e : M → M → Prop} {p : M → M → M}
+    (h : ZF e p) (pit : PIT e p) : spectrumCriterion e p := by
+  classical
+  intro A _ _ k hk
+  constructor
+  · intro hz P Q hp hq hne
+    by_contra hsep
+    let S : A → Prop := fun t => ∃ u v, ¬P u ∧ ¬Q v ∧ u * v = t
+    have hS : internal e k S := productCode h hk hp.1 hq.1
+    have hmul : ∀ x y, S x → S y → S (x * y) := by
+      rintro _ _ ⟨u, v, hu, hv, rfl⟩ ⟨a, b, ha, hb, rfl⟩
+      exact ⟨u * a, v * b, fun z => (hp.2.2.2 _ _ z).elim hu ha,
+        fun z => (hq.2.2.2 _ _ z).elim hv hb, (mul_mul_mul_comm _ _ _ _).symm⟩
+    have h0 : ¬S 0 := by
+      rintro ⟨u, v, hu, hv, huv⟩
+      exact hsep ⟨u, v, hu, hv, fun T ht =>
+        ht.2.2.2 _ _ (huv.symm ▸ ht.2.1.1)⟩
+    have hI : idealSet (fun x : A => x = 0) := by
+      refine ⟨rfl, ?_, ?_⟩
+      · rintro _ _ rfl rfl
+        exact zero_add 0
+      · rintro _ y rfl
+        exact mul_zero y
+    obtain ⟨T, ht, _, hav⟩ :=
+      pit A k hk (fun x => x = 0) S (singletonCode h hk.1 0) hI hS
+        ⟨1, 1, hp.2.2.1, hq.2.2.1, one_mul 1⟩ hmul
+        (fun _ hx => hx.symm ▸ h0)
+    have hTP : ∀ x, T x → P x := by
+      intro x hx
+      by_contra hn
+      exact hav x hx ⟨x, 1, hn, hq.2.2.1, mul_one x⟩
+    have hTQ : ∀ x, T x → Q x := by
+      intro x hx
+      by_contra hn
+      exact hav x hx ⟨1, x, hp.2.2.1, hn, one_mul x⟩
+    have hPT := hz T ht P hp.1 hp.2.1 hp.2.2.1 hTP
+    have hQT := hz T ht Q hq.1 hq.2.1 hq.2.2.1 hTQ
+    exact hne (fun x => ⟨fun hx => hTQ x (hPT x hx), fun hx => hTP x (hQT x hx)⟩)
+  · intro hh P hp I hi hid hi1 hPI x hx
+    obtain ⟨Q, hq, hIQ, _⟩ :=
+      pit A k hk I (fun y => y = 1) hi hid (singletonCode h hk.1 1) rfl
+        (by rintro _ _ rfl rfl; exact one_mul 1)
+        (by rintro _ hy rfl; exact hi1 hy)
+    by_contra hn
+    have hPQ : ¬∀ y, P y ↔ Q y := fun he => hn ((he x).mpr (hIQ x hx))
+    obtain ⟨a, b, ha, hb, hab⟩ := hh P Q hp hq hPQ
+    exact (hab P hp).elim ha (fun hpb => hb (hIQ b (hPI b hpb)))
+
+end OMA
+
 theorem OMA.solution : type_of% @OMA.S_mo_121887.main := by
-  have transfer : ∀ (U : Type) (E : U → U → Prop) (pair : U → U → U),
-      ZF E pair → PIT E pair → spectrumCriterion E pair := by
-    intro U E pair hz pit A _ _ j hc
-    exact ⟨to_hausdorff hz pit hc,to_zeroDim hz pit hc⟩
-  refine ⟨transfer,?_⟩
-  rintro ⟨U,E,pair,hz,pit,hfail⟩
-  exact ⟨U,E,pair,hz,transfer U E pair hz pit,hfail⟩
+  refine ⟨fun _ _ _ hz hp => OMA.criterion hz hp, ?_⟩
+  rintro ⟨U, E, pair, hz, hp, hn⟩
+  exact ⟨U, E, pair, hz, OMA.criterion hz hp, hn⟩
