@@ -1,746 +1,632 @@
 import OMAStatements.S_mo_431655
+import Mathlib.Data.Nat.Pairing
 
+open OMA.S_mo_431655
 
-namespace OMA.S_mo_431655
-namespace D226
+namespace OMA.P_mo_431655
 
-/-- A crude bound on the de Bruijn indices occurring free in a formula. -/
-def fvb : SetForm → Nat
-  | .eq i j => i + j + 1
-  | .mem i j => i + j + 1
-  | .bot => 0
-  | .imp φ ψ => fvb φ + fvb ψ
-  | .bAll k φ => k + 1 + fvb φ
-  | .bEx k φ => k + 1 + fvb φ
-  | .all φ => fvb φ
-  | .ex φ => fvb φ
+theorem env_ext (H : CumHierarchy) (β : H.Idx) (ρ : Nat → H.Univ) (x : H.Univ)
+    (hρ : EnvInStage H β ρ) (hx : H.stage β x) : EnvInStage H β (extendEnv ρ x) := by
+  intro n
+  cases n with
+  | zero => exact hx
+  | succ n => exact hρ n
 
-theorem ext_agree {α : Type} (ρ ρ' : Nat → α) (x : α) (N : Nat)
-    (h : ∀ k, k < N → ρ k = ρ' k) :
-    ∀ k, k < N + 1 → extendEnv ρ x k = extendEnv ρ' x k
-  | 0, _ => rfl
-  | k + 1, hk => h k (by omega)
-
-theorem satFull_agree (H : CumHierarchy) :
-    ∀ (φ : SetForm) (ρ ρ' : Nat → H.Univ), (∀ k, k < fvb φ → ρ k = ρ' k) →
-      (SatFull H ρ φ ↔ SatFull H ρ' φ)
-  | .eq i j, ρ, ρ', h => by
-      simp only [SatFull]
-      rw [h i (by simp only [fvb]; omega), h j (by simp only [fvb]; omega)]
-  | .mem i j, ρ, ρ', h => by
-      simp only [SatFull]
-      rw [h i (by simp only [fvb]; omega), h j (by simp only [fvb]; omega)]
-  | .bot, ρ, ρ', h => Iff.rfl
-  | .imp φ ψ, ρ, ρ', h => by
-      simp only [SatFull]
-      rw [satFull_agree H φ ρ ρ' (fun k hk => h k (by simp only [fvb]; omega)),
-        satFull_agree H ψ ρ ρ' (fun k hk => h k (by simp only [fvb]; omega))]
-  | .bAll k φ, ρ, ρ', h => by
-      simp only [SatFull]
-      rw [h k (by simp only [fvb]; omega)]
-      exact ⟨fun H1 x hx => (satFull_agree H φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).1 (H1 x hx),
-        fun H1 x hx => (satFull_agree H φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).2 (H1 x hx)⟩
-  | .bEx k φ, ρ, ρ', h => by
-      simp only [SatFull]
-      rw [h k (by simp only [fvb]; omega)]
-      exact ⟨fun ⟨x, hx, H1⟩ => ⟨x, hx, (satFull_agree H φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).1 H1⟩,
-        fun ⟨x, hx, H1⟩ => ⟨x, hx, (satFull_agree H φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).2 H1⟩⟩
-  | .all φ, ρ, ρ', h => by
-      simp only [SatFull]
-      exact ⟨fun H1 x => (satFull_agree H φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).1 (H1 x),
-        fun H1 x => (satFull_agree H φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).2 (H1 x)⟩
-  | .ex φ, ρ, ρ', h => by
-      simp only [SatFull]
-      exact ⟨fun ⟨x, H1⟩ => ⟨x, (satFull_agree H φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).1 H1⟩,
-        fun ⟨x, H1⟩ => ⟨x, (satFull_agree H φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).2 H1⟩⟩
-
-theorem satStage_agree (H : CumHierarchy) (β : H.Idx) :
-    ∀ (φ : SetForm) (ρ ρ' : Nat → H.Univ), (∀ k, k < fvb φ → ρ k = ρ' k) →
-      (SatStage H β ρ φ ↔ SatStage H β ρ' φ)
-  | .eq i j, ρ, ρ', h => by
-      simp only [SatStage]
-      rw [h i (by simp only [fvb]; omega), h j (by simp only [fvb]; omega)]
-  | .mem i j, ρ, ρ', h => by
-      simp only [SatStage]
-      rw [h i (by simp only [fvb]; omega), h j (by simp only [fvb]; omega)]
-  | .bot, ρ, ρ', h => Iff.rfl
-  | .imp φ ψ, ρ, ρ', h => by
-      simp only [SatStage]
-      rw [satStage_agree H β φ ρ ρ' (fun k hk => h k (by simp only [fvb]; omega)),
-        satStage_agree H β ψ ρ ρ' (fun k hk => h k (by simp only [fvb]; omega))]
-  | .bAll k φ, ρ, ρ', h => by
-      simp only [SatStage]
-      rw [h k (by simp only [fvb]; omega)]
-      exact ⟨fun H1 x hs hx => (satStage_agree H β φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).1 (H1 x hs hx),
-        fun H1 x hs hx => (satStage_agree H β φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).2 (H1 x hs hx)⟩
-  | .bEx k φ, ρ, ρ', h => by
-      simp only [SatStage]
-      rw [h k (by simp only [fvb]; omega)]
-      exact ⟨fun ⟨x, hs, hx, H1⟩ => ⟨x, hs, hx, (satStage_agree H β φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).1 H1⟩,
-        fun ⟨x, hs, hx, H1⟩ => ⟨x, hs, hx, (satStage_agree H β φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).2 H1⟩⟩
-  | .all φ, ρ, ρ', h => by
-      simp only [SatStage]
-      exact ⟨fun H1 x hs => (satStage_agree H β φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).1 (H1 x hs),
-        fun H1 x hs => (satStage_agree H β φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).2 (H1 x hs)⟩
-  | .ex φ, ρ, ρ', h => by
-      simp only [SatStage]
-      exact ⟨fun ⟨x, hs, H1⟩ => ⟨x, hs, (satStage_agree H β φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).1 H1⟩,
-        fun ⟨x, hs, H1⟩ => ⟨x, hs, (satStage_agree H β φ _ _ (fun j hj =>
-          ext_agree ρ ρ' x (fvb φ) (fun i hi => h i (by simp only [fvb]; omega)) j (by omega))).2 H1⟩⟩
-
-theorem envInStage_ext (H : CumHierarchy) (β : H.Idx) (ρ : Nat → H.Univ) (x : H.Univ)
-    (hρ : EnvInStage H β ρ) (hx : H.stage β x) : EnvInStage H β (extendEnv ρ x)
-  | 0 => hx
-  | k + 1 => hρ k
-
-/-- Δ₀ formulas are absolute between a stage and the full universe. -/
 theorem delta0_abs (H : CumHierarchy) (β : H.Idx) :
-    ∀ (φ : SetForm), IsDelta0 φ → ∀ (ρ : Nat → H.Univ), EnvInStage H β ρ →
-      (SatStage H β ρ φ ↔ SatFull H ρ φ)
-  | .eq i j, _, ρ, _ => Iff.rfl
-  | .mem i j, _, ρ, _ => Iff.rfl
-  | .bot, _, ρ, _ => Iff.rfl
-  | .imp φ ψ, hd, ρ, hρ => by
-      simp only [SatStage, SatFull]
-      rw [delta0_abs H β φ hd.1 ρ hρ, delta0_abs H β ψ hd.2 ρ hρ]
-  | .bAll k φ, hd, ρ, hρ => by
-      simp only [SatStage, SatFull]
-      constructor
-      · intro H1 x hx
-        have hs : H.stage β x := H.trans_stage β x (ρ k) hx (hρ k)
-        exact (delta0_abs H β φ hd _ (envInStage_ext H β ρ x hρ hs)).1 (H1 x hs hx)
-      · intro H1 x hs hx
-        exact (delta0_abs H β φ hd _ (envInStage_ext H β ρ x hρ hs)).2 (H1 x hx)
-  | .bEx k φ, hd, ρ, hρ => by
-      simp only [SatStage, SatFull]
-      constructor
-      · intro ⟨x, hs, hx, H1⟩
-        exact ⟨x, hx, (delta0_abs H β φ hd _ (envInStage_ext H β ρ x hρ hs)).1 H1⟩
-      · intro ⟨x, hx, H1⟩
-        have hs : H.stage β x := H.trans_stage β x (ρ k) hx (hρ k)
-        exact ⟨x, hs, hx, (delta0_abs H β φ hd _ (envInStage_ext H β ρ x hρ hs)).2 H1⟩
-  | .all φ, hd, _, _ => hd.elim
-  | .ex φ, hd, _, _ => hd.elim
+    ∀ (φ : SetForm), IsDelta0 φ → ∀ ρ, EnvInStage H β ρ →
+      (SatStage H β ρ φ ↔ SatFull H ρ φ) := by
+  intro φ
+  induction φ with
+  | eq i j => intro _ ρ _; exact Iff.rfl
+  | mem i j => intro _ ρ _; exact Iff.rfl
+  | bot => intro _ ρ _; exact Iff.rfl
+  | imp φ ψ ihφ ihψ =>
+    intro h ρ hρ
+    simp only [IsDelta0] at h
+    simp only [SatStage, SatFull]
+    exact imp_congr (ihφ h.1 ρ hρ) (ihψ h.2 ρ hρ)
+  | bAll k φ ih =>
+    intro h ρ hρ
+    simp only [IsDelta0] at h
+    simp only [SatStage, SatFull]
+    constructor
+    · intro hs x hx
+      have hxs := H.trans_stage β x (ρ k) hx (hρ k)
+      exact (ih h _ (env_ext H β ρ x hρ hxs)).1 (hs x hxs hx)
+    · intro hf x hxs hx
+      exact (ih h _ (env_ext H β ρ x hρ hxs)).2 (hf x hx)
+  | bEx k φ ih =>
+    intro h ρ hρ
+    simp only [IsDelta0] at h
+    simp only [SatStage, SatFull]
+    constructor
+    · rintro ⟨x, hxs, hx, hs⟩
+      exact ⟨x, hx, (ih h _ (env_ext H β ρ x hρ hxs)).1 hs⟩
+    · rintro ⟨x, hx, hf⟩
+      have hxs := H.trans_stage β x (ρ k) hx (hρ k)
+      exact ⟨x, hxs, hx, (ih h _ (env_ext H β ρ x hρ hxs)).2 hf⟩
+  | all φ _ => intro h; simp only [IsDelta0] at h
+  | ex φ _ => intro h; simp only [IsDelta0] at h
 
-/-- Level-0 Σ/Π formulas are Δ₀. -/
-theorem level0_delta0 :
-    ∀ (φ : SetForm), (∀ n, IsSigma n φ → n = 0 → IsDelta0 φ) ∧ (∀ n, IsPi n φ → n = 0 → IsDelta0 φ)
-  | .eq i j => ⟨fun _ _ _ => trivial, fun _ _ _ => trivial⟩
-  | .mem i j => ⟨fun _ _ _ => trivial, fun _ _ _ => trivial⟩
-  | .bot => ⟨fun _ _ _ => trivial, fun _ _ _ => trivial⟩
-  | .imp φ ψ => by
-      refine ⟨fun n h hn => ?_, fun n h hn => ?_⟩
-      · cases h with
-        | of_delta0 hd => exact hd
-        | of_pi _ => omega
-        | imp h1 h2 => exact ⟨(level0_delta0 φ).2 n h1 hn, (level0_delta0 ψ).1 n h2 hn⟩
-      · cases h with
-        | of_delta0 hd => exact hd
-        | of_sigma _ => omega
-        | imp h1 h2 => exact ⟨(level0_delta0 φ).1 n h1 hn, (level0_delta0 ψ).2 n h2 hn⟩
-  | .bAll k φ => by
-      refine ⟨fun n h hn => ?_, fun n h hn => ?_⟩
-      · cases h with
-        | of_delta0 hd => exact hd
-        | of_pi _ => omega
-        | bAll h1 => exact (level0_delta0 φ).1 n h1 hn
-      · cases h with
-        | of_delta0 hd => exact hd
-        | of_sigma _ => omega
-        | bAll h1 => exact (level0_delta0 φ).2 n h1 hn
-  | .bEx k φ => by
-      refine ⟨fun n h hn => ?_, fun n h hn => ?_⟩
-      · cases h with
-        | of_delta0 hd => exact hd
-        | of_pi _ => omega
-        | bEx h1 => exact (level0_delta0 φ).1 n h1 hn
-      · cases h with
-        | of_delta0 hd => exact hd
-        | of_sigma _ => omega
-        | bEx h1 => exact (level0_delta0 φ).2 n h1 hn
-  | .all φ => by
-      refine ⟨fun n h hn => ?_, fun n h hn => ?_⟩
-      · cases h with
-        | of_delta0 hd => exact hd
-        | of_pi _ => omega
-      · cases h with
-        | of_delta0 hd => exact hd
-        | of_sigma _ => omega
-        | all _ => omega
-  | .ex φ => by
-      refine ⟨fun n h hn => ?_, fun n h hn => ?_⟩
-      · cases h with
-        | of_delta0 hd => exact hd
-        | of_pi _ => omega
-        | ex _ => omega
-      · cases h with
-        | of_delta0 hd => exact hd
-        | of_sigma _ => omega
+mutual
+theorem sigma0_delta0 : ∀ {n : Nat} {φ : SetForm}, IsSigma n φ → n = 0 → IsDelta0 φ
+  | _, _, .of_delta0 h, _ => h
+  | _, _, .of_pi _, h => absurd h (Nat.succ_ne_zero _)
+  | _, _, .imp h1 h2, h => by
+      simp only [IsDelta0]; exact ⟨pi0_delta0 h1 h, sigma0_delta0 h2 h⟩
+  | _, _, .ex _, h => absurd h (Nat.succ_ne_zero _)
+  | _, _, .bAll h1, h => by simp only [IsDelta0]; exact sigma0_delta0 h1 h
+  | _, _, .bEx h1, h => by simp only [IsDelta0]; exact sigma0_delta0 h1 h
+theorem pi0_delta0 : ∀ {n : Nat} {φ : SetForm}, IsPi n φ → n = 0 → IsDelta0 φ
+  | _, _, .of_delta0 h, _ => h
+  | _, _, .of_sigma _, h => absurd h (Nat.succ_ne_zero _)
+  | _, _, .imp h1 h2, h => by
+      simp only [IsDelta0]; exact ⟨sigma0_delta0 h1 h, pi0_delta0 h2 h⟩
+  | _, _, .all _, h => absurd h (Nat.succ_ne_zero _)
+  | _, _, .bAll h1, h => by simp only [IsDelta0]; exact pi0_delta0 h1 h
+  | _, _, .bEx h1, h => by simp only [IsDelta0]; exact pi0_delta0 h1 h
+end
 
-theorem sigmaElem0 (H : CumHierarchy) (β : H.Idx) : SigmaElemStage 0 H β :=
-  fun φ ρ h hρ => delta0_abs H β φ ((level0_delta0 φ).1 0 h rfl) ρ hρ
+theorem sigma0_elem (H : CumHierarchy) (β : H.Idx) : SigmaElemStage 0 H β :=
+  fun φ ρ h hρ => delta0_abs H β φ (sigma0_delta0 h rfl) ρ hρ
 
-end D226
-end OMA.S_mo_431655
-
-
-namespace OMA.S_mo_431655
-namespace D226
-
-/-- Under `Σ_n`-elementarity, `Π_n` formulas are absolute too (via negation). -/
-theorem pi_abs (H : CumHierarchy) (β : H.Idx) (n : Nat) (hel : SigmaElemStage n H β)
-    (φ : SetForm) (hp : IsPi n φ) (ρ : Nat → H.Univ) (hρ : EnvInStage H β ρ) :
+theorem neg_abs_pi (H : CumHierarchy) (β : H.Idx) (n : Nat) (hn : SigmaElemStage n H β)
+    {φ : SetForm} (h : IsPi n φ) (ρ : Nat → H.Univ) (hρ : EnvInStage H β ρ) :
     SatStage H β ρ φ ↔ SatFull H ρ φ := by
-  have hneg := hel (.imp φ .bot) ρ (IsSigma.imp hp (IsSigma.of_delta0 trivial)) hρ
-  simp only [SatStage, SatFull] at hneg
+  have := hn (.imp φ .bot) ρ (IsSigma.imp h (IsSigma.of_delta0 trivial)) hρ
+  simp only [SatStage, SatFull] at this
   constructor
-  · intro h1
-    exact Classical.byContradiction fun h2 => hneg.2 h2 h1
-  · intro h1
-    exact Classical.byContradiction fun h2 => hneg.1 h2 h1
+  · intro h1; exact Classical.byContradiction fun h2 => this.mpr h2 h1
+  · intro h1; exact Classical.byContradiction fun h2 => this.mp h2 h1
 
-/-- Part (1b): `Σ_n`-elementarity gives upward `Σ_{n+1}` and downward `Π_{n+1}` absoluteness. -/
-theorem updown (H : CumHierarchy) (β : H.Idx) (n : Nat) (hel : SigmaElemStage n H β) :
-    ∀ (φ : SetForm) (ρ : Nat → H.Univ), EnvInStage H β ρ →
-      (IsSigma (n + 1) φ → SatStage H β ρ φ → SatFull H ρ φ) ∧
-      (IsPi (n + 1) φ → SatFull H ρ φ → SatStage H β ρ φ)
-  | .eq i j, ρ, hρ => ⟨fun _ h => h, fun _ h => h⟩
-  | .mem i j, ρ, hρ => ⟨fun _ h => h, fun _ h => h⟩
-  | .bot, ρ, hρ => ⟨fun _ h => h, fun _ h => h⟩
-  | .imp φ ψ, ρ, hρ => by
-      refine ⟨fun h => ?_, fun h => ?_⟩
-      · cases h with
-        | of_delta0 hd => exact (delta0_abs H β _ hd ρ hρ).1
-        | of_pi hp => exact (pi_abs H β n hel _ hp ρ hρ).1
-        | imp h1 h2 =>
-          intro hs hf
-          exact (updown H β n hel ψ ρ hρ).1 h2 (hs ((updown H β n hel φ ρ hρ).2 h1 hf))
-      · cases h with
-        | of_delta0 hd => exact (delta0_abs H β _ hd ρ hρ).2
-        | of_sigma hs => exact (hel _ ρ hs hρ).2
-        | imp h1 h2 =>
-          intro hf hs
-          exact (updown H β n hel ψ ρ hρ).2 h2 (hf ((updown H β n hel φ ρ hρ).1 h1 hs))
-  | .bAll k φ, ρ, hρ => by
-      refine ⟨fun h => ?_, fun h => ?_⟩
-      · cases h with
-        | of_delta0 hd => exact (delta0_abs H β _ hd ρ hρ).1
-        | of_pi hp => exact (pi_abs H β n hel _ hp ρ hρ).1
-        | bAll h1 =>
-          intro hs x hx
-          have hxs : H.stage β x := H.trans_stage β x (ρ k) hx (hρ k)
-          exact (updown H β n hel φ _ (envInStage_ext H β ρ x hρ hxs)).1 h1 (hs x hxs hx)
-      · cases h with
-        | of_delta0 hd => exact (delta0_abs H β _ hd ρ hρ).2
-        | of_sigma hs => exact (hel _ ρ hs hρ).2
-        | bAll h1 =>
-          intro hf x hxs hx
-          exact (updown H β n hel φ _ (envInStage_ext H β ρ x hρ hxs)).2 h1 (hf x hx)
-  | .bEx k φ, ρ, hρ => by
-      refine ⟨fun h => ?_, fun h => ?_⟩
-      · cases h with
-        | of_delta0 hd => exact (delta0_abs H β _ hd ρ hρ).1
-        | of_pi hp => exact (pi_abs H β n hel _ hp ρ hρ).1
-        | bEx h1 =>
-          intro ⟨x, hxs, hx, hs⟩
-          exact ⟨x, hx, (updown H β n hel φ _ (envInStage_ext H β ρ x hρ hxs)).1 h1 hs⟩
-      · cases h with
-        | of_delta0 hd => exact (delta0_abs H β _ hd ρ hρ).2
-        | of_sigma hs => exact (hel _ ρ hs hρ).2
-        | bEx h1 =>
-          intro ⟨x, hx, hf⟩
-          have hxs : H.stage β x := H.trans_stage β x (ρ k) hx (hρ k)
-          exact ⟨x, hxs, hx, (updown H β n hel φ _ (envInStage_ext H β ρ x hρ hxs)).2 h1 hf⟩
-  | .all φ, ρ, hρ => by
-      refine ⟨fun h => ?_, fun h => ?_⟩
-      · cases h with
-        | of_delta0 hd => exact hd.elim
-        | of_pi hp => exact (pi_abs H β n hel _ hp ρ hρ).1
-      · cases h with
-        | of_delta0 hd => exact hd.elim
-        | of_sigma hs => exact (hel _ ρ hs hρ).2
-        | all h1 =>
-          intro hf x hxs
-          exact (updown H β n hel φ _ (envInStage_ext H β ρ x hρ hxs)).2 h1 (hf x)
-  | .ex φ, ρ, hρ => by
-      refine ⟨fun h => ?_, fun h => ?_⟩
-      · cases h with
-        | of_delta0 hd => exact hd.elim
-        | of_pi hp => exact (pi_abs H β n hel _ hp ρ hρ).1
-        | ex h1 =>
-          intro ⟨x, hxs, hs⟩
-          exact ⟨x, (updown H β n hel φ _ (envInStage_ext H β ρ x hρ hxs)).1 h1 hs⟩
-      · cases h with
-        | of_delta0 hd => exact hd.elim
-        | of_sigma hs => exact (hel _ ρ hs hρ).2
+mutual
+theorem up_sigma (H : CumHierarchy) (β : H.Idx) (n : Nat) (hn : SigmaElemStage n H β) :
+    ∀ {m : Nat} {φ : SetForm}, IsSigma m φ → m = n + 1 → ∀ ρ, EnvInStage H β ρ →
+      SatStage H β ρ φ → SatFull H ρ φ
+  | _, _, .of_delta0 h, _, ρ, hρ, hs => (delta0_abs H β _ h ρ hρ).1 hs
+  | _, _, @IsSigma.of_pi m φ h, hm, ρ, hρ, hs => by
+      have : m = n := Nat.add_right_cancel hm
+      subst this
+      exact (neg_abs_pi H β m hn h ρ hρ).1 hs
+  | _, _, .imp h1 h2, hm, ρ, hρ, hs => by
+      simp only [SatStage, SatFull] at hs ⊢
+      intro hf
+      exact up_sigma H β n hn h2 hm ρ hρ (hs (down_pi H β n hn h1 hm ρ hρ hf))
+  | _, _, .ex h1, hm, ρ, hρ, hs => by
+      simp only [SatStage, SatFull] at hs ⊢
+      obtain ⟨x, hx, hs⟩ := hs
+      exact ⟨x, up_sigma H β n hn h1 hm _ (env_ext H β ρ x hρ hx) hs⟩
+  | _, _, .bAll h1, hm, ρ, hρ, hs => by
+      simp only [SatStage, SatFull] at hs ⊢
+      intro x hx
+      have hxs := H.trans_stage β x _ hx (hρ _)
+      exact up_sigma H β n hn h1 hm _ (env_ext H β ρ x hρ hxs) (hs x hxs hx)
+  | _, _, .bEx h1, hm, ρ, hρ, hs => by
+      simp only [SatStage, SatFull] at hs ⊢
+      obtain ⟨x, hxs, hx, hs⟩ := hs
+      exact ⟨x, hx, up_sigma H β n hn h1 hm _ (env_ext H β ρ x hρ hxs) hs⟩
+theorem down_pi (H : CumHierarchy) (β : H.Idx) (n : Nat) (hn : SigmaElemStage n H β) :
+    ∀ {m : Nat} {φ : SetForm}, IsPi m φ → m = n + 1 → ∀ ρ, EnvInStage H β ρ →
+      SatFull H ρ φ → SatStage H β ρ φ
+  | _, _, .of_delta0 h, _, ρ, hρ, hf => (delta0_abs H β _ h ρ hρ).2 hf
+  | _, _, @IsPi.of_sigma m φ h, hm, ρ, hρ, hf => by
+      have : m = n := Nat.add_right_cancel hm
+      subst this
+      exact (hn φ ρ h hρ).2 hf
+  | _, _, .imp h1 h2, hm, ρ, hρ, hf => by
+      simp only [SatStage, SatFull] at hf ⊢
+      intro hs
+      exact down_pi H β n hn h2 hm ρ hρ (hf (up_sigma H β n hn h1 hm ρ hρ hs))
+  | _, _, .all h1, hm, ρ, hρ, hf => by
+      simp only [SatStage, SatFull] at hf ⊢
+      intro x hx
+      exact down_pi H β n hn h1 hm _ (env_ext H β ρ x hρ hx) (hf x)
+  | _, _, .bAll h1, hm, ρ, hρ, hf => by
+      simp only [SatStage, SatFull] at hf ⊢
+      intro x hxs hx
+      exact down_pi H β n hn h1 hm _ (env_ext H β ρ x hρ hxs) (hf x hx)
+  | _, _, .bEx h1, hm, ρ, hρ, hf => by
+      simp only [SatStage, SatFull] at hf ⊢
+      obtain ⟨x, hx, hf⟩ := hf
+      have hxs := H.trans_stage β x _ hx (hρ _)
+      exact ⟨x, hxs, hx, down_pi H β n hn h1 hm _ (env_ext H β ρ x hρ hxs) hf⟩
+end
 
-theorem part1 (H : CumHierarchy) (β : H.Idx) (n : Nat) :
+theorem part1 : ∀ (H : CumHierarchy) (β : H.Idx) (n : Nat),
       SigmaElemStage 0 H β ∧
       (SigmaElemStage n H β →
         (∀ φ ρ, IsSigma (n + 1) φ → EnvInStage H β ρ → SatStage H β ρ φ → SatFull H ρ φ) ∧
         (∀ φ ρ, IsPi (n + 1) φ → EnvInStage H β ρ → SatFull H ρ φ → SatStage H β ρ φ)) ∧
       (SigmaElemStage 1 H β ↔
         ∀ φ ρ, IsPi 1 φ → EnvInStage H β ρ → SatStage H β ρ φ → SatFull H ρ φ) := by
-  refine ⟨sigmaElem0 H β, fun hel => ⟨fun φ ρ hs hρ => (updown H β n hel φ ρ hρ).1 hs,
-    fun φ ρ hp hρ => (updown H β n hel φ ρ hρ).2 hp⟩, ⟨fun hel φ ρ hp hρ => ?_, fun hup => ?_⟩⟩
-  · exact (pi_abs H β 1 hel φ hp ρ hρ).1
-  · intro φ ρ hs hρ
-    refine ⟨(updown H β 0 (sigmaElem0 H β) φ ρ hρ).1 hs, fun hf => ?_⟩
-    have h2 := hup (.imp φ .bot) ρ (IsPi.imp hs (IsPi.of_delta0 trivial)) hρ
-    simp only [SatStage, SatFull] at h2
-    exact Classical.byContradiction fun hn => h2 hn hf
+  intro H β n
+  have h0 := sigma0_elem H β
+  refine ⟨h0, fun hn => ⟨fun φ ρ h hρ hs => up_sigma H β n hn h rfl ρ hρ hs,
+    fun φ ρ h hρ hf => down_pi H β n hn h rfl ρ hρ hf⟩, ?_⟩
+  constructor
+  · intro h1 φ ρ hφ hρ hs
+    exact (neg_abs_pi H β 1 h1 hφ ρ hρ).1 hs
+  · intro hup φ ρ hφ hρ
+    constructor
+    · exact up_sigma H β 0 h0 hφ rfl ρ hρ
+    · intro hf
+      apply Classical.byContradiction
+      intro hns
+      have := hup (.imp φ .bot) ρ (IsPi.imp hφ (IsPi.of_delta0 trivial)) hρ
+        (by simp only [SatStage]; exact hns)
+      simp only [SatFull] at this
+      exact this hf
 
-/-- Environment with the parameter `a` placed at index `M`. -/
-def putAt {α : Type} (ρ : Nat → α) (M : Nat) (a : α) : Nat → α :=
-  fun k => if k = M then a else ρ k
+/-! renaming -/
 
-theorem putAt_agree {α : Type} (ρ : Nat → α) (M : Nat) (a x y : α) :
-    ∀ k, k < M + 2 → extendEnv (extendEnv (putAt ρ M a) x) y k = extendEnv (extendEnv ρ x) y k
-  | 0, _ => rfl
-  | 1, _ => rfl
-  | k + 2, hk => by
-      show putAt ρ M a k = ρ k
-      unfold putAt
-      rw [if_neg (by omega)]
+def lift (f : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | n + 1 => f n + 1
 
-theorem bounded_put (H : CumHierarchy) (ρ : Nat → H.Univ) (M : Nat) (a : H.Univ)
-    (hb : BoundedEnv H ρ) : BoundedEnv H (putAt ρ M a) := by
-  obtain ⟨β1, h1⟩ := hb
-  obtain ⟨β2, h2⟩ := H.covering a
-  obtain ⟨β, hβ⟩ := H.directed β1 β2
-  refine ⟨β, fun k => ?_⟩
-  unfold putAt
-  by_cases hk : k = M
-  · rw [if_pos hk]; exact hβ a (Or.inr h2)
-  · rw [if_neg hk]; exact hβ (ρ k) (Or.inl (h1 k))
+def rename : (Nat → Nat) → SetForm → SetForm
+  | f, .eq i j => .eq (f i) (f j)
+  | f, .mem i j => .mem (f i) (f j)
+  | _, .bot => .bot
+  | f, .imp φ ψ => .imp (rename f φ) (rename f ψ)
+  | f, .bAll k φ => .bAll (f k) (rename (lift f) φ)
+  | f, .bEx k φ => .bEx (f k) (rename (lift f) φ)
+  | f, .all φ => .all (rename (lift f) φ)
+  | f, .ex φ => .ex (rename (lift f) φ)
 
-/-- Core collection argument: if the collection formula reflects to a stage with upward
-absoluteness for `φ`, the stage collects witnesses. -/
-theorem collect_core (H : CumHierarchy) (m : Nat) (φ : SetForm) (ρ : Nat → H.Univ) (a : H.Univ)
-    (hs : IsSigma (m + 1) φ) (hb : BoundedEnv H ρ)
-    (htot : ∀ x : H.Univ, H.mem x a → ∃ y : H.Univ, SatFull H (extendEnv (extendEnv ρ x) y) φ)
-    (hrefl : ∀ (ψ : SetForm) (σ : Nat → H.Univ), IsPi (m + 2) ψ → BoundedEnv H σ → SatFull H σ ψ →
-      ∃ β : H.Idx, EnvInStage H β σ ∧ SigmaElemStage m H β ∧ SatStage H β σ ψ) :
-    ∃ β : H.Idx, ∀ x : H.Univ, H.mem x a →
-      ∃ y : H.Univ, H.stage β y ∧ SatFull H (extendEnv (extendEnv ρ x) y) φ := by
-  let M := fvb φ
-  let σ := putAt ρ M a
-  have hag : ∀ x y, (SatFull H (extendEnv (extendEnv σ x) y) φ ↔
-      SatFull H (extendEnv (extendEnv ρ x) y) φ) := fun x y =>
-    satFull_agree H φ _ _ (fun k hk => putAt_agree ρ M a x y k (by omega))
-  have hσM : σ M = a := by show putAt ρ M a M = a; unfold putAt; rw [if_pos rfl]
-  have hψ : IsPi (m + 2) (.bAll M (.ex φ)) := IsPi.of_sigma (IsSigma.bAll (IsSigma.ex hs))
-  have hsat : SatFull H σ (.bAll M (.ex φ)) := by
+theorem ext_comp_lift {α : Type} (σ : Nat → α) (f : Nat → Nat) (x : α) :
+    (fun n => extendEnv σ x (lift f n)) = extendEnv (fun n => σ (f n)) x := by
+  funext n; cases n <;> rfl
+
+theorem rename_full (H : CumHierarchy) : ∀ (φ : SetForm) (f : Nat → Nat) (σ : Nat → H.Univ),
+    SatFull H σ (rename f φ) ↔ SatFull H (fun n => σ (f n)) φ := by
+  intro φ
+  induction φ with
+  | eq i j => intro f σ; exact Iff.rfl
+  | mem i j => intro f σ; exact Iff.rfl
+  | bot => intro f σ; exact Iff.rfl
+  | imp φ ψ ih1 ih2 =>
+    intro f σ; simp only [rename, SatFull]; exact imp_congr (ih1 f σ) (ih2 f σ)
+  | bAll k φ ih =>
+    intro f σ; simp only [rename, SatFull]
+    refine forall_congr' fun x => imp_congr Iff.rfl ?_
+    rw [ih, ext_comp_lift]
+  | bEx k φ ih =>
+    intro f σ; simp only [rename, SatFull]
+    refine exists_congr fun x => and_congr Iff.rfl ?_
+    rw [ih, ext_comp_lift]
+  | all φ ih =>
+    intro f σ; simp only [rename, SatFull]
+    refine forall_congr' fun x => ?_
+    rw [ih, ext_comp_lift]
+  | ex φ ih =>
+    intro f σ; simp only [rename, SatFull]
+    refine exists_congr fun x => ?_
+    rw [ih, ext_comp_lift]
+
+theorem rename_stage (H : CumHierarchy) (β : H.Idx) : ∀ (φ : SetForm) (f : Nat → Nat)
+    (σ : Nat → H.Univ),
+    SatStage H β σ (rename f φ) ↔ SatStage H β (fun n => σ (f n)) φ := by
+  intro φ
+  induction φ with
+  | eq i j => intro f σ; exact Iff.rfl
+  | mem i j => intro f σ; exact Iff.rfl
+  | bot => intro f σ; exact Iff.rfl
+  | imp φ ψ ih1 ih2 =>
+    intro f σ; simp only [rename, SatStage]; exact imp_congr (ih1 f σ) (ih2 f σ)
+  | bAll k φ ih =>
+    intro f σ; simp only [rename, SatStage]
+    refine forall_congr' fun x => imp_congr Iff.rfl (imp_congr Iff.rfl ?_)
+    rw [ih, ext_comp_lift]
+  | bEx k φ ih =>
+    intro f σ; simp only [rename, SatStage]
+    refine exists_congr fun x => and_congr Iff.rfl (and_congr Iff.rfl ?_)
+    rw [ih, ext_comp_lift]
+  | all φ ih =>
+    intro f σ; simp only [rename, SatStage]
+    refine forall_congr' fun x => imp_congr Iff.rfl ?_
+    rw [ih, ext_comp_lift]
+  | ex φ ih =>
+    intro f σ; simp only [rename, SatStage]
+    refine exists_congr fun x => and_congr Iff.rfl ?_
+    rw [ih, ext_comp_lift]
+
+theorem rename_delta0 : ∀ (φ : SetForm) (f : Nat → Nat), IsDelta0 φ → IsDelta0 (rename f φ) := by
+  intro φ
+  induction φ with
+  | eq i j => intro f _; simp only [rename, IsDelta0]
+  | mem i j => intro f _; simp only [rename, IsDelta0]
+  | bot => intro f _; simp only [rename, IsDelta0]
+  | imp φ ψ ih1 ih2 =>
+    intro f h; simp only [rename, IsDelta0] at h ⊢; exact ⟨ih1 f h.1, ih2 f h.2⟩
+  | bAll k φ ih => intro f h; simp only [rename, IsDelta0] at h ⊢; exact ih _ h
+  | bEx k φ ih => intro f h; simp only [rename, IsDelta0] at h ⊢; exact ih _ h
+  | all φ _ => intro f h; simp only [IsDelta0] at h
+  | ex φ _ => intro f h; simp only [IsDelta0] at h
+
+mutual
+theorem rename_sigma : ∀ {m : Nat} {φ : SetForm}, IsSigma m φ → ∀ f, IsSigma m (rename f φ)
+  | _, _, .of_delta0 h, f => .of_delta0 (rename_delta0 _ f h)
+  | _, _, .of_pi h, f => .of_pi (rename_pi h f)
+  | _, _, .imp h1 h2, f => by simp only [rename]; exact .imp (rename_pi h1 f) (rename_sigma h2 f)
+  | _, _, .ex h, f => by simp only [rename]; exact .ex (rename_sigma h (lift f))
+  | _, _, .bAll h, f => by simp only [rename]; exact .bAll (rename_sigma h (lift f))
+  | _, _, .bEx h, f => by simp only [rename]; exact .bEx (rename_sigma h (lift f))
+theorem rename_pi : ∀ {m : Nat} {φ : SetForm}, IsPi m φ → ∀ f, IsPi m (rename f φ)
+  | _, _, .of_delta0 h, f => .of_delta0 (rename_delta0 _ f h)
+  | _, _, .of_sigma h, f => .of_sigma (rename_sigma h f)
+  | _, _, .imp h1 h2, f => by simp only [rename]; exact .imp (rename_sigma h1 f) (rename_pi h2 f)
+  | _, _, .all h, f => by simp only [rename]; exact .all (rename_pi h (lift f))
+  | _, _, .bAll h, f => by simp only [rename]; exact .bAll (rename_pi h (lift f))
+  | _, _, .bEx h, f => by simp only [rename]; exact .bEx (rename_pi h (lift f))
+end
+
+def sh : Nat → Nat
+  | 0 => 0
+  | 1 => 1
+  | n + 2 => n + 3
+
+theorem sh_env {α : Type} (ρ : Nat → α) (a x y : α) :
+    (fun n => extendEnv (extendEnv (extendEnv ρ a) x) y (sh n)) =
+      extendEnv (extendEnv ρ x) y := by
+  funext n
+  match n with
+  | 0 => rfl
+  | 1 => rfl
+  | n + 2 => rfl
+
+theorem bounded_ext (H : CumHierarchy) (ρ : Nat → H.Univ) (a : H.Univ) (hρ : BoundedEnv H ρ) :
+    BoundedEnv H (extendEnv ρ a) := by
+  obtain ⟨γ, hγ⟩ := hρ
+  obtain ⟨γ', hγ'⟩ := H.covering a
+  obtain ⟨δ, hδ⟩ := H.directed γ γ'
+  refine ⟨δ, fun n => ?_⟩
+  cases n with
+  | zero => exact hδ _ (Or.inr hγ')
+  | succ n => exact hδ _ (Or.inl (hγ n))
+
+theorem coll_of_refl (n : Nat) (H : CumHierarchy) (hR : SigmaElemPiReflecting n (n + 2) H) :
+    SigmaCollection (n + 1) H := by
+  intro φ ρ a hφ hρ htot
+  have hψ : IsPi (n + 2) (.bAll 0 (.ex (rename sh φ))) :=
+    IsPi.of_sigma (IsSigma.bAll (IsSigma.ex (rename_sigma hφ sh)))
+  have hsat : SatFull H (extendEnv ρ a) (.bAll 0 (.ex (rename sh φ))) := by
     simp only [SatFull]
     intro x hx
-    rw [hσM] at hx
     obtain ⟨y, hy⟩ := htot x hx
-    exact ⟨y, (hag x y).2 hy⟩
-  obtain ⟨β, hσ, hel, hst⟩ := hrefl _ σ hψ (bounded_put H ρ M a hb) hsat
+    refine ⟨y, ?_⟩
+    rw [rename_full, sh_env]; exact hy
+  obtain ⟨β, hβ, hel, hs⟩ := hR _ _ hψ (bounded_ext H ρ a hρ) hsat
   refine ⟨β, fun x hx => ?_⟩
-  have hx' : H.mem x (σ M) := by rw [hσM]; exact hx
-  have hxs : H.stage β x := H.trans_stage β x (σ M) hx' (hσ M)
-  simp only [SatStage] at hst
-  obtain ⟨y, hys, hy⟩ := hst x hxs hx'
-  refine ⟨y, hys, (hag x y).1 ?_⟩
-  exact (updown H β m hel φ _ (envInStage_ext H β _ y (envInStage_ext H β σ x hσ hxs) hys)).1 hs hy
+  simp only [SatStage] at hs
+  have hxs : H.stage β x := H.trans_stage β x a hx (hβ 0)
+  obtain ⟨y, hys, hy⟩ := hs x hxs hx
+  rw [rename_stage, sh_env] at hy
+  refine ⟨y, hys, up_sigma H β n hel hφ rfl _ ?_ hy⟩
+  exact env_ext H β _ y (env_ext H β ρ x (fun k => hβ (k + 1)) hxs) hys
 
-theorem admiss_of_collect (H : CumHierarchy) (m : Nat) (hc : SigmaCollection m H) :
-    SigmaAdmissible m H := by
-  intro φ ρ a hs hb htot
-  obtain ⟨β, hβ⟩ := hc φ ρ a hs hb (fun x hx => (htot x hx).elim fun y hy => ⟨y, hy.1⟩)
+theorem adm_of_coll (n : Nat) (H : CumHierarchy) (hC : SigmaCollection n H) :
+    SigmaAdmissible n H := by
+  intro φ ρ a hφ hρ hfun
+  obtain ⟨β, hβ⟩ := hC φ ρ a hφ hρ (fun x hx => (hfun x hx).imp fun y hy => hy.1)
   refine ⟨β, fun x y hx hy => ?_⟩
-  obtain ⟨y', hy's, hy'⟩ := hβ x hx
-  obtain ⟨z, _, hz⟩ := htot x hx
-  have e1 := hz y hy
-  have e2 := hz y' hy'
-  rw [e1, ← e2]
-  exact hy's
+  obtain ⟨y0, _, huniq⟩ := hfun x hx
+  obtain ⟨y1, hy1s, hy1⟩ := hβ x hx
+  have e1 := huniq y hy
+  have e2 := huniq y1 hy1
+  rw [e1, ← e2]; exact hy1s
 
-theorem part2 (n : Nat) (H : CumHierarchy) (h : SigmaElemPiReflecting n (n + 2) H) :
-    SigmaCollection (n + 1) H ∧ SigmaAdmissible (n + 1) H := by
-  have hc : SigmaCollection (n + 1) H := fun φ ρ a hs hb htot =>
-    collect_core H n φ ρ a hs hb htot h
-  exact ⟨hc, admiss_of_collect H _ hc⟩
+theorem part2 : ∀ (n : Nat) (H : CumHierarchy),
+      SigmaElemPiReflecting n (n + 2) H →
+      SigmaCollection (n + 1) H ∧ SigmaAdmissible (n + 1) H :=
+  fun n H h => ⟨coll_of_refl n H h, adm_of_coll _ H (coll_of_refl n H h)⟩
 
-theorem part3 (H : CumHierarchy) (h : PiReflecting 2 H) :
-    SigmaCollection 1 H ∧ SigmaAdmissible 1 H := by
-  have hc : SigmaCollection 1 H := fun φ ρ a hs hb htot =>
-    collect_core H 0 φ ρ a hs hb htot (fun ψ σ hp hb hf => by
-      obtain ⟨β, h1, h2⟩ := h ψ σ hp hb hf
-      exact ⟨β, h1, sigmaElem0 H β, h2⟩)
-  exact ⟨hc, admiss_of_collect H _ hc⟩
+theorem part3 : ∀ (H : CumHierarchy),
+      PiReflecting 2 H → SigmaCollection 1 H ∧ SigmaAdmissible 1 H := by
+  intro H h
+  apply part2 0 H
+  intro φ ρ hφ hρ hs
+  obtain ⟨β, h1, h2⟩ := h φ ρ hφ hρ hs
+  exact ⟨β, h1, sigma0_elem H β, h2⟩
 
-end D226
-end OMA.S_mo_431655
+/-! isomorphism transfer -/
 
+theorem comp_ext {α : Type} (f : α → α) (σ : Nat → α) (v : α) :
+    (fun n => f (extendEnv σ v n)) = extendEnv (fun n => f (σ n)) (f v) := by
+  funext n; cases n <;> rfl
 
-namespace OMA.S_mo_431655
-namespace D226
-
-/-- Satisfaction is invariant under an isomorphism of the universe onto a stage. -/
 theorem iso_sat (H : CumHierarchy) (β : H.Idx) (f : H.Univ → H.Univ)
-    (hst : ∀ u, H.stage β (f u)) (hsurj : ∀ v, H.stage β v → ∃ u, f u = v)
-    (hinj : ∀ u v, f u = f v → u = v) (hmem : ∀ u v, H.mem (f u) (f v) ↔ H.mem u v) :
-    ∀ (φ : SetForm) (ρ : Nat → H.Univ), SatStage H β (fun k => f (ρ k)) φ ↔ SatFull H ρ φ
-  | .eq i j, ρ => ⟨fun h => hinj _ _ h, fun h => by show f (ρ i) = f (ρ j); rw [h]⟩
-  | .mem i j, ρ => hmem (ρ i) (ρ j)
-  | .bot, ρ => Iff.rfl
-  | .imp φ ψ, ρ => by
-      simp only [SatStage, SatFull]
-      rw [iso_sat H β f hst hsurj hinj hmem φ ρ, iso_sat H β f hst hsurj hinj hmem ψ ρ]
-  | .bAll k φ, ρ => by
-      simp only [SatStage, SatFull]
-      constructor
-      · intro h1 x hx
-        have := h1 (f x) (hst x) ((hmem x (ρ k)).2 hx)
-        rw [show extendEnv (fun k => f (ρ k)) (f x) = (fun j => f (extendEnv ρ x j)) from
-          funext fun j => by cases j <;> rfl] at this
-        exact (iso_sat H β f hst hsurj hinj hmem φ _).1 this
-      · intro h1 y hy hm
-        obtain ⟨x, rfl⟩ := hsurj y hy
-        rw [show extendEnv (fun k => f (ρ k)) (f x) = (fun j => f (extendEnv ρ x j)) from
-          funext fun j => by cases j <;> rfl]
-        exact (iso_sat H β f hst hsurj hinj hmem φ _).2 (h1 x ((hmem x (ρ k)).1 hm))
-  | .bEx k φ, ρ => by
-      simp only [SatStage, SatFull]
-      constructor
-      · intro ⟨y, hy, hm, h1⟩
-        obtain ⟨x, rfl⟩ := hsurj y hy
-        rw [show extendEnv (fun k => f (ρ k)) (f x) = (fun j => f (extendEnv ρ x j)) from
-          funext fun j => by cases j <;> rfl] at h1
-        exact ⟨x, (hmem x (ρ k)).1 hm, (iso_sat H β f hst hsurj hinj hmem φ _).1 h1⟩
-      · intro ⟨x, hx, h1⟩
-        refine ⟨f x, hst x, (hmem x (ρ k)).2 hx, ?_⟩
-        rw [show extendEnv (fun k => f (ρ k)) (f x) = (fun j => f (extendEnv ρ x j)) from
-          funext fun j => by cases j <;> rfl]
-        exact (iso_sat H β f hst hsurj hinj hmem φ _).2 h1
-  | .all φ, ρ => by
-      simp only [SatStage, SatFull]
-      constructor
-      · intro h1 x
-        have := h1 (f x) (hst x)
-        rw [show extendEnv (fun k => f (ρ k)) (f x) = (fun j => f (extendEnv ρ x j)) from
-          funext fun j => by cases j <;> rfl] at this
-        exact (iso_sat H β f hst hsurj hinj hmem φ _).1 this
-      · intro h1 y hy
-        obtain ⟨x, rfl⟩ := hsurj y hy
-        rw [show extendEnv (fun k => f (ρ k)) (f x) = (fun j => f (extendEnv ρ x j)) from
-          funext fun j => by cases j <;> rfl]
-        exact (iso_sat H β f hst hsurj hinj hmem φ _).2 (h1 x)
-  | .ex φ, ρ => by
-      simp only [SatStage, SatFull]
-      constructor
-      · intro ⟨y, hy, h1⟩
-        obtain ⟨x, rfl⟩ := hsurj y hy
-        rw [show extendEnv (fun k => f (ρ k)) (f x) = (fun j => f (extendEnv ρ x j)) from
-          funext fun j => by cases j <;> rfl] at h1
-        exact ⟨x, (iso_sat H β f hst hsurj hinj hmem φ _).1 h1⟩
-      · intro ⟨x, h1⟩
-        refine ⟨f x, hst x, ?_⟩
-        rw [show extendEnv (fun k => f (ρ k)) (f x) = (fun j => f (extendEnv ρ x j)) from
-          funext fun j => by cases j <;> rfl]
-        exact (iso_sat H β f hst hsurj hinj hmem φ _).2 h1
+    (finj : ∀ u v, f u = f v → u = v) (fmem : ∀ u v, H.mem u v ↔ H.mem (f u) (f v))
+    (fimg : ∀ u, H.stage β u ↔ ∃ v, f v = u) :
+    ∀ (φ : SetForm) (σ : Nat → H.Univ), SatFull H σ φ ↔ SatStage H β (fun n => f (σ n)) φ := by
+  intro φ
+  induction φ with
+  | eq i j => intro σ; exact ⟨congrArg f, finj _ _⟩
+  | mem i j => intro σ; exact fmem _ _
+  | bot => intro σ; exact Iff.rfl
+  | imp φ ψ ih1 ih2 => intro σ; exact imp_congr (ih1 σ) (ih2 σ)
+  | bAll k φ ih =>
+    intro σ
+    simp only [SatFull, SatStage]
+    constructor
+    · intro h u hu hm
+      obtain ⟨v, rfl⟩ := (fimg u).1 hu
+      have := (ih (extendEnv σ v)).1 (h v ((fmem v (σ k)).2 hm))
+      rwa [comp_ext] at this
+    · intro h v hv
+      have := h (f v) ((fimg _).2 ⟨v, rfl⟩) ((fmem _ _).1 hv)
+      rw [← comp_ext] at this
+      exact (ih _).2 this
+  | bEx k φ ih =>
+    intro σ
+    simp only [SatFull, SatStage]
+    constructor
+    · rintro ⟨v, hv, h⟩
+      refine ⟨f v, (fimg _).2 ⟨v, rfl⟩, (fmem _ _).1 hv, ?_⟩
+      rw [← comp_ext]; exact (ih _).1 h
+    · rintro ⟨u, hu, hm, h⟩
+      obtain ⟨v, rfl⟩ := (fimg u).1 hu
+      refine ⟨v, (fmem _ _).2 hm, ?_⟩
+      rw [← comp_ext] at h; exact (ih _).2 h
+  | all φ ih =>
+    intro σ
+    simp only [SatFull, SatStage]
+    constructor
+    · intro h u hu
+      obtain ⟨v, rfl⟩ := (fimg u).1 hu
+      have := (ih (extendEnv σ v)).1 (h v)
+      rwa [comp_ext] at this
+    · intro h v
+      have := h (f v) ((fimg _).2 ⟨v, rfl⟩)
+      rw [← comp_ext] at this
+      exact (ih _).2 this
+  | ex φ ih =>
+    intro σ
+    simp only [SatFull, SatStage]
+    constructor
+    · rintro ⟨v, h⟩
+      refine ⟨f v, (fimg _).2 ⟨v, rfl⟩, ?_⟩
+      rw [← comp_ext]; exact (ih _).1 h
+    · rintro ⟨u, hu, h⟩
+      obtain ⟨v, rfl⟩ := (fimg u).1 hu
+      refine ⟨v, ?_⟩
+      rw [← comp_ext] at h; exact (ih _).2 h
 
-/-! ### The concrete separation model -/
+/-! the model -/
 
-/-- Elements: the set `a`, its members `x i`, and chain nodes `c i j d` (level `j` above `x i`,
-with `d` further nodes above it). -/
 inductive U where
   | a : U
   | x : Nat → U
-  | c : Nat → Nat → Nat → U
+  | ys : Nat → U
+  | y : Nat → Nat → Nat → U
+  | z : Nat → Nat → Nat → U
 
-def Umem : U → U → Prop
+def M : U → U → Prop
   | .x _, .a => True
-  | .x i, .c i' j _ => j = 0 ∧ i = i'
-  | .c i j d, .c i' j' d' => i = i' ∧ j' = j + 1 ∧ d = d' + 1
+  | .x i, .ys j => i = j
+  | .x i, .y j _ _ => i = j
+  | .y i l m, .z j l' m' => i = j ∧ l = l' ∧ m = m'
   | _, _ => False
 
-def Ustage (n : Nat) : U → Prop
-  | .c i _ d => i < n ∨ 0 < d
-  | _ => True
+def rk : U → Nat
+  | .x _ => 0
+  | .a => 1
+  | .ys _ => 1
+  | .y _ _ _ => 1
+  | .z _ _ _ => 2
 
-theorem Ustage_mono {m n : Nat} (h : m ≤ n) : ∀ u, Ustage m u → Ustage n u
-  | .a, _ => trivial
-  | .x _, _ => trivial
-  | .c i j d, hu => by
-      simp only [Ustage] at hu ⊢
-      omega
+theorem M_rk : ∀ u v, M u v → rk u < rk v := by
+  intro u v h
+  cases u <;> cases v <;> simp [M, rk] at h ⊢
+
+theorem M_wf : WellFounded M :=
+  Subrelation.wf (fun {u v} h => M_rk u v h) (InvImage.wf rk Nat.lt_wfRel.wf)
+
+def S (k : Nat) : U → Prop
+  | .a => True
+  | .x _ => True
+  | .ys i => i < k
+  | .y i l _ => i < k ∨ l ≤ k
+  | .z i l m => i < k ∨ l < k ∨ (l = k ∧ 1 ≤ m)
+
+theorem S_mono {k k' : Nat} (hk : k ≤ k') : ∀ u, S k u → S k' u := by
+  intro u h
+  cases u <;> simp only [S] at h ⊢ <;> first | trivial | omega
+
+theorem S_trans : ∀ (k : Nat) (u v : U), M u v → S k v → S k u := by
+  intro k u v h hv
+  cases u <;> cases v <;> simp only [M, S] at h hv ⊢ <;> first | trivial | omega
+
+def cov : U → Nat
+  | .a => 0
+  | .x _ => 0
+  | .ys i => i + 1
+  | .y i _ _ => i + 1
+  | .z i _ _ => i + 1
+
+theorem S_cov : ∀ u, S (cov u) u := by
+  intro u
+  cases u <;> simp only [S, cov] <;> first | trivial | omega
 
 abbrev Hm : CumHierarchy where
   Idx := Nat
   Univ := U
-  mem := Umem
-  stage := Ustage
-  trans_stage := by
-    intro β u v huv hv
-    cases u with
-    | a => trivial
-    | x i => trivial
-    | c i j d =>
-      cases v with
-      | a => exact huv.elim
-      | x _ => exact huv.elim
-      | c i' j' d' =>
-        simp only [Umem] at huv
-        simp only [Ustage]
-        omega
-  directed := fun β₁ β₂ => ⟨β₁ + β₂, fun u hu => hu.elim
-    (Ustage_mono (by omega) u) (Ustage_mono (by omega) u)⟩
-  covering := fun u => match u with
-    | .a => ⟨0, trivial⟩
-    | .x _ => ⟨0, trivial⟩
-    | .c i _ _ => ⟨i + 1, Or.inl (by omega)⟩
+  mem := M
+  stage := S
+  trans_stage := S_trans
+  directed := fun b1 b2 => ⟨max b1 b2, fun u hu =>
+    hu.elim (S_mono (Nat.le_max_left _ _) u) (S_mono (Nat.le_max_right _ _) u)⟩
+  covering := fun u => ⟨cov u, S_cov u⟩
 
-def Urank : U → Nat
-  | .a => 1
-  | .x _ => 0
-  | .c _ j _ => j + 1
+def e (k : Nat) : U → U
+  | .a => .a
+  | .x i => .x i
+  | .ys i => if i ≤ k then .ys i else .y i (k + 1) 0
+  | .y i l m => if i ≤ k ∨ l ≤ k then .y i l m else .y i (k + 1) (Nat.pair (l - (k + 1)) m + 1)
+  | .z i l m => if i ≤ k ∨ l ≤ k then .z i l m else .z i (k + 1) (Nat.pair (l - (k + 1)) m + 1)
 
-theorem Umem_rank : ∀ u v, Umem u v → Urank u < Urank v
-  | .x _, .a, _ => by simp only [Urank]; omega
-  | .x _, .c _ _ _, _ => by simp only [Urank]; omega
-  | .c _ _ _, .c _ _ _, h => by simp only [Umem] at h; simp only [Urank]; omega
-  | .a, _, h => by cases h
-  | .x _, .x _, h => by cases h
-  | .c _ _ _, .a, h => by cases h
-  | .c _ _ _, .x _, h => by cases h
-
-theorem Hm_wf : WellFounded Hm.mem :=
-  Subrelation.wf (fun {u v} h => Umem_rank u v h) (InvImage.wf Urank Nat.lt_wfRel.wf)
-
-/-- Shift isomorphism of the universe onto stage `n`. -/
-def Ushift (n : Nat) : U → U
-  | .c i j d => if i < n then .c i j d else .c i j (d + 1)
+def d (k : Nat) : U → U
+  | .y i l m => if i ≤ k ∨ l ≤ k then .y i l m else
+      match m with
+      | 0 => .ys i
+      | m' + 1 => .y i ((Nat.unpair m').1 + (k + 1)) (Nat.unpair m').2
+  | .z i l m => if i ≤ k ∨ l ≤ k then .z i l m else
+      match m with
+      | 0 => .z i l 0
+      | m' + 1 => .z i ((Nat.unpair m').1 + (k + 1)) (Nat.unpair m').2
   | u => u
 
-theorem Ushift_stage (n : Nat) : ∀ u, Ustage n (Ushift n u)
-  | .a => trivial
-  | .x _ => trivial
-  | .c i j d => by
-      simp only [Ushift]
-      by_cases h : i < n
-      · rw [if_pos h]; exact Or.inl h
-      · rw [if_neg h]; exact Or.inr (by omega)
+theorem d_e (k : Nat) : ∀ u, d k (e k u) = u := by
+  intro u
+  cases u with
+  | a => rfl
+  | x i => rfl
+  | ys i =>
+    by_cases h : i ≤ k
+    · simp only [e, if_pos h]; rfl
+    · simp only [e, if_neg h, d]
+      rw [if_neg (by omega)]
+  | y i l m =>
+    by_cases h : i ≤ k ∨ l ≤ k
+    · simp only [e, if_pos h, d]
+    · simp only [e, if_neg h, d]
+      rw [if_neg (by omega)]
+      simp only [Nat.unpair_pair]
+      congr 1; omega
+  | z i l m =>
+    by_cases h : i ≤ k ∨ l ≤ k
+    · simp only [e, if_pos h, d]
+    · simp only [e, if_neg h, d]
+      rw [if_neg (by omega)]
+      simp only [Nat.unpair_pair]
+      congr 1; omega
 
-theorem Ushift_surj (n : Nat) : ∀ v, Ustage n v → ∃ u, Ushift n u = v
-  | .a, _ => ⟨.a, rfl⟩
-  | .x i, _ => ⟨.x i, rfl⟩
-  | .c i j d, hv => by
-      by_cases h : i < n
-      · exact ⟨.c i j d, by simp only [Ushift]; rw [if_pos h]⟩
-      · have hd : 0 < d := by simp only [Ustage] at hv; omega
-        refine ⟨.c i j (d - 1), ?_⟩
-        simp only [Ushift]; rw [if_neg h]
-        have : d - 1 + 1 = d := by omega
-        rw [this]
+theorem e_inj (k : Nat) : ∀ u v, e k u = e k v → u = v := by
+  intro u v h
+  have := congrArg (d k) h
+  rwa [d_e, d_e] at this
 
-theorem Ushift_c (n i j d : Nat) : ∃ d', Ushift n (.c i j d) = .c i j d' ∧ (i < n → d' = d) ∧
-    (¬ i < n → d' = d + 1) := by
-  by_cases h : i < n
-  · exact ⟨d, by simp only [Ushift]; rw [if_pos h], fun _ => rfl, fun h' => absurd h h'⟩
-  · exact ⟨d + 1, by simp only [Ushift]; rw [if_neg h], fun h' => absurd h' h, fun _ => rfl⟩
+theorem e_fix (k : Nat) : ∀ u, S k u → e k u = u := by
+  intro u h
+  cases u with
+  | a => rfl
+  | x i => rfl
+  | ys i => simp only [S] at h; simp only [e]; rw [if_pos (by omega)]
+  | y i l m => simp only [S] at h; simp only [e]; rw [if_pos (by omega)]
+  | z i l m => simp only [S] at h; simp only [e]; rw [if_pos (by omega)]
 
-theorem Ushift_inj (n : Nat) : ∀ u v, Ushift n u = Ushift n v → u = v
-  | .a, .a, _ => rfl
-  | .x i, .x i', h => h
-  | .a, .x _, h => by cases h
-  | .x _, .a, h => by cases h
-  | .a, .c i j d, h => by
-      obtain ⟨d', h1, _, _⟩ := Ushift_c n i j d
-      rw [h1] at h; cases h
-  | .x _, .c i j d, h => by
-      obtain ⟨d', h1, _, _⟩ := Ushift_c n i j d
-      rw [h1] at h; cases h
-  | .c i j d, .a, h => by
-      obtain ⟨d', h1, _, _⟩ := Ushift_c n i j d
-      rw [h1] at h; cases h
-  | .c i j d, .x _, h => by
-      obtain ⟨d', h1, _, _⟩ := Ushift_c n i j d
-      rw [h1] at h; cases h
-  | .c i j d, .c i' j' e, h => by
-      obtain ⟨d', h1, h2, h3⟩ := Ushift_c n i j d
-      obtain ⟨e', h1', h2', h3'⟩ := Ushift_c n i' j' e
-      rw [h1, h1'] at h
-      cases h
-      by_cases hi : i < n
-      · have := h2 hi; have := h2' hi
-        have : d = e := by omega
-        rw [this]
-      · have := h3 hi; have := h3' hi
-        have : d = e := by omega
-        rw [this]
+theorem e_img (k : Nat) : ∀ u, S (k + 1) u ↔ ∃ v, e k v = u := by
+  intro u
+  constructor
+  · intro h
+    cases u with
+    | a => exact ⟨.a, rfl⟩
+    | x i => exact ⟨.x i, rfl⟩
+    | ys i =>
+      simp only [S] at h
+      exact ⟨.ys i, by simp only [e]; rw [if_pos (by omega)]⟩
+    | y i l m =>
+      simp only [S] at h
+      by_cases c : i ≤ k ∨ l ≤ k
+      · exact ⟨.y i l m, by simp only [e]; rw [if_pos c]⟩
+      · have hl : l = k + 1 := by omega
+        subst hl
+        cases m with
+        | zero => exact ⟨.ys i, by simp only [e]; rw [if_neg (by omega)]⟩
+        | succ m' =>
+          refine ⟨.y i ((Nat.unpair m').1 + (k + 1)) (Nat.unpair m').2, ?_⟩
+          simp only [e]; rw [if_neg (by omega)]
+          simp only [Nat.add_sub_cancel, Nat.pair_unpair]
+    | z i l m =>
+      simp only [S] at h
+      by_cases c : i ≤ k ∨ l ≤ k
+      · exact ⟨.z i l m, by simp only [e]; rw [if_pos c]⟩
+      · have hl : l = k + 1 := by omega
+        subst hl
+        cases m with
+        | zero => omega
+        | succ m' =>
+          refine ⟨.z i ((Nat.unpair m').1 + (k + 1)) (Nat.unpair m').2, ?_⟩
+          simp only [e]; rw [if_neg (by omega)]
+          simp only [Nat.add_sub_cancel, Nat.pair_unpair]
+  · rintro ⟨v, rfl⟩
+    cases v with
+    | a => trivial
+    | x i => trivial
+    | ys i =>
+      simp only [e]; split_ifs <;> simp only [S, true_and] <;> omega
+    | y i l m =>
+      simp only [e]; split_ifs <;> simp only [S, true_and] <;> omega
+    | z i l m =>
+      simp only [e]; split_ifs <;> simp only [S, true_and] <;> omega
 
-theorem Ushift_mem (n : Nat) : ∀ u v, Umem (Ushift n u) (Ushift n v) ↔ Umem u v
-  | .a, v => by
-      show Umem .a (Ushift n v) ↔ Umem .a v
-      cases v <;> (try simp only [Ushift]) <;> exact Iff.rfl
-  | .x i, .a => Iff.rfl
-  | .x i, .x _ => Iff.rfl
-  | .x i, .c i' j d => by
-      obtain ⟨d', h1, _, _⟩ := Ushift_c n i' j d
-      show Umem (.x i) (Ushift n (.c i' j d)) ↔ _
-      rw [h1]; exact Iff.rfl
-  | .c i j d, .a => by
-      obtain ⟨d', h1, _, _⟩ := Ushift_c n i j d
-      rw [h1]; exact Iff.rfl
-  | .c i j d, .x _ => by
-      obtain ⟨d', h1, _, _⟩ := Ushift_c n i j d
-      rw [h1]; exact Iff.rfl
-  | .c i j d, .c i' j' e => by
-      obtain ⟨d', h1, h2, h3⟩ := Ushift_c n i j d
-      obtain ⟨e', h1', h2', h3'⟩ := Ushift_c n i' j' e
-      rw [h1, h1']
-      simp only [Umem]
-      by_cases hi : i < n
-      · have := h2 hi
-        by_cases hi' : i' < n
-        · have := h2' hi'; constructor <;> intro h <;> omega
-        · have := h3' hi'; constructor <;> intro h <;> omega
-      · have := h3 hi
-        by_cases hi' : i' < n
-        · have := h2' hi'; constructor <;> intro h <;> omega
-        · have := h3' hi'; constructor <;> intro h <;> omega
+theorem e_mem (k : Nat) : ∀ u v, M u v ↔ M (e k u) (e k v) := by
+  intro u v
+  cases u <;> cases v <;> simp only [e] <;> split_ifs <;>
+    simp only [M, Nat.add_right_cancel_iff, Nat.pair_eq_pair, true_and] <;>
+    first | omega | exact ⟨False.elim, fun h => by omega⟩ | (constructor <;> intro h <;> omega) 
 
-/-- Index of an element (for choosing a large enough stage). -/
-def Uidx : U → Nat
-  | .c i _ _ => i + 1
-  | _ => 0
-
-theorem Ushift_fix (n : Nat) : ∀ u, Uidx u ≤ n → Ushift n u = u
-  | .a, _ => rfl
-  | .x _, _ => rfl
-  | .c i j d, h => by
-      simp only [Uidx] at h
-      simp only [Ushift]; rw [if_pos (by omega)]
-
-def sumTo (g : Nat → Nat) : Nat → Nat
-  | 0 => 0
-  | N + 1 => sumTo g N + g N
-
-theorem le_sumTo (g : Nat → Nat) : ∀ N k, k < N → g k ≤ sumTo g N
-  | 0, k, h => absurd h (Nat.not_lt_zero k)
-  | N + 1, k, h => by
-      simp only [sumTo]
-      by_cases hk : k = N
-      · rw [hk]; omega
-      · have := le_sumTo g N k (by omega); omega
-
-theorem Hm_full : FullReflecting Hm := by
+theorem full_refl : FullReflecting Hm := by
   intro φ ρ hb hs
-  obtain ⟨m, hm⟩ := hb
-  let N := fvb φ
-  let n : Nat := m + sumTo (fun k => Uidx (ρ k)) N
-  have hfix : ∀ k, k < fvb φ → Ushift n (ρ k) = ρ k := fun k hk =>
-    Ushift_fix n (ρ k) (by have := le_sumTo (fun k => Uidx (ρ k)) N k hk; omega)
-  have hiso := (iso_sat Hm n (Ushift n) (Ushift_stage n) (Ushift_surj n) (Ushift_inj n)
-    (Ushift_mem n) φ ρ).2 hs
-  refine ⟨n, fun k => Ustage_mono (by omega) (ρ k) (hm k), ?_⟩
-  exact (satStage_agree Hm n φ _ _ (fun k hk => hfix k hk)).1 hiso
+  obtain ⟨γ, hγ⟩ := hb
+  refine ⟨γ + 1, fun n => S_mono (Nat.le_succ γ) _ (hγ n), ?_⟩
+  have key := iso_sat Hm (γ + 1) (e γ) (e_inj γ) (e_mem γ) (e_img γ) φ ρ
+  have hfix : (fun n => e γ (ρ n)) = ρ := funext fun n => e_fix γ (ρ n) (hγ n)
+  rw [hfix] at key
+  exact key.1 hs
 
-theorem Hm_noSE (β : Hm.Idx) : ¬ SigmaElemStage 1 Hm β := by
-  intro hel
-  have h := hel (.ex (.mem 1 0)) (fun _ => U.c β 0 1) (IsSigma.ex (IsSigma.of_delta0 trivial))
-    (fun _ => Or.inr (by omega))
-  have hf : SatFull Hm (fun _ => U.c β 0 1) (.ex (.mem 1 0)) :=
-    ⟨U.c β 1 0, show Umem (U.c β 0 1) (U.c β 1 0) from ⟨rfl, rfl, rfl⟩⟩
-  obtain ⟨y, hy, hm⟩ := h.2 hf
-  change Ustage β y at hy
-  change Umem (U.c β 0 1) y at hm
-  cases y with
-  | a => exact hm.elim
-  | x _ => exact hm.elim
-  | c i j d =>
-    simp only [Umem] at hm
-    simp only [Ustage] at hy
-    omega
+theorem not_elem (k : Nat) : ¬ SigmaElemStage 1 Hm k := by
+  intro h
+  have := h (.ex (.mem 1 0)) (fun _ => U.y k k 0) (IsSigma.ex (IsSigma.of_delta0 trivial))
+    (fun _ => by show S k (U.y k k 0); simp only [S]; omega)
+  simp only [SatStage, SatFull] at this
+  obtain ⟨w, hw1, hw2⟩ := this.2 ⟨U.z k k 0, (⟨rfl, rfl, rfl⟩ : k = k ∧ k = k ∧ 0 = 0)⟩
+  change S k w at hw1
+  change M (U.y k k 0) w at hw2
+  cases w <;> simp only [M, S] at hw1 hw2 <;> omega
 
-/-- The `Σ₂` (indeed `Π₁`) relation: `x ∈ y`, `y ≠ a`, `y` is a member of nothing. -/
 def phi2 : SetForm :=
-  .imp (.imp (.mem 1 0) (.imp (.imp (.imp (.imp (.eq 0 2) .bot)
-    (.imp (.all (.imp (.mem 1 0) .bot)) .bot)) .bot) .bot)) .bot
+  .imp (.imp (.mem 1 0) (.imp (.imp (.eq 0 2) .bot) (.ex (.mem 1 0)))) .bot
 
 theorem phi2_sigma : IsSigma 2 phi2 :=
-  IsSigma.of_pi (IsPi.imp (IsSigma.imp (IsPi.of_delta0 trivial)
-    (IsSigma.imp (IsPi.imp (IsSigma.imp (IsPi.of_delta0 ⟨trivial, trivial⟩)
-      (IsSigma.imp (IsPi.all (IsPi.of_delta0 ⟨trivial, trivial⟩)) (IsSigma.of_delta0 trivial)))
-      (IsPi.of_delta0 trivial)) (IsSigma.of_delta0 trivial))) (IsPi.of_delta0 trivial))
+  IsSigma.of_pi (IsPi.imp
+    (IsSigma.imp (IsPi.of_delta0 trivial)
+      (IsSigma.imp (IsPi.of_delta0 ⟨trivial, trivial⟩) (IsSigma.ex (IsSigma.of_delta0 trivial))))
+    (IsPi.of_delta0 trivial))
 
-theorem phi2_sat (ρ : Nat → U) (u v : U) :
-    SatFull Hm (extendEnv (extendEnv ρ u) v) phi2 ↔
-      (Umem u v ∧ ¬ v = ρ 0 ∧ ∀ w, ¬ Umem v w) := by
-  show ((Umem u v → ((((v = ρ 0 → False) → ((∀ w, Umem v w → False) → False)) → False) → False))
-    → False) ↔ _
-  constructor
-  · intro h
-    refine ⟨Classical.byContradiction fun h1 => h fun h2 => absurd h2 h1,
-      fun h1 => h fun _ hQ => hQ fun hNE _ => hNE h1,
-      fun w hw => h fun _ hQ => hQ fun _ hA => hA w hw⟩
-  · intro ⟨h1, h2, h3⟩ hh
-    exact hh h1 fun k => k h2 h3
-
-theorem phi2_iff (i : Nat) (v : U) :
-    (Umem (.x i) v ∧ ¬ v = U.a ∧ ∀ w, ¬ Umem v w) ↔ v = .c i 0 0 := by
-  constructor
-  · intro ⟨h1, h2, h3⟩
-    cases v with
-    | a => exact absurd rfl h2
-    | x _ => exact h1.elim
-    | c i' j d =>
-      simp only [Umem] at h1
-      cases d with
-      | zero => rw [h1.1, h1.2]
-      | succ d => exact absurd (show Umem (.c i' j (d + 1)) (.c i' (j + 1) d) from
-          ⟨rfl, rfl, rfl⟩) (h3 _)
-  · intro h
-    rw [h]
-    refine ⟨⟨rfl, rfl⟩, ⟨fun h => U.noConfusion h, fun w hw => ?_⟩⟩
-    cases w with
-    | a => exact hw
-    | x _ => exact hw
-    | c _ _ _ => simp only [Umem] at hw; omega
-
-theorem Hm_noColl : ¬ SigmaCollection 2 Hm := by
-  intro hc
-  obtain ⟨n, hn⟩ := hc phi2 (fun _ => U.a) U.a phi2_sigma ⟨0, fun _ => trivial⟩ (fun u hu => by
-    cases u with
-    | a => exact hu.elim
-    | c _ _ _ => exact hu.elim
-    | x i => exact ⟨U.c i 0 0, (phi2_sat _ _ _).2 ((phi2_iff i _).2 rfl)⟩)
-  obtain ⟨y, hy, hs⟩ := hn (U.x n) trivial
-  have := (phi2_iff n y).1 ((phi2_sat _ _ _).1 hs)
-  rw [this] at hy
-  change n < n ∨ 0 < 0 at hy
-  exact hy.elim (Nat.lt_irrefl _) (Nat.lt_irrefl _)
-
-theorem Hm_noAdm : ¬ SigmaAdmissible 2 Hm := by
-  intro hc
-  obtain ⟨n, hn⟩ := hc phi2 (fun _ => U.a) U.a phi2_sigma ⟨0, fun _ => trivial⟩ (fun u hu => by
-    cases u with
-    | a => exact hu.elim
-    | c _ _ _ => exact hu.elim
+theorem not_adm : ¬ SigmaAdmissible 2 Hm := by
+  intro h
+  obtain ⟨β, hβ⟩ := h phi2 (fun _ => U.a) U.a phi2_sigma ⟨0, fun _ => trivial⟩ (by
+    intro x hx
+    cases x with
     | x i =>
-      refine ⟨U.c i 0 0, (phi2_sat _ _ _).2 ((phi2_iff i _).2 rfl), fun y' hy' => ?_⟩
-      exact (phi2_iff i y').1 ((phi2_sat _ _ _).1 hy'))
-  have hy := hn (U.x n) (U.c n 0 0) trivial ((phi2_sat _ _ _).2 ((phi2_iff n _).2 rfl))
-  change n < n ∨ 0 < 0 at hy
-  exact hy.elim (Nat.lt_irrefl _) (Nat.lt_irrefl _)
+      refine ⟨U.ys i, ?_, ?_⟩
+      · change (M (U.x i) (U.ys i) → (U.ys i = U.a → False) → ∃ w, M (U.ys i) w) → False
+        intro hh
+        obtain ⟨w, hw⟩ := hh rfl (fun h => U.noConfusion h)
+        cases w <;> simp only [M] at hw
+      · intro y' hy'
+        change (M (U.x i) y' → (y' = U.a → False) → ∃ w, M y' w) → False at hy'
+        cases y' with
+        | a => exact (hy' fun _ hne => (hne rfl).elim).elim
+        | x j => exact (hy' fun hm => (hm : False).elim).elim
+        | ys j =>
+          by_cases hij : i = j
+          · subst hij; rfl
+          · exact (hy' fun hm => absurd (hm : i = j) hij).elim
+        | y j l m =>
+          exact (hy' fun _ _ => ⟨U.z j l m, (⟨rfl, rfl, rfl⟩ : j = j ∧ l = l ∧ m = m)⟩).elim
+        | z j l m => exact (hy' fun hm => (hm : False).elim).elim
+    | a => exact (hx : False).elim
+    | ys i => exact (hx : False).elim
+    | y i l m => exact (hx : False).elim
+    | z i l m => exact (hx : False).elim)
+  have hst := hβ (U.x β) (U.ys β) trivial (by
+    change (M (U.x β) (U.ys β) → (U.ys β = U.a → False) → ∃ w, M (U.ys β) w) → False
+    intro hh
+    obtain ⟨w, hw⟩ := hh rfl (fun h => U.noConfusion h)
+    cases w <;> simp only [M] at hw)
+  change β < β at hst
+  exact Nat.lt_irrefl _ hst
 
 theorem part4 : ∃ H : CumHierarchy,
       WellFounded H.mem ∧
@@ -752,19 +638,12 @@ theorem part4 : ∃ H : CumHierarchy,
       ¬ SigmaAdmissible 2 H ∧
       (∀ β : H.Idx, ¬ SigmaElemStage 1 H β) ∧
       ¬ SigmaElemPiReflecting 1 3 H := by
-  have hpi : ∀ k, PiReflecting k Hm := fun k φ ρ _ hb hs => Hm_full φ ρ hb hs
-  refine ⟨Hm, Hm_wf, Hm_full, hpi, (part3 Hm (hpi 2)).1, (part3 Hm (hpi 2)).2,
-    Hm_noColl, Hm_noAdm, Hm_noSE, fun h => ?_⟩
-  obtain ⟨β, _, hel, _⟩ := h (.imp .bot .bot) (fun _ => U.a) (IsPi.of_delta0 ⟨trivial, trivial⟩)
-    ⟨0, fun _ => trivial⟩ (fun h => h)
-  exact Hm_noSE β hel
+  have hpi : ∀ k : Nat, PiReflecting k Hm := fun k φ ρ _ hb hs => full_refl φ ρ hb hs
+  have hnc : ¬ SigmaCollection 2 Hm := fun hc => not_adm (adm_of_coll 2 Hm hc)
+  exact ⟨Hm, M_wf, full_refl, hpi, (part3 Hm (hpi 2)).1, (part3 Hm (hpi 2)).2, hnc, not_adm,
+    not_elem, fun hr => hnc (coll_of_refl 1 Hm hr)⟩
 
-end D226
-end OMA.S_mo_431655
+end OMA.P_mo_431655
 
 theorem OMA.solution : type_of% @OMA.S_mo_431655.main :=
-  ⟨fun H β n => OMA.S_mo_431655.D226.part1 H β n,
-   fun n H h => OMA.S_mo_431655.D226.part2 n H h,
-   fun H h => OMA.S_mo_431655.D226.part3 H h,
-   OMA.S_mo_431655.D226.part4⟩
-
+  ⟨OMA.P_mo_431655.part1, OMA.P_mo_431655.part2, OMA.P_mo_431655.part3, OMA.P_mo_431655.part4⟩
