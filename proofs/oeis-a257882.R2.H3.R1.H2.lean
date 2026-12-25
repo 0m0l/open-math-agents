@@ -1,5 +1,8 @@
 import OMAReductions.R_oeis_a257882_R2_H3_R1
 
+-- Credit: @pankajarm. Short rises cannot undo a large fall.
+-- Shorter proof by KoaOkano.
+
 theorem OMA.solution : OMA.R_oeis_a257882_R2_H3_R1.H2 := by
   intro f K M hM hK i j hij hlen moves bad
   have bound (t : ℕ) (ht : i ≤ t) (htj : t ≤ j) :
