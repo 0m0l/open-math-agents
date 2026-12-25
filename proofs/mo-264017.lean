@@ -1,67 +1,44 @@
 import OMAStatements.S_mo_264017
-import Mathlib
-
-namespace OMA.P_mo_264017
 
 open OMA.S_mo_264017
 
-private lemma dp_refl_0 : IsSmoothReflexive [(1, 0), (0, 1), (-1, -1)] := by
-  refine ⟨by decide, by decide, fun i => ?_⟩
-  fin_cases i
-  · exact ⟨(-1, -1), by decide⟩
-  · exact ⟨(2, -1), by decide⟩
-  · exact ⟨(-1, 2), by decide⟩
+private def nextRay (rays : List (ℤ × ℤ)) (i : Fin rays.length) : ℤ × ℤ :=
+  rays.get ⟨(i.1 + 1) % rays.length, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩
 
-private lemma dp_refl_1 : IsSmoothReflexive [(1, 0), (0, 1), (-1, 0), (0, -1)] := by
-  refine ⟨by decide, by decide, fun i => ?_⟩
-  fin_cases i
-  · exact ⟨(-1, -1), by decide⟩
-  · exact ⟨(1, -1), by decide⟩
-  · exact ⟨(1, 1), by decide⟩
-  · exact ⟨(-1, 1), by decide⟩
+private def edgeNormal (u v : ℤ × ℤ) : ℤ × ℤ :=
+  (u.2 - v.2, v.1 - u.1)
 
-private lemma dp_refl_2 : IsSmoothReflexive [(1, 0), (0, 1), (-1, 0), (-1, -1)] := by
-  refine ⟨by decide, by decide, fun i => ?_⟩
-  fin_cases i
-  · exact ⟨(-1, -1), by decide⟩
-  · exact ⟨(1, -1), by decide⟩
-  · exact ⟨(1, 0), by decide⟩
-  · exact ⟨(-1, 2), by decide⟩
+private def pairing (m v : ℤ × ℤ) : ℤ := m.1 * v.1 + m.2 * v.2
 
-private lemma dp_refl_3 : IsSmoothReflexive [(1, 0), (1, 1), (0, 1), (-1, 0), (-1, -1)] := by
-  refine ⟨by decide, by decide, fun i => ?_⟩
-  fin_cases i
-  · exact ⟨(-1, 0), by decide⟩
-  · exact ⟨(0, -1), by decide⟩
-  · exact ⟨(1, -1), by decide⟩
-  · exact ⟨(1, 0), by decide⟩
-  · exact ⟨(-1, 2), by decide⟩
+private theorem smoothOfChecks (rays : List (ℤ × ℤ))
+    (hlen : 3 ≤ rays.length)
+    (hdet : ∀ i : Fin rays.length, det2 (rays.get i) (nextRay rays i) = 1)
+    (hsupport : ∀ i : Fin rays.length,
+      pairing (edgeNormal (rays.get i) (nextRay rays i)) (rays.get i) = -1 ∧
+      pairing (edgeNormal (rays.get i) (nextRay rays i)) (nextRay rays i) = -1 ∧
+      ∀ j : Fin rays.length,
+        -1 ≤ pairing (edgeNormal (rays.get i) (nextRay rays i)) (rays.get j)) :
+    IsSmoothReflexive rays := by
+  refine ⟨hlen, hdet, ?_⟩
+  intro i
+  exact ⟨edgeNormal (rays.get i) (nextRay rays i), hsupport i⟩
 
-private lemma dp_refl_4 :
-    IsSmoothReflexive [(1, 0), (1, 1), (0, 1), (-1, 0), (-1, -1), (0, -1)] := by
-  refine ⟨by decide, by decide, fun i => ?_⟩
-  fin_cases i
-  · exact ⟨(-1, 0), by decide⟩
-  · exact ⟨(0, -1), by decide⟩
-  · exact ⟨(1, -1), by decide⟩
-  · exact ⟨(1, 0), by decide⟩
-  · exact ⟨(0, 1), by decide⟩
-  · exact ⟨(-1, 1), by decide⟩
-
-end OMA.P_mo_264017
+private theorem fansSmooth : ∀ rays ∈ dpFans, IsSmoothReflexive rays := by
+  intro rays hr
+  simp only [dpFans, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl
+  all_goals exact smoothOfChecks _ (by decide) (by decide) (by decide)
 
 theorem OMA.solution : type_of% @OMA.S_mo_264017.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨fansSmooth, ?_, ?_, by decide⟩
   · intro rays hr
-    simp only [OMA.S_mo_264017.dpFans, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl
-    · exact OMA.P_mo_264017.dp_refl_0
-    · exact OMA.P_mo_264017.dp_refl_1
-    · exact OMA.P_mo_264017.dp_refl_2
-    · exact OMA.P_mo_264017.dp_refl_3
-    · exact OMA.P_mo_264017.dp_refl_4
-  · intro rays hr
-    simp only [OMA.S_mo_264017.dpFans, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide⟩
-  · exact ⟨by decide, by decide, by decide⟩
-  · exact ⟨by decide, by decide⟩
+    obtain ⟨_, hdet, _⟩ := fansSmooth rays hr
+    constructor
+    · intro v _
+      simp [liftRay]
+    · intro i h
+      simpa [det3, liftRay, det2] using hdet i
+  · refine ⟨by decide, by decide, ?_⟩
+    intro rays hr
+    simp only [dpFans, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
