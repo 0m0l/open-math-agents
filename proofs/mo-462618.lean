@@ -1,3005 +1,1988 @@
 import OMAStatements.S_mo_462618
+import Mathlib
 
-namespace OMA.P_mo_462618
-
+namespace OMA.W2663
 open OMA.S_mo_462618
 
-/-! ## 1. General List, Permutation & Clique Enumeration Lemmas -/
+theorem isClique_iff {N : Nat} (I : Fin N → Fin N → Bool) (c : List (Fin N)) :
+    IsClique I c ↔ c.Pairwise (fun a b => a.val < b.val ∧ I a b = true) := by
+  induction c with
+  | nil => simp [IsClique]
+  | cons a cs ih => simp [IsClique, ih]
 
-private theorem list_nodup_append {α : Type} {l₁ l₂ : List α}
-    (h₁ : l₁.Nodup) (h₂ : l₂.Nodup) (hdisj : ∀ x ∈ l₁, x ∉ l₂) :
-    (l₁ ++ l₂).Nodup := by
-  induction l₁ with
-  | nil => exact h₂
-  | cons a t ih =>
-    rw [List.cons_append]
-    rw [List.nodup_cons] at h₁ ⊢
-    refine ⟨?_, ih h₁.2 (fun x hx => hdisj x (List.mem_cons_of_mem a hx))⟩
-    intro hmem
-    rw [List.mem_append] at hmem
-    cases hmem with
-    | inl h => exact h₁.1 h
-    | inr h => exact hdisj a List.mem_cons_self h
+theorem cliquesFrom_ge {N : Nat} (I : Fin N → Fin N → Bool) (k : Nat) (hk : N ≤ k) :
+    cliquesFrom I k = [[]] := by
+  rw [cliquesFrom]; simp [Nat.not_lt.mpr hk]
 
-private theorem list_nodup_map {α β : Type} {f : α → β} {l : List α}
-    (hinj : ∀ x ∈ l, ∀ y ∈ l, f x = f y → x = y) (hl : l.Nodup) :
-    (l.map f).Nodup := by
-  induction l with
-  | nil => exact List.nodup_nil
-  | cons a t ih =>
-    rw [List.map_cons, List.nodup_cons]
-    rw [List.nodup_cons] at hl
-    refine ⟨?_, ih (fun x hx y hy hxy =>
-      hinj x (List.mem_cons_of_mem a hx) y (List.mem_cons_of_mem a hy) hxy) hl.2⟩
-    intro hmem
-    rw [List.mem_map] at hmem
-    obtain ⟨y, hy, hfy⟩ := hmem
-    have ha : a = y := hinj a List.mem_cons_self y (List.mem_cons_of_mem a hy) hfy.symm
-    exact hl.1 (ha ▸ hy)
+theorem cliquesFrom_lt {N : Nat} (I : Fin N → Fin N → Bool) (k : Nat) (hk : k < N) :
+    cliquesFrom I k = cliquesFrom I (k+1) ++
+      ((cliquesFrom I (k+1)).filter (fun cs => cs.all (fun b => I ⟨k,hk⟩ b))).map (⟨k,hk⟩ :: ·) := by
+  conv_lhs => rw [cliquesFrom]
+  simp [hk]
 
-private theorem list_nodup_singleton {α : Type} (x : α) : ([x] : List α).Nodup :=
-  List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩
-
-private theorem list_nodup_of_map {α β : Type} (f : α → β) {l : List α} (h : (l.map f).Nodup) :
-    l.Nodup := by
-  induction l with
-  | nil => exact List.nodup_nil
-  | cons a t ih =>
-    rw [List.map_cons, List.nodup_cons] at h
-    exact List.nodup_cons.mpr ⟨fun ha => h.1 (List.mem_map.mpr ⟨a, ha, rfl⟩), ih h.2⟩
-
-private theorem list_nodup_attach {α : Type} {l : List α} (hl : l.Nodup) : l.attach.Nodup := by
-  apply list_nodup_of_map (fun i : {x // x ∈ l} => i.val)
-  have h : l.attach.map (fun i : {x // x ∈ l} => id i.val) = l.map id := List.attach_map_val
-  rw [List.map_id] at h
-  exact h.symm ▸ hl
-
-private theorem list_nodup_filter {α : Type} (p : α → Bool) {l : List α} (hl : l.Nodup) :
-    (l.filter p).Nodup := by
-  induction l with
-  | nil => exact List.nodup_nil
-  | cons a t ih =>
-    rw [List.nodup_cons] at hl
-    simp only [List.filter_cons]
-    cases hp : p a with
-    | false => exact ih hl.2
-    | true =>
-      simp only [↓reduceIte, List.nodup_cons]
-      refine ⟨?_, ih hl.2⟩
-      intro hmem
-      exact hl.1 (List.mem_filter.mp hmem).1
-
-private theorem list_nodup_flatMap {α β : Type} {l : List α} {f : α → List β}
-    (hl : l.Nodup)
-    (hf : ∀ x ∈ l, (f x).Nodup)
-    (hdisj : ∀ x ∈ l, ∀ y ∈ l, x ≠ y → ∀ z ∈ f x, z ∉ f y) :
-    (l.flatMap f).Nodup := by
-  induction l with
-  | nil => exact List.nodup_nil
-  | cons a t ih =>
-    rw [List.nodup_cons] at hl
-    rw [List.flatMap_cons]
-    apply list_nodup_append (hf a List.mem_cons_self)
-    · exact ih hl.2 (fun x hx => hf x (List.mem_cons_of_mem a hx))
-        (fun x hx y hy hne => hdisj x (List.mem_cons_of_mem a hx) y (List.mem_cons_of_mem a hy) hne)
-    · intro z hz hmem
-      rw [List.mem_flatMap] at hmem
-      obtain ⟨y, hy, hzy⟩ := hmem
-      have hne : a ≠ y := fun h => hl.1 (h ▸ hy)
-      exact hdisj a List.mem_cons_self y (List.mem_cons_of_mem a hy) hne z hz hzy
-
-private theorem list_nodup_range (n : Nat) : (List.range n).Nodup := by
-  induction n with
-  | zero => exact List.nodup_nil
-  | succ n ih =>
-    rw [List.range_succ]
-    apply list_nodup_append ih (list_nodup_singleton n)
-    intro x hx hmem
-    rw [List.mem_singleton] at hmem
-    rw [List.mem_range] at hx
-    omega
-
-private theorem mem_cliquesFrom_iff {N : Nat} (I : Fin N → Fin N → Bool) (k : Nat)
-    (c : List (Fin N)) :
-    c ∈ cliquesFrom I k ↔ IsClique I c ∧ ∀ x ∈ c, k ≤ x.val := by
-  induction hlen : N - k generalizing k c with
+theorem mem_cliquesFrom {N : Nat} (I : Fin N → Fin N → Bool) : ∀ (d k : Nat), N - k = d →
+    ∀ c, c ∈ cliquesFrom I k ↔ IsClique I c ∧ ∀ b ∈ c, k ≤ b.val := by
+  intro d
+  induction d with
   | zero =>
-    have hge : ¬ (k < N) := by omega
-    rw [cliquesFrom, dif_neg hge, List.mem_singleton]
-    constructor
-    · intro hc; subst hc; exact ⟨trivial, fun _ hx => nomatch hx⟩
-    · rintro ⟨_, hbound⟩
-      cases c with
-      | nil => rfl
-      | cons a _ =>
-        have ha := hbound a List.mem_cons_self
-        omega
-  | succ d ih =>
-    have hk : k < N := by omega
-    rw [cliquesFrom, dif_pos hk]
-    simp only [List.mem_append, List.mem_map, List.mem_filter, List.all_eq_true]
+    intro k hk c
+    rw [cliquesFrom_ge I k (by omega)]
     constructor
     · intro h
-      cases h with
-      | inl hrest =>
-        have hr := (ih (k + 1) c (by omega)).mp hrest
-        exact ⟨hr.1, fun x hx => Nat.le_of_succ_le (hr.2 x hx)⟩
-      | inr hcons =>
-        obtain ⟨cs, ⟨hcs_mem, hcs_I⟩, rfl⟩ := hcons
-        have hr := (ih (k + 1) cs (by omega)).mp hcs_mem
-        refine ⟨⟨fun b hb => ⟨hr.2 b hb, hcs_I b hb⟩, hr.1⟩, ?_⟩
-        intro x hx
-        cases hx with
-        | head => exact Nat.le_refl k
-        | tail _ hxt => exact Nat.le_of_succ_le (hr.2 x hxt)
-    · rintro ⟨hclique, hbound⟩
+      simp at h
+      subst h
+      simp [IsClique]
+    · rintro ⟨-, h⟩
       cases c with
-      | nil =>
-        left
-        exact (ih (k + 1) [] (by omega)).mpr ⟨trivial, fun _ hx => nomatch hx⟩
-      | cons a cs =>
-        have ha : k ≤ a.val := hbound a List.mem_cons_self
-        by_cases hak : a.val = k
-        · right
-          have ha_eq : a = ⟨k, hk⟩ := Fin.ext hak
-          refine ⟨cs, ⟨?_, ?_⟩, by rw [ha_eq]⟩
-          · exact (ih (k + 1) cs (by omega)).mpr ⟨hclique.2, fun b hb => by
-              have hlt := (hclique.1 b hb).1
-              omega⟩
-          · intro b hb
-            rw [← ha_eq]
-            exact (hclique.1 b hb).2
-        · left
-          refine (ih (k + 1) (a :: cs) (by omega)).mpr ⟨hclique, ?_⟩
-          intro x hx
-          cases hx with
-          | head => omega
-          | tail _ hxt =>
-            have hlt := (hclique.1 x hxt).1
-            omega
-
-private theorem cliquesFrom_nodup {N : Nat} (I : Fin N → Fin N → Bool) (k : Nat) :
-    (cliquesFrom I k).Nodup := by
-  induction hlen : N - k generalizing k with
-  | zero =>
-    have hge : ¬ (k < N) := by omega
-    rw [cliquesFrom, dif_neg hge]
-    exact list_nodup_singleton []
+      | nil => simp
+      | cons b cs =>
+        have := h b (by simp)
+        have := b.isLt
+        omega
   | succ d ih =>
-    have hk : k < N := by omega
-    rw [cliquesFrom, dif_pos hk]
-    have hrest : (cliquesFrom I (k + 1)).Nodup := ih (k + 1) (by omega)
-    apply list_nodup_append hrest
-    · apply list_nodup_map (fun x _ y _ hxy => List.cons.inj hxy |>.2)
-      exact list_nodup_filter _ hrest
-    · intro c hc hmem
-      rw [List.mem_map] at hmem
-      obtain ⟨cs, _, rfl⟩ := hmem
-      have hge := ((mem_cliquesFrom_iff I (k + 1) (⟨k, hk⟩ :: cs)).mp hc).2 ⟨k, hk⟩ List.mem_cons_self
-      dsimp only at hge
-      omega
-
-private theorem allCliques_nodup {N : Nat} (I : Fin N → Fin N → Bool) :
-    (allCliques I).Nodup :=
-  cliquesFrom_nodup I 0
-
-private theorem mem_allCliques_iff {N : Nat} (I : Fin N → Fin N → Bool) (c : List (Fin N)) :
-    c ∈ allCliques I ↔ IsClique I c := by
-  rw [allCliques, mem_cliquesFrom_iff]
-  exact ⟨fun h => h.1, fun h => ⟨h, fun _ _ => Nat.zero_le _⟩⟩
-
-private theorem cliquesOfSize_nodup {N : Nat} (I : Fin N → Fin N → Bool) (s : Nat) :
-    (cliquesOfSize I s).Nodup :=
-  list_nodup_filter _ (allCliques_nodup I)
-
-private theorem mem_cliquesOfSize_iff {N : Nat} (I : Fin N → Fin N → Bool) (s : Nat)
-    (c : List (Fin N)) :
-    c ∈ cliquesOfSize I s ↔ IsClique I c ∧ c.length = s := by
-  simp only [cliquesOfSize, List.mem_filter, mem_allCliques_iff, beq_iff_eq]
-
-private theorem isBlockedBool_iff {N : Nat} (I : Fin N → Fin N → Bool) (C₁ C₂ : List (Fin N)) :
-    isBlockedBool I C₁ C₂ = true ↔ IsBlocked I C₁ C₂ := by
-  simp only [isBlockedBool, List.all_eq_true, List.any_eq_true, Bool.not_eq_true', IsBlocked]
-
-/-! ## 2. Cartier–Foata Normal Form Algorithm & Bijection with `Trace I` -/
-
-/-- Insert a letter into a strictly sorted list (maintaining strict order if not present). -/
-private def insertSorted {N : Nat} (a : Fin N) : List (Fin N) → List (Fin N)
-  | [] => [a]
-  | x :: xs => if a.val < x.val then a :: x :: xs else x :: insertSorted a xs
-
-private theorem mem_insertSorted {N : Nat} (a x : Fin N) (xs : List (Fin N)) :
-    x ∈ insertSorted a xs ↔ x = a ∨ x ∈ xs := by
-  induction xs with
-  | nil => simp only [insertSorted, List.mem_singleton, List.not_mem_nil, or_false]
-  | cons y ys ih =>
-    simp only [insertSorted]
-    by_cases h : a.val < y.val
-    · rw [if_pos h]
-      simp only [List.mem_cons]
-    · rw [if_neg h]
-      simp only [List.mem_cons, ih]
-      exact ⟨fun h1 => h1.elim (fun h2 => Or.inr (Or.inl h2)) (fun h2 => h2.elim Or.inl (fun h3 => Or.inr (Or.inr h3))),
-             fun h1 => h1.elim (fun h2 => Or.inr (Or.inl h2)) (fun h2 => h2.elim Or.inl (fun h3 => Or.inr (Or.inr h3)))⟩
-
-private theorem length_insertSorted {N : Nat} (a : Fin N) (xs : List (Fin N)) :
-    (insertSorted a xs).length = xs.length + 1 := by
-  induction xs with
-  | nil => rfl
-  | cons y ys ih =>
-    simp only [insertSorted]
-    by_cases h : a.val < y.val
-    · rw [if_pos h]; rfl
-    · rw [if_neg h, List.length_cons, ih, List.length_cons]
-
-private theorem insertSorted_isClique {N : Nat} {I : Fin N → Fin N → Bool} (hI : IsIndep I)
-    {a : Fin N} {C : List (Fin N)} (hC : IsClique I C) (hcomm : ∀ b ∈ C, I a b = true) :
-    IsClique I (insertSorted a C) := by
-  induction C with
-  | nil => simp only [insertSorted, IsClique]; exact ⟨(fun _ hx => nomatch hx), trivial⟩
-  | cons x xs ih =>
-    simp only [insertSorted]
-    by_cases hlt : a.val < x.val
-    · rw [if_pos hlt]
-      refine ⟨?_, hC⟩
-      intro b hb
-      cases hb with
-      | head => exact ⟨hlt, hcomm x List.mem_cons_self⟩
-      | tail _ hbx =>
-        exact ⟨Nat.lt_trans hlt (hC.1 b hbx).1, hcomm b (List.mem_cons_of_mem x hbx)⟩
-    · rw [if_neg hlt]
-      have hne : a.val ≠ x.val := by
-        intro heq
-        have hax : a = x := Fin.ext heq
-        have h1 := hcomm x List.mem_cons_self
-        rw [hax, hI.1 x] at h1
-        exact Bool.noConfusion h1
-      have hxlt : x.val < a.val := by omega
-      refine ⟨?_, ih hC.2 (fun b hb => hcomm b (List.mem_cons_of_mem x hb))⟩
-      intro b hb
-      rw [mem_insertSorted] at hb
-      cases hb with
-      | inl hba =>
-        subst hba
-        exact ⟨hxlt, by rw [hI.2]; exact hcomm x List.mem_cons_self⟩
-      | inr hbxs => exact hC.1 b hbxs
-
-private theorem insertSorted_comm {N : Nat} {a b : Fin N} (hne : a ≠ b) (C : List (Fin N)) :
-    insertSorted a (insertSorted b C) = insertSorted b (insertSorted a C) := by
-  have hval : a.val ≠ b.val := fun h => hne (Fin.ext h)
-  induction C with
-  | nil =>
-    simp only [insertSorted]
-    by_cases h : a.val < b.val
-    · have h2 : ¬ (b.val < a.val) := by omega
-      rw [if_pos h, if_neg h2]
-    · have h2 : b.val < a.val := by omega
-      rw [if_neg h, if_pos h2]
-  | cons x xs ih =>
-    simp only [insertSorted]
-    by_cases hax : a.val < x.val <;> by_cases hbx : b.val < x.val
-    · rw [if_pos hbx, if_pos hax]
-      simp only [insertSorted]
-      by_cases hab : a.val < b.val
-      · have hba : ¬ (b.val < a.val) := by omega
-        rw [if_pos hab, if_neg hba, if_pos hbx]
-      · have hba : b.val < a.val := by omega
-        rw [if_neg hab, if_pos hba, if_pos hax]
-    · rw [if_neg hbx, if_pos hax]
-      simp only [insertSorted, if_pos hax]
-      have hba : ¬ (b.val < a.val) := by omega
-      rw [if_neg hba, if_neg hbx]
-    · rw [if_pos hbx, if_neg hax]
-      simp only [insertSorted, if_pos hbx]
-      have hab : ¬ (a.val < b.val) := by omega
-      rw [if_neg hab, if_neg hax]
-    · rw [if_neg hbx, if_neg hax]
-      simp only [insertSorted, if_neg hax, if_neg hbx, ih]
-
-private theorem trace_swap_right {N : Nat} {I : Fin N → Fin N → Bool}
-    (u : List (Fin N)) (a : Fin N) (hcomm : ∀ x ∈ u, I x a = true) :
-    Quot.mk (TraceStep I) (u ++ [a]) = Quot.mk (TraceStep I) (a :: u) := by
-  induction u with
-  | nil => rfl
-  | cons x xs ih =>
-    have hxs : Quot.mk (TraceStep I) (xs ++ [a]) = Quot.mk (TraceStep I) (a :: xs) :=
-      ih (fun y hy => hcomm y (List.mem_cons_of_mem x hy))
-    have h1 : Quot.mk (TraceStep I) (x :: (xs ++ [a])) = Quot.mk (TraceStep I) (x :: a :: xs) := by
-      have hlift : ∀ v₁ v₂ : List (Fin N),
-          Quot.mk (TraceStep I) v₁ = Quot.mk (TraceStep I) v₂ →
-          Quot.mk (TraceStep I) (x :: v₁) = Quot.mk (TraceStep I) (x :: v₂) := by
-        intro v₁ v₂ hv
-        let f : Trace I → Trace I :=
-          Quot.lift (fun v => Quot.mk (TraceStep I) (x :: v)) (by
-            intro w₁ w₂ hw
-            cases hw with
-            | swap p q c d hcd =>
-              exact Quot.sound (TraceStep.swap (x :: p) q c d hcd))
-        exact congrArg f hv
-      exact hlift _ _ hxs
-    calc Quot.mk (TraceStep I) ((x :: xs) ++ [a])
-        = Quot.mk (TraceStep I) (x :: (xs ++ [a])) := rfl
-      _ = Quot.mk (TraceStep I) (x :: a :: xs) := h1
-      _ = Quot.mk (TraceStep I) (a :: x :: xs) :=
-          Quot.sound (TraceStep.swap [] xs x a (hcomm x List.mem_cons_self))
-
-private theorem trace_append_congr {N : Nat} {I : Fin N → Fin N → Bool}
-    {u₁ u₂ v₁ v₂ : List (Fin N)}
-    (hu : Quot.mk (TraceStep I) u₁ = Quot.mk (TraceStep I) u₂)
-    (hv : Quot.mk (TraceStep I) v₁ = Quot.mk (TraceStep I) v₂) :
-    Quot.mk (TraceStep I) (u₁ ++ v₁) = Quot.mk (TraceStep I) (u₂ ++ v₂) := by
-  have h1 : Quot.mk (TraceStep I) (u₁ ++ v₁) = Quot.mk (TraceStep I) (u₂ ++ v₁) := by
-    let f : Trace I → Trace I :=
-      Quot.lift (fun u => Quot.mk (TraceStep I) (u ++ v₁)) (by
-        intro a b hab
-        cases hab with
-        | swap p q c d hcd =>
-          have h := TraceStep.swap p (q ++ v₁) c d hcd
-          simp only [List.append_assoc, List.cons_append] at h ⊢
-          exact Quot.sound h)
-    exact congrArg f hu
-  have h2 : Quot.mk (TraceStep I) (u₂ ++ v₁) = Quot.mk (TraceStep I) (u₂ ++ v₂) := by
-    let g : Trace I → Trace I :=
-      Quot.lift (fun v => Quot.mk (TraceStep I) (u₂ ++ v)) (by
-        intro a b hab
-        cases hab with
-        | swap p q c d hcd =>
-          have h := TraceStep.swap (u₂ ++ p) q c d hcd
-          simp only [List.append_assoc] at h ⊢
-          exact Quot.sound h)
-    exact congrArg g hv
-  exact h1.trans h2
-
-private theorem trace_insertSorted {N : Nat} {I : Fin N → Fin N → Bool}
-    (a : Fin N) (C : List (Fin N)) (hcomm : ∀ x ∈ C, I x a = true) :
-    Quot.mk (TraceStep I) (insertSorted a C) = Quot.mk (TraceStep I) (C ++ [a]) := by
-  induction C with
-  | nil => rfl
-  | cons x xs ih =>
-    simp only [insertSorted]
-    by_cases hlt : a.val < x.val
-    · rw [if_pos hlt]
-      exact (trace_swap_right (x :: xs) a hcomm).symm
-    · rw [if_neg hlt]
-      have hxs := ih (fun y hy => hcomm y (List.mem_cons_of_mem x hy))
-      exact trace_append_congr (u₁ := [x]) (u₂ := [x]) rfl hxs
-
-/-- Helper for right-appending a letter `a` to a Foata normal form:
-returns `(true, ws')` if `a` was blocked and placed inside `ws'`, or `(false, ws)` if `a`
-commuted with every letter in `ws`. -/
-private def foataSnocAux {N : Nat} (I : Fin N → Fin N → Bool) (a : Fin N) :
-    List (List (Fin N)) → Bool × List (List (Fin N))
-  | [] => (false, [])
-  | C :: rest =>
-    let r := foataSnocAux I a rest
-    if r.1 then
-      (true, C :: r.2)
-    else if C.all (fun x => I x a) then
-      (false, C :: rest)
-    else
-      match rest with
-      | [] => (true, [C, [a]])
-      | D :: rest₂ => (true, C :: insertSorted a D :: rest₂)
-
-/-- Right-append a single letter `a` to a Foata normal form. -/
-private def foataSnoc {N : Nat} (I : Fin N → Fin N → Bool)
-    (ws : List (List (Fin N))) (a : Fin N) : List (List (Fin N)) :=
-  let r := foataSnocAux I a ws
-  if r.1 then r.2
-  else
-    match ws with
-    | [] => [[a]]
-    | C :: rest => insertSorted a C :: rest
-
-/-- Compute the Cartier–Foata normal form of any word `w : List (Fin N)`. -/
-private def toFoataList {N : Nat} (I : Fin N → Fin N → Bool) (w : List (Fin N)) :
-    List (List (Fin N)) :=
-  w.foldl (foataSnoc I) []
-
-private theorem foataSnocAux_false_iff {N : Nat} (I : Fin N → Fin N → Bool) (a : Fin N)
-    (ws : List (List (Fin N))) :
-    (foataSnocAux I a ws).1 = false ↔ ∀ C ∈ ws, ∀ x ∈ C, I x a = true := by
-  induction ws with
-  | nil =>
-    simp only [foataSnocAux, List.not_mem_nil, false_implies, implies_true]
-  | cons C rest ih =>
-    simp only [foataSnocAux]
-    cases hr : (foataSnocAux I a rest).1 with
-    | true =>
-      simp only [↓reduceIte, Bool.true_eq_false, false_iff]
-      intro hall
-      have hfalse := ih.mpr (fun D hD => hall D (List.mem_cons_of_mem C hD))
-      rw [hfalse] at hr
-      exact Bool.noConfusion hr
-    | false =>
-      simp only [Bool.false_eq_true, ↓reduceIte]
-      have hrest := ih.mp hr
-      cases hC : C.all (fun x => I x a) with
-      | true =>
-        simp only [↓reduceIte, true_iff]
-        rw [List.all_eq_true] at hC
-        intro D hD
-        cases hD with
-        | head => exact hC
-        | tail _ hD' => exact hrest D hD'
-      | false =>
-        simp only [Bool.false_eq_true, ↓reduceIte]
-        have hfalse_out : (match rest with | [] => (true, [C, [a]]) | D :: rest₂ => (true, C :: insertSorted a D :: rest₂)).1 = true := by
-          cases rest <;> rfl
-        rw [hfalse_out]
-        simp only [Bool.true_eq_false, false_iff]
-        intro hall
-        have hCt : C.all (fun x => I x a) = true := List.all_eq_true.mpr (hall C List.mem_cons_self)
-        rw [hCt] at hC
-        exact Bool.noConfusion hC
-
-private theorem foataSnocAux_true_props {N : Nat} {I : Fin N → Fin N → Bool} (hI : IsIndep I)
-    (a : Fin N) (ws : List (List (Fin N))) (hws : IsFoataWord I ws)
-    (htrue : (foataSnocAux I a ws).1 = true) :
-    IsFoataWord I (foataSnocAux I a ws).2 ∧
-    (foataSnocAux I a ws).2.flatten.length = ws.flatten.length + 1 ∧
-    Quot.mk (TraceStep I) (foataSnocAux I a ws).2.flatten = Quot.mk (TraceStep I) (ws.flatten ++ [a]) ∧
-    (∀ C₀ rest₀, ws = C₀ :: rest₀ → ∃ rest', (foataSnocAux I a ws).2 = C₀ :: rest') := by
-  induction ws with
-  | nil =>
-    simp only [foataSnocAux] at htrue
-    exact Bool.noConfusion htrue
-  | cons C rest ih =>
-    simp only [foataSnocAux] at htrue ⊢
-    cases hr : (foataSnocAux I a rest).1 with
-    | true =>
-      rw [hr] at htrue
-      simp only [↓reduceIte]
-      have hrest_fw : IsFoataWord I rest := by
-        cases rest with
-        | nil => trivial
-        | cons _ _ => exact hws.2.2.2
-      obtain ⟨hfw', hlen', htr', hhead'⟩ := ih hrest_fw hr
-      refine ⟨?_, ?_, ?_, fun C₀ rest₀ heq => ?_⟩
-      · cases rest with
-        | nil =>
-          simp only [foataSnocAux] at hr
-          exact Bool.noConfusion hr
-        | cons D rest₂ =>
-          obtain ⟨rest'', hrest''⟩ := hhead' D rest₂ rfl
-          rw [hrest''] at hfw' ⊢
-          exact ⟨hws.1, hws.2.1, hws.2.2.1, hfw'⟩
-      · simp only [List.flatten_cons, List.length_append, hlen', Nat.add_assoc]
-      · simp only [List.flatten_cons, List.append_assoc]
-        exact trace_append_congr rfl htr'
-      · cases heq
-        exact ⟨(foataSnocAux I a rest).2, rfl⟩
-    | false =>
-      rw [hr] at htrue
-      simp only [Bool.false_eq_true, ↓reduceIte] at htrue ⊢
-      have hrest_comm := (foataSnocAux_false_iff I a rest).mp hr
-      cases hC : C.all (fun x => I x a) with
-      | true =>
-        rw [hC] at htrue
-        simp only [↓reduceIte] at htrue
-        exact Bool.noConfusion htrue
-      | false =>
-        simp only [Bool.false_eq_true, ↓reduceIte]
-        have hC_blocks_a : ∃ x ∈ C, I x a = false := by
-          by_cases hex : ∃ x ∈ C, I x a = false
-          · exact hex
-          · exfalso
-            have hall : C.all (fun x => I x a) = true := by
-              rw [List.all_eq_true]
-              intro x hx
-              cases hix : I x a with
-              | true => rfl
-              | false => exact False.elim (hex ⟨x, hx, hix⟩)
-            rw [hall] at hC
-            exact Bool.noConfusion hC
-        cases rest with
-        | nil =>
-          refine ⟨?_, ?_, ?_, fun C₀ rest₀ heq => by cases heq; exact ⟨[[a]], rfl⟩⟩
-          · simp only [IsFoataWord, IsClique]
-            refine ⟨hws.1, hws.2, ?_, ⟨List.cons_ne_nil a [], ⟨(fun _ hx => nomatch hx), trivial⟩⟩⟩
-            intro b hb
-            rw [List.mem_singleton] at hb
-            subst hb
-            exact hC_blocks_a
-          · simp only [List.flatten_cons, List.flatten_nil, List.append_nil, List.length_append,
-              List.length_singleton]
-          · simp only [List.flatten_cons, List.flatten_nil, List.append_nil]
-        | cons D rest₂ =>
-          have hD_comm : ∀ x ∈ D, I x a = true := hrest_comm D List.mem_cons_self
-          have hDa_comm : ∀ x ∈ D, I a x = true := fun x hx => by rw [hI.2]; exact hD_comm x hx
-          have hD_clq : IsClique I D := by
-            cases rest₂ with
-            | nil => exact hws.2.2.2.2
-            | cons _ _ => exact hws.2.2.2.2.1
-          have hDa_clq : IsClique I (insertSorted a D) := insertSorted_isClique hI hD_clq hDa_comm
-          have hDa_ne : insertSorted a D ≠ [] := by
-            intro hnil
-            have hlen := length_insertSorted a D
-            rw [hnil, List.length_nil] at hlen
+    intro k hk c
+    have hkN : k < N := by omega
+    rw [cliquesFrom_lt I k hkN]
+    simp only [List.mem_append, List.mem_map, List.mem_filter, ih (k+1) (by omega)]
+    constructor
+    · rintro (⟨h1, h2⟩ | ⟨cs, ⟨⟨h1, h2⟩, h3⟩, rfl⟩)
+      · exact ⟨h1, fun b hb => by have := h2 b hb; omega⟩
+      · refine ⟨?_, ?_⟩
+        · refine ⟨fun b hb => ⟨?_, ?_⟩, h1⟩
+          · have := h2 b hb
+            show k < b.val
             omega
-          have hC_bl : IsBlocked I C (insertSorted a D) := by
-            intro b hb
-            rw [mem_insertSorted] at hb
-            cases hb with
-            | inl hba => subst hba; exact hC_blocks_a
-            | inr hbD => exact hws.2.2.1 b hbD
-          refine ⟨?_, ?_, ?_, fun C₀ rest₀ heq => by cases heq; exact ⟨insertSorted a D :: rest₂, rfl⟩⟩
-          · refine ⟨hws.1, hws.2.1, hC_bl, ?_⟩
-            cases rest₂ with
-            | nil => exact ⟨hDa_ne, hDa_clq⟩
-            | cons E rest₃ =>
-              refine ⟨hDa_ne, hDa_clq, ?_, hws.2.2.2.2.2.2⟩
-              intro b hb
-              obtain ⟨x, hxD, hxb⟩ := hws.2.2.2.2.2.1 b hb
-              exact ⟨x, (mem_insertSorted a x D).mpr (Or.inr hxD), hxb⟩
-          · simp only [List.flatten_cons, List.length_append, length_insertSorted]
-            omega
-          · simp only [List.flatten_cons, List.append_assoc]
-            apply trace_append_congr rfl
-            have hswap_rest2 : Quot.mk (TraceStep I) (rest₂.flatten ++ [a]) =
-                Quot.mk (TraceStep I) (a :: rest₂.flatten) := by
-              apply trace_swap_right
-              intro x hx
-              rw [List.mem_flatten] at hx
-              obtain ⟨E, hE, hxE⟩ := hx
-              exact hrest_comm E (List.mem_cons_of_mem D hE) x hxE
-            calc Quot.mk (TraceStep I) (insertSorted a D ++ rest₂.flatten)
-                = Quot.mk (TraceStep I) ((D ++ [a]) ++ rest₂.flatten) :=
-                    trace_append_congr (trace_insertSorted a D hD_comm) rfl
-              _ = Quot.mk (TraceStep I) (D ++ (a :: rest₂.flatten)) := by
-                    simp only [List.append_assoc, List.singleton_append]
-              _ = Quot.mk (TraceStep I) (D ++ (rest₂.flatten ++ [a])) :=
-                    trace_append_congr rfl hswap_rest2.symm
-
-private theorem foataSnoc_props {N : Nat} {I : Fin N → Fin N → Bool} (hI : IsIndep I)
-    (ws : List (List (Fin N))) (a : Fin N) (hws : IsFoataWord I ws) :
-    IsFoataWord I (foataSnoc I ws a) ∧
-    (foataSnoc I ws a).flatten.length = ws.flatten.length + 1 ∧
-    Quot.mk (TraceStep I) (foataSnoc I ws a).flatten = Quot.mk (TraceStep I) (ws.flatten ++ [a]) := by
-  simp only [foataSnoc]
-  cases hr : (foataSnocAux I a ws).1 with
-  | true =>
-    simp only [↓reduceIte]
-    have h := foataSnocAux_true_props hI a ws hws hr
-    exact ⟨h.1, h.2.1, h.2.2.1⟩
-  | false =>
-    simp only [Bool.false_eq_true, ↓reduceIte]
-    have hall := (foataSnocAux_false_iff I a ws).mp hr
-    cases ws with
-    | nil =>
-      simp only [IsFoataWord, IsClique]
-      exact ⟨⟨List.cons_ne_nil a [], ⟨(fun _ hx => nomatch hx), trivial⟩⟩, rfl, rfl⟩
-    | cons C rest =>
-      have hC_comm : ∀ x ∈ C, I x a = true := hall C List.mem_cons_self
-      have hCa_comm : ∀ x ∈ C, I a x = true := fun x hx => by rw [hI.2]; exact hC_comm x hx
-      have hC_clq : IsClique I C := by
-        cases rest with
-        | nil => exact hws.2
-        | cons _ _ => exact hws.2.1
-      have hCa_clq : IsClique I (insertSorted a C) := insertSorted_isClique hI hC_clq hCa_comm
-      have hCa_ne : insertSorted a C ≠ [] := by
-        intro hnil
-        have hlen := length_insertSorted a C
-        rw [hnil, List.length_nil] at hlen
-        omega
-      refine ⟨?_, ?_, ?_⟩
-      · cases rest with
-        | nil => exact ⟨hCa_ne, hCa_clq⟩
-        | cons D rest₂ =>
-          refine ⟨hCa_ne, hCa_clq, ?_, hws.2.2.2⟩
-          intro b hb
-          obtain ⟨x, hxC, hxb⟩ := hws.2.2.1 b hb
-          exact ⟨x, (mem_insertSorted a x C).mpr (Or.inr hxC), hxb⟩
-      · simp only [List.flatten_cons, List.length_append, length_insertSorted]
-        omega
-      · simp only [List.flatten_cons, List.append_assoc]
-        have hswap_rest : Quot.mk (TraceStep I) (rest.flatten ++ [a]) =
-            Quot.mk (TraceStep I) (a :: rest.flatten) := by
-          apply trace_swap_right
+          · simp only [List.all_eq_true] at h3
+            exact h3 b hb
+        · intro b hb
+          simp only [List.mem_cons] at hb
+          rcases hb with rfl | hb
+          · exact le_refl _
+          · have := h2 b hb; omega
+    · rintro ⟨h1, h2⟩
+      cases c with
+      | nil => left; exact ⟨h1, by simp⟩
+      | cons b cs =>
+        have hb := h2 b (by simp)
+        obtain ⟨h1a, h1b⟩ := h1
+        by_cases hbk : b.val = k
+        · right
+          have hbe : b = ⟨k, hkN⟩ := Fin.ext hbk
+          refine ⟨cs, ⟨⟨h1b, fun x hx => ?_⟩, ?_⟩, by rw [hbe]⟩
+          · have := (h1a x hx).1; omega
+          · simp only [List.all_eq_true]
+            intro x hx
+            rw [← hbe]; exact (h1a x hx).2
+        · left
+          refine ⟨⟨h1a, h1b⟩, ?_⟩
           intro x hx
-          rw [List.mem_flatten] at hx
-          obtain ⟨E, hE, hxE⟩ := hx
-          exact hall E (List.mem_cons_of_mem C hE) x hxE
-        calc Quot.mk (TraceStep I) (insertSorted a C ++ rest.flatten)
-            = Quot.mk (TraceStep I) ((C ++ [a]) ++ rest.flatten) :=
-                trace_append_congr (trace_insertSorted a C hC_comm) rfl
-          _ = Quot.mk (TraceStep I) (C ++ (a :: rest.flatten)) := by
-                simp only [List.append_assoc, List.singleton_append]
-          _ = Quot.mk (TraceStep I) (C ++ (rest.flatten ++ [a])) :=
-                trace_append_congr rfl hswap_rest.symm
+          simp only [List.mem_cons] at hx
+          rcases hx with rfl | hx
+          · omega
+          · have := (h1a x hx).1; omega
 
-private theorem list_all_insertSorted {N : Nat} {I : Fin N → Fin N → Bool}
-    {a b : Fin N} (hab : I a b = true) (C : List (Fin N)) :
-    (insertSorted a C).all (fun x => I x b) = C.all (fun x => I x b) := by
-  cases h : C.all (fun x => I x b) with
-  | true =>
-    rw [List.all_eq_true] at h ⊢
-    intro x hx
-    rw [mem_insertSorted] at hx
-    cases hx with
-    | inl hxa => subst hxa; exact hab
-    | inr hxC => exact h x hxC
-  | false =>
-    cases h2 : (insertSorted a C).all (fun x => I x b) with
-    | false => rfl
-    | true =>
-      rw [List.all_eq_true] at h2
-      have h1 : C.all (fun x => I x b) = true := by
-        rw [List.all_eq_true]
-        intro x hx
-        exact h2 x ((mem_insertSorted a x C).mpr (Or.inr hx))
-      rw [h1] at h
-      exact Bool.noConfusion h
+theorem nodup_cliquesFrom {N : Nat} (I : Fin N → Fin N → Bool) : ∀ (d k : Nat), N - k = d →
+    (cliquesFrom I k).Nodup := by
+  intro d
+  induction d with
+  | zero =>
+    intro k hk
+    rw [cliquesFrom_ge I k (by omega)]
+    simp
+  | succ d ih =>
+    intro k hk
+    have hkN : k < N := by omega
+    rw [cliquesFrom_lt I k hkN]
+    have hr := ih (k+1) (by omega)
+    rw [List.nodup_append]
+    refine ⟨hr, ?_, ?_⟩
+    · apply List.Nodup.map
+      · intro x y hxy
+        simpa using hxy
+      · exact hr.filter _
+    · intro x hx y hy hxy
+      subst hxy
+      simp only [List.mem_map, List.mem_filter] at hy
+      obtain ⟨cs, -, rfl⟩ := hy
+      have := ((mem_cliquesFrom I d (k+1) (by omega) _).1 hx).2 ⟨k, hkN⟩ (by simp)
+      simp at this
 
-private theorem foataSnocAux_mem_letters {N : Nat} (I : Fin N → Fin N → Bool) (a : Fin N)
-    (ws : List (List (Fin N))) (ht : (foataSnocAux I a ws).1 = true) :
-    ∀ E ∈ (foataSnocAux I a ws).2, ∀ x ∈ E, x = a ∨ ∃ F ∈ ws, x ∈ F := by
+theorem mem_allCliques {N : Nat} (I : Fin N → Fin N → Bool) (c : List (Fin N)) :
+    c ∈ allCliques I ↔ IsClique I c := by
+  unfold allCliques
+  rw [mem_cliquesFrom I (N - 0) 0 rfl]
+  simp
+
+theorem nodup_allCliques {N : Nat} (I : Fin N → Fin N → Bool) : (allCliques I).Nodup :=
+  nodup_cliquesFrom I (N - 0) 0 rfl
+
+theorem mem_cliquesOfSize {N : Nat} (I : Fin N → Fin N → Bool) (s : Nat) (c : List (Fin N)) :
+    c ∈ cliquesOfSize I s ↔ IsClique I c ∧ c.length = s := by
+  unfold cliquesOfSize
+  simp [mem_allCliques]
+
+theorem nodup_cliquesOfSize {N : Nat} (I : Fin N → Fin N → Bool) (s : Nat) :
+    (cliquesOfSize I s).Nodup := (nodup_allCliques I).filter _
+
+end OMA.W2663
+namespace OMA.W2663
+open OMA.S_mo_462618
+
+def ins {N : Nat} (a : Fin N) : List (Fin N) → List (Fin N)
+  | [] => [a]
+  | x :: l => if a.val < x.val then a :: x :: l else x :: ins a l
+
+def blkB {N : Nat} (I : Fin N → Fin N → Bool) (a : Fin N) (ws : List (List (Fin N))) : Bool :=
+  ws.any (fun C => C.any (fun c => !(I c a)))
+
+def app {N : Nat} (I : Fin N → Fin N → Bool) (a : Fin N) :
+    List (List (Fin N)) → List (List (Fin N))
+  | [] => [[a]]
+  | C :: rest => if blkB I a (C :: rest) then C :: app I a rest else ins a C :: rest
+
+def nf {N : Nat} (I : Fin N → Fin N → Bool) (w : List (Fin N)) : List (List (Fin N)) :=
+  w.foldl (fun ws a => app I a ws) []
+
+theorem mem_ins {N : Nat} (a x : Fin N) (l : List (Fin N)) : x ∈ ins a l ↔ x = a ∨ x ∈ l := by
+  induction l with
+  | nil => simp [ins]
+  | cons y l ih =>
+    simp only [ins]
+    split_ifs
+    · simp
+    · simp [ih]; tauto
+
+theorem blkB_iff {N : Nat} (I : Fin N → Fin N → Bool) (a : Fin N) (ws : List (List (Fin N))) :
+    blkB I a ws = true ↔ ∃ c ∈ ws.flatten, I c a = false := by
+  unfold blkB
+  simp only [List.any_eq_true, List.mem_flatten, Bool.not_eq_true']
+  constructor
+  · rintro ⟨C, hC, c, hc, h⟩; exact ⟨c, ⟨C, hC, hc⟩, h⟩
+  · rintro ⟨c, ⟨C, hC, hc⟩, h⟩; exact ⟨C, hC, c, hc, h⟩
+
+theorem blkB_false {N : Nat} (I : Fin N → Fin N → Bool) (a : Fin N) (ws : List (List (Fin N)))
+    (h : ¬ blkB I a ws = true) : ∀ c ∈ ws.flatten, I c a = true := by
+  intro c hc
+  by_contra h2
+  exact h ((blkB_iff I a ws).2 ⟨c, hc, by simpa using h2⟩)
+
+theorem mem_flatten_app {N : Nat} (I : Fin N → Fin N → Bool) (a x : Fin N)
+    (ws : List (List (Fin N))) : x ∈ (app I a ws).flatten ↔ x = a ∨ x ∈ ws.flatten := by
   induction ws with
-  | nil => simp only [foataSnocAux] at ht; exact Bool.noConfusion ht
-  | cons F r ihr =>
-    simp only [foataSnocAux] at ht ⊢
-    cases hra : (foataSnocAux I a r).1 with
-    | true =>
-      simp only [↓reduceIte]
-      intro E hE x hx
-      cases hE with
-      | head => exact Or.inr ⟨F, List.mem_cons_self, hx⟩
-      | tail _ hEr =>
-        cases ihr hra E hEr x hx with
-        | inl hxa => exact Or.inl hxa
-        | inr h => obtain ⟨G, hG, hxG⟩ := h; exact Or.inr ⟨G, List.mem_cons_of_mem F hG, hxG⟩
-    | false =>
-      rw [hra] at ht; simp only [Bool.false_eq_true, ↓reduceIte] at ht ⊢
-      cases hFa : F.all (fun x => I x a) with
-      | true => rw [hFa] at ht; simp only [↓reduceIte] at ht; exact Bool.noConfusion ht
-      | false =>
-        simp only [Bool.false_eq_true, ↓reduceIte]
-        cases r with
-        | nil =>
-          intro E hE x hx
-          cases hE with
-          | head => exact Or.inr ⟨F, List.mem_cons_self, hx⟩
-          | tail _ hE2 =>
-            cases hE2 with
-            | head =>
-              cases hx with
-              | head => exact Or.inl rfl
-              | tail _ hx' => exact nomatch hx'
-            | tail _ hE3 => exact nomatch hE3
-        | cons G r2 =>
-          intro E hE x hx
-          cases hE with
-          | head => exact Or.inr ⟨F, List.mem_cons_self, hx⟩
-          | tail _ hE2 =>
-            cases hE2 with
-            | head =>
-              rw [mem_insertSorted] at hx
-              cases hx with
-              | inl hxa => exact Or.inl hxa
-              | inr hxG => exact Or.inr ⟨G, List.mem_cons_of_mem F List.mem_cons_self, hxG⟩
-            | tail _ hE3 => exact Or.inr ⟨E, List.mem_cons_of_mem F (List.mem_cons_of_mem G hE3), hx⟩
+  | nil => simp [app]
+  | cons C rest ih =>
+    simp only [app]
+    split_ifs
+    · simp only [List.flatten_cons, List.mem_append, ih]; tauto
+    · simp only [List.flatten_cons, List.mem_append, mem_ins]; tauto
 
-private theorem foataSnocAux_comm {N : Nat} {I : Fin N → Fin N → Bool} (hI : IsIndep I)
-    {a b : Fin N} (hab : I a b = true) (ws : List (List (Fin N))) :
-    foataSnoc I (foataSnoc I ws a) b = foataSnoc I (foataSnoc I ws b) a := by
-  have hba : I b a = true := by rw [hI.2]; exact hab
-  have hne : a ≠ b := by
-    intro heq; subst heq; rw [hI.1] at hab; exact Bool.noConfusion hab
-  -- Simultaneous structural induction on `ws` tracking `foataSnocAux` for both `a` and `b`
-  have haux : ∀ ws : List (List (Fin N)),
-      ((foataSnocAux I a ws).1 = true → (foataSnocAux I b ws).1 = true →
-        (foataSnocAux I b (foataSnocAux I a ws).2).1 = true ∧
-        (foataSnocAux I a (foataSnocAux I b ws).2).1 = true ∧
-        (foataSnocAux I b (foataSnocAux I a ws).2).2 =
-          (foataSnocAux I a (foataSnocAux I b ws).2).2) ∧
-      ((foataSnocAux I a ws).1 = true → (foataSnocAux I b ws).1 = false →
-        (foataSnocAux I b (foataSnocAux I a ws).2).1 = false) ∧
-      ((foataSnocAux I a ws).1 = false → (foataSnocAux I b ws).1 = true →
-        (foataSnocAux I a (foataSnocAux I b ws).2).1 = false) := by
-    intro ws
-    induction ws with
-    | nil =>
-      refine ⟨fun h => Bool.noConfusion h, fun h => Bool.noConfusion h, fun _ h => Bool.noConfusion h⟩
-    | cons C rest ih =>
-      refine ⟨?_, ?_, ?_⟩
-      · -- Both `a` and `b` blocked in `C :: rest`
-        intro hat hbt
-        simp only [foataSnocAux] at hat hbt ⊢
-        cases hra : (foataSnocAux I a rest).1 <;> cases hrb : (foataSnocAux I b rest).1
-        · -- Neither blocked in `rest`: both blocked at `C`!
-          rw [hra] at hat; rw [hrb] at hbt
-          simp only [Bool.false_eq_true, ↓reduceIte] at hat hbt ⊢
-          cases hCa : C.all (fun x => I x a) with
-          | true => rw [hCa] at hat; simp only [↓reduceIte] at hat; exact Bool.noConfusion hat
-          | false =>
-            cases hCb : C.all (fun x => I x b) with
-            | true => rw [hCb] at hbt; simp only [↓reduceIte] at hbt; exact Bool.noConfusion hbt
-            | false =>
-              simp only [Bool.false_eq_true, ↓reduceIte]
-              cases rest with
-              | nil =>
-                simp only [foataSnocAux, List.all_cons, List.all_nil, Bool.and_true, hab, hba,
-                  Bool.false_eq_true, ↓reduceIte, hCa, hCb, true_and]
-                congr 1; congr 1
-                have h1 : insertSorted b [a] = insertSorted b (insertSorted a []) := rfl
-                have h2 : insertSorted a [b] = insertSorted a (insertSorted b []) := rfl
-                rw [h1, h2, insertSorted_comm hne.symm]
-              | cons D rest₂ =>
-                have hbr_all := (foataSnocAux_false_iff I b (D :: rest₂)).mp hrb
-                have har_all := (foataSnocAux_false_iff I a (D :: rest₂)).mp hra
-                have hbr' : (foataSnocAux I b (insertSorted a D :: rest₂)).1 = false := by
-                  rw [foataSnocAux_false_iff]; intro F hF; cases hF with
-                  | head => intro x hx; rw [mem_insertSorted] at hx; cases hx with
-                    | inl h => subst h; exact hab | inr h => exact hbr_all D List.mem_cons_self x h
-                  | tail _ h => exact hbr_all F (List.mem_cons_of_mem D h)
-                have har' : (foataSnocAux I a (insertSorted b D :: rest₂)).1 = false := by
-                  rw [foataSnocAux_false_iff]; intro F hF; cases hF with
-                  | head => intro x hx; rw [mem_insertSorted] at hx; cases hx with
-                    | inl h => subst h; exact hba | inr h => exact har_all D List.mem_cons_self x h
-                  | tail _ h => exact har_all F (List.mem_cons_of_mem D h)
-                rw [foataSnocAux, foataSnocAux, hbr', har']
-                simp only [Bool.false_eq_true, ↓reduceIte, hCa, hCb, true_and]
-                rw [insertSorted_comm hne.symm]
-        · -- `a` blocked at `C`, `b` blocked in `rest`
-          rw [hra] at hat; rw [hrb] at hbt
-          simp only [Bool.false_eq_true, ↓reduceIte] at hat ⊢
-          cases hCa : C.all (fun x => I x a) with
-          | true => rw [hCa] at hat; simp only [↓reduceIte] at hat; exact Bool.noConfusion hat
-          | false =>
-            simp only [Bool.false_eq_true, ↓reduceIte]
-            have har_after_b : (foataSnocAux I a (foataSnocAux I b rest).2).1 = false :=
-              ih.2.2 hra hrb
-            cases rest with
-            | nil => simp only [foataSnocAux] at hrb; exact Bool.noConfusion hrb
-            | cons D rest₂ =>
-              -- Show `(foataSnocAux I b (insertSorted a D :: rest₂))` has `.1 = true` and same `.2`
-              have hstep : (foataSnocAux I b (insertSorted a D :: rest₂)).1 = true ∧
-                  (foataSnocAux I b (insertSorted a D :: rest₂)).2 =
-                    match (foataSnocAux I b (D :: rest₂)).2 with
-                    | [] => []
-                    | E :: rest₃ => insertSorted a E :: rest₃ := by
-                simp only [foataSnocAux] at hrb ⊢
-                cases hrb2 : (foataSnocAux I b rest₂).1 with
-                | true =>
-                  simp only [↓reduceIte, true_and]
-                | false =>
-                  rw [hrb2] at hrb
-                  simp only [Bool.false_eq_true, ↓reduceIte] at hrb ⊢
-                  rw [list_all_insertSorted hab D]
-                  cases hDb : D.all (fun x => I x b) with
-                  | true => rw [hDb] at hrb; simp only [↓reduceIte] at hrb; exact Bool.noConfusion hrb
-                  | false =>
-                    simp only [Bool.false_eq_true, ↓reduceIte]
-                    cases rest₂ <;> exact ⟨rfl, rfl⟩
-              have hhead_b : ∃ E rest₃, (foataSnocAux I b (D :: rest₂)).2 = E :: rest₃ := by
-                simp only [foataSnocAux] at hrb ⊢
-                cases hrb2 : (foataSnocAux I b rest₂).1 with
-                | true => exact ⟨D, (foataSnocAux I b rest₂).2, rfl⟩
-                | false =>
-                  rw [hrb2] at hrb; simp only [Bool.false_eq_true, ↓reduceIte] at hrb ⊢
-                  cases hDb : D.all (fun x => I x b) with
-                  | true => rw [hDb] at hrb; simp only [↓reduceIte] at hrb; exact Bool.noConfusion hrb
-                  | false => cases rest₂ with
-                    | nil => exact ⟨D, [[b]], rfl⟩
-                    | cons F rest₃ => exact ⟨D, insertSorted b F :: rest₃, rfl⟩
-              obtain ⟨E, rest₃, hE⟩ := hhead_b
-              rw [hE] at hstep har_after_b
-              rw [foataSnocAux, hstep.1, hstep.2, hE, foataSnocAux, har_after_b]
-              simp only [Bool.false_eq_true, ↓reduceIte, hCa, true_and]
-        · -- `a` blocked in `rest`, `b` blocked at `C` (symmetric to above)
-          rw [hra] at hat; rw [hrb] at hbt
-          simp only [Bool.false_eq_true, ↓reduceIte] at hbt ⊢
-          cases hCb : C.all (fun x => I x b) with
-          | true => rw [hCb] at hbt; simp only [↓reduceIte] at hbt; exact Bool.noConfusion hbt
-          | false =>
-            simp only [Bool.false_eq_true, ↓reduceIte]
-            have hbr_after_a : (foataSnocAux I b (foataSnocAux I a rest).2).1 = false :=
-              ih.2.1 hra hrb
-            cases rest with
-            | nil => simp only [foataSnocAux] at hra; exact Bool.noConfusion hra
-            | cons D rest₂ =>
-              have hstep : (foataSnocAux I a (insertSorted b D :: rest₂)).1 = true ∧
-                  (foataSnocAux I a (insertSorted b D :: rest₂)).2 =
-                    match (foataSnocAux I a (D :: rest₂)).2 with
-                    | [] => []
-                    | E :: rest₃ => insertSorted b E :: rest₃ := by
-                simp only [foataSnocAux] at hra ⊢
-                cases hra2 : (foataSnocAux I a rest₂).1 with
-                | true => simp only [↓reduceIte, true_and]
-                | false =>
-                  rw [hra2] at hra
-                  simp only [Bool.false_eq_true, ↓reduceIte] at hra ⊢
-                  rw [list_all_insertSorted hba D]
-                  cases hDa : D.all (fun x => I x a) with
-                  | true => rw [hDa] at hra; simp only [↓reduceIte] at hra; exact Bool.noConfusion hra
-                  | false =>
-                    simp only [Bool.false_eq_true, ↓reduceIte]
-                    cases rest₂ <;> exact ⟨rfl, rfl⟩
-              have hhead_a : ∃ E rest₃, (foataSnocAux I a (D :: rest₂)).2 = E :: rest₃ := by
-                simp only [foataSnocAux] at hra ⊢
-                cases hra2 : (foataSnocAux I a rest₂).1 with
-                | true => exact ⟨D, (foataSnocAux I a rest₂).2, rfl⟩
-                | false =>
-                  rw [hra2] at hra; simp only [Bool.false_eq_true, ↓reduceIte] at hra ⊢
-                  cases hDa : D.all (fun x => I x a) with
-                  | true => rw [hDa] at hra; simp only [↓reduceIte] at hra; exact Bool.noConfusion hra
-                  | false => cases rest₂ with
-                    | nil => exact ⟨D, [[a]], rfl⟩
-                    | cons F rest₃ => exact ⟨D, insertSorted a F :: rest₃, rfl⟩
-              obtain ⟨E, rest₃, hE⟩ := hhead_a
-              rw [hE] at hstep hbr_after_a
-              rw [foataSnocAux, hstep.1, hstep.2, hE, foataSnocAux, hbr_after_a]
-              simp only [Bool.false_eq_true, ↓reduceIte, hCb, true_and]
-        · -- Both blocked in `rest`: direct IH!
-          simp only [↓reduceIte]
-          obtain ⟨h1, h2, h3⟩ := ih.1 hra hrb
-          simp only [foataSnocAux, h1, h2, ↓reduceIte, true_and]
-          exact congrArg (C :: ·) h3
-      · -- `a` blocked in `C :: rest`, `b` not blocked in `C :: rest`
-        intro hat hbf
-        have hball := (foataSnocAux_false_iff I b (C :: rest)).mp hbf
-        rw [foataSnocAux_false_iff]
-        intro D hD x hx
-        cases foataSnocAux_mem_letters I a (C :: rest) hat D hD x hx with
-        | inl hxa => subst hxa; exact hab
-        | inr hF => obtain ⟨F, hF, hxF⟩ := hF; exact hball F hF x hxF
-      · -- `a` not blocked in `C :: rest`, `b` blocked in `C :: rest`
-        intro haf hbt
-        have haall := (foataSnocAux_false_iff I a (C :: rest)).mp haf
-        rw [foataSnocAux_false_iff]
-        intro D hD x hx
-        cases foataSnocAux_mem_letters I b (C :: rest) hbt D hD x hx with
-        | inl hxb => subst hxb; exact hba
-        | inr hF => obtain ⟨F, hF, hxF⟩ := hF; exact haall F hF x hxF
-  -- Now finish `foataSnoc` from `haux`!
-  simp only [foataSnoc]
-  by_cases ha : (foataSnocAux I a ws).1 = true <;> by_cases hb : (foataSnocAux I b ws).1 = true
-  · -- Both blocked
-    obtain ⟨h1, h2, h3⟩ := (haux ws).1 ha hb
-    simp only [if_pos ha, if_pos hb, if_pos h1, if_pos h2, h3]
-  · -- `a` blocked, `b` not blocked
-    have hbf : (foataSnocAux I b ws).1 = false := Bool.eq_false_iff.mpr hb
-    have hbf_after := (haux ws).2.1 ha hbf
-    simp only [if_pos ha, if_neg hb]
-    cases ws with
-    | nil => simp only [foataSnocAux] at ha; exact Bool.noConfusion ha
-    | cons C rest =>
-      have hstep : (foataSnocAux I a (insertSorted b C :: rest)).1 = true ∧
-          (foataSnocAux I a (insertSorted b C :: rest)).2 =
-            match (foataSnocAux I a (C :: rest)).2 with
-            | [] => []
-            | E :: rest' => insertSorted b E :: rest' := by
-        simp only [foataSnocAux] at ha ⊢
-        cases hra : (foataSnocAux I a rest).1 with
-        | true => simp only [↓reduceIte, true_and]
-        | false =>
-          rw [hra] at ha; simp only [Bool.false_eq_true, ↓reduceIte] at ha ⊢
-          rw [list_all_insertSorted hba C]
-          cases hCa : C.all (fun x => I x a) with
-          | true => rw [hCa] at ha; simp only [↓reduceIte] at ha; exact Bool.noConfusion ha
-          | false =>
-            simp only [Bool.false_eq_true, ↓reduceIte]
-            cases rest <;> exact ⟨rfl, rfl⟩
-      have hhead : ∃ E rest', (foataSnocAux I a (C :: rest)).2 = E :: rest' := by
-        simp only [foataSnocAux] at ha ⊢
-        cases hra : (foataSnocAux I a rest).1 with
-        | true => exact ⟨C, (foataSnocAux I a rest).2, rfl⟩
-        | false =>
-          rw [hra] at ha; simp only [Bool.false_eq_true, ↓reduceIte] at ha ⊢
-          cases hCa : C.all (fun x => I x a) with
-          | true => rw [hCa] at ha; simp only [↓reduceIte] at ha; exact Bool.noConfusion ha
-          | false =>
-            simp only [Bool.false_eq_true, ↓reduceIte]
-            cases rest with
-            | nil => exact ⟨C, [[a]], rfl⟩
-            | cons D rest₂ => exact ⟨C, insertSorted a D :: rest₂, rfl⟩
-      obtain ⟨E, rest', hE⟩ := hhead
-      rw [hbf_after, hstep.1]
-      simp only [Bool.false_eq_true, ↓reduceIte]
-      rw [hstep.2, hE]
-  · -- `a` not blocked, `b` blocked
-    have haf : (foataSnocAux I a ws).1 = false := Bool.eq_false_iff.mpr ha
-    have haf_after := (haux ws).2.2 haf hb
-    simp only [if_neg ha, if_pos hb]
-    cases ws with
-    | nil => simp only [foataSnocAux] at hb; exact Bool.noConfusion hb
-    | cons C rest =>
-      have hstep : (foataSnocAux I b (insertSorted a C :: rest)).1 = true ∧
-          (foataSnocAux I b (insertSorted a C :: rest)).2 =
-            match (foataSnocAux I b (C :: rest)).2 with
-            | [] => []
-            | E :: rest' => insertSorted a E :: rest' := by
-        simp only [foataSnocAux] at hb ⊢
-        cases hrb : (foataSnocAux I b rest).1 with
-        | true => simp only [↓reduceIte, true_and]
-        | false =>
-          rw [hrb] at hb; simp only [Bool.false_eq_true, ↓reduceIte] at hb ⊢
-          rw [list_all_insertSorted hab C]
-          cases hCb : C.all (fun x => I x b) with
-          | true => rw [hCb] at hb; simp only [↓reduceIte] at hb; exact Bool.noConfusion hb
-          | false =>
-            simp only [Bool.false_eq_true, ↓reduceIte]
-            cases rest <;> exact ⟨rfl, rfl⟩
-      have hhead : ∃ E rest', (foataSnocAux I b (C :: rest)).2 = E :: rest' := by
-        simp only [foataSnocAux] at hb ⊢
-        cases hrb : (foataSnocAux I b rest).1 with
-        | true => exact ⟨C, (foataSnocAux I b rest).2, rfl⟩
-        | false =>
-          rw [hrb] at hb; simp only [Bool.false_eq_true, ↓reduceIte] at hb ⊢
-          cases hCb : C.all (fun x => I x b) with
-          | true => rw [hCb] at hb; simp only [↓reduceIte] at hb; exact Bool.noConfusion hb
-          | false =>
-            simp only [Bool.false_eq_true, ↓reduceIte]
-            cases rest with
-            | nil => exact ⟨C, [[b]], rfl⟩
-            | cons D rest₂ => exact ⟨C, insertSorted b D :: rest₂, rfl⟩
-      obtain ⟨E, rest', hE⟩ := hhead
-      rw [haf_after, hstep.1]
-      simp only [Bool.false_eq_true, ↓reduceIte]
-      rw [hstep.2, hE]
-  · -- Neither blocked in `ws`
-    have haf : (foataSnocAux I a ws).1 = false := Bool.eq_false_iff.mpr ha
-    have hbf : (foataSnocAux I b ws).1 = false := Bool.eq_false_iff.mpr hb
-    have ha_all := (foataSnocAux_false_iff I a ws).mp haf
-    have hb_all := (foataSnocAux_false_iff I b ws).mp hbf
-    simp only [if_neg ha, if_neg hb]
-    cases ws with
-    | nil =>
-      simp only [foataSnocAux, List.all_cons, List.all_nil, Bool.and_true, hab, hba,
-        Bool.false_eq_true, ↓reduceIte]
-      have h1 : insertSorted b [a] = insertSorted b (insertSorted a []) := rfl
-      have h2 : insertSorted a [b] = insertSorted a (insertSorted b []) := rfl
-      rw [h1, h2, insertSorted_comm hne.symm]
-    | cons C rest =>
-      have hba' : (foataSnocAux I b (insertSorted a C :: rest)).1 = false := by
-        rw [foataSnocAux_false_iff]; intro F hF; cases hF with
-        | head => intro x hx; rw [mem_insertSorted] at hx; cases hx with
-          | inl h => subst h; exact hab | inr h => exact hb_all C List.mem_cons_self x h
-        | tail _ h => exact hb_all F (List.mem_cons_of_mem C h)
-      have hab' : (foataSnocAux I a (insertSorted b C :: rest)).1 = false := by
-        rw [foataSnocAux_false_iff]; intro F hF; cases hF with
-        | head => intro x hx; rw [mem_insertSorted] at hx; cases hx with
-          | inl h => subst h; exact hba | inr h => exact ha_all C List.mem_cons_self x h
-        | tail _ h => exact ha_all F (List.mem_cons_of_mem C h)
-      rw [hba', hab']
-      simp only [Bool.false_eq_true, ↓reduceIte]
-      rw [insertSorted_comm hne.symm]
+theorem blkB_app {N : Nat} (I : Fin N → Fin N → Bool) (a b : Fin N) (hab : I a b = true)
+    (ws : List (List (Fin N))) : blkB I b (app I a ws) = blkB I b ws := by
+  rw [Bool.eq_iff_iff, blkB_iff, blkB_iff]
+  constructor
+  · rintro ⟨c, hc, h⟩
+    rw [mem_flatten_app] at hc
+    rcases hc with rfl | hc
+    · rw [hab] at h; exact absurd h (by simp)
+    · exact ⟨c, hc, h⟩
+  · rintro ⟨c, hc, h⟩
+    exact ⟨c, (mem_flatten_app I a c ws).2 (Or.inr hc), h⟩
 
-private theorem toFoataList_respects_step {N : Nat} {I : Fin N → Fin N → Bool} (hI : IsIndep I)
-    {u v : List (Fin N)} (h : TraceStep I u v) :
-    toFoataList I u = toFoataList I v := by
-  cases h with
-  | swap p q a b hab =>
-    simp only [toFoataList, List.foldl_append, List.foldl_cons]
-    rw [foataSnocAux_comm hI hab]
+theorem ins_comm {N : Nat} (a b : Fin N) (hab : a.val ≠ b.val) (l : List (Fin N)) :
+    ins a (ins b l) = ins b (ins a l) := by
+  induction l with
+  | nil =>
+    simp only [ins]
+    split_ifs <;> first | rfl | omega
+  | cons x l ih =>
+    by_cases h1 : a.val < x.val <;> by_cases h2 : b.val < x.val <;>
+      simp only [ins, h1, h2, if_true, if_false, ih] <;> (try split_ifs) <;>
+      first | rfl | omega
 
-private def toFoata {N : Nat} {I : Fin N → Fin N → Bool} (hI : IsIndep I) :
-    Trace I → List (List (Fin N)) :=
-  Quot.lift (toFoataList I) (fun _ _ h => toFoataList_respects_step hI h)
+theorem app_comm {N : Nat} (I : Fin N → Fin N → Bool) (a b : Fin N) (hab : I a b = true)
+    (hba : I b a = true) (hne : a.val ≠ b.val) (ws : List (List (Fin N))) :
+    app I b (app I a ws) = app I a (app I b ws) := by
+  induction ws with
+  | nil =>
+    have h1 : blkB I b [[a]] = false := by simp [blkB, hab]
+    have h2 : blkB I a [[b]] = false := by simp [blkB, hba]
+    simp only [app, h1, h2, ins, Bool.false_eq_true, if_false]
+    split_ifs <;> first | rfl | (exfalso; omega)
+  | cons C rest ih =>
+    have e1 := blkB_app I a b hab (C :: rest)
+    have e2 := blkB_app I b a hba (C :: rest)
+    by_cases ha : blkB I a (C :: rest) = true <;> by_cases hb : blkB I b (C :: rest) = true
+    · simp [app, ha, hb] at e1 e2 ⊢
+      simp [e1, e2, ih]
+    · simp [app, ha, hb] at e1 e2 ⊢
+      simp [e1, e2]
+    · simp [app, ha, hb] at e1 e2 ⊢
+      simp [e1, e2]
+    · simp [app, ha, hb] at e1 e2 ⊢
+      simp [e1, e2, ins_comm a b hne]
 
-private theorem toFoataList_props {N : Nat} {I : Fin N → Fin N → Bool} (hI : IsIndep I)
-    (w : List (Fin N)) :
-    IsFoataWord I (toFoataList I w) ∧
-    (toFoataList I w).flatten.length = w.length ∧
-    Quot.mk (TraceStep I) (toFoataList I w).flatten = Quot.mk (TraceStep I) w := by
-  have hgen : ∀ (ws : List (List (Fin N))) (u : List (Fin N)),
-      IsFoataWord I ws →
-      IsFoataWord I (u.foldl (foataSnoc I) ws) ∧
-      (u.foldl (foataSnoc I) ws).flatten.length = ws.flatten.length + u.length ∧
-      Quot.mk (TraceStep I) (u.foldl (foataSnoc I) ws).flatten =
-        Quot.mk (TraceStep I) (ws.flatten ++ u) := by
-    intro ws u
-    induction u generalizing ws with
-    | nil =>
-      intro hws
-      simp only [List.foldl_nil, List.length_nil, Nat.add_zero, List.append_nil]
-      exact ⟨hws, trivial, trivial⟩
-    | cons a u ih =>
-      intro hws
-      simp only [List.foldl_cons]
-      obtain ⟨hfw1, hlen1, htr1⟩ := foataSnoc_props hI ws a hws
-      obtain ⟨hfw2, hlen2, htr2⟩ := ih (foataSnoc I ws a) hfw1
-      refine ⟨hfw2, ?_, ?_⟩
-      · rw [hlen2, hlen1, List.length_cons]; omega
-      · rw [htr2]
-        calc Quot.mk (TraceStep I) ((foataSnoc I ws a).flatten ++ u)
-            = Quot.mk (TraceStep I) ((ws.flatten ++ [a]) ++ u) := trace_append_congr htr1 rfl
-          _ = Quot.mk (TraceStep I) (ws.flatten ++ a :: u) := by
-                simp only [List.append_assoc, List.singleton_append]
-  have h0 := hgen [] w trivial
-  simp only [List.flatten_nil, List.length_nil, Nat.zero_add, List.nil_append] at h0
-  exact h0
+theorem nf_snoc {N : Nat} (I : Fin N → Fin N → Bool) (w : List (Fin N)) (a : Fin N) :
+    nf I (w ++ [a]) = app I a (nf I w) := by
+  simp [nf, List.foldl_append]
 
-private theorem foataSnoc_append_blocked {N : Nat} {I : Fin N → Fin N → Bool}
-    (ws : List (List (Fin N))) (C : List (Fin N)) (a : Fin N)
-    (hbl : ∃ x ∈ C, I x a = false) :
-    foataSnoc I (ws ++ [C]) a = ws ++ [C, [a]] := by
-  have haux : ∀ ws : List (List (Fin N)),
-      foataSnocAux I a (ws ++ [C]) = (true, ws ++ [C, [a]]) := by
-    intro ws
-    induction ws with
-    | nil =>
-      simp only [List.nil_append, foataSnocAux, Bool.false_eq_true, ↓reduceIte]
-      have hCf : C.all (fun x => I x a) = false := by
-        cases h : C.all (fun x => I x a) with
-        | false => rfl
-        | true =>
-          obtain ⟨x, hx, hxa⟩ := hbl
-          have ht := List.all_eq_true.mp h x hx
-          rw [hxa] at ht; exact Bool.noConfusion ht
-      rw [hCf]; rfl
-    | cons D rest ih =>
-      simp only [List.cons_append, foataSnocAux, ih, ↓reduceIte]
-  unfold foataSnoc
-  rw [haux ws]
-  rfl
+theorem nf_swap {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (p q : List (Fin N))
+    (a b : Fin N) (h : I a b = true) : nf I (p ++ a :: b :: q) = nf I (p ++ b :: a :: q) := by
+  have hba : I b a = true := by rw [← hI.2 a b]; exact h
+  have hne : a.val ≠ b.val := by
+    intro e
+    have : a = b := Fin.ext e
+    subst this
+    rw [hI.1 a] at h; exact absurd h (by simp)
+  simp only [nf, List.foldl_append, List.foldl_cons]
+  rw [app_comm I a b h hba hne]
 
-private theorem foataSnoc_append_last {N : Nat} {I : Fin N → Fin N → Bool}
-    (ws : List (List (Fin N))) (C D : List (Fin N)) (a : Fin N)
-    (hbl : ∃ x ∈ C, I x a = false) (hcomm : ∀ x ∈ D, I x a = true) :
-    foataSnoc I (ws ++ [C, D]) a = ws ++ [C, insertSorted a D] := by
-  have haux : ∀ ws : List (List (Fin N)),
-      foataSnocAux I a (ws ++ [C, D]) = (true, ws ++ [C, insertSorted a D]) := by
-    intro ws
-    induction ws with
-    | nil =>
-      simp only [List.nil_append, foataSnocAux, Bool.false_eq_true, ↓reduceIte]
-      have hDt : D.all (fun x => I x a) = true := List.all_eq_true.mpr hcomm
-      have hCf : C.all (fun x => I x a) = false := by
-        cases h : C.all (fun x => I x a) with
-        | false => rfl
-        | true =>
-          obtain ⟨x, hx, hxa⟩ := hbl
-          have ht := List.all_eq_true.mp h x hx
-          rw [hxa] at ht; exact Bool.noConfusion ht
-      simp only [hDt, hCf, ↓reduceIte, Bool.false_eq_true]
-    | cons E rest ih =>
-      simp only [List.cons_append, foataSnocAux, ih, ↓reduceIte]
-  unfold foataSnoc
-  rw [haux ws]
-  rfl
+def R {N : Nat} (I : Fin N → Fin N → Bool) : List (Fin N) → List (Fin N) → Prop :=
+  Relation.EqvGen (TraceStep I)
 
-private theorem insertSorted_append_sorted {N : Nat} (xs : List (Fin N)) (a : Fin N)
-    (h : ∀ x ∈ xs, x.val < a.val) :
-    insertSorted a xs = xs ++ [a] := by
-  induction xs with
+theorem R_refl {N : Nat} (I : Fin N → Fin N → Bool) (u : List (Fin N)) : R I u u :=
+  Relation.EqvGen.refl u
+
+theorem R_symm {N : Nat} {I : Fin N → Fin N → Bool} {u v : List (Fin N)} (h : R I u v) :
+    R I v u := Relation.EqvGen.symm _ _ h
+
+theorem R_trans {N : Nat} {I : Fin N → Fin N → Bool} {u v w : List (Fin N)} (h : R I u v)
+    (h2 : R I v w) : R I u w := Relation.EqvGen.trans _ _ _ h h2
+
+theorem R_left {N : Nat} {I : Fin N → Fin N → Bool} (p : List (Fin N)) {u v : List (Fin N)}
+    (h : R I u v) : R I (p ++ u) (p ++ v) := by
+  induction h with
+  | rel x y hxy =>
+    cases hxy with
+    | swap p' q a b hab =>
+      apply Relation.EqvGen.rel
+      rw [← List.append_assoc, ← List.append_assoc]
+      exact TraceStep.swap (p ++ p') q a b hab
+  | refl x => exact R_refl I _
+  | symm x y _ ih => exact R_symm ih
+  | trans x y z _ _ ih1 ih2 => exact R_trans ih1 ih2
+
+theorem R_right {N : Nat} {I : Fin N → Fin N → Bool} (q : List (Fin N)) {u v : List (Fin N)}
+    (h : R I u v) : R I (u ++ q) (v ++ q) := by
+  induction h with
+  | rel x y hxy =>
+    cases hxy with
+    | swap p' q' a b hab =>
+      apply Relation.EqvGen.rel
+      have e1 : (p' ++ a :: b :: q') ++ q = p' ++ a :: b :: (q' ++ q) := by simp
+      have e2 : (p' ++ b :: a :: q') ++ q = p' ++ b :: a :: (q' ++ q) := by simp
+      rw [e1, e2]
+      exact TraceStep.swap p' (q' ++ q) a b hab
+  | refl x => exact R_refl I _
+  | symm x y _ ih => exact R_symm ih
+  | trans x y z _ _ ih1 ih2 => exact R_trans ih1 ih2
+
+theorem R_comm_all {N : Nat} (I : Fin N → Fin N → Bool) (a : Fin N) (L : List (Fin N))
+    (h : ∀ c ∈ L, I c a = true) : R I (L ++ [a]) (a :: L) := by
+  induction L with
+  | nil => exact R_refl I _
+  | cons c L ih =>
+    have h1 : R I (c :: (L ++ [a])) (c :: a :: L) :=
+      R_left [c] (ih (fun x hx => h x (by simp [hx])))
+    have h2 : R I (c :: a :: L) (a :: c :: L) :=
+      Relation.EqvGen.rel _ _ (TraceStep.swap [] L c a (h c (by simp)))
+    exact R_trans h1 h2
+
+theorem R_ins {N : Nat} (I : Fin N → Fin N → Bool) (a : Fin N) (C : List (Fin N))
+    (h : ∀ c ∈ C, I c a = true) : R I (ins a C) (C ++ [a]) := by
+  induction C with
+  | nil => exact R_refl I _
+  | cons x l ih =>
+    simp only [ins]
+    split_ifs
+    · exact R_symm (R_comm_all I a (x :: l) h)
+    · exact R_left [x] (ih (fun c hc => h c (by simp [hc])))
+
+theorem R_app {N : Nat} (I : Fin N → Fin N → Bool) (a : Fin N) (ws : List (List (Fin N))) :
+    R I (app I a ws).flatten (ws.flatten ++ [a]) := by
+  induction ws with
+  | nil => simp [app]; exact R_refl I _
+  | cons C rest ih =>
+    simp only [app]
+    split_ifs with hb
+    · simp only [List.flatten_cons, List.append_assoc]
+      exact R_left C ih
+    · have hc := blkB_false I a _ hb
+      simp only [List.flatten_cons, List.mem_append] at hc
+      simp only [List.flatten_cons, List.append_assoc]
+      have h1 : R I (ins a C ++ rest.flatten) ((C ++ [a]) ++ rest.flatten) :=
+        R_right _ (R_ins I a C (fun c hc' => hc c (Or.inl hc')))
+      have h2 : R I (C ++ (a :: rest.flatten)) (C ++ (rest.flatten ++ [a])) :=
+        R_left C (R_symm (R_comm_all I a rest.flatten (fun c hc' => hc c (Or.inr hc'))))
+      have e : (C ++ [a]) ++ rest.flatten = C ++ (a :: rest.flatten) := by simp
+      rw [e] at h1
+      exact R_trans h1 h2
+
+theorem R_nf {N : Nat} (I : Fin N → Fin N → Bool) (w : List (Fin N)) :
+    R I (nf I w).flatten w := by
+  induction w using List.reverseRecOn with
+  | nil => simp [nf]; exact R_refl I _
+  | append_singleton w a ih =>
+    rw [nf_snoc]
+    exact R_trans (R_app I a _) (R_right [a] ih)
+
+theorem foata_cons {N : Nat} (I : Fin N → Fin N → Bool) (C : List (Fin N))
+    (rest : List (List (Fin N))) :
+    IsFoataWord I (C :: rest) ↔
+      C ≠ [] ∧ IsClique I C ∧ (∀ C2 ∈ rest.head?, IsBlocked I C C2) ∧ IsFoataWord I rest := by
+  cases rest with
+  | nil => simp [IsFoataWord]
+  | cons C2 r => simp [IsFoataWord]
+
+theorem ins_ne_nil {N : Nat} (a : Fin N) (l : List (Fin N)) : ins a l ≠ [] := by
+  cases l with
+  | nil => simp [ins]
+  | cons x l => simp only [ins]; split_ifs <;> simp
+
+theorem isClique_ins {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (a : Fin N)
+    (C : List (Fin N)) (hC : IsClique I C) (h : ∀ c ∈ C, I c a = true) :
+    IsClique I (ins a C) := by
+  induction C with
+  | nil => simp [ins, IsClique]
+  | cons x l ih =>
+    obtain ⟨h1, h2⟩ := hC
+    have hxa : I x a = true := h x (by simp)
+    have hne : x.val ≠ a.val := by
+      intro e
+      have : x = a := Fin.ext e
+      subst this
+      rw [hI.1 x] at hxa; exact absurd hxa (by simp)
+    simp only [ins]
+    split_ifs with hlt
+    · refine ⟨?_, h1, h2⟩
+      intro b hb
+      simp only [List.mem_cons] at hb
+      rcases hb with rfl | hb
+      · exact ⟨hlt, by rw [hI.2]; exact hxa⟩
+      · exact ⟨by have := (h1 b hb).1; omega, by rw [hI.2]; exact h b (by simp [hb])⟩
+    · refine ⟨?_, ih h2 (fun c hc => h c (by simp [hc]))⟩
+      intro b hb
+      rw [mem_ins] at hb
+      rcases hb with rfl | hb
+      · exact ⟨by omega, hxa⟩
+      · exact h1 b hb
+
+theorem foata_app {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (a : Fin N)
+    (ws : List (List (Fin N))) (h : IsFoataWord I ws) : IsFoataWord I (app I a ws) := by
+  induction ws with
+  | nil => simp [app, IsFoataWord, IsClique]
+  | cons C rest ih =>
+    rw [foata_cons] at h
+    obtain ⟨h1, h2, h3, h4⟩ := h
+    simp only [app]
+    split_ifs with hb
+    · rw [foata_cons]
+      refine ⟨h1, h2, ?_, ih h4⟩
+      cases rest with
+      | nil =>
+        intro C2 hC2
+        simp [app] at hC2
+        subst hC2
+        intro b hb'
+        simp at hb'
+        subst hb'
+        rw [blkB_iff] at hb
+        simpa using hb
+      | cons C2 r =>
+        intro C3 hC3
+        have h3' : IsBlocked I C C2 := h3 C2 (by simp)
+        simp only [app] at hC3
+        split_ifs at hC3 with hb2
+        · simp at hC3; subst hC3; exact h3'
+        · simp at hC3; subst hC3
+          intro b hb'
+          rw [mem_ins] at hb'
+          rcases hb' with rfl | hb'
+          · rw [blkB_iff] at hb
+            obtain ⟨c, hc, hcb⟩ := hb
+            simp only [List.flatten_cons, List.mem_append] at hc
+            rcases hc with hc | hc
+            · exact ⟨c, hc, hcb⟩
+            · have := blkB_false I b _ hb2 c (by simpa using hc)
+              rw [this] at hcb; exact absurd hcb (by simp)
+          · exact h3' b hb'
+    · have hc := blkB_false I a _ hb
+      simp only [List.flatten_cons, List.mem_append] at hc
+      rw [foata_cons]
+      refine ⟨ins_ne_nil a C, isClique_ins I hI a C h2 (fun c hc' => hc c (Or.inl hc')), ?_, h4⟩
+      intro C2 hC2 b hb'
+      obtain ⟨c, hc1, hc2⟩ := h3 C2 hC2 b hb'
+      exact ⟨c, (mem_ins a c C).2 (Or.inr hc1), hc2⟩
+
+theorem foata_nf {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (w : List (Fin N)) :
+    IsFoataWord I (nf I w) := by
+  induction w using List.reverseRecOn with
+  | nil => simp [nf, IsFoataWord]
+  | append_singleton w a ih =>
+    rw [nf_snoc]
+    exact foata_app I hI a _ ih
+
+theorem ins_append {N : Nat} (a : Fin N) (D : List (Fin N)) (h : ∀ d ∈ D, d.val < a.val) :
+    ins a D = D ++ [a] := by
+  induction D with
   | nil => rfl
-  | cons x xs ih =>
-    have hx : x.val < a.val := h x List.mem_cons_self
-    have hnot : ¬ (a.val < x.val) := by omega
-    simp only [insertSorted, if_neg hnot, List.cons_append]
-    rw [ih (fun y hy => h y (List.mem_cons_of_mem x hy))]
+  | cons x l ih =>
+    have := h x (by simp)
+    simp only [ins]
+    rw [if_neg (by omega), ih (fun d hd => h d (by simp [hd]))]
+    rfl
 
-private theorem foldl_foataSnoc_clique_nil {N : Nat} {I : Fin N → Fin N → Bool} (_hI : IsIndep I)
-    (C : List (Fin N)) (hCne : C ≠ []) (hC : IsClique I C) :
-    C.foldl (foataSnoc I) [] = [C] := by
-  have hgen : ∀ (pre suf : List (Fin N)),
-      pre ≠ [] →
-      (∀ x ∈ pre, ∀ y ∈ suf, x.val < y.val ∧ I x y = true) →
-      IsClique I suf →
-      suf.foldl (foataSnoc I) [pre] = [pre ++ suf] := by
-    intro pre suf
-    induction suf generalizing pre with
-    | nil => intro _ _ _; simp only [List.foldl_nil, List.append_nil]
-    | cons a suf ih =>
-      intro hpre hps hsuf
-      simp only [List.foldl_cons]
-      have hcomm : ∀ x ∈ pre, I x a = true := fun x hx => (hps x hx a List.mem_cons_self).2
-      have hlt : ∀ x ∈ pre, x.val < a.val := fun x hx => (hps x hx a List.mem_cons_self).1
-      have hsnoc : foataSnoc I [pre] a = [pre ++ [a]] := by
-        unfold foataSnoc
-        have hpt : pre.all (fun x => I x a) = true := List.all_eq_true.mpr hcomm
-        simp only [foataSnocAux, hpt, Bool.false_eq_true, ↓reduceIte]
-        rw [insertSorted_append_sorted pre a hlt]
-      rw [hsnoc]
-      have hne' : pre ++ [a] ≠ [] := by intro h; cases pre <;> simp at h
-      have hps' : ∀ x ∈ pre ++ [a], ∀ y ∈ suf, x.val < y.val ∧ I x y = true := by
-        intro x hx y hy
-        rw [List.mem_append, List.mem_singleton] at hx
-        cases hx with
-        | inl hxp => exact hps x hxp y (List.mem_cons_of_mem a hy)
-        | inr hxa => subst hxa; exact hsuf.1 y hy
-      rw [ih (pre ++ [a]) hne' hps' hsuf.2, List.append_assoc, List.singleton_append]
-  cases C with
-  | nil => exact False.elim (hCne rfl)
-  | cons a cs =>
-    simp only [List.foldl_cons]
-    have hfirst : foataSnoc I [] a = [[a]] := rfl
-    rw [hfirst]
-    exact hgen [a] cs (List.cons_ne_nil a [])
-      (fun x hx y hy => by rw [List.mem_singleton] at hx; subst hx; exact hC.1 y hy) hC.2
+theorem blkB_of_last {N : Nat} (I : Fin N → Fin N → Bool) (a : Fin N)
+    (ws : List (List (Fin N)))
+    (h : ∀ pre L, ws = pre ++ [L] → ∃ c ∈ L, I c a = false) (hne : ws ≠ []) :
+    blkB I a ws = true := by
+  rcases List.eq_nil_or_concat ws with h0 | ⟨pre, L, h1⟩
+  · exact absurd h0 hne
+  · rw [List.concat_eq_append] at h1
+    subst h1
+    obtain ⟨c, hc, hca⟩ := h pre L rfl
+    rw [blkB_iff]
+    exact ⟨c, by simp [hc], hca⟩
 
-private theorem foldl_foataSnoc_clique_blocked {N : Nat} {I : Fin N → Fin N → Bool}
-    (ws : List (List (Fin N))) (B C : List (Fin N))
-    (hCne : C ≠ []) (hC : IsClique I C) (hbl : IsBlocked I B C) :
-    C.foldl (foataSnoc I) (ws ++ [B]) = ws ++ [B, C] := by
-  have hgen : ∀ (pre suf : List (Fin N)),
-      (∀ x ∈ pre, ∀ y ∈ suf, x.val < y.val ∧ I x y = true) →
-      IsClique I suf →
-      IsBlocked I B suf →
-      suf.foldl (foataSnoc I) (ws ++ [B, pre]) = ws ++ [B, pre ++ suf] := by
-    intro pre suf
-    induction suf generalizing pre with
-    | nil => intro _ _ _; simp only [List.foldl_nil, List.append_nil]
-    | cons a suf ih =>
-      intro hps hsuf hbls
-      simp only [List.foldl_cons]
-      have hcomm : ∀ x ∈ pre, I x a = true := fun x hx => (hps x hx a List.mem_cons_self).2
-      have hlt : ∀ x ∈ pre, x.val < a.val := fun x hx => (hps x hx a List.mem_cons_self).1
-      rw [foataSnoc_append_last ws B pre a (hbls a List.mem_cons_self) hcomm,
-          insertSorted_append_sorted pre a hlt]
-      have hps' : ∀ x ∈ pre ++ [a], ∀ y ∈ suf, x.val < y.val ∧ I x y = true := by
-        intro x hx y hy
-        rw [List.mem_append, List.mem_singleton] at hx
-        cases hx with
-        | inl hxp => exact hps x hxp y (List.mem_cons_of_mem a hy)
-        | inr hxa => subst hxa; exact hsuf.1 y hy
-      rw [ih (pre ++ [a]) hps' hsuf.2 (fun y hy => hbls y (List.mem_cons_of_mem a hy)),
-          List.append_assoc, List.singleton_append]
-  cases C with
-  | nil => exact False.elim (hCne rfl)
-  | cons a cs =>
-    simp only [List.foldl_cons]
-    rw [foataSnoc_append_blocked ws B a (hbl a List.mem_cons_self)]
-    exact hgen [a] cs
-      (fun x hx y hy => by rw [List.mem_singleton] at hx; subst hx; exact hC.1 y hy)
-      hC.2 (fun y hy => hbl y (List.mem_cons_of_mem a hy))
-
-private theorem toFoataList_flatten_eq {N : Nat} {I : Fin N → Fin N → Bool} (hI : IsIndep I)
-    (ws : List (List (Fin N))) (hws : IsFoataWord I ws) :
-    toFoataList I ws.flatten = ws := by
-  have hgen : ∀ (acc rest : List (List (Fin N))) (B : List (Fin N)),
-      IsFoataWord I (B :: rest) →
-      rest.flatten.foldl (foataSnoc I) (acc ++ [B]) = acc ++ (B :: rest) := by
-    intro acc rest
-    induction rest generalizing acc with
-    | nil => intro B _; simp only [List.flatten_nil, List.foldl_nil]
-    | cons C rest₂ ih =>
-      intro B hfw
-      have hCne : C ≠ [] := by cases rest₂ with | nil => exact hfw.2.2.2.1 | cons _ _ => exact hfw.2.2.2.1
-      have hCclq : IsClique I C := by cases rest₂ with | nil => exact hfw.2.2.2.2 | cons _ _ => exact hfw.2.2.2.2.1
-      have hbl : IsBlocked I B C := hfw.2.2.1
-      simp only [List.flatten_cons, List.foldl_append]
-      rw [foldl_foataSnoc_clique_blocked acc B C hCne hCclq hbl]
-      have hreassoc : acc ++ [B, C] = (acc ++ [B]) ++ [C] := by simp only [List.append_assoc, List.cons_append, List.nil_append]
-      rw [hreassoc, ih (acc ++ [B]) C hfw.2.2.2]
-      simp only [List.append_assoc, List.cons_append, List.nil_append]
-  cases ws with
+theorem app_new {N : Nat} (I : Fin N → Fin N → Bool) (a : Fin N) (ws : List (List (Fin N)))
+    (h : ∀ pre L, ws = pre ++ [L] → ∃ c ∈ L, I c a = false) :
+    app I a ws = ws ++ [[a]] := by
+  induction ws with
   | nil => rfl
-  | cons B rest =>
-    unfold toFoataList
+  | cons C rest ih =>
+    simp only [app]
+    rw [if_pos (blkB_of_last I a _ h (by simp))]
+    rw [ih (fun pre L e => h (C :: pre) L (by simp [e]))]
+    rfl
+
+theorem app_same {N : Nat} (I : Fin N → Fin N → Bool) (a : Fin N) (ws : List (List (Fin N)))
+    (D : List (Fin N))
+    (h : ∀ pre L, ws = pre ++ [L] → ∃ c ∈ L, I c a = false)
+    (hD : ∀ d ∈ D, I d a = true ∧ d.val < a.val) :
+    app I a (ws ++ [D]) = ws ++ [D ++ [a]] := by
+  induction ws with
+  | nil =>
+    have hb : blkB I a [D] = false := by
+      rw [Bool.eq_false_iff]
+      intro hb
+      rw [blkB_iff] at hb
+      obtain ⟨c, hc, hca⟩ := hb
+      simp at hc
+      rw [(hD c hc).1] at hca; exact absurd hca (by simp)
+    simp only [List.nil_append, app, hb]
+    rw [ins_append a D (fun d hd => (hD d hd).2)]
+    simp
+  | cons C rest ih =>
+    have hb : blkB I a (C :: (rest ++ [D])) = true := by
+      have := blkB_of_last I a _ h (by simp)
+      rw [blkB_iff] at this ⊢
+      obtain ⟨c, hc, hca⟩ := this
+      refine ⟨c, ?_, hca⟩
+      simp only [List.flatten_cons, List.mem_append, List.flatten_append] at hc ⊢
+      tauto
+    simp only [List.cons_append, app, hb, if_true]
+    rw [ih (fun pre L e => h (C :: pre) L (by simp [e]))]
+
+theorem foldl_block {N : Nat} (I : Fin N → Fin N → Bool) (ws : List (List (Fin N)))
+    (E : List (Fin N)) : ∀ (D : List (Fin N)),
+    (∀ e ∈ E, ∀ pre L, ws = pre ++ [L] → ∃ c ∈ L, I c e = false) →
+    IsClique I (D ++ E) →
+    E.foldl (fun ws a => app I a ws) (ws ++ [D]) = ws ++ [D ++ E] := by
+  induction E with
+  | nil => intro D _ _; simp
+  | cons e E ih =>
+    intro D h hcl
+    simp only [List.foldl_cons]
+    have hcl' := hcl
+    rw [isClique_iff, List.pairwise_append] at hcl'
+    rw [app_same I e ws D (h e (by simp)) (fun d hd => by
+      have := hcl'.2.2 d hd e (by simp)
+      exact ⟨this.2, this.1⟩)]
+    rw [ih (D ++ [e]) (fun x hx => h x (by simp [hx])) (by simpa using hcl)]
+    simp
+
+theorem foldl_block0 {N : Nat} (I : Fin N → Fin N → Bool) (ws : List (List (Fin N)))
+    (C : List (Fin N)) (hne : C ≠ [])
+    (h : ∀ e ∈ C, ∀ pre L, ws = pre ++ [L] → ∃ c ∈ L, I c e = false)
+    (hcl : IsClique I C) :
+    C.foldl (fun ws a => app I a ws) ws = ws ++ [C] := by
+  cases C with
+  | nil => exact absurd rfl hne
+  | cons c E =>
+    simp only [List.foldl_cons]
+    rw [app_new I c ws (h c (by simp))]
+    exact foldl_block I ws E [c] (fun x hx => h x (by simp [hx])) (by simpa using hcl)
+
+theorem foata_mid {N : Nat} (I : Fin N → Fin N → Bool) (pre : List (List (Fin N)))
+    (C : List (Fin N)) (r : List (List (Fin N))) (h : IsFoataWord I (pre ++ C :: r)) :
+    C ≠ [] ∧ IsClique I C ∧ ∀ pre' L, pre = pre' ++ [L] → IsBlocked I L C := by
+  induction pre with
+  | nil =>
+    rw [List.nil_append, foata_cons] at h
+    exact ⟨h.1, h.2.1, fun pre' L e => by simp at e⟩
+  | cons P pre ih =>
+    rw [List.cons_append, foata_cons] at h
+    obtain ⟨-, -, h3, h4⟩ := h
+    obtain ⟨i1, i2, i3⟩ := ih h4
+    refine ⟨i1, i2, ?_⟩
+    intro pre' L e
+    cases pre' with
+    | nil =>
+      simp at e
+      obtain ⟨rfl, rfl⟩ := e
+      exact h3 C (by simp)
+    | cons P' pre2 =>
+      simp at e
+      exact i3 pre2 L e.2
+
+theorem nf_flatten_aux {N : Nat} (I : Fin N → Fin N → Bool) (r : List (List (Fin N))) :
+    ∀ pre : List (List (Fin N)), IsFoataWord I (pre ++ r) →
+    r.flatten.foldl (fun ws a => app I a ws) pre = pre ++ r := by
+  induction r with
+  | nil => intro pre _; simp
+  | cons C r ih =>
+    intro pre h
+    obtain ⟨h1, h2, h3⟩ := foata_mid I pre C r h
     simp only [List.flatten_cons, List.foldl_append]
-    have hBne : B ≠ [] := by cases rest with | nil => exact hws.1 | cons _ _ => exact hws.1
-    have hBclq : IsClique I B := by cases rest with | nil => exact hws.2 | cons _ _ => exact hws.2.1
-    rw [foldl_foataSnoc_clique_nil hI B hBne hBclq]
-    have h := hgen [] rest B hws
-    simp only [List.nil_append] at h
-    exact h
+    rw [foldl_block0 I pre C h1 (fun e he pre' L hp => h3 pre' L hp e he) h2]
+    rw [ih (pre ++ [C]) (by simpa using h)]
+    simp
 
-private theorem foataWordsAux_props {N : Nat} (I : Fin N → Fin N → Bool) (k : Nat) :
-    ∀ prev : List (Fin N),
-      (foataWordsAux I prev k).Nodup ∧
-      ∀ ws : List (List (Fin N)),
-        ws ∈ foataWordsAux I prev k ↔
-          IsFoataWord I ws ∧ ws.flatten.length = k ∧
-          (prev ≠ [] → ∀ C rest, ws = C :: rest → IsBlocked I prev C) := by
+theorem nf_flatten {N : Nat} (I : Fin N → Fin N → Bool) (ws : List (List (Fin N)))
+    (h : IsFoataWord I ws) : nf I ws.flatten = ws := by
+  have := nf_flatten_aux I ws [] (by simpa using h)
+  simpa [nf] using this
+
+theorem nf_of_quot {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (u v : List (Fin N))
+    (h : Quot.mk (TraceStep I) u = Quot.mk (TraceStep I) v) : nf I u = nf I v := by
+  have hl : ∀ a b, TraceStep I a b → nf I a = nf I b := by
+    intro a b hab
+    cases hab with
+    | swap p q x y hxy => exact nf_swap I hI p q x y hxy
+  exact congrArg (Quot.lift (nf I) hl) h
+
+theorem quot_of_R {N : Nat} (I : Fin N → Fin N → Bool) (u v : List (Fin N)) (h : R I u v) :
+    Quot.mk (TraceStep I) u = Quot.mk (TraceStep I) v := Quot.eq.2 h
+
+end OMA.W2663
+namespace OMA.W2663
+open OMA.S_mo_462618
+
+theorem aux_zero {N : Nat} (I : Fin N → Fin N → Bool) (prev : List (Fin N)) :
+    foataWordsAux I prev 0 = [[]] := by
+  rw [foataWordsAux]
+
+theorem aux_succ {N : Nat} (I : Fin N → Fin N → Bool) (prev : List (Fin N)) (k : Nat) :
+    foataWordsAux I prev (k+1) = (List.range (k + 1)).flatMap (fun j =>
+      ((cliquesOfSize I (j+1)).filter (fun C => prev.isEmpty || isBlockedBool I prev C)).flatMap
+        (fun C => (foataWordsAux I C (k - j)).map (C :: ·))) := by
+  rw [foataWordsAux]
+
+theorem isBlockedBool_iff {N : Nat} (I : Fin N → Fin N → Bool) (C1 C2 : List (Fin N)) :
+    isBlockedBool I C1 C2 = true ↔ IsBlocked I C1 C2 := by
+  simp [isBlockedBool, IsBlocked]
+
+theorem mem_aux {N : Nat} (I : Fin N → Fin N → Bool) : ∀ (k : Nat) (prev : List (Fin N))
+    (ws : List (List (Fin N))),
+    ws ∈ foataWordsAux I prev k ↔ IsFoataWord I ws ∧ ws.flatten.length = k ∧
+      (prev = [] ∨ ∀ C ∈ ws.head?, IsBlocked I prev C) := by
+  intro k
   induction k using Nat.strong_induction_on with
-  | h k ih =>
-    intro prev
+  | _ k ih =>
+    intro prev ws
     cases k with
     | zero =>
-      simp only [foataWordsAux, List.mem_singleton]
-      refine ⟨list_nodup_singleton [], fun ws => ?_⟩
-      constructor
-      · intro h; subst h
-        exact ⟨trivial, rfl, fun _ _ _ heq => nomatch heq⟩
-      · rintro ⟨hfw, hlen, _⟩
-        cases ws with
-        | nil => rfl
-        | cons C rest =>
-          have hCne : C ≠ [] := by cases rest with | nil => exact hfw.1 | cons _ _ => exact hfw.1
-          simp only [List.flatten_cons, List.length_append] at hlen
-          cases C with
-          | nil => exact False.elim (hCne rfl)
-          | cons _ _ => simp only [List.length_cons] at hlen; omega
-    | succ k =>
-      simp only [foataWordsAux]
-      have hnodup : ((List.range (k + 1)).flatMap (fun j =>
-          let s := j + 1
-          let cands := (cliquesOfSize I s).filter (fun C => prev.isEmpty || isBlockedBool I prev C)
-          cands.flatMap (fun C => (foataWordsAux I C (k - j)).map (C :: ·)))).Nodup := by
-        apply list_nodup_flatMap (list_nodup_range (k + 1))
-        · intro j hj
-          have hjlt : j < k + 1 := List.mem_range.mp hj
-          apply list_nodup_flatMap (list_nodup_filter _ (cliquesOfSize_nodup I (j + 1)))
-          · intro C _
-            apply list_nodup_map (fun x _ y _ hxy => List.cons.inj hxy |>.2)
-            exact (ih (k - j) (by omega) C).1
-          · intro C₁ _ C₂ _ hne ws h1 h2
-            rw [List.mem_map] at h1 h2
-            obtain ⟨_, _, rfl⟩ := h1
-            obtain ⟨_, _, heq⟩ := h2
-            exact hne (List.cons.inj heq).1.symm
-        · intro j₁ _ j₂ _ hne ws h1 h2
-          rw [List.mem_flatMap] at h1 h2
-          obtain ⟨C₁, hC₁, hw1⟩ := h1
-          obtain ⟨C₂, hC₂, hw2⟩ := h2
-          rw [List.mem_map] at hw1 hw2
-          obtain ⟨_, _, rfl⟩ := hw1
-          obtain ⟨_, _, heq⟩ := hw2
-          have hCeq : C₂ = C₁ := (List.cons.inj heq).1
-          subst hCeq
-          have hl1 := ((mem_cliquesOfSize_iff I (j₁ + 1) C₂).mp (List.mem_filter.mp hC₁).1).2
-          have hl2 := ((mem_cliquesOfSize_iff I (j₂ + 1) C₂).mp (List.mem_filter.mp hC₂).1).2
-          omega
-      refine ⟨hnodup, fun ws => ?_⟩
-      simp only [List.mem_flatMap, List.mem_range, List.mem_filter, mem_cliquesOfSize_iff,
-        List.mem_map, Bool.or_eq_true, List.isEmpty_iff, isBlockedBool_iff]
-      constructor
-      · rintro ⟨j, hjlt, C, ⟨⟨hCclq, hClen⟩, hbl⟩, rest, hrest_mem, rfl⟩
-        have hrest := (ih (k - j) (by omega) C).2 rest |>.mp hrest_mem
-        have hCne : C ≠ [] := by intro h; rw [h, List.length_nil] at hClen; omega
-        refine ⟨?_, ?_, ?_⟩
-        · cases rest with
-          | nil => exact ⟨hCne, hCclq⟩
-          | cons D rest₂ =>
-            exact ⟨hCne, hCclq, hrest.2.2 hCne D rest₂ rfl, hrest.1⟩
-        · simp only [List.flatten_cons, List.length_append, hClen, hrest.2.1]; omega
-        · intro hprev C' rest' heq
-          cases heq
-          cases hbl with
-          | inl hemp => exact False.elim (hprev hemp)
-          | inr hb => exact hb
-      · rintro ⟨hfw, hlen, hprev_bl⟩
-        cases ws with
-        | nil => simp only [List.flatten_nil, List.length_nil] at hlen; omega
-        | cons C rest =>
-          have hCne : C ≠ [] := by cases rest with | nil => exact hfw.1 | cons _ _ => exact hfw.1
-          have hCclq : IsClique I C := by cases rest with | nil => exact hfw.2 | cons _ _ => exact hfw.2.1
-          have hClen_pos : 0 < C.length := by cases C with | nil => exact False.elim (hCne rfl) | cons _ _ => simp
-          simp only [List.flatten_cons, List.length_append] at hlen
-          refine ⟨C.length - 1, by omega, C, ⟨⟨hCclq, by omega⟩, ?_⟩, rest, ?_, rfl⟩
-          · cases prev with
-            | nil => exact Or.inl rfl
-            | cons p ps => exact Or.inr (hprev_bl (List.cons_ne_nil p ps) C rest rfl)
-          · apply (ih (k - (C.length - 1)) (by omega) C).2 rest |>.mpr
-            refine ⟨?_, by omega, ?_⟩
-            · cases rest with | nil => trivial | cons _ _ => exact hfw.2.2.2
-            · intro _ D rest₂ heq
-              subst heq
-              exact hfw.2.2.1
-
-private theorem part1_bijection {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (k : Nat) :
-    (foataWordsOfLen I k).Nodup ∧
-    (∀ ws : List (List (Fin N)),
-      ws ∈ foataWordsOfLen I k ↔ IsFoataWord I ws ∧ ws.flatten.length = k) ∧
-    (∀ t : Trace I, traceLen t = k →
-      ∃ ws ∈ foataWordsOfLen I k, Quot.mk (TraceStep I) ws.flatten = t) ∧
-    (∀ ws₁ ∈ foataWordsOfLen I k, ∀ ws₂ ∈ foataWordsOfLen I k,
-      Quot.mk (TraceStep I) ws₁.flatten = Quot.mk (TraceStep I) ws₂.flatten → ws₁ = ws₂) := by
-  have haux := foataWordsAux_props I k []
-  have hmem : ∀ ws, ws ∈ foataWordsOfLen I k ↔ IsFoataWord I ws ∧ ws.flatten.length = k := by
-    intro ws
-    rw [foataWordsOfLen, haux.2]
-    exact ⟨fun h => ⟨h.1, h.2.1⟩, fun h => ⟨h.1, h.2, fun hne => False.elim (hne rfl)⟩⟩
-  refine ⟨haux.1, hmem, ?_, ?_⟩
-  · intro t hw
-    induction t using Quot.ind with
-    | _ w =>
-      have hprops := toFoataList_props hI w
-      exact ⟨toFoataList I w, (hmem _).mpr ⟨hprops.1, hprops.2.1.trans hw⟩, hprops.2.2⟩
-  · intro ws₁ h1 ws₂ h2 heq
-    have h1' := (hmem ws₁).mp h1
-    have h2' := (hmem ws₂).mp h2
-    have htf := congrArg (toFoata hI) heq
-    change toFoataList I ws₁.flatten = toFoataList I ws₂.flatten at htf
-    rw [toFoataList_flatten_eq hI ws₁ h1'.1, toFoataList_flatten_eq hI ws₂ h2'.1] at htf
-    exact htf
-
-/-! ## 3. Exact Cartier–Foata Generating Function Identity `μ_I(t) · F_I(t) = 1` -/
-
-/-- Erase the first occurrence of `a` in a word `w` (for constructive left-cancellation). -/
-private def eraseFirst {N : Nat} (a : Fin N) : List (Fin N) → List (Fin N)
-  | [] => []
-  | x :: xs => if x = a then xs else x :: eraseFirst a xs
-
-private theorem eraseFirst_respects_step {N : Nat} {I : Fin N → Fin N → Bool} (hI : IsIndep I)
-    (a : Fin N) {u v : List (Fin N)} (h : TraceStep I u v) :
-    Quot.mk (TraceStep I) (eraseFirst a u) = Quot.mk (TraceStep I) (eraseFirst a v) := by
-  cases h with
-  | swap p q x y hxy =>
-    have hne : x ≠ y := by intro heq; subst heq; rw [hI.1] at hxy; exact Bool.noConfusion hxy
-    induction p with
-    | nil =>
-      simp only [List.nil_append, eraseFirst]
-      by_cases hxa : x = a
-      · subst hxa
-        have hya : y ≠ x := hne.symm
-        simp only [↓reduceIte, if_neg hya]
-      · by_cases hya : y = a
-        · subst hya
-          simp only [↓reduceIte, if_neg hxa]
-        · simp only [if_neg hxa, if_neg hya]
-          exact Quot.sound (TraceStep.swap [] (eraseFirst a q) x y hxy)
-    | cons z p ih =>
-      simp only [List.cons_append, eraseFirst]
-      by_cases hza : z = a
-      · rw [if_pos hza, if_pos hza]
-        exact Quot.sound (TraceStep.swap p q x y hxy)
-      · rw [if_neg hza, if_neg hza]
-        exact trace_append_congr (u₁ := [z]) (u₂ := [z]) rfl ih
-
-private theorem trace_left_cancel {N : Nat} {I : Fin N → Fin N → Bool} (hI : IsIndep I)
-    (a : Fin N) {u v : List (Fin N)}
-    (h : Quot.mk (TraceStep I) (a :: u) = Quot.mk (TraceStep I) (a :: v)) :
-    Quot.mk (TraceStep I) u = Quot.mk (TraceStep I) v := by
-  let f : Trace I → Trace I :=
-    Quot.lift (fun w => Quot.mk (TraceStep I) (eraseFirst a w))
-      (fun _ _ hs => eraseFirst_respects_step hI a hs)
-  have hf := congrArg f h
-  change Quot.mk (TraceStep I) (eraseFirst a (a :: u)) =
-      Quot.mk (TraceStep I) (eraseFirst a (a :: v)) at hf
-  simp only [eraseFirst, ↓reduceIte] at hf
-  exact hf
-
-private theorem clique_comm_all {N : Nat} {I : Fin N → Fin N → Bool} (hI : IsIndep I)
-    {C : List (Fin N)} (hC : IsClique I C) {a b : Fin N} (ha : a ∈ C) (hb : b ∈ C) (hne : a ≠ b) :
-    I a b = true := by
-  induction C with
-  | nil => exact nomatch ha
-  | cons x xs ih =>
-    cases ha with
-    | head =>
-      cases hb with
-      | head => exact False.elim (hne rfl)
-      | tail _ hb' => exact (hC.1 b hb').2
-    | tail _ ha' =>
-      cases hb with
-      | head => rw [hI.2]; exact (hC.1 a ha').2
-      | tail _ hb' => exact ih hC.2 ha' hb'
-
-private theorem clique_erase_isClique {N : Nat} {I : Fin N → Fin N → Bool}
-    {C : List (Fin N)} (hC : IsClique I C) (a : Fin N) :
-    IsClique I (eraseFirst a C) := by
-  induction C with
-  | nil => trivial
-  | cons x xs ih =>
-    simp only [eraseFirst]
-    by_cases hxa : x = a
-    · rw [if_pos hxa]; exact hC.2
-    · rw [if_neg hxa]
-      refine ⟨fun b hb => hC.1 b ?_, ih hC.2⟩
-      have hmem : ∀ (ys : List (Fin N)), b ∈ eraseFirst a ys → b ∈ ys := by
-        intro ys
-        induction ys with
-        | nil => intro h; exact nomatch h
-        | cons y ys' ihy =>
-          simp only [eraseFirst]
-          by_cases hya : y = a
-          · rw [if_pos hya]; intro h; exact List.mem_cons_of_mem y h
-          · rw [if_neg hya]; intro h; cases h with
-            | head => exact List.mem_cons_self
-            | tail _ h' => exact List.mem_cons_of_mem y (ihy h')
-      exact hmem xs hb
-
-private theorem mem_eraseFirst_of_clique {N : Nat} {I : Fin N → Fin N → Bool}
-    {C : List (Fin N)} (hC : IsClique I C) {a x : Fin N} :
-    x ∈ eraseFirst a C ↔ x ∈ C ∧ x ≠ a := by
-  induction C with
-  | nil => simp only [eraseFirst, List.not_mem_nil, false_and]
-  | cons y ys ih =>
-    simp only [eraseFirst]
-    by_cases hya : y = a
-    · subst hya
-      rw [if_pos rfl]
-      constructor
-      · intro hx
-        have hlt := (hC.1 x hx).1
-        exact ⟨List.mem_cons_of_mem y hx, fun h => by subst h; omega⟩
-      · rintro ⟨hx, hne⟩
-        cases hx with
-        | head => exact False.elim (hne rfl)
-        | tail _ h' => exact h'
-    · rw [if_neg hya, List.mem_cons, List.mem_cons, ih hC.2]
+      rw [aux_zero]
       constructor
       · intro h
-        cases h with
-        | inl hxy => subst hxy; exact ⟨Or.inl rfl, hya⟩
-        | inr h' => exact ⟨Or.inr h'.1, h'.2⟩
-      · rintro ⟨hx, hne⟩
-        cases hx with
-        | inl hxy => exact Or.inl hxy
-        | inr h' => exact Or.inr ⟨h', hne⟩
-
-private theorem length_eraseFirst_of_mem {N : Nat} {a : Fin N} {xs : List (Fin N)} (h : a ∈ xs) :
-    (eraseFirst a xs).length + 1 = xs.length := by
-  induction xs with
-  | nil => exact nomatch h
-  | cons x xs ih =>
-    simp only [eraseFirst]
-    by_cases hxa : x = a
-    · rw [if_pos hxa, List.length_cons]
-    · rw [if_neg hxa, List.length_cons, List.length_cons]
-      cases h with
-      | head => exact False.elim (hxa rfl)
-      | tail _ h' => rw [ih h']
-
-private theorem insertSorted_eraseFirst {N : Nat} {I : Fin N → Fin N → Bool}
-    {C : List (Fin N)} (hC : IsClique I C) {a : Fin N} (ha : a ∈ C) :
-    insertSorted a (eraseFirst a C) = C := by
-  induction C with
-  | nil => exact nomatch ha
-  | cons x xs ih =>
-    simp only [eraseFirst]
-    by_cases hxa : x = a
-    · subst hxa
-      rw [if_pos rfl]
-      cases xs with
-      | nil => rfl
-      | cons y ys =>
-        have hlt : x.val < y.val := (hC.1 y List.mem_cons_self).1
-        simp only [insertSorted, if_pos hlt]
-    · rw [if_neg hxa]
-      cases ha with
-      | head => exact False.elim (hxa rfl)
-      | tail _ ha' =>
-        have hlt : x.val < a.val := (hC.1 a ha').1
-        have hnot : ¬ (a.val < x.val) := by omega
-        simp only [insertSorted, if_neg hnot, ih hC.2 ha']
-
-private theorem eraseFirst_insertSorted {N : Nat} {I : Fin N → Fin N → Bool} (hI : IsIndep I)
-    {C : List (Fin N)} (hC : IsClique I C) {a : Fin N} (hcomm : ∀ b ∈ C, I a b = true) :
-    eraseFirst a (insertSorted a C) = C := by
-  induction C with
-  | nil => simp only [insertSorted, eraseFirst, ↓reduceIte]
-  | cons x xs ih =>
-    have hne : x ≠ a := by
-      intro heq; subst heq; have h1 := hcomm x List.mem_cons_self; rw [hI.1] at h1; exact Bool.noConfusion h1
-    simp only [insertSorted]
-    by_cases hlt : a.val < x.val
-    · rw [if_pos hlt, eraseFirst, if_pos rfl]
-    · rw [if_neg hlt, eraseFirst, if_neg hne, ih hC.2 (fun b hb => hcomm b (List.mem_cons_of_mem x hb))]
-
-private theorem trace_clique_pull_front {N : Nat} {I : Fin N → Fin N → Bool} (_hI : IsIndep I)
-    {C : List (Fin N)} (hC : IsClique I C) {a : Fin N} (ha : a ∈ C) :
-    Quot.mk (TraceStep I) C = Quot.mk (TraceStep I) (a :: eraseFirst a C) := by
-  induction C with
-  | nil => exact nomatch ha
-  | cons x xs ih =>
-    simp only [eraseFirst]
-    by_cases hxa : x = a
-    · subst hxa; rw [if_pos rfl]
-    · rw [if_neg hxa]
-      cases ha with
-      | head => exact False.elim (hxa rfl)
-      | tail _ ha' =>
-        have hstep := ih hC.2 ha'
-        have h1 : Quot.mk (TraceStep I) (x :: xs) = Quot.mk (TraceStep I) (x :: a :: eraseFirst a xs) :=
-          trace_append_congr (u₁ := [x]) (u₂ := [x]) rfl hstep
-        exact h1.trans (Quot.sound (TraceStep.swap [] (eraseFirst a xs) x a (hC.1 a ha').2))
-
-private theorem firstBlock_subset_of_foataSnoc {N : Nat} (I : Fin N → Fin N → Bool)
-    (ws : List (List (Fin N))) (a : Fin N) :
-    ∀ x ∈ ws.headD [], x ∈ (foataSnoc I ws a).headD [] := by
-  cases ws with
-  | nil => intro x hx; exact nomatch hx
-  | cons C rest =>
-    simp only [foataSnoc, List.headD_cons]
-    cases hr : (foataSnocAux I a (C :: rest)).1 with
-    | true =>
-      simp only [↓reduceIte]
-      simp only [foataSnocAux] at hr ⊢
-      cases hrr : (foataSnocAux I a rest).1 with
-      | true => simp only [↓reduceIte, List.headD_cons]; exact fun x hx => hx
-      | false =>
-        rw [hrr] at hr; simp only [Bool.false_eq_true, ↓reduceIte] at hr ⊢
-        cases hC : C.all (fun x => I x a) with
-        | true => rw [hC] at hr; simp only [↓reduceIte] at hr; exact Bool.noConfusion hr
-        | false =>
-          simp only [Bool.false_eq_true, ↓reduceIte]
-          cases rest <;> simp only [List.headD_cons] <;> exact fun x hx => hx
-    | false =>
-      simp only [Bool.false_eq_true, ↓reduceIte, List.headD_cons]
-      intro x hx
-      exact (mem_insertSorted a x C).mpr (Or.inr hx)
-
-private theorem clique_subset_firstBlock {N : Nat} {I : Fin N → Fin N → Bool} (hI : IsIndep I)
-    {C : List (Fin N)} (hC : IsClique I C) (w : List (Fin N)) :
-    ∀ x ∈ C, x ∈ (toFoataList I (C ++ w)).headD [] := by
-  cases C with
-  | nil => intro _ hx; exact nomatch hx
-  | cons c cs =>
-    unfold toFoataList
-    rw [List.foldl_append, foldl_foataSnoc_clique_nil hI (c :: cs) (List.cons_ne_nil c cs) hC]
-    have hmono : ∀ (u : List (Fin N)) (ws : List (List (Fin N))),
-        ∀ x ∈ ws.headD [], x ∈ (u.foldl (foataSnoc I) ws).headD [] := by
-      intro u
-      induction u with
-      | nil => intro ws x hx; exact hx
-      | cons a u ih =>
-        intro ws x hx
-        simp only [List.foldl_cons]
-        exact ih (foataSnoc I ws a) x (firstBlock_subset_of_foataSnoc I ws a x hx)
-    exact hmono w [c :: cs]
-
-private theorem mem_firstBlock_implies_pullable {N : Nat} {I : Fin N → Fin N → Bool} (hI : IsIndep I)
-    {w : List (Fin N)} {a : Fin N} (ha : a ∈ (toFoataList I w).headD []) :
-    a ∈ w ∧ Quot.mk (TraceStep I) w = Quot.mk (TraceStep I) (a :: eraseFirst a w) := by
-  have hprops := toFoataList_props hI w
-  cases hf : toFoataList I w with
-  | nil => rw [hf] at ha; exact nomatch ha
-  | cons M rest =>
-    rw [hf, List.headD_cons] at ha
-    have hMclq : IsClique I M := by
-      rw [hf] at hprops
-      cases rest with | nil => exact hprops.1.2 | cons _ _ => exact hprops.1.2.1
-    have htr : Quot.mk (TraceStep I) w = Quot.mk (TraceStep I) (M ++ rest.flatten) := by
-      have h := hprops.2.2
-      rw [hf, List.flatten_cons] at h
-      exact h.symm
-    have hpull : Quot.mk (TraceStep I) w = Quot.mk (TraceStep I) (a :: (eraseFirst a M ++ rest.flatten)) := by
-      rw [htr]
-      have hm := trace_clique_pull_front hI hMclq ha
-      exact trace_append_congr hm rfl
-    -- Membership is invariant under `TraceStep`
-    have hmem_inv : ∀ u v : List (Fin N),
-        Quot.mk (TraceStep I) u = Quot.mk (TraceStep I) v → (a ∈ u ↔ a ∈ v) := by
-      intro u v huv
-      let p : Trace I → Prop := Quot.lift (fun l => a ∈ l) (by
-        intro l₁ l₂ hs
-        cases hs with
-        | swap p q x y _ =>
-          apply propext
-          simp only [List.mem_append, List.mem_cons]
-          constructor
-          · rintro (h | rfl | rfl | h)
+        simp at h
+        subst h
+        simp [IsFoataWord]
+      · rintro ⟨h1, h2, -⟩
+        cases ws with
+        | nil => simp
+        | cons C rest =>
+          rw [foata_cons] at h1
+          have : C.length = 0 := by simp at h2; rw [h2.1]; rfl
+          exact absurd (List.length_eq_zero_iff.1 this) h1.1
+    | succ k =>
+      rw [aux_succ]
+      simp only [List.mem_flatMap, List.mem_range, List.mem_filter, List.mem_map,
+        mem_cliquesOfSize, Bool.or_eq_true, List.isEmpty_iff, isBlockedBool_iff]
+      constructor
+      · rintro ⟨j, hj, C, ⟨⟨hC1, hC2⟩, hC3⟩, ws', hws', rfl⟩
+        rw [ih (k - j) (by omega)] at hws'
+        obtain ⟨g1, g2, g3⟩ := hws'
+        have hCne : C ≠ [] := by
+          intro e; rw [e] at hC2; simp at hC2
+        refine ⟨?_, ?_, ?_⟩
+        · rw [foata_cons]
+          refine ⟨hCne, hC1, ?_, g1⟩
+          rcases g3 with g3 | g3
+          · exact absurd g3 hCne
+          · exact g3
+        · simp only [List.flatten_cons, List.length_append]
+          omega
+        · rcases hC3 with h | h
+          · exact Or.inl h
+          · right
+            intro C' hC'
+            simp at hC'
+            subst hC'
+            exact h
+      · rintro ⟨h1, h2, h3⟩
+        cases ws with
+        | nil => simp at h2
+        | cons C rest =>
+          rw [foata_cons] at h1
+          obtain ⟨f1, f2, f3, f4⟩ := h1
+          have hlen : 0 < C.length := List.length_pos_iff.2 f1
+          simp only [List.flatten_cons, List.length_append] at h2
+          refine ⟨C.length - 1, by omega, C, ⟨⟨f2, by omega⟩, ?_⟩, rest, ?_, rfl⟩
+          · rcases h3 with h | h
             · exact Or.inl h
-            · exact Or.inr (Or.inr (Or.inl rfl))
-            · exact Or.inr (Or.inl rfl)
-            · exact Or.inr (Or.inr (Or.inr h))
-          · rintro (h | rfl | rfl | h)
-            · exact Or.inl h
-            · exact Or.inr (Or.inr (Or.inl rfl))
-            · exact Or.inr (Or.inl rfl)
-            · exact Or.inr (Or.inr (Or.inr h)))
-      exact iff_of_eq (congrArg p huv)
-    have haw : a ∈ w := (hmem_inv w _ hpull).mpr List.mem_cons_self
-    have herase : Quot.mk (TraceStep I) (eraseFirst a w) =
-        Quot.mk (TraceStep I) (eraseFirst a (a :: (eraseFirst a M ++ rest.flatten))) := by
-      let f : Trace I → Trace I :=
-        Quot.lift (fun l => Quot.mk (TraceStep I) (eraseFirst a l))
-          (fun _ _ hs => eraseFirst_respects_step hI a hs)
-      exact congrArg f hpull
-    simp only [eraseFirst, ↓reduceIte] at herase
-    refine ⟨haw, ?_⟩
-    rw [hpull]
-    exact trace_append_congr (u₁ := [a]) (u₂ := [a]) rfl herase.symm
+            · exact Or.inr (h C (by simp))
+          · rw [ih (k - (C.length - 1)) (by omega)]
+            exact ⟨f4, by omega, Or.inr f3⟩
 
-private theorem listSumInt_append (xs ys : List Int) :
-    (xs ++ ys).foldr (· + ·) 0 = xs.foldr (· + ·) 0 + ys.foldr (· + ·) 0 := by
-  induction xs with
-  | nil => simp only [List.nil_append, List.foldr_nil, Int.zero_add]
-  | cons x xs ih => simp only [List.cons_append, List.foldr_cons, ih, Int.add_assoc]
+theorem nodup_aux {N : Nat} (I : Fin N → Fin N → Bool) : ∀ (k : Nat) (prev : List (Fin N)),
+    (foataWordsAux I prev k).Nodup := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    intro prev
+    cases k with
+    | zero => rw [aux_zero]; simp
+    | succ k =>
+      rw [aux_succ, List.nodup_flatMap]
+      constructor
+      · intro j hj
+        rw [List.mem_range] at hj
+        rw [List.nodup_flatMap]
+        constructor
+        · intro C _
+          apply List.Nodup.map
+          · intro x y hxy
+            simpa using hxy
+          · exact ih (k - j) (by omega) C
+        · have hnd : ((cliquesOfSize I (j+1)).filter
+              (fun C => prev.isEmpty || isBlockedBool I prev C)).Nodup :=
+            (nodup_cliquesOfSize I (j+1)).filter _
+          refine List.Pairwise.imp ?_ hnd
+          intro C C' hne x hx hy
+          simp only [List.mem_map] at hx hy
+          obtain ⟨w1, -, rfl⟩ := hx
+          obtain ⟨w2, -, e⟩ := hy
+          simp at e
+          exact hne e.1.symm
+      · refine List.Pairwise.imp ?_ (List.nodup_range (n := k + 1))
+        intro j j' hne x hx hy
+        simp only [List.mem_flatMap, List.mem_filter, List.mem_map, mem_cliquesOfSize] at hx hy
+        obtain ⟨C, ⟨⟨-, hC⟩, -⟩, w1, -, rfl⟩ := hx
+        obtain ⟨C', ⟨⟨-, hC'⟩, -⟩, w2, -, e⟩ := hy
+        simp at e
+        rw [e.1] at hC'
+        omega
 
-private theorem listSumInt_perm {xs ys : List Int} (h : xs.Perm ys) :
-    xs.foldr (· + ·) 0 = ys.foldr (· + ·) 0 := by
-  induction h with
-  | nil => rfl
-  | cons x _ ih => simp only [List.foldr_cons, ih]
-  | swap x y l =>
-    simp only [List.foldr_cons]
-    omega
-  | trans _ _ ih1 ih2 => exact ih1.trans ih2
+theorem mem_foataWordsOfLen {N : Nat} (I : Fin N → Fin N → Bool) (k : Nat)
+    (ws : List (List (Fin N))) :
+    ws ∈ foataWordsOfLen I k ↔ IsFoataWord I ws ∧ ws.flatten.length = k := by
+  unfold foataWordsOfLen
+  rw [mem_aux]
+  simp
 
-private theorem list_nodup_perm_of_bij {α : Type} [DecidableEq α] {L : List α} (hnd : L.Nodup)
-    (f : α → α) (hmem : ∀ x ∈ L, f x ∈ L) (hinv : ∀ x ∈ L, f (f x) = x) :
-    (L.map f).Perm L := by
-  have hnd_map : (L.map f).Nodup := by
-    apply list_nodup_map _ hnd
-    intro x hx y hy hxy
-    calc x = f (f x) := (hinv x hx).symm
-      _ = f (f y) := congrArg f hxy
-      _ = y := hinv y hy
-  exact (List.perm_ext_iff_of_nodup hnd_map hnd).mpr (fun y => by
-    rw [List.mem_map]
+theorem part1_enum {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (k : Nat) :
+    (foataWordsOfLen I k).Nodup ∧
+        (∀ ws : List (List (Fin N)),
+          ws ∈ foataWordsOfLen I k ↔ IsFoataWord I ws ∧ ws.flatten.length = k) ∧
+        (∀ t : Trace I, traceLen t = k →
+          ∃ ws ∈ foataWordsOfLen I k, Quot.mk (TraceStep I) ws.flatten = t) ∧
+        (∀ ws₁ ∈ foataWordsOfLen I k, ∀ ws₂ ∈ foataWordsOfLen I k,
+          Quot.mk (TraceStep I) ws₁.flatten = Quot.mk (TraceStep I) ws₂.flatten → ws₁ = ws₂) := by
+  refine ⟨nodup_aux I k [], mem_foataWordsOfLen I k, ?_, ?_⟩
+  · intro t
+    induction t using Quot.ind with
+    | _ w =>
+      intro hk
+      have hq := quot_of_R I _ _ (R_nf I w)
+      refine ⟨nf I w, ?_, hq⟩
+      rw [mem_foataWordsOfLen]
+      refine ⟨foata_nf I hI w, ?_⟩
+      have := congrArg traceLen hq
+      rw [hk] at this
+      exact this
+  · intro ws₁ h1 ws₂ h2 h
+    rw [mem_foataWordsOfLen] at h1 h2
+    have := nf_of_quot I hI _ _ h
+    rw [nf_flatten I ws₁ h1.1, nf_flatten I ws₂ h2.1] at this
+    exact this
+
+theorem exists_foata {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (w : List (Fin N)) :
+    ∃ ws ∈ foataWordsOfLen I w.length, Quot.mk (TraceStep I) ws.flatten = Quot.mk (TraceStep I) w :=
+  (part1_enum I hI w.length).2.2.1 (Quot.mk _ w) rfl
+
+end OMA.W2663
+namespace OMA.W2663
+open OMA.S_mo_462618
+
+def K {N : Nat} (I : Fin N → Fin N → Bool) : Finset (Finset (Fin N)) :=
+  Finset.univ.filter (fun S => ∀ a ∈ S, ∀ b ∈ S, a ≠ b → I a b = true)
+
+def Comm {N : Nat} (I : Fin N → Fin N → Bool) (S : Finset (Fin N)) : Finset (Fin N) :=
+  Finset.univ.filter (fun b => ∀ a ∈ S, I a b = true)
+
+theorem mem_K {N : Nat} (I : Fin N → Fin N → Bool) (S : Finset (Fin N)) :
+    S ∈ K I ↔ ∀ a ∈ S, ∀ b ∈ S, a ≠ b → I a b = true := by simp [K]
+
+theorem mem_Comm {N : Nat} (I : Fin N → Fin N → Bool) (S : Finset (Fin N)) (b : Fin N) :
+    b ∈ Comm I S ↔ ∀ a ∈ S, I a b = true := by simp [Comm]
+
+theorem empty_mem_K {N : Nat} (I : Fin N → Fin N → Bool) : (∅ : Finset (Fin N)) ∈ K I := by
+  simp [mem_K]
+
+theorem disj_Comm {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (S T : Finset (Fin N))
+    (hT : T ⊆ Comm I S) : Disjoint S T := by
+  rw [Finset.disjoint_left]
+  intro a ha haT
+  have := (mem_Comm I S a).1 (hT haT) a ha
+  rw [hI.1 a] at this
+  exact absurd this (by simp)
+
+theorem sum_T {N : Nat} {A : Type} [AddCommMonoid A] (I : Fin N → Fin N → Bool) (hI : IsIndep I)
+    (S : Finset (Fin N)) (hS : S ∈ K I) (g : ℕ → A) :
+    ∑ T ∈ (K I).filter (fun T => T ⊆ Comm I S), g T.card =
+      ∑ E ∈ (K I).filter (fun E => S ⊆ E), g (E.card - S.card) := by
+  apply Finset.sum_nbij' (fun T => S ∪ T) (fun E => E \ S)
+  · intro T hT
+    simp only [Finset.mem_filter, mem_K] at hT ⊢
+    rw [mem_K] at hS
+    refine ⟨?_, Finset.subset_union_left⟩
+    intro a ha b hb hab
+    rw [Finset.mem_union] at ha hb
+    rcases ha with ha | ha <;> rcases hb with hb | hb
+    · exact hS a ha b hb hab
+    · exact (mem_Comm I S b).1 (hT.2 hb) a ha
+    · rw [hI.2]; exact (mem_Comm I S a).1 (hT.2 ha) b hb
+    · exact hT.1 a ha b hb hab
+  · intro E hE
+    simp only [Finset.mem_filter, mem_K] at hE ⊢
+    refine ⟨?_, ?_⟩
+    · intro a ha b hb hab
+      rw [Finset.mem_sdiff] at ha hb
+      exact hE.1 a ha.1 b hb.1 hab
+    · intro b hb
+      rw [Finset.mem_sdiff] at hb
+      rw [mem_Comm]
+      intro a ha
+      exact hE.1 a (hE.2 ha) b hb.1 (by rintro rfl; exact hb.2 ha)
+  · intro T hT
+    simp only [Finset.mem_filter] at hT
+    exact Finset.union_sdiff_cancel_left (disj_Comm I hI S T hT.2)
+  · intro E hE
+    simp only [Finset.mem_filter] at hE
+    exact Finset.union_sdiff_of_subset hE.2
+  · intro T hT
+    simp only [Finset.mem_filter] at hT
+    rw [Finset.card_union_of_disjoint (disj_Comm I hI S T hT.2)]
+    simp
+
+theorem key {N : Nat} {A : Type} [CommRing A] (x : A) (I : Fin N → Fin N → Bool)
+    (hI : IsIndep I) (Z : Finset (Fin N)) :
+    ∑ S ∈ (K I).filter (fun S => S ⊆ Z),
+        x ^ S.card * (∑ T ∈ (K I).filter (fun T => T ⊆ Comm I S), (-x) ^ T.card) =
+      ∑ E ∈ K I, if E ∩ Z = ∅ then (-x) ^ E.card else 0 := by
+  have h1 : ∑ S ∈ (K I).filter (fun S => S ⊆ Z),
+        x ^ S.card * (∑ T ∈ (K I).filter (fun T => T ⊆ Comm I S), (-x) ^ T.card) =
+      ∑ S ∈ (K I).filter (fun S => S ⊆ Z), ∑ E ∈ (K I).filter (fun E => S ⊆ E),
+        x ^ S.card * (-x) ^ (E.card - S.card) := by
+    apply Finset.sum_congr rfl
+    intro S hS
+    rw [Finset.mem_filter] at hS
+    rw [sum_T I hI S hS.1 (fun n => (-x) ^ n), Finset.mul_sum]
+  rw [h1, Finset.sum_comm' (s' := fun E => (E ∩ Z).powerset) (t' := K I)]
+  · apply Finset.sum_congr rfl
+    intro E hE
+    have h2 : ∀ S ∈ (E ∩ Z).powerset, x ^ S.card * (-x) ^ (E.card - S.card) =
+        (-x) ^ E.card * (((-1 : ℤ) ^ S.card : ℤ) : A) := by
+      intro S hS
+      rw [Finset.mem_powerset] at hS
+      have hle : S.card ≤ E.card :=
+        Finset.card_le_card (hS.trans Finset.inter_subset_left)
+      have e1 : (-x) ^ E.card = (-x) ^ S.card * (-x) ^ (E.card - S.card) := by
+        rw [← pow_add]; congr 1; omega
+      have e2 : x ^ S.card = (-x) ^ S.card * (-1) ^ S.card := by
+        rw [← mul_pow]; simp
+      rw [e1, e2]; push_cast; ring
+    rw [Finset.sum_congr rfl h2, ← Finset.mul_sum, ← Int.cast_sum,
+      Finset.sum_powerset_neg_one_pow_card]
+    split_ifs <;> simp
+  · intro S E
+    simp only [Finset.mem_filter, Finset.mem_powerset, Finset.subset_inter_iff, mem_K]
     constructor
-    · rintro ⟨x, hx, rfl⟩; exact hmem x hx
-    · intro hy; exact ⟨f y, hmem y hy, hinv y hy⟩)
+    · rintro ⟨⟨_, h2⟩, h3, h4⟩
+      exact ⟨⟨h4, h2⟩, h3⟩
+    · rintro ⟨⟨h1, h2⟩, h3⟩
+      exact ⟨⟨fun a ha b hb hab => h3 a (h1 ha) b (h1 hb) hab, h2⟩, h3, h1⟩
 
-private theorem sumSigned_eq_zero_of_involution {α : Type} [DecidableEq α] {L : List α}
-    (hnd : L.Nodup) (f : α → α) (sgn : α → Int)
-    (hmem : ∀ x ∈ L, f x ∈ L)
-    (hinv : ∀ x ∈ L, f (f x) = x)
-    (hneg : ∀ x ∈ L, sgn (f x) = -sgn x) :
-    (L.map sgn).foldr (· + ·) 0 = 0 := by
-  have hperm : (L.map f).Perm L := list_nodup_perm_of_bij hnd f hmem hinv
-  have hsum_eq : ((L.map f).map sgn).foldr (· + ·) 0 = (L.map sgn).foldr (· + ·) 0 :=
-    listSumInt_perm (hperm.map sgn)
-  have hadd : ∀ xs : List α, (∀ x ∈ xs, sgn (f x) = -sgn x) →
-      (xs.map sgn).foldr (· + ·) 0 + ((xs.map f).map sgn).foldr (· + ·) 0 = 0 := by
-    intro xs
-    induction xs with
-    | nil => intro _; rfl
-    | cons x xs ih =>
-      intro h
-      simp only [List.map_cons, List.foldr_cons]
-      have hx := h x List.mem_cons_self
-      have hxs := ih (fun y hy => h y (List.mem_cons_of_mem x hy))
-      have h1 : sgn x + (xs.map sgn).foldr (· + ·) 0 +
-          (sgn (f x) + ((xs.map f).map sgn).foldr (· + ·) 0) =
-          (sgn x + sgn (f x)) +
-          ((xs.map sgn).foldr (· + ·) 0 + ((xs.map f).map sgn).foldr (· + ·) 0) := by omega
-      rw [h1, hx, hxs]; omega
-  have h2 := hadd L hneg
-  rw [hsum_eq] at h2
-  omega
+open PowerSeries in
+noncomputable def mm {N : Nat} (I : Fin N → Fin N → Bool) (S : Finset (Fin N)) : PowerSeries ℤ :=
+  ∑ T ∈ (K I).filter (fun T => T ⊆ Comm I S), (-(PowerSeries.X : PowerSeries ℤ)) ^ T.card
 
-private theorem list_foldr_add_const (n : Nat) (v : Int) {α : Type} (xs : List α)
-    (h : xs.length = n) :
-    (xs.map (fun _ => v)).foldr (· + ·) 0 = (n : Int) * v := by
-  subst h
-  induction xs with
-  | nil => simp only [List.map_nil, List.foldr_nil, List.length_nil, Int.ofNat_zero, Int.zero_mul]
-  | cons x xs ih =>
-    simp only [List.map_cons, List.foldr_cons, ih, List.length_cons]
-    have hsucc : ((xs.length + 1 : Nat) : Int) = (xs.length : Int) + 1 := rfl
-    rw [hsucc, Int.add_mul, Int.one_mul, Int.add_comm]
+theorem mm_empty {N : Nat} (I : Fin N → Fin N → Bool) :
+    mm I ∅ = ∑ E ∈ K I, (-(PowerSeries.X : PowerSeries ℤ)) ^ E.card := by
+  unfold mm
+  congr 1
+  apply Finset.filter_true_of_mem
+  intro T _ b _
+  simp [mem_Comm]
 
-private theorem list_foldr_flatMap {α : Type} (xs : List α) (f : α → List Int) :
-    (xs.flatMap f).foldr (· + ·) 0 = (xs.map (fun x => (f x).foldr (· + ·) 0)).foldr (· + ·) 0 := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih => simp only [List.flatMap_cons, List.map_cons, List.foldr_cons, listSumInt_append, ih]
+theorem kA {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) :
+    ∑ S ∈ (K I).filter (fun S => S ≠ ∅), (PowerSeries.X : PowerSeries ℤ) ^ S.card * mm I S =
+      1 - mm I ∅ := by
+  have h := key (PowerSeries.X : PowerSeries ℤ) I hI Finset.univ
+  have e1 : (K I).filter (fun S => S ⊆ Finset.univ) = K I :=
+    Finset.filter_true_of_mem (fun S _ => Finset.subset_univ S)
+  rw [e1] at h
+  have e2 : ∑ E ∈ K I, (if E ∩ Finset.univ = ∅ then (-(PowerSeries.X : PowerSeries ℤ)) ^ E.card
+      else 0) = 1 := by
+    simp only [Finset.inter_univ]
+    rw [Finset.sum_ite_eq' (K I) ∅ (fun E => (-(PowerSeries.X : PowerSeries ℤ)) ^ E.card)]
+    simp [empty_mem_K]
+  rw [e2] at h
+  rw [Finset.filter_ne', ← h, ← Finset.add_sum_erase (K I) _ (empty_mem_K I)]
+  simp [mm]
 
-private theorem finSumInt_eq_foldr_range (n : Nat) (f : Nat → Int) :
-    finSumInt n f = ((List.range n).map f).foldr (· + ·) 0 := by
+theorem kB {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (P : Finset (Fin N)) :
+    ∑ S ∈ ((K I).filter (fun S => S ⊆ (Comm I P)ᶜ)).filter (fun S => S ≠ ∅),
+      (PowerSeries.X : PowerSeries ℤ) ^ S.card * mm I S = mm I P - mm I ∅ := by
+  have h := key (PowerSeries.X : PowerSeries ℤ) I hI (Comm I P)ᶜ
+  have e2 : ∑ E ∈ K I, (if E ∩ (Comm I P)ᶜ = ∅ then (-(PowerSeries.X : PowerSeries ℤ)) ^ E.card
+      else 0) = mm I P := by
+    unfold mm
+    rw [Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro E _
+    have : E ∩ (Comm I P)ᶜ = ∅ ↔ E ⊆ Comm I P := by
+      rw [← Finset.sdiff_eq_inter_compl, Finset.sdiff_eq_empty_iff_subset]
+    simp only [this]
+  rw [e2] at h
+  have hmem : (∅ : Finset (Fin N)) ∈ (K I).filter (fun S => S ⊆ (Comm I P)ᶜ) := by
+    simp [empty_mem_K]
+  rw [Finset.filter_ne', ← h, ← Finset.add_sum_erase _ _ hmem]
+  simp [mm]
+
+theorem cf_abstract {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (F : PowerSeries ℤ)
+    (f : Finset (Fin N) → PowerSeries ℤ)
+    (H1 : F = 1 + ∑ S ∈ (K I).filter (fun S => S ≠ ∅),
+      (PowerSeries.X : PowerSeries ℤ) ^ S.card * f S)
+    (H2 : ∀ P ∈ K I, P ≠ ∅ → f P = 1 +
+      ∑ S ∈ ((K I).filter (fun S => S ⊆ (Comm I P)ᶜ)).filter (fun S => S ≠ ∅),
+        (PowerSeries.X : PowerSeries ℤ) ^ S.card * f S) :
+    (∑ E ∈ K I, (-(PowerSeries.X : PowerSeries ℤ)) ^ E.card) * F = 1 := by
+  have hshift : ∀ (n : ℕ) (S : Finset (Fin N)) (g h : PowerSeries ℤ), S ≠ ∅ →
+      (∀ m < n, PowerSeries.coeff m g = PowerSeries.coeff m h) →
+      PowerSeries.coeff n ((PowerSeries.X : PowerSeries ℤ) ^ S.card * g) =
+        PowerSeries.coeff n ((PowerSeries.X : PowerSeries ℤ) ^ S.card * h) := by
+    intro n S g h hS hgh
+    rw [PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow_mul']
+    split_ifs with hle
+    · exact hgh _ (by
+        have := Finset.card_pos.2 (Finset.nonempty_iff_ne_empty.2 hS); omega)
+    · rfl
+  have main : ∀ n : ℕ, (∀ P ∈ K I, P ≠ ∅ →
+      PowerSeries.coeff n (f P) = PowerSeries.coeff n (mm I P * F)) ∧
+      PowerSeries.coeff n (mm I ∅ * F) = PowerSeries.coeff n (1 : PowerSeries ℤ) := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      have hF : PowerSeries.coeff n (mm I ∅ * F) = PowerSeries.coeff n (1 : PowerSeries ℤ) := by
+        have e1 : PowerSeries.coeff n F = PowerSeries.coeff n
+            (1 + ∑ S ∈ (K I).filter (fun S => S ≠ ∅),
+              (PowerSeries.X : PowerSeries ℤ) ^ S.card * (mm I S * F)) := by
+          conv_lhs => rw [H1]
+          simp only [map_add, map_sum]
+          congr 1
+          apply Finset.sum_congr rfl
+          intro S hS
+          simp only [Finset.mem_filter] at hS
+          exact hshift n S _ _ hS.2 (fun m hm => (ih m hm).1 S hS.1 hS.2)
+        have e2 : (1 : PowerSeries ℤ) + ∑ S ∈ (K I).filter (fun S => S ≠ ∅),
+              (PowerSeries.X : PowerSeries ℤ) ^ S.card * (mm I S * F) =
+            1 + F - mm I ∅ * F := by
+          have : ∑ S ∈ (K I).filter (fun S => S ≠ ∅),
+              (PowerSeries.X : PowerSeries ℤ) ^ S.card * (mm I S * F) = (1 - mm I ∅) * F := by
+            rw [← kA I hI, Finset.sum_mul]
+            apply Finset.sum_congr rfl
+            intro S _; ring
+          rw [this]; ring
+        rw [e2] at e1
+        simp only [map_add, map_sub] at e1
+        linarith
+      refine ⟨?_, hF⟩
+      intro P hP hPne
+      have e1 : PowerSeries.coeff n (f P) = PowerSeries.coeff n
+          (1 + ∑ S ∈ ((K I).filter (fun S => S ⊆ (Comm I P)ᶜ)).filter (fun S => S ≠ ∅),
+            (PowerSeries.X : PowerSeries ℤ) ^ S.card * (mm I S * F)) := by
+        conv_lhs => rw [H2 P hP hPne]
+        simp only [map_add, map_sum]
+        congr 1
+        apply Finset.sum_congr rfl
+        intro S hS
+        simp only [Finset.mem_filter] at hS
+        exact hshift n S _ _ hS.2 (fun m hm => (ih m hm).1 S hS.1.1 hS.2)
+      have e2 : (1 : PowerSeries ℤ) +
+          ∑ S ∈ ((K I).filter (fun S => S ⊆ (Comm I P)ᶜ)).filter (fun S => S ≠ ∅),
+            (PowerSeries.X : PowerSeries ℤ) ^ S.card * (mm I S * F) =
+          1 + mm I P * F - mm I ∅ * F := by
+        have : ∑ S ∈ ((K I).filter (fun S => S ⊆ (Comm I P)ᶜ)).filter (fun S => S ≠ ∅),
+            (PowerSeries.X : PowerSeries ℤ) ^ S.card * (mm I S * F) =
+            (mm I P - mm I ∅) * F := by
+          rw [← kB I hI P, Finset.sum_mul]
+          apply Finset.sum_congr rfl
+          intro S _; ring
+        rw [this]; ring
+      rw [e2] at e1
+      simp only [map_add, map_sub] at e1
+      linarith
+  rw [← mm_empty]
+  ext n
+  exact (main n).2
+
+end OMA.W2663
+namespace OMA.W2663
+open OMA.S_mo_462618
+
+theorem clique_sortedLT {N : Nat} (I : Fin N → Fin N → Bool) (c : List (Fin N))
+    (h : IsClique I c) : c.SortedLT := by
+  rw [List.sortedLT_iff_pairwise]
+  rw [isClique_iff] at h
+  exact h.imp (fun hab => Fin.lt_def.2 hab.1)
+
+theorem clique_toFinset_mem {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I)
+    (c : List (Fin N)) (h : IsClique I c) : c.toFinset ∈ K I := by
+  rw [mem_K]
+  rw [isClique_iff] at h
+  have h2 : c.Pairwise (fun a b => I a b = true) := h.imp (fun hab => hab.2)
+  have : Std.Symm (fun a b : Fin N => I a b = true) := ⟨fun a b hab => by rw [hI.2]; exact hab⟩
+  intro a ha b hb hab
+  exact h2.forall (List.mem_toFinset.1 ha) (List.mem_toFinset.1 hb) hab
+
+theorem sort_clique {N : Nat} (I : Fin N → Fin N → Bool) (c : List (Fin N))
+    (h : IsClique I c) : c.toFinset.sort = c := by
+  apply List.Subset.antisymm_of_sortedLT
+  · intro x hx; simpa using hx
+  · intro x hx; simpa using hx
+  · exact Finset.sortedLT_sort _
+  · exact clique_sortedLT I c h
+
+theorem clique_sort {N : Nat} (I : Fin N → Fin N → Bool) (S : Finset (Fin N)) (h : S ∈ K I) :
+    IsClique I S.sort := by
+  rw [isClique_iff]
+  rw [mem_K] at h
+  have h1 := List.sortedLT_iff_pairwise.1 (Finset.sortedLT_sort S)
+  refine List.Pairwise.imp_of_mem ?_ h1
+  intro a b ha hb hab
+  rw [Finset.mem_sort] at ha hb
+  exact ⟨Fin.lt_def.1 hab, h a ha b hb (ne_of_lt hab)⟩
+
+theorem clique_card {N : Nat} (I : Fin N → Fin N → Bool) (c : List (Fin N))
+    (h : IsClique I c) : c.toFinset.card = c.length :=
+  List.toFinset_card_of_nodup (clique_sortedLT I c h).nodup
+
+theorem lenAux {N : Nat} (I : Fin N → Fin N → Bool) (prev : List (Fin N)) (n : Nat) :
+    (foataWordsAux I prev (n+1)).length = ∑ j ∈ Finset.range (n+1),
+      ∑ C ∈ ((cliquesOfSize I (j+1)).filter
+        (fun C => prev.isEmpty || isBlockedBool I prev C)).toFinset,
+        (foataWordsAux I C (n-j)).length := by
+  rw [aux_succ, List.length_flatMap, ← List.toFinset_range,
+    List.sum_toFinset _ List.nodup_range]
+  congr 1
+  apply List.map_congr_left
+  intro j _
+  rw [List.length_flatMap, List.sum_toFinset _ ((nodup_cliquesOfSize I (j+1)).filter _)]
+  congr 1
+  apply List.map_congr_left
+  intro C _
+  simp
+
+end OMA.W2663
+namespace OMA.W2663
+open OMA.S_mo_462618
+
+theorem bridge {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (prev : List (Fin N))
+    (allowed : Finset (Fin N) → Prop) [DecidablePred allowed]
+    (hall : ∀ C : List (Fin N), IsClique I C →
+      ((prev.isEmpty || isBlockedBool I prev C) = true ↔ allowed C.toFinset)) (n : Nat) :
+    ((foataWordsAux I prev (n+1)).length : ℤ) =
+      ∑ S ∈ ((K I).filter allowed).filter (fun S => S ≠ ∅),
+        if S.card ≤ n+1 then ((foataWordsAux I S.sort (n+1-S.card)).length : ℤ) else 0 := by
+  rw [lenAux]
+  push_cast
+  have hA : ∀ j ∈ Finset.range (n+1),
+      ∑ C ∈ ((cliquesOfSize I (j+1)).filter
+        (fun C => prev.isEmpty || isBlockedBool I prev C)).toFinset,
+        ((foataWordsAux I C (n-j)).length : ℤ) =
+      ∑ S ∈ (((K I).filter allowed).filter (fun S => S ≠ ∅)).filter (fun S => S.card = j+1),
+        ((foataWordsAux I S.sort (n+1-S.card)).length : ℤ) := by
+    intro j _
+    apply Finset.sum_nbij' (fun C => C.toFinset) (fun S => S.sort)
+    · intro C hC
+      simp only [List.mem_toFinset, List.mem_filter, mem_cliquesOfSize] at hC
+      obtain ⟨⟨h1, h2⟩, h3⟩ := hC
+      simp only [Finset.mem_filter]
+      refine ⟨⟨⟨clique_toFinset_mem I hI C h1, (hall C h1).1 h3⟩, ?_⟩,
+        by rw [clique_card I C h1, h2]⟩
+      intro e
+      have := clique_card I C h1
+      rw [e] at this
+      simp at this
+      omega
+    · intro S hS
+      simp only [Finset.mem_filter] at hS
+      obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hS
+      simp only [List.mem_toFinset, List.mem_filter, mem_cliquesOfSize]
+      refine ⟨⟨clique_sort I S h1, by rw [Finset.length_sort]; exact h4⟩, ?_⟩
+      rw [hall _ (clique_sort I S h1), Finset.sort_toFinset]
+      exact h2
+    · intro C hC
+      simp only [List.mem_toFinset, List.mem_filter, mem_cliquesOfSize] at hC
+      exact sort_clique I C hC.1.1
+    · intro S _
+      exact Finset.sort_toFinset _ _
+    · intro C hC
+      simp only [List.mem_toFinset, List.mem_filter, mem_cliquesOfSize] at hC
+      rw [sort_clique I C hC.1.1, clique_card I C hC.1.1, hC.1.2]
+      congr 3
+      omega
+  rw [Finset.sum_congr rfl hA]
+  rw [Finset.sum_comm' (s' := fun S => {S.card - 1})
+    (t' := (((K I).filter allowed).filter (fun S => S ≠ ∅)).filter (fun S => S.card ≤ n+1))]
+  · rw [Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro S _
+    simp
+  · intro j S
+    simp only [Finset.mem_range, Finset.mem_filter, Finset.mem_singleton]
+    constructor
+    · rintro ⟨h1, h2, h3⟩
+      exact ⟨by omega, h2, by omega⟩
+    · rintro ⟨h1, h2, h3⟩
+      have := Finset.card_pos.2 (Finset.nonempty_iff_ne_empty.2 h2.2)
+      exact ⟨by omega, h2, by omega⟩
+
+noncomputable def Fser {N : Nat} (I : Fin N → Fin N → Bool) : PowerSeries ℤ :=
+  PowerSeries.mk (fun n => (foataCount I n : ℤ))
+
+noncomputable def fser {N : Nat} (I : Fin N → Fin N → Bool) (S : Finset (Fin N)) :
+    PowerSeries ℤ :=
+  PowerSeries.mk (fun n => ((foataWordsAux I S.sort n).length : ℤ))
+
+theorem coeff_term {N : Nat} (I : Fin N → Fin N → Bool) (S : Finset (Fin N)) (n : Nat) :
+    PowerSeries.coeff n ((PowerSeries.X : PowerSeries ℤ) ^ S.card * fser I S) =
+      if S.card ≤ n then ((foataWordsAux I S.sort (n - S.card)).length : ℤ) else 0 := by
+  rw [PowerSeries.coeff_X_pow_mul']
+  simp [fser]
+
+theorem H1 {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) :
+    Fser I = 1 + ∑ S ∈ (K I).filter (fun S => S ≠ ∅),
+      (PowerSeries.X : PowerSeries ℤ) ^ S.card * fser I S := by
+  ext n
+  simp only [map_add, map_sum, coeff_term]
+  cases n with
+  | zero =>
+    have : ∀ S ∈ (K I).filter (fun S => S ≠ ∅),
+        (if S.card ≤ 0 then ((foataWordsAux I S.sort (0 - S.card)).length : ℤ) else 0) = 0 := by
+      intro S hS
+      simp only [Finset.mem_filter] at hS
+      rw [if_neg]
+      have := Finset.card_pos.2 (Finset.nonempty_iff_ne_empty.2 hS.2)
+      omega
+    rw [Finset.sum_congr rfl this]
+    simp [Fser, foataCount, foataWordsOfLen, aux_zero]
+  | succ n =>
+    have := bridge I hI [] (fun _ => True) (by intro C _; simp) n
+    simp only [Fser, PowerSeries.coeff_mk, foataCount, foataWordsOfLen, PowerSeries.coeff_one]
+    rw [this]
+    simp
+
+theorem H2 {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (P : Finset (Fin N))
+    (hPne : P ≠ ∅) :
+    fser I P = 1 + ∑ S ∈ ((K I).filter (fun S => S ⊆ (Comm I P)ᶜ)).filter (fun S => S ≠ ∅),
+      (PowerSeries.X : PowerSeries ℤ) ^ S.card * fser I S := by
+  ext n
+  simp only [map_add, map_sum, coeff_term]
+  cases n with
+  | zero =>
+    have : ∀ S ∈ ((K I).filter (fun S => S ⊆ (Comm I P)ᶜ)).filter (fun S => S ≠ ∅),
+        (if S.card ≤ 0 then ((foataWordsAux I S.sort (0 - S.card)).length : ℤ) else 0) = 0 := by
+      intro S hS
+      simp only [Finset.mem_filter] at hS
+      rw [if_neg]
+      have := Finset.card_pos.2 (Finset.nonempty_iff_ne_empty.2 hS.2)
+      omega
+    rw [Finset.sum_congr rfl this]
+    simp [fser, aux_zero]
+  | succ n =>
+    have := bridge I hI P.sort (fun S => S ⊆ (Comm I P)ᶜ) (by
+      intro C _
+      rw [Bool.or_eq_true, isBlockedBool_iff]
+      constructor
+      · rintro (h | h)
+        · exfalso
+          have h1 : P.sort = [] := by simpa using h
+          have h2 := Finset.length_sort (s := P) (r := (· ≤ ·))
+          rw [h1] at h2
+          exact hPne (Finset.card_eq_zero.1 h2.symm)
+        · intro b hb
+          rw [Finset.mem_compl, mem_Comm]
+          obtain ⟨a, ha, hab⟩ := h b (List.mem_toFinset.1 hb)
+          intro hc
+          have := hc a (by simpa using ha)
+          rw [hab] at this
+          exact absurd this (by simp)
+      · intro h
+        right
+        intro b hb
+        have := h (List.mem_toFinset.2 hb)
+        rw [Finset.mem_compl, mem_Comm] at this
+        simp only [not_forall] at this
+        obtain ⟨a, ha, hab⟩ := this
+        exact ⟨a, by simpa using ha, by simpa using hab⟩) n
+    simp only [fser, PowerSeries.coeff_mk, PowerSeries.coeff_one]
+    rw [this]
+    simp
+
+theorem finSumInt_eq (n : Nat) (f : Nat → Int) : finSumInt n f = ∑ i ∈ Finset.range n, f i := by
   induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [List.range_succ, List.map_append, listSumInt_append, List.map_singleton]
-    simp only [finSumInt, List.foldr_cons, List.foldr_nil, Int.add_zero, ih]
+  | zero => simp [finSumInt]
+  | succ n ih => simp [finSumInt, Finset.sum_range_succ, ih]
 
-private theorem part1_generating_fn {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) :
+theorem cnt_eq {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (k : Nat) :
+    ((allCliques I).filter (fun c => c.length == k)).length =
+      ((K I).filter (fun E => E.card = k)).card := by
+  rw [← List.toFinset_card_of_nodup ((nodup_allCliques I).filter _)]
+  apply Finset.card_nbij' (fun C => C.toFinset) (fun S => S.sort)
+  · intro C hC
+    simp only [Finset.mem_coe, List.mem_toFinset, List.mem_filter, mem_allCliques,
+      beq_iff_eq] at hC
+    simp only [Finset.mem_coe, Finset.mem_filter]
+    exact ⟨clique_toFinset_mem I hI C hC.1, by rw [clique_card I C hC.1, hC.2]⟩
+  · intro S hS
+    simp only [Finset.mem_coe, Finset.mem_filter] at hS
+    simp only [Finset.mem_coe, List.mem_toFinset, List.mem_filter, mem_allCliques, beq_iff_eq]
+    exact ⟨clique_sort I S hS.1, by rw [Finset.length_sort]; exact hS.2⟩
+  · intro C hC
+    simp only [Finset.mem_coe, List.mem_toFinset, List.mem_filter, mem_allCliques,
+      beq_iff_eq] at hC
+    exact sort_clique I C hC.1
+  · intro S _
+    exact Finset.sort_toFinset _ _
+
+theorem cliquePoly_eq {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) (k : Nat) :
+    cliquePoly I k = ∑ E ∈ (K I).filter (fun E => E.card = k), (-1 : ℤ) ^ E.card := by
+  have hs : ∑ E ∈ (K I).filter (fun E => E.card = k), (-1 : ℤ) ^ E.card =
+      (((K I).filter (fun E => E.card = k)).card : ℤ) * (-1) ^ k := by
+    rw [Finset.sum_congr rfl (fun E hE => by rw [(Finset.mem_filter.1 hE).2]), Finset.sum_const]
+    simp
+  rw [hs]
+  unfold cliquePoly
+  dsimp only
+  rw [cnt_eq I hI k]
+  split_ifs with h
+  · rw [Even.neg_one_pow (Nat.even_iff.2 h)]; ring
+  · rw [Odd.neg_one_pow (Nat.odd_iff.2 (by omega))]; ring
+
+theorem main_e {N : Nat} (I : Fin N → Fin N → Bool) (hI : IsIndep I) :
     fpsMulInt (cliquePoly I) (fun k => (foataCount I k : Int)) = fpsOneInt := by
   funext n
-  cases n with
-  | zero =>
-    simp only [fpsMulInt, finSumInt, Int.zero_add, Nat.sub_self, fpsOneInt, ↓reduceIte]
-    have hcl0 : cliquePoly I 0 = 1 := by
-      unfold cliquePoly
-      have hfil : (allCliques I).filter (fun c => c.length == 0) = [[]] := by
-        have hnd := list_nodup_filter (fun c : List (Fin N) => c.length == 0) (allCliques_nodup I)
-        have hmem : ∀ c, c ∈ (allCliques I).filter (fun c => c.length == 0) ↔ c = [] := by
-          intro c
-          simp only [List.mem_filter, mem_allCliques_iff, beq_iff_eq, List.length_eq_zero_iff]
-          exact ⟨fun h => h.2, fun h => by subst h; exact ⟨trivial, rfl⟩⟩
-        have hperm := (List.perm_ext_iff_of_nodup hnd (list_nodup_singleton [])).mpr (fun c => by
-          rw [hmem, List.mem_singleton])
-        exact List.perm_singleton.mp hperm
-      rw [hfil]; rfl
-    have hfc0 : foataCount I 0 = 1 := by
-      simp only [foataCount, foataWordsOfLen, foataWordsAux, List.length_singleton]
-    rw [hcl0, hfc0]; rfl
-  | succ m =>
-    have hne0 : m + 1 ≠ 0 := Nat.succ_ne_zero m
-    simp only [fpsOneInt, if_neg hne0]
-    let n := m + 1
-    let pairs : List (List (Fin N) × List (List (Fin N))) :=
-      (List.range (n + 1)).flatMap (fun j =>
-        (cliquesOfSize I j).flatMap (fun C =>
-          (foataWordsOfLen I (n - j)).map (fun ws => (C, ws))))
-    let sgn : List (Fin N) × List (List (Fin N)) → Int :=
-      fun p => if p.1.length % 2 = 0 then 1 else -1
-    have hsum_eq : fpsMulInt (cliquePoly I) (fun k => (foataCount I k : Int)) n =
-        (pairs.map sgn).foldr (· + ·) 0 := by
-      unfold fpsMulInt
-      rw [finSumInt_eq_foldr_range]
-      simp only [pairs, List.map_flatMap, list_foldr_flatMap]
-      congr 1
-      apply List.map_congr_left
-      intro j _
-      have hinner : (cliquesOfSize I j).map (fun C =>
-            ((foataWordsOfLen I (n - j)).map (fun ws => sgn (C, ws))).foldr (· + ·) 0) =
-          (cliquesOfSize I j).map (fun _ =>
-            (foataCount I (n - j) : Int) * (if j % 2 = 0 then 1 else -1)) := by
-        apply List.map_congr_left
-        intro C hC
-        have hlenC : C.length = j := ((mem_cliquesOfSize_iff I j C).mp hC).2
-        have hmap : (foataWordsOfLen I (n - j)).map (fun ws => sgn (C, ws)) =
-            (foataWordsOfLen I (n - j)).map (fun _ => if j % 2 = 0 then (1 : Int) else -1) := by
-          apply List.map_congr_left; intro ws _; simp only [sgn, hlenC]
-        rw [hmap]
-        exact list_foldr_add_const (foataCount I (n - j)) _ (foataWordsOfLen I (n - j)) rfl
-      have hmap_comp : (cliquesOfSize I j).map (fun C =>
-            (((foataWordsOfLen I (n - j)).map (fun ws => (C, ws))).map sgn).foldr (· + ·) 0) =
-          (cliquesOfSize I j).map (fun C =>
-            ((foataWordsOfLen I (n - j)).map (fun ws => sgn (C, ws))).foldr (· + ·) 0) := by
-        apply List.map_congr_left; intro C _; rw [List.map_map]; rfl
-      rw [hmap_comp, hinner, list_foldr_add_const (cliquesOfSize I j).length _ (cliquesOfSize I j) rfl]
-      unfold cliquePoly cliquesOfSize
-      cases hpar : j % 2 == 0 with
-      | true =>
-        have h0 : j % 2 = 0 := beq_iff_eq.mp hpar
-        simp only [if_pos h0, Int.mul_one]
-      | false =>
-        have h0 : j % 2 ≠ 0 := fun heq => by rw [beq_iff_eq.mpr heq] at hpar; exact Bool.noConfusion hpar
-        simp only [if_neg h0]
-        rw [Int.mul_neg, Int.mul_one, Int.mul_neg, Int.neg_mul, Int.mul_comm]
-    rw [hsum_eq]
-    have hpairs_nodup : pairs.Nodup := by
-      apply list_nodup_flatMap (list_nodup_range (n + 1))
-      · intro j _
-        apply list_nodup_flatMap (cliquesOfSize_nodup I j)
-        · intro C _
-          apply list_nodup_map (fun x _ y _ h => (Prod.mk.inj h).2)
-          exact (part1_bijection I hI (n - j)).1
-        · intro C₁ _ C₂ _ hne p h1 h2
-          rw [List.mem_map] at h1 h2
-          obtain ⟨_, _, rfl⟩ := h1
-          obtain ⟨_, _, heq⟩ := h2
-          exact hne (Prod.mk.inj heq).1.symm
-      · intro j₁ _ j₂ _ hne p h1 h2
-        rw [List.mem_flatMap] at h1 h2
-        obtain ⟨C₁, hC₁, hp1⟩ := h1
-        obtain ⟨C₂, hC₂, hp2⟩ := h2
-        rw [List.mem_map] at hp1 hp2
-        obtain ⟨_, _, rfl⟩ := hp1
-        obtain ⟨_, _, heq⟩ := hp2
-        have hCeq : C₂ = C₁ := (Prod.mk.inj heq).1
-        subst hCeq
-        have hl1 := ((mem_cliquesOfSize_iff I j₁ C₂).mp hC₁).2
-        have hl2 := ((mem_cliquesOfSize_iff I j₂ C₂).mp hC₂).2
-        omega
-    have hmem_pairs : ∀ p : List (Fin N) × List (List (Fin N)),
-        p ∈ pairs ↔ IsClique I p.1 ∧ IsFoataWord I p.2 ∧ p.1.length + p.2.flatten.length = n := by
-      intro ⟨C, ws⟩
-      simp only [pairs, List.mem_flatMap, List.mem_range, mem_cliquesOfSize_iff,
-        (part1_bijection I hI _).2.1, List.mem_map, Prod.mk.injEq]
-      constructor
-      · rintro ⟨j, hjlt, C', ⟨hCclq, hClen⟩, ws', ⟨hfw, hlen⟩, rfl, rfl⟩
-        exact ⟨hCclq, hfw, by omega⟩
-      · rintro ⟨hCclq, hfw, htot⟩
-        exact ⟨C.length, by omega, C, ⟨hCclq, rfl⟩, ws, ⟨hfw, by omega⟩, rfl, rfl⟩
-    -- Define the sign-reversing involution on `pairs`
-    let step : List (Fin N) × List (List (Fin N)) → List (Fin N) × List (List (Fin N)) :=
-      fun p =>
-        match (toFoataList I (p.1 ++ p.2.flatten)).headD [] with
-        | [] => p
-        | a :: _ =>
-          if a ∈ p.1 then
-            (eraseFirst a p.1, toFoataList I (a :: p.2.flatten))
-          else
-            (insertSorted a p.1, toFoataList I (eraseFirst a p.2.flatten))
-    -- Key properties of `step` on any `p ∈ pairs`
-    have hstep_props : ∀ p ∈ pairs,
-        step p ∈ pairs ∧
-        Quot.mk (TraceStep I) ((step p).1 ++ (step p).2.flatten) =
-          Quot.mk (TraceStep I) (p.1 ++ p.2.flatten) ∧
-        step (step p) = p ∧
-        sgn (step p) = -sgn p := by
-      intro ⟨C, ws⟩ hp
-      obtain ⟨hCclq, hfw, htot⟩ := (hmem_pairs (C, ws)).mp hp
-      dsimp only at htot
-      have htot_pos : 0 < (C ++ ws.flatten).length := by
-        have hn : n = m + 1 := rfl
-        rw [List.length_append]; omega
-      have hft_props := toFoataList_props hI (C ++ ws.flatten)
-      have hM_ne : (toFoataList I (C ++ ws.flatten)).headD [] ≠ [] := by
-        cases hft : toFoataList I (C ++ ws.flatten) with
-        | nil =>
-          rw [hft, List.flatten_nil, List.length_nil] at hft_props
-          omega
-        | cons M rest =>
-          rw [hft] at hft_props
-          cases rest with
-          | nil => exact hft_props.1.1
-          | cons _ _ => exact hft_props.1.1
-      have hM_clq : IsClique I ((toFoataList I (C ++ ws.flatten)).headD []) := by
-        cases hft : toFoataList I (C ++ ws.flatten) with
-        | nil => exact False.elim (hM_ne (by rw [hft]; rfl))
-        | cons M rest =>
-          rw [hft] at hft_props
-          cases rest with | nil => exact hft_props.1.2 | cons _ _ => exact hft_props.1.2.1
-      cases hM : (toFoataList I (C ++ ws.flatten)).headD [] with
-      | nil => exact False.elim (hM_ne hM)
-      | cons a Mrest =>
-        have haM : a ∈ (toFoataList I (C ++ ws.flatten)).headD [] := by rw [hM]; exact List.mem_cons_self
-        have hC_sub_M : ∀ x ∈ C, x ∈ a :: Mrest := fun x hx => by
-          have := clique_subset_firstBlock hI hCclq ws.flatten x hx
-          rw [hM] at this; exact this
-        have hM_clq' : IsClique I (a :: Mrest) := by rw [← hM]; exact hM_clq
-        by_cases haC : a ∈ C
-        · -- Case 1: `a ∈ C`, move `a` from `C` to `ws`
-          have hstep_eq : step (C, ws) = (eraseFirst a C, toFoataList I (a :: ws.flatten)) := by
-            simp only [step, hM, if_pos haC]
-          rw [hstep_eq]
-          have hC'_clq : IsClique I (eraseFirst a C) := clique_erase_isClique hCclq a
-          have hws'_props := toFoataList_props hI (a :: ws.flatten)
-          have hlenC' : (eraseFirst a C).length + 1 = C.length := length_eraseFirst_of_mem haC
-          have htot' : (eraseFirst a C).length + (toFoataList I (a :: ws.flatten)).flatten.length = n := by
-            have hn : n = m + 1 := rfl
-            rw [hws'_props.2.1, List.length_cons]; omega
-          have htr' : Quot.mk (TraceStep I) (eraseFirst a C ++ (toFoataList I (a :: ws.flatten)).flatten) =
-              Quot.mk (TraceStep I) (C ++ ws.flatten) := by
-            have h1 := trace_append_congr (u₁ := eraseFirst a C) (u₂ := eraseFirst a C) rfl hws'_props.2.2
-            have hcomm : ∀ x ∈ eraseFirst a C, I x a = true := fun x hx => by
-              have hx' := (mem_eraseFirst_of_clique hCclq).mp hx
-              exact clique_comm_all hI hCclq hx'.1 haC hx'.2
-            have h2 : Quot.mk (TraceStep I) (eraseFirst a C ++ (a :: ws.flatten)) =
-                Quot.mk (TraceStep I) ((a :: eraseFirst a C) ++ ws.flatten) := by
-              have hs := trace_swap_right (eraseFirst a C) a hcomm
-              calc Quot.mk (TraceStep I) (eraseFirst a C ++ (a :: ws.flatten))
-                  = Quot.mk (TraceStep I) ((eraseFirst a C ++ [a]) ++ ws.flatten) := by
-                      simp only [List.append_assoc, List.singleton_append]
-                _ = Quot.mk (TraceStep I) ((a :: eraseFirst a C) ++ ws.flatten) :=
-                      trace_append_congr hs rfl
-            have h3 : Quot.mk (TraceStep I) ((a :: eraseFirst a C) ++ ws.flatten) =
-                Quot.mk (TraceStep I) (C ++ ws.flatten) :=
-              trace_append_congr (trace_clique_pull_front hI hCclq haC).symm rfl
-            exact h1.trans (h2.trans h3)
-          have hM' : (toFoataList I (eraseFirst a C ++ (toFoataList I (a :: ws.flatten)).flatten)).headD [] = a :: Mrest := by
-            have htf := congrArg (toFoata hI) htr'
-            change toFoataList I _ = toFoataList I _ at htf
-            rw [htf, hM]
-          have ha_not_C' : a ∉ eraseFirst a C := fun h => ((mem_eraseFirst_of_clique hCclq).mp h).2 rfl
-          have hinv : step (eraseFirst a C, toFoataList I (a :: ws.flatten)) = (C, ws) := by
-            simp only [step, hM', if_neg ha_not_C']
-            refine Prod.ext (insertSorted_eraseFirst hCclq haC) ?_
-            -- `eraseFirst a (toFoataList I (a :: ws.flatten)).flatten ≈ ws.flatten`
-            let ef : Trace I → Trace I :=
-              Quot.lift (fun l => Quot.mk (TraceStep I) (eraseFirst a l))
-                (fun _ _ hs => eraseFirst_respects_step hI a hs)
-            have hef := congrArg ef hws'_props.2.2
-            change Quot.mk (TraceStep I) (eraseFirst a (toFoataList I (a :: ws.flatten)).flatten) =
-                Quot.mk (TraceStep I) (eraseFirst a (a :: ws.flatten)) at hef
-            simp only [eraseFirst, ↓reduceIte] at hef
-            have htf := congrArg (toFoata hI) hef
-            change toFoataList I _ = toFoataList I ws.flatten at htf
-            rw [htf, toFoataList_flatten_eq hI ws hfw]
-          refine ⟨(hmem_pairs _).mpr ⟨hC'_clq, hws'_props.1, htot'⟩, htr', hinv, ?_⟩
-          simp only [sgn]
-          by_cases hpar : C.length % 2 = 0
-          · have hpar' : (eraseFirst a C).length % 2 ≠ 0 := by omega
-            simp only [if_pos hpar, if_neg hpar']
-          · have hpar' : (eraseFirst a C).length % 2 = 0 := by omega
-            simp only [if_neg hpar, if_pos hpar']; rfl
-        · -- Case 2: `a ∉ C`, move `a` from `ws` to `C`
-          have hstep_eq : step (C, ws) = (insertSorted a C, toFoataList I (eraseFirst a ws.flatten)) := by
-            simp only [step, hM, if_neg haC]
-          rw [hstep_eq]
-          have hcomm_aC : ∀ x ∈ C, I a x = true := fun x hx => by
-            have hxM := hC_sub_M x hx
-            cases hxM with
-            | head => exact False.elim (haC hx)
-            | tail _ hx' => exact (hM_clq'.1 x hx').2
-          have hcomm_Ca : ∀ x ∈ C, I x a = true := fun x hx => by rw [hI.2]; exact hcomm_aC x hx
-          have hC'_clq : IsClique I (insertSorted a C) := insertSorted_isClique hI hCclq hcomm_aC
-          have hpull := mem_firstBlock_implies_pullable hI haM
-          have herase_append : eraseFirst a (C ++ ws.flatten) = C ++ eraseFirst a ws.flatten := by
-            have hgen : ∀ L : List (Fin N), a ∉ L → eraseFirst a (L ++ ws.flatten) = L ++ eraseFirst a ws.flatten := by
-              intro L
-              induction L with
-              | nil => intro _; rfl
-              | cons x xs ih =>
-                intro hna
-                have hxa : x ≠ a := fun h => hna (h ▸ List.mem_cons_self)
-                simp only [List.cons_append, eraseFirst, if_neg hxa,
-                  ih (fun h => hna (List.mem_cons_of_mem x h))]
-            exact hgen C haC
-          have haw : a ∈ ws.flatten := by
-            rw [List.mem_append] at hpull
-            cases hpull.1 with
-            | inl h => exact False.elim (haC h)
-            | inr h => exact h
-          have hws_pull : Quot.mk (TraceStep I) ws.flatten =
-              Quot.mk (TraceStep I) (a :: eraseFirst a ws.flatten) := by
-            have h1 := hpull.2
-            rw [herase_append] at h1
-            have h2 : Quot.mk (TraceStep I) (C ++ ws.flatten) =
-                Quot.mk (TraceStep I) (C ++ (a :: eraseFirst a ws.flatten)) := by
-              calc Quot.mk (TraceStep I) (C ++ ws.flatten)
-                  = Quot.mk (TraceStep I) (a :: (C ++ eraseFirst a ws.flatten)) := h1
-                _ = Quot.mk (TraceStep I) ((a :: C) ++ eraseFirst a ws.flatten) := rfl
-                _ = Quot.mk (TraceStep I) ((C ++ [a]) ++ eraseFirst a ws.flatten) :=
-                    trace_append_congr (trace_swap_right C a hcomm_Ca).symm rfl
-                _ = Quot.mk (TraceStep I) (C ++ (a :: eraseFirst a ws.flatten)) := by
-                    simp only [List.append_assoc, List.singleton_append]
-            -- Left-cancel `C` letter by letter!
-            have hcancel_list : ∀ (L u v : List (Fin N)),
-                Quot.mk (TraceStep I) (L ++ u) = Quot.mk (TraceStep I) (L ++ v) →
-                Quot.mk (TraceStep I) u = Quot.mk (TraceStep I) v := by
-              intro L
-              induction L with
-              | nil => intro _ _ h; exact h
-              | cons x xs ih =>
-                intro u v h
-                exact ih u v (trace_left_cancel hI x h)
-            exact hcancel_list C ws.flatten (a :: eraseFirst a ws.flatten) h2
-          have hws'_props := toFoataList_props hI (eraseFirst a ws.flatten)
-          have hlen_ws' : (eraseFirst a ws.flatten).length + 1 = ws.flatten.length :=
-            length_eraseFirst_of_mem haw
-          have htot' : (insertSorted a C).length + (toFoataList I (eraseFirst a ws.flatten)).flatten.length = n := by
-            have hn : n = m + 1 := rfl
-            rw [length_insertSorted, hws'_props.2.1]; omega
-          have htr' : Quot.mk (TraceStep I) (insertSorted a C ++ (toFoataList I (eraseFirst a ws.flatten)).flatten) =
-              Quot.mk (TraceStep I) (C ++ ws.flatten) := by
-            calc Quot.mk (TraceStep I) (insertSorted a C ++ (toFoataList I (eraseFirst a ws.flatten)).flatten)
-                = Quot.mk (TraceStep I) ((C ++ [a]) ++ eraseFirst a ws.flatten) :=
-                    trace_append_congr (trace_insertSorted a C hcomm_Ca) hws'_props.2.2
-              _ = Quot.mk (TraceStep I) (C ++ (a :: eraseFirst a ws.flatten)) := by
-                    simp only [List.append_assoc, List.singleton_append]
-              _ = Quot.mk (TraceStep I) (C ++ ws.flatten) :=
-                    trace_append_congr rfl hws_pull.symm
-          have hM' : (toFoataList I (insertSorted a C ++ (toFoataList I (eraseFirst a ws.flatten)).flatten)).headD [] = a :: Mrest := by
-            have htf := congrArg (toFoata hI) htr'
-            change toFoataList I _ = toFoataList I _ at htf
-            rw [htf, hM]
-          have ha_in_C' : a ∈ insertSorted a C := (mem_insertSorted a a C).mpr (Or.inl rfl)
-          have hinv : step (insertSorted a C, toFoataList I (eraseFirst a ws.flatten)) = (C, ws) := by
-            simp only [step, hM', if_pos ha_in_C']
-            refine Prod.ext (eraseFirst_insertSorted hI hCclq hcomm_aC) ?_
-            have h2 : Quot.mk (TraceStep I) (a :: (toFoataList I (eraseFirst a ws.flatten)).flatten) =
-                Quot.mk (TraceStep I) ws.flatten := by
-              exact (trace_append_congr (u₁ := [a]) (u₂ := [a]) rfl hws'_props.2.2).trans hws_pull.symm
-            have htf := congrArg (toFoata hI) h2
-            change toFoataList I _ = toFoataList I ws.flatten at htf
-            rw [htf, toFoataList_flatten_eq hI ws hfw]
-          refine ⟨(hmem_pairs _).mpr ⟨hC'_clq, hws'_props.1, htot'⟩, htr', hinv, ?_⟩
-          simp only [sgn, length_insertSorted]
-          by_cases hpar : C.length % 2 = 0
-          · have hpar' : (C.length + 1) % 2 ≠ 0 := by omega
-            simp only [if_pos hpar, if_neg hpar']
-          · have hpar' : (C.length + 1) % 2 = 0 := by omega
-            simp only [if_neg hpar, if_pos hpar']; rfl
-    exact sumSigned_eq_zero_of_involution hpairs_nodup step sgn
-      (fun p hp => (hstep_props p hp).1)
-      (fun p hp => (hstep_props p hp).2.2.1)
-      (fun p hp => (hstep_props p hp).2.2.2)
+  unfold fpsMulInt
+  rw [finSumInt_eq]
+  have hcf := cf_abstract I hI (Fser I) (fser I) (H1 I hI) (fun P _ hPne => H2 I hI P hPne)
+  have hn := congrArg (PowerSeries.coeff n) hcf
+  rw [Finset.sum_mul, map_sum] at hn
+  have hterm : ∀ E : Finset (Fin N),
+      PowerSeries.coeff n ((-(PowerSeries.X : PowerSeries ℤ)) ^ E.card * Fser I) =
+      if E.card ≤ n then (-1 : ℤ) ^ E.card * (foataCount I (n - E.card) : ℤ) else 0 := by
+    intro E
+    rcases Nat.even_or_odd E.card with h | h
+    · rw [Even.neg_pow h, h.neg_one_pow, one_mul, PowerSeries.coeff_X_pow_mul']
+      simp [Fser]
+    · rw [Odd.neg_pow h, h.neg_one_pow, neg_mul, map_neg, PowerSeries.coeff_X_pow_mul']
+      split_ifs <;> simp [Fser]
+  simp only [hterm] at hn
+  have hL : ∑ i ∈ Finset.range (n + 1), cliquePoly I i * (foataCount I (n - i) : ℤ) =
+      ∑ i ∈ Finset.range (n + 1), ∑ E ∈ (K I).filter (fun E => E.card = i),
+        (-1 : ℤ) ^ E.card * (foataCount I (n - E.card) : ℤ) := by
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [cliquePoly_eq I hI i, Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro E hE
+    rw [(Finset.mem_filter.1 hE).2]
+  rw [hL, Finset.sum_comm' (s' := fun E => {E.card}) (t' := (K I).filter (fun E => E.card ≤ n))]
+  · rw [Finset.sum_filter]
+    simp only [Finset.sum_singleton]
+    rw [hn, PowerSeries.coeff_one]
+    rfl
+  · intro i E
+    simp only [Finset.mem_range, Finset.mem_filter, Finset.mem_singleton]
+    constructor
+    · rintro ⟨h1, h2, h3⟩
+      exact ⟨by omega, h2, by omega⟩
+    · rintro ⟨h1, h2, h3⟩
+      exact ⟨by omega, h2, by omega⟩
 
-/-! ## 4. Cartier–Foata Cayley-Graph Diameter Lower Bound (Part 2) -/
+end OMA.W2663
+namespace OMA.W2663
+open OMA.S_mo_462618
 
-private theorem evalWord_append {N : Nat} {G : Type} (gen : Fin N → G → G)
-    (u v : List (Fin N)) (x : G) :
-    evalWord gen (u ++ v) x = evalWord gen v (evalWord gen u x) := by
-  induction u generalizing x with
+theorem evalWord_append {N : Nat} {G : Type} (gen : Fin N → G → G) (p w : List (Fin N)) (x : G) :
+    evalWord gen (p ++ w) x = evalWord gen w (evalWord gen p x) := by
+  induction p generalizing x with
   | nil => rfl
-  | cons a u ih => simp only [List.cons_append, evalWord, ih]
+  | cons a p ih => simp only [List.cons_append, evalWord]; exact ih _
 
-private theorem evalWord_respects_trace {N : Nat} {I : Fin N → Fin N → Bool} {G : Type}
-    {gen : Fin N → G → G} (hI : IsIndep I) (hresp : RespectsIndep I gen)
-    {w₁ w₂ : List (Fin N)}
-    (heq : Quot.mk (TraceStep I) w₁ = Quot.mk (TraceStep I) w₂) (x : G) :
+theorem evalWord_quot {N : Nat} {G : Type} (I : Fin N → Fin N → Bool) (gen : Fin N → G → G)
+    (hR : RespectsIndep I gen) (w₁ w₂ : List (Fin N))
+    (h : Quot.mk (TraceStep I) w₁ = Quot.mk (TraceStep I) w₂) (x : G) :
     evalWord gen w₁ x = evalWord gen w₂ x := by
-  let f : Trace I → (G → G) :=
-    Quot.lift (evalWord gen) (by
-      intro u v hs
-      cases hs with
-      | swap p q a b hab =>
-        funext y
-        simp only [evalWord_append, evalWord]
-        have hba : I b a = true := by rw [hI.2]; exact hab
-        rw [hresp b a hba])
-  exact congrFun (congrArg f heq) x
+  have hl : ∀ a b, TraceStep I a b → evalWord gen a = evalWord gen b := by
+    intro a b hab
+    cases hab with
+    | swap p q u v huv =>
+      funext y
+      rw [evalWord_append, evalWord_append]
+      simp only [evalWord]
+      rw [hR u v huv]
+  exact congrFun (congrArg (Quot.lift (evalWord gen) hl) h) x
 
-private theorem nodup_length_le_of_subset {α : Type} {L M : List α}
-    (hnd : L.Nodup) (hsub : ∀ x ∈ L, x ∈ M) :
-    L.length ≤ M.length := by
-  -- Constructive proof without DecidableEq using `List.Subperm`? Wait: we only need `L ⊆ M` where we can split `M` at each `x ∈ L`!
-  induction L generalizing M with
-  | nil => exact Nat.zero_le _
-  | cons a t ih =>
-    rw [List.nodup_cons] at hnd
-    have haM : a ∈ M := hsub a List.mem_cons_self
-    -- Split `M` into `M₁ ++ a :: M₂`
-    have hsplit : ∃ M₁ M₂ : List α, M = M₁ ++ a :: M₂ := by
-      clear ih hsub hnd
-      induction M with
-      | nil => exact nomatch haM
-      | cons m ms ihm =>
-        cases haM with
-        | head => exact ⟨[], ms, rfl⟩
-        | tail _ h' =>
-          obtain ⟨M₁, M₂, rfl⟩ := ihm h'
-          exact ⟨m :: M₁, M₂, rfl⟩
-    obtain ⟨M₁, M₂, rfl⟩ := hsplit
-    have hsub' : ∀ x ∈ t, x ∈ M₁ ++ M₂ := by
-      intro x hx
-      have hxM := hsub x (List.mem_cons_of_mem a hx)
-      rw [List.mem_append, List.mem_cons] at hxM
-      rw [List.mem_append]
-      cases hxM with
-      | inl h1 => exact Or.inl h1
-      | inr h2 =>
-        cases h2 with
-        | inl hxa => exact False.elim (hnd.1 (hxa ▸ hx))
-        | inr h3 => exact Or.inr h3
-    have hlen := ih hnd.2 hsub'
-    simp only [List.length_cons, List.length_append] at hlen ⊢
+theorem cum_eq {N : Nat} (I : Fin N → Fin N → Bool) (D : Nat) :
+    cumFoataCount I D = ((List.range (D+1)).flatMap (fun j => foataWordsOfLen I j)).length := by
+  induction D with
+  | zero => simp [cumFoataCount, foataCount]
+  | succ D ih =>
+    rw [List.range_succ, List.flatMap_append, List.length_append, ← ih]
+    simp [cumFoataCount, foataCount]
+
+theorem part2 {N : Nat} (I : Fin N → Fin N → Bool) (G : Type) (gen : Fin N → G → G)
+    (hI : IsIndep I) (hR : RespectsIndep I gen) :
+    (∀ w₁ w₂ : List (Fin N),
+        Quot.mk (TraceStep I) w₁ = Quot.mk (TraceStep I) w₂ →
+        ∀ x : G, evalWord gen w₁ x = evalWord gen w₂ x) ∧
+      (∀ (x₀ : G) (D : Nat) (L : List G),
+        L.Nodup →
+        (∀ y ∈ L, ∃ w : List (Fin N), w.length ≤ D ∧ evalWord gen w x₀ = y) →
+        L.length ≤ cumFoataCount I D) := by
+  refine ⟨fun w₁ w₂ h x => evalWord_quot I gen hR w₁ w₂ h x, ?_⟩
+  intro x₀ D L hnd hL
+  rw [cum_eq]
+  have hsub : L ⊆ ((List.range (D+1)).flatMap (fun j => foataWordsOfLen I j)).map
+      (fun ws => evalWord gen ws.flatten x₀) := by
+    intro y hy
+    obtain ⟨w, hw, rfl⟩ := hL y hy
+    obtain ⟨ws, hws, hq⟩ := exists_foata I hI w
+    rw [List.mem_map]
+    refine ⟨ws, ?_, evalWord_quot I gen hR _ _ hq x₀⟩
+    rw [List.mem_flatMap]
+    exact ⟨w.length, by rw [List.mem_range]; omega, hws⟩
+  have := (List.subperm_of_subset hnd hsub).length_le
+  simpa using this
+
+theorem part4 :
+    ((∀ (n : Nat) (R : Type) [Ring R] (M : Fin n → Fin n → R),
+        IsRowCommuting M → IsManinMatrix M) ∧
+     (∃ (R : Type) (_ : Ring R) (M : Fin 2 → Fin 2 → R),
+        IsManinMatrix M ∧ ¬ IsRowCommuting M) ∧
+     (∀ (R : Type) [Ring R] (M : Fin 2 → Fin 2 → R),
+        IsManinMatrix M →
+        colDet2 M = M 1 1 * M 0 0 - M 0 1 * M 1 0 ∧
+        ∀ i j : Fin 2, matMul2 (adj2 M) M i j = if i = j then colDet2 M else 0)) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro n R _ M h
+    refine ⟨?_, ?_⟩
+    · intro i j k
+      by_cases hij : i = j
+      · subst hij; rfl
+      · exact h i j k k hij
+    · intro i j k l
+      by_cases hij : i = j
+      · subst hij; rfl
+      · rw [h i j k l hij, h j i k l (Ne.symm hij)]
+        simp
+  · refine ⟨Matrix (Fin 2) (Fin 2) ℤ, inferInstance,
+      fun _ k => if k = 0 then !![0, 1; 0, 0] else !![0, 0; 1, 0], ?_, ?_⟩
+    · refine ⟨fun i j k => rfl, fun i j k l => rfl⟩
+    · intro h
+      have := h 0 1 0 1 (by decide)
+      simp at this
+  · intro R _ M h
+    obtain ⟨h1, h2⟩ := h
+    have e := h2 0 1 0 1
+    have c0 := h1 1 0 0
+    have c1 := h1 1 0 1
+    have hdet : colDet2 M = M 1 1 * M 0 0 - M 0 1 * M 1 0 := by
+      unfold colDet2
+      have : M 0 0 * M 1 1 - M 1 0 * M 0 1 - (M 1 1 * M 0 0 - M 0 1 * M 1 0) = 0 := by
+        have e' := sub_eq_zero.2 e
+        rw [← e']; abel
+      exact sub_eq_zero.1 this
+    refine ⟨hdet, ?_⟩
+    intro i j
+    fin_cases i <;> fin_cases j
+    · simp only [matMul2, adj2]
+      simp
+      rw [hdet]; abel
+    · simp only [matMul2, adj2]
+      simp
+      rw [c1]; abel
+    · simp only [matMul2, adj2]
+      simp
+      rw [c0]; abel
+    · simp only [matMul2, adj2]
+      simp
+      unfold colDet2; abel
+
+end OMA.W2663
+namespace OMA.W2663
+open OMA.S_mo_462618
+
+theorem modfact (n X : ℕ) (hX : X < 2*n) :
+    (X < n ∧ X % n = X) ∨ (n ≤ X ∧ X % n = X - n) := by
+  rcases Nat.lt_or_ge X n with h | h
+  · exact Or.inl ⟨h, Nat.mod_eq_of_lt h⟩
+  · right
+    refine ⟨h, ?_⟩
+    rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega)]
+
+def fo (B m v : ℕ) : ℕ := (v + 2*B - m) % (2*B)
+def fl (B m v : ℕ) : ℕ := if fo B m v < B then (m + (B - 1 - fo B m v)) % (2*B) else v
+def fa (A B m a v : ℕ) : ℕ := if fo B m v < B then A - a else a
+
+theorem fo_spec (B m v : ℕ) (hB : 0 < B) (hm : m < 2*B) (hv : v < 2*B) :
+    (m ≤ v ∧ fo B m v = v - m) ∨ (v < m ∧ fo B m v = v + 2*B - m) := by
+  unfold fo
+  rcases modfact (2*B) (v + 2*B - m) (by omega) with h | h <;> omega
+
+theorem fl_spec (B m v : ℕ) (hB : 0 < B) (hm : m < 2*B) :
+    (fo B m v < B ∧ ((m + (B-1-fo B m v) < 2*B ∧ fl B m v = m + (B-1-fo B m v)) ∨
+      (2*B ≤ m + (B-1-fo B m v) ∧ fl B m v = m + (B-1-fo B m v) - 2*B))) ∨
+    (B ≤ fo B m v ∧ fl B m v = v) := by
+  unfold fl
+  split_ifs with h
+  · rcases modfact (2*B) (m + (B-1-fo B m v)) (by omega) with h' | h' <;> omega
+  · omega
+
+theorem fl_lt (B m v : ℕ) (hB : 0 < B) (hm : m < 2*B) (hv : v < 2*B) : fl B m v < 2*B := by
+  rcases fl_spec B m v hB hm with h | h <;> omega
+
+theorem fa_spec (A B m a v : ℕ) :
+    (fo B m v < B ∧ fa A B m a v = A - a) ∨ (B ≤ fo B m v ∧ fa A B m a v = a) := by
+  unfold fa
+  split_ifs with h
+  · exact Or.inl ⟨h, rfl⟩
+  · exact Or.inr ⟨by omega, rfl⟩
+
+theorem flip_fst (A B : ℕ) (hB : 0 < B) (m : Fin (2*B)) (p : GlobeTile A B) :
+    (globeFlip A B hB m p).1.val = fa A B m.val p.1.val p.2.val := by
+  by_cases h : (p.2.val + 2*B - m.val) % (2*B) < B <;> simp [globeFlip, fa, fo, h]
+
+theorem flip_snd (A B : ℕ) (hB : 0 < B) (m : Fin (2*B)) (p : GlobeTile A B) :
+    (globeFlip A B hB m p).2.val = fl B m.val p.2.val := by
+  by_cases h : (p.2.val + 2*B - m.val) % (2*B) < B <;> simp [globeFlip, fl, fo, h]
+
+theorem flip_invol (A B : ℕ) (hB : 0 < B) (m : Fin (2*B)) (p : GlobeTile A B) :
+    globeFlip A B hB m (globeFlip A B hB m p) = p := by
+  have hm := m.isLt
+  have hv := p.2.isLt
+  have ha := p.1.isLt
+  have s1 := fo_spec B m.val p.2.val hB hm hv
+  have s2 := fl_spec B m.val p.2.val hB hm
+  have s3 := fl_lt B m.val p.2.val hB hm hv
+  have s4 := fo_spec B m.val (fl B m.val p.2.val) hB hm s3
+  have s5 := fl_spec B m.val (fl B m.val p.2.val) hB hm
+  have s6 := fa_spec A B m.val p.1.val p.2.val
+  have s7 := fa_spec A B m.val (fa A B m.val p.1.val p.2.val) (fl B m.val p.2.val)
+  apply Prod.ext <;> apply Fin.ext
+  · rw [flip_fst, flip_fst, flip_snd]; omega
+  · rw [flip_snd, flip_snd]; omega
+
+theorem flip_nontriv (A B : ℕ) (hB : 0 < B) (m : Fin (2*B)) (h : 1 ≤ A ∨ 2 ≤ B) :
+    ∃ p, globeFlip A B hB m p ≠ p := by
+  refine ⟨(⟨0, by omega⟩, m), ?_⟩
+  intro e
+  have e1 := congrArg (fun q : GlobeTile A B => q.1.val) e
+  have e2 := congrArg (fun q : GlobeTile A B => q.2.val) e
+  simp only [flip_fst, flip_snd] at e1 e2
+  have hm := m.isLt
+  have s1 := fo_spec B m.val m.val hB hm hm
+  have s2 := fl_spec B m.val m.val hB hm
+  have s6 := fa_spec A B m.val 0 m.val
+  omega
+
+theorem fl_of_ge (B m v : ℕ) (h : B ≤ fo B m v) : fl B m v = v := by
+  unfold fl; rw [if_neg (by omega)]
+
+theorem fa_of_ge (A B m a v : ℕ) (h : B ≤ fo B m v) : fa A B m a v = a := by
+  unfold fa; rw [if_neg (by omega)]
+
+theorem fa_of_lt (A B m a v : ℕ) (h : fo B m v < B) : fa A B m a v = A - a := by
+  unfold fa; rw [if_pos h]
+
+theorem factI (B m v : ℕ) (hB : 0 < B) (hm : m < 2*B) (hv : v < 2*B) (h : fo B m v < B) :
+    fo B m (fl B m v) < B := by
+  have s1 := fo_spec B m v hB hm hv
+  have s2 := fl_spec B m v hB hm
+  have s3 := fl_lt B m v hB hm hv
+  have s4 := fo_spec B m (fl B m v) hB hm s3
+  omega
+
+theorem opp (B m m' v : ℕ) (hB : 0 < B) (hm : m < 2*B) (hm' : m' < 2*B) (hv : v < 2*B)
+    (hmm : m' = (m + B) % (2*B)) :
+    (fo B m v < B ∧ B ≤ fo B m' v) ∨ (B ≤ fo B m v ∧ fo B m' v < B) := by
+  have s0 := modfact (2*B) (m + B) (by omega)
+  have s1 := fo_spec B m v hB hm hv
+  have s1' := fo_spec B m' v hB hm' hv
+  omega
+
+theorem comm_l (B m m' v : ℕ) (hB : 0 < B) (hm : m < 2*B) (hm' : m' < 2*B) (hv : v < 2*B)
+    (hmm : m' = (m + B) % (2*B)) :
+    fl B m (fl B m' v) = fl B m' (fl B m v) ∧
+    ∀ A a, fa A B m (fa A B m' a v) (fl B m' v) = fa A B m' (fa A B m a v) (fl B m v) := by
+  rcases opp B m m' v hB hm hm' hv hmm with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · have h3 := factI B m v hB hm hv h1
+    have h4 := opp B m m' (fl B m v) hB hm hm' (fl_lt B m v hB hm hv) hmm
+    have h5 : B ≤ fo B m' (fl B m v) := by omega
+    refine ⟨?_, ?_⟩
+    · rw [fl_of_ge B m' v h2, fl_of_ge B m' _ h5]
+    · intro A a
+      rw [fl_of_ge B m' v h2, fa_of_ge A B m' a v h2, fa_of_ge A B m' _ _ h5]
+  · have h3 := factI B m' v hB hm' hv h2
+    have h4 := opp B m m' (fl B m' v) hB hm hm' (fl_lt B m' v hB hm' hv) hmm
+    have h5 : B ≤ fo B m (fl B m' v) := by omega
+    refine ⟨?_, ?_⟩
+    · rw [fl_of_ge B m v h1, fl_of_ge B m _ h5]
+    · intro A a
+      rw [fl_of_ge B m v h1, fa_of_ge A B m a v h1, fa_of_ge A B m _ _ h5]
+
+theorem flip_comm (A B : ℕ) (hB : 0 < B) (m m' : Fin (2*B))
+    (hmm : m'.val = (m.val + B) % (2*B)) (p : GlobeTile A B) :
+    globeFlip A B hB m (globeFlip A B hB m' p) = globeFlip A B hB m' (globeFlip A B hB m p) := by
+  have hc := comm_l B m.val m'.val p.2.val hB m.isLt m'.isLt p.2.isLt hmm
+  apply Prod.ext <;> apply Fin.ext
+  · rw [flip_fst, flip_fst, flip_snd, flip_fst, flip_fst, flip_snd]; exact hc.2 A _
+  · rw [flip_snd, flip_snd, flip_snd, flip_snd]; exact hc.1
+
+theorem iter_rot (A B : ℕ) (hB : 0 < B) (k : Fin (A+1)) : ∀ (t : ℕ) (p : GlobeTile A B),
+    iterFun (globeRot A B hB k) t p =
+      if p.1 = k then (p.1, ⟨(p.2.val + t) % (2*B), Nat.mod_lt _ (by omega)⟩) else p := by
+  intro t
+  induction t with
+  | zero =>
+    intro p
+    simp only [iterFun]
+    split_ifs
+    · exact Prod.ext rfl (Fin.ext (Nat.mod_eq_of_lt p.2.isLt).symm)
+    · rfl
+  | succ t ih =>
+    intro p
+    simp only [iterFun]
+    rw [ih]
+    by_cases h : p.1 = k
+    · have e : globeRot A B hB k p = (p.1, ⟨(p.2.val + 1) % (2*B), Nat.mod_lt _ (by omega)⟩) := by
+        simp [globeRot, h]
+      rw [e]
+      simp only [h, if_true]
+      apply Prod.ext
+      · rfl
+      · apply Fin.ext
+        show ((p.2.val + 1) % (2*B) + t) % (2*B) = (p.2.val + (t+1)) % (2*B)
+        rw [Nat.mod_add_mod]
+        congr 1
+        omega
+    · have e : globeRot A B hB k p = p := by simp [globeRot, h]
+      rw [e]
+      simp [h]
+
+theorem rot_comm (A B : ℕ) (hB : 0 < B) (k l : Fin (A+1)) (p : GlobeTile A B) :
+    globeRot A B hB k (globeRot A B hB l p) = globeRot A B hB l (globeRot A B hB k p) := by
+  by_cases hkl : k = l
+  · subst hkl; rfl
+  · by_cases h1 : p.1 = k <;> by_cases h2 : p.1 = l
+    · exact absurd (h1.symm.trans h2) hkl
+    · have : ¬ k = l := hkl
+      simp [globeRot, h1, h2, this]
+    · have : ¬ l = k := fun e => hkl e.symm
+      simp [globeRot, h1, h2, this]
+    · simp [globeRot, h1, h2]
+
+theorem part3a (A B : ℕ) (hB : 0 < B) :
+    (∀ k : Fin (A + 1),
+        (∀ p, iterFun (globeRot A B hB k) (2 * B) p = p) ∧
+        (∀ t : Nat, 0 < t → t < 2 * B → ∃ p, iterFun (globeRot A B hB k) t p ≠ p)) ∧
+      (∀ k l : Fin (A + 1), ∀ p,
+        globeRot A B hB k (globeRot A B hB l p) = globeRot A B hB l (globeRot A B hB k p)) ∧
+      (∀ m : Fin (2 * B),
+        (∀ p, globeFlip A B hB m (globeFlip A B hB m p) = p) ∧
+        ((1 ≤ A ∨ 2 ≤ B) → ∃ p, globeFlip A B hB m p ≠ p) ∧
+        (∀ p,
+          let m' : Fin (2 * B) := ⟨(m.val + B) % (2 * B), Nat.mod_lt _ (by omega)⟩
+          globeFlip A B hB m (globeFlip A B hB m' p) =
+            globeFlip A B hB m' (globeFlip A B hB m p))) := by
+  refine ⟨?_, rot_comm A B hB, ?_⟩
+  · intro k
+    refine ⟨?_, ?_⟩
+    · intro p
+      rw [iter_rot]
+      split_ifs
+      · apply Prod.ext
+        · rfl
+        · apply Fin.ext
+          show (p.2.val + 2 * B) % (2 * B) = p.2.val
+          rw [Nat.add_mod_right, Nat.mod_eq_of_lt p.2.isLt]
+      · rfl
+    · intro t ht0 ht
+      refine ⟨(k, ⟨0, by omega⟩), ?_⟩
+      rw [iter_rot]
+      simp only [if_true]
+      intro e
+      have e2 := congrArg (fun q : GlobeTile A B => q.2.val) e
+      simp only [Nat.zero_add] at e2
+      rw [Nat.mod_eq_of_lt ht] at e2
+      omega
+  · intro m
+    refine ⟨flip_invol A B hB m, flip_nontriv A B hB m, ?_⟩
+    intro p
+    exact flip_comm A B hB m _ rfl p
+
+end OMA.W2663
+namespace OMA.W2663
+open OMA.S_mo_462618
+
+theorem countP_step {N : Nat} (I : Fin N → Fin N → Bool) (k : Nat) (hk : k < N)
+    (q : List (Fin N) → Bool) :
+    (cliquesFrom I k).countP q = (cliquesFrom I (k+1)).countP q +
+      (cliquesFrom I (k+1)).countP
+        (fun c => q (⟨k,hk⟩ :: c) && c.all (fun b => I ⟨k,hk⟩ b)) := by
+  rw [cliquesFrom_lt I k hk, List.countP_append, List.countP_map, List.countP_filter]
+  rfl
+
+def T {N : Nat} (I : Fin N → Fin N → Bool) (k n : Nat) : Nat :=
+  (cliquesFrom I k).countP (fun c => c.length == n)
+
+def P {N : Nat} (I : Fin N → Fin N → Bool) (k : Nat) (hk : k < N) (n : Nat) : Nat :=
+  (cliquesFrom I (k+1)).countP (fun c => (c.length == n) && c.all (fun b => I ⟨k,hk⟩ b))
+
+theorem T_succ {N : Nat} (I : Fin N → Fin N → Bool) (k : Nat) (hk : k < N) (n : Nat) :
+    T I k (n+1) = T I (k+1) (n+1) + P I k hk n := by
+  refine (countP_step I k hk _).trans ?_
+  unfold T P
+  congr 1
+  apply List.countP_congr
+  intro c _
+  simp
+
+theorem T_zero_step {N : Nat} (I : Fin N → Fin N → Bool) (k : Nat) (hk : k < N) :
+    T I k 0 = T I (k+1) 0 := by
+  refine (countP_step I k hk _).trans ?_
+  have : (cliquesFrom I (k+1)).countP
+      (fun c => (fun c : List (Fin N) => c.length == 0) (⟨k,hk⟩ :: c) &&
+        c.all (fun b => I ⟨k,hk⟩ b)) = 0 := by
+    rw [List.countP_eq_zero]
+    intro c _
+    simp
+  rw [this]
+  rfl
+
+theorem P_zero {N : Nat} (I : Fin N → Fin N → Bool) (k : Nat) (hk : k < N) :
+    P I k hk 0 = T I (k+1) 0 := by
+  unfold T P
+  apply List.countP_congr
+  intro c _
+  cases c <;> simp
+
+theorem T0 {N : Nat} (I : Fin N → Fin N → Bool) : ∀ (d k : Nat), N - k = d → T I k 0 = 1 := by
+  intro d
+  induction d with
+  | zero => intro k hk; simp [T, cliquesFrom_ge I k (by omega)]
+  | succ d ih =>
+    intro k hk
+    rw [T_zero_step I k (by omega)]
+    exact ih (k+1) (by omega)
+
+theorem T1 {N : Nat} (I : Fin N → Fin N → Bool) : ∀ (d k : Nat), N - k = d →
+    T I k 1 = N - k := by
+  intro d
+  induction d with
+  | zero => intro k hk; simp [T, cliquesFrom_ge I k (by omega)]; omega
+  | succ d ih =>
+    intro k hk
+    rw [T_succ I k (by omega), P_zero, T0 I d (k+1) (by omega), ih (k+1) (by omega)]
     omega
 
-private def allFoataUpTo {N : Nat} (I : Fin N → Fin N → Bool) : Nat → List (List (List (Fin N)))
-  | 0 => foataWordsOfLen I 0
-  | D + 1 => allFoataUpTo I D ++ foataWordsOfLen I (D + 1)
+def Rr {N : Nat} (I : Fin N → Fin N → Bool) (A k n : Nat) : Nat :=
+  (cliquesFrom I k).countP
+    (fun c => c.length == n && c.all (fun b => decide (b.val < A+1)))
 
-private theorem length_allFoataUpTo {N : Nat} (I : Fin N → Fin N → Bool) (D : Nat) :
-    (allFoataUpTo I D).length = cumFoataCount I D := by
-  induction D with
-  | zero => rfl
-  | succ D ih =>
-    simp only [allFoataUpTo, List.length_append, ih, cumFoataCount, foataCount]
-
-private theorem mem_allFoataUpTo_of_le {N : Nat} (I : Fin N → Fin N → Bool) {D k : Nat}
-    (hk : k ≤ D) {ws : List (List (Fin N))} (hws : ws ∈ foataWordsOfLen I k) :
-    ws ∈ allFoataUpTo I D := by
-  induction D with
-  | zero =>
-    have hk0 : k = 0 := by omega
-    subst hk0; exact hws
-  | succ D ih =>
-    simp only [allFoataUpTo, List.mem_append]
-    by_cases heq : k = D + 1
-    · subst heq; exact Or.inr hws
-    · exact Or.inl (ih (by omega))
-
-private theorem part2_diameter_bound {N : Nat} (I : Fin N → Fin N → Bool) (G : Type)
-    (gen : Fin N → G → G) (hI : IsIndep I) (hresp : RespectsIndep I gen) :
-    (∀ w₁ w₂ : List (Fin N),
-      Quot.mk (TraceStep I) w₁ = Quot.mk (TraceStep I) w₂ →
-      ∀ x : G, evalWord gen w₁ x = evalWord gen w₂ x) ∧
-    (∀ (x₀ : G) (D : Nat) (L : List G),
-      L.Nodup →
-      (∀ y ∈ L, ∃ w : List (Fin N), w.length ≤ D ∧ evalWord gen w x₀ = y) →
-      L.length ≤ cumFoataCount I D) := by
-  refine ⟨fun w₁ w₂ heq x => evalWord_respects_trace hI hresp heq x, ?_⟩
-  intro x₀ D L hnd hreach
-  let M : List G := (allFoataUpTo I D).map (fun ws => evalWord gen ws.flatten x₀)
-  have hsub : ∀ y ∈ L, y ∈ M := by
-    intro y hy
-    obtain ⟨w, hlen, rfl⟩ := hreach y hy
-    have hprops := toFoataList_props hI w
-    have hws_mem : toFoataList I w ∈ foataWordsOfLen I w.length :=
-      ((part1_bijection I hI w.length).2.1 _).mpr ⟨hprops.1, hprops.2.1⟩
-    have hup : toFoataList I w ∈ allFoataUpTo I D := mem_allFoataUpTo_of_le I hlen hws_mem
-    rw [List.mem_map]
-    exact ⟨toFoataList I w, hup, evalWord_respects_trace hI hresp hprops.2.2 x₀⟩
-  calc L.length ≤ M.length := nodup_length_le_of_subset hnd hsub
-    _ = (allFoataUpTo I D).length := List.length_map _
-    _ = cumFoataCount I D := length_allFoataUpTo I D
-
-/-! ## 5. Masterball / Globe A/B Permutation Group & Exact Clique Polynomials (Part 3) -/
-
-private theorem iterFun_globeRot {A B : Nat} (hB : 0 < B) (k : Fin (A + 1)) (t : Nat)
-    (p : GlobeTile A B) :
-    iterFun (globeRot A B hB k) t p =
-      if p.1 = k then (p.1, ⟨(p.2.val + t) % (2 * B), Nat.mod_lt _ (by omega)⟩) else p := by
-  induction t generalizing p with
-  | zero =>
-    simp only [iterFun, Nat.add_zero]
-    by_cases h : p.1 = k
-    · rw [if_pos h]
-      exact Prod.ext rfl (Fin.ext (Nat.mod_eq_of_lt p.2.isLt).symm)
-    · rw [if_neg h]
-  | succ t ih =>
-    simp only [iterFun, ih, globeRot]
-    by_cases h : p.1 = k
-    · rw [if_pos h]
-      dsimp only
-      rw [if_pos h, if_pos h]
-      refine Prod.ext rfl (Fin.ext ?_)
-      dsimp only
-      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, Nat.add_assoc, Nat.add_comm 1 t]
-    · simp only [if_neg h]
-
-private theorem globeRot_comm {A B : Nat} (hB : 0 < B) (k l : Fin (A + 1)) (p : GlobeTile A B) :
-    globeRot A B hB k (globeRot A B hB l p) = globeRot A B hB l (globeRot A B hB k p) := by
-  unfold globeRot
-  by_cases hpk : p.1 = k <;> by_cases hpl : p.1 = l
-  · simp only [if_pos hpl, if_pos hpk]
-  · simp only [if_neg hpl, if_pos hpk]
-  · simp only [if_pos hpl, if_neg hpk]
-  · simp only [if_neg hpl, if_neg hpk]
-
-private theorem globeFlip_invol {A B : Nat} (hB : 0 < B) (m : Fin (2 * B)) (p : GlobeTile A B) :
-    globeFlip A B hB m (globeFlip A B hB m p) = p := by
-  unfold globeFlip
-  dsimp only
-  let off := (p.2.val + 2 * B - m.val) % (2 * B)
-  by_cases hlt : off < B
-  · rw [if_pos hlt]
-    dsimp only
-    have hnew_off : ((m.val + (B - 1 - off)) % (2 * B) + 2 * B - m.val) % (2 * B) = B - 1 - off := by
-      have hm := m.isLt
-      have h1 : (m.val + (B - 1 - off)) % (2 * B) + 2 * B - m.val =
-          (m.val + (B - 1 - off)) % (2 * B) + (2 * B - m.val) := by omega
-      rw [h1, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-      have h2 : m.val + (B - 1 - off) + (2 * B - m.val) = (B - 1 - off) + 2 * B := by omega
-      rw [h2, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-    have hlt2 : ((m.val + (B - 1 - off)) % (2 * B) + 2 * B - m.val) % (2 * B) < B := by
-      rw [hnew_off]; omega
-    rw [if_pos hlt2]
-    apply Prod.ext
-    · apply Fin.ext; dsimp only; have := p.1.isLt; omega
-    · apply Fin.ext; dsimp only
-      rw [hnew_off]
-      have hsub : B - 1 - (B - 1 - off) = off := by omega
-      rw [hsub]
-      have hm := m.isLt
-      have hp := p.2.isLt
-      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-      have h3 : m.val + (p.2.val + 2 * B - m.val) = p.2.val + 2 * B := by omega
-      rw [h3, Nat.add_mod_right, Nat.mod_eq_of_lt hp]
-  · rw [if_neg hlt, if_neg hlt]
-
-private theorem globeFlip_nontriv {A B : Nat} (hB : 0 < B) (m : Fin (2 * B))
-    (hAB : 1 ≤ A ∨ 2 ≤ B) :
-    ∃ p : GlobeTile A B, globeFlip A B hB m p ≠ p := by
-  let p : GlobeTile A B := (⟨0, Nat.zero_lt_succ A⟩, m)
-  refine ⟨p, fun heq => ?_⟩
-  have hoff : (m.val + 2 * B - m.val) % (2 * B) = 0 := by
-    have h1 : m.val + 2 * B - m.val = 2 * B := by omega
-    rw [h1, Nat.mod_self]
-  unfold globeFlip at heq
-  dsimp only [p] at heq
-  simp only [hoff, if_pos hB] at heq
-  cases hAB with
-  | inl hA =>
-    have h1 := congrArg (fun q => q.1.val) heq
-    dsimp only at h1; omega
-  | inr hB2 =>
-    have h2 := congrArg (fun q => q.2.val) heq
-    dsimp only at h2
-    have hm := m.isLt
-    have hmod : (m.val + (B - 1 - 0)) % (2 * B) = m.val → False := by
-      intro h
-      by_cases hsum : m.val + (B - 1) < 2 * B
-      · rw [Nat.sub_zero, Nat.mod_eq_of_lt hsum] at h; omega
-      · have hsub : (m.val + (B - 1)) % (2 * B) = m.val + (B - 1) - 2 * B := by
-          have hlt2 : m.val + (B - 1) - 2 * B < 2 * B := by omega
-          have hge2 : 2 * B ≤ m.val + (B - 1) := by omega
-          rw [Nat.mod_eq_sub_mod hge2, Nat.mod_eq_of_lt hlt2]
-        rw [Nat.sub_zero, hsub] at h; omega
-    exact hmod h2
-
-private theorem globeFlip_opposite_comm {A B : Nat} (hB : 0 < B) (m : Fin (2 * B))
-    (p : GlobeTile A B) :
-    let m' : Fin (2 * B) := ⟨(m.val + B) % (2 * B), Nat.mod_lt _ (by omega)⟩
-    globeFlip A B hB m (globeFlip A B hB m' p) =
-      globeFlip A B hB m' (globeFlip A B hB m p) := by
-  intro m'
-  have hoff_rel : ∀ q : GlobeTile A B,
-      ((q.2.val + 2 * B - m'.val) % (2 * B) < B) ↔ ¬ ((q.2.val + 2 * B - m.val) % (2 * B) < B) := by
-    intro q
-    have hm := m.isLt
-    have hq := q.2.isLt
-    have hm'_val : m'.val = (m.val + B) % (2 * B) := rfl
-    have hsum : (q.2.val + 2 * B - m'.val) % (2 * B) =
-        ((q.2.val + 2 * B - m.val) % (2 * B) + B) % (2 * B) := by
-      have hm'lt : m'.val < 2 * B := m'.isLt
-      by_cases hmb : m.val + B < 2 * B
-      · have hmv : m'.val = m.val + B := by rw [hm'_val, Nat.mod_eq_of_lt hmb]
-        rw [hmv]
-        by_cases hqm : m.val + B ≤ q.2.val + 2 * B
-        · have h1 : q.2.val + 2 * B - (m.val + B) + 2 * B = (q.2.val + 2 * B - m.val) + B := by omega
-          rw [← Nat.add_mod_right (q.2.val + 2 * B - (m.val + B)) (2 * B), h1]
-          rw [Nat.add_mod (q.2.val + 2 * B - m.val) B (2 * B),
-              Nat.add_mod ((q.2.val + 2 * B - m.val) % (2 * B)) B (2 * B), Nat.mod_mod]
-        · omega
-      · have hmv : m'.val = m.val + B - 2 * B := by
-          rw [hm'_val, Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-        rw [hmv]
-        have h1 : q.2.val + 2 * B - (m.val + B - 2 * B) = (q.2.val + 2 * B - m.val) + B := by omega
-        rw [h1, Nat.add_mod (q.2.val + 2 * B - m.val) B (2 * B),
-            Nat.add_mod ((q.2.val + 2 * B - m.val) % (2 * B)) B (2 * B), Nat.mod_mod]
-    rw [hsum]
-    let off := (q.2.val + 2 * B - m.val) % (2 * B)
-    have hoff_lt : off < 2 * B := Nat.mod_lt _ (by omega)
-    by_cases hlt : off < B
-    · have h1 : (off + B) % (2 * B) = off + B := Nat.mod_eq_of_lt (by omega)
-      rw [h1]; omega
-    · have h1 : (off + B) % (2 * B) = off + B - 2 * B := by
-        rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-      rw [h1]; omega
-  -- If `p` is in `m`'s hemisphere, `m'` fixes `p` AND `m'` fixes `globeFlip m p`!
-  -- If `p` is in `m'`'s hemisphere, `m` fixes `p` AND `m` fixes `globeFlip m' p`!
-  have hstay : ∀ (u : Fin (2 * B)) (q : GlobeTile A B),
-      (q.2.val + 2 * B - u.val) % (2 * B) < B →
-      ((globeFlip A B hB u q).2.val + 2 * B - u.val) % (2 * B) < B := by
-    intro u q hq
-    unfold globeFlip; dsimp only; rw [if_pos hq]; dsimp only
-    let off := (q.2.val + 2 * B - u.val) % (2 * B)
-    have hu := u.isLt
-    have h1 : (u.val + (B - 1 - off)) % (2 * B) + 2 * B - u.val =
-        (u.val + (B - 1 - off)) % (2 * B) + (2 * B - u.val) := by omega
-    rw [h1, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-    have h2 : u.val + (B - 1 - off) + (2 * B - u.val) = (B - 1 - off) + 2 * B := by omega
-    rw [h2, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]; omega
-  by_cases hp : (p.2.val + 2 * B - m.val) % (2 * B) < B
-  · have hp' : ¬ ((p.2.val + 2 * B - m'.val) % (2 * B) < B) := by
-      intro h; exact ((hoff_rel p).mp h) hp
-    have hfix1 : globeFlip A B hB m' p = p := by unfold globeFlip; dsimp only; rw [if_neg hp']
-    have hmp_in := hstay m p hp
-    have hmp' : ¬ (((globeFlip A B hB m p).2.val + 2 * B - m'.val) % (2 * B) < B) := by
-      intro h; exact ((hoff_rel _).mp h) hmp_in
-    have hfix2 : globeFlip A B hB m' (globeFlip A B hB m p) = globeFlip A B hB m p := by
-      have hgen : ∀ q : GlobeTile A B, ¬ ((q.2.val + 2 * B - m'.val) % (2 * B) < B) →
-          globeFlip A B hB m' q = q := fun q hq => by unfold globeFlip; dsimp only; rw [if_neg hq]
-      exact hgen _ hmp'
-    rw [hfix1, hfix2]
-  · have hp' : (p.2.val + 2 * B - m'.val) % (2 * B) < B := (hoff_rel p).mpr hp
-    have hfix1 : globeFlip A B hB m p = p := by unfold globeFlip; dsimp only; rw [if_neg hp]
-    have hmp'_in := hstay m' p hp'
-    have hmp : ¬ (((globeFlip A B hB m' p).2.val + 2 * B - m.val) % (2 * B) < B) :=
-      (hoff_rel _).mp hmp'_in
-    have hfix2 : globeFlip A B hB m (globeFlip A B hB m' p) = globeFlip A B hB m' p := by
-      have hgen : ∀ q : GlobeTile A B, ¬ ((q.2.val + 2 * B - m.val) % (2 * B) < B) →
-          globeFlip A B hB m q = q := fun q hq => by unfold globeFlip; dsimp only; rw [if_neg hq]
-      exact hgen _ hmp
-    rw [hfix1, hfix2]
-
-private theorem globeRotIndep_isIndep (A B : Nat) : IsIndep (globeRotIndep A B) := by
+theorem rot_filter {N : Nat} (I : Fin N → Fin N → Bool) (A : Nat)
+    (R1 : ∀ u v : Fin N, u.val < A+1 → v.val < A+1 → u.val ≠ v.val → I u v = true)
+    (R2 : ∀ u v : Fin N, u.val < A+1 → A+1 ≤ v.val → I u v = false)
+    (k : Nat) (hkA : k < A+1) (hk : k < N) (c : List (Fin N)) (hc : c ∈ cliquesFrom I (k+1)) :
+    c.all (fun b => I ⟨k,hk⟩ b) = c.all (fun b => decide (b.val < A+1)) := by
+  have hm := (mem_cliquesFrom I (N-(k+1)) (k+1) rfl c).1 hc
+  rw [Bool.eq_iff_iff]
+  simp only [List.all_eq_true, decide_eq_true_eq]
   constructor
-  · intro a; simp only [globeRotIndep, ne_eq, not_true_eq_false, false_and, decide_false]
-  · intro a b
-    simp only [globeRotIndep]
-    apply decide_eq_decide.mpr
-    exact ⟨fun ⟨h1, h2, h3⟩ => ⟨h1.symm, h3, h2⟩, fun ⟨h1, h2, h3⟩ => ⟨h1.symm, h3, h2⟩⟩
+  · intro h b hb
+    by_contra hlt
+    have := R2 ⟨k,hk⟩ b hkA (by omega)
+    rw [h b hb] at this
+    exact absurd this (by simp)
+  · intro h b hb
+    have := hm.2 b hb
+    exact R1 ⟨k,hk⟩ b hkA (h b hb) (by show k ≠ b.val; omega)
 
-private theorem globeFullIndep_isIndep (A B : Nat) (_hB : 0 < B) : IsIndep (globeFullIndep A B) := by
-  constructor
-  · intro a; simp only [globeFullIndep, ne_eq, not_true_eq_false, false_and, decide_false]
-  · intro a b
-    simp only [globeFullIndep]
-    apply decide_eq_decide.mpr
-    have hsym : ∀ u v : Fin ((A + 1) + 2 * B),
-        A + 1 ≤ u.val → A + 1 ≤ v.val →
-        (u.val - (A + 1) + B) % (2 * B) = v.val - (A + 1) →
-        (v.val - (A + 1) + B) % (2 * B) = u.val - (A + 1) := by
-      intro u v hu hv h
-      rw [← h, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-      have h1 : u.val - (A + 1) + B + B = u.val - (A + 1) + 2 * B := by omega
-      have hlt : u.val - (A + 1) < 2 * B := by have := u.isLt; omega
-      rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt hlt]
-    constructor
-    · rintro ⟨hne, h | ⟨hu, hv, heq⟩⟩
-      · exact ⟨hne.symm, Or.inl ⟨h.2, h.1⟩⟩
-      · exact ⟨hne.symm, Or.inr ⟨hv, hu, hsym a b hu hv heq⟩⟩
-    · rintro ⟨hne, h | ⟨hv, hu, heq⟩⟩
-      · exact ⟨hne.symm, Or.inl ⟨h.2, h.1⟩⟩
-      · exact ⟨hne.symm, Or.inr ⟨hu, hv, hsym b a hv hu heq⟩⟩
+theorem P_rot {N : Nat} (I : Fin N → Fin N → Bool) (A : Nat)
+    (R1 : ∀ u v : Fin N, u.val < A+1 → v.val < A+1 → u.val ≠ v.val → I u v = true)
+    (R2 : ∀ u v : Fin N, u.val < A+1 → A+1 ≤ v.val → I u v = false)
+    (k : Nat) (hkA : k < A+1) (hk : k < N) (n : Nat) : P I k hk n = Rr I A (k+1) n := by
+  unfold P Rr
+  apply List.countP_congr
+  intro c hc
+  rw [rot_filter I A R1 R2 k hkA hk c hc]
 
-private theorem globeGen_respects_rotIndep (A B : Nat) (hB : 0 < B) :
+theorem Rr_step {N : Nat} (I : Fin N → Fin N → Bool) (A : Nat)
+    (R1 : ∀ u v : Fin N, u.val < A+1 → v.val < A+1 → u.val ≠ v.val → I u v = true)
+    (R2 : ∀ u v : Fin N, u.val < A+1 → A+1 ≤ v.val → I u v = false)
+    (k : Nat) (hkA : k < A+1) (hk : k < N) (n : Nat) :
+    Rr I A k (n+1) = Rr I A (k+1) (n+1) + Rr I A (k+1) n := by
+  refine (countP_step I k hk _).trans ?_
+  unfold Rr
+  congr 1
+  apply List.countP_congr
+  intro c hc
+  rw [rot_filter I A R1 R2 k hkA hk c hc]
+  simp [hkA, Nat.le_of_lt_succ hkA]
+
+theorem Rr_zero {N : Nat} (I : Fin N → Fin N → Bool) (A k : Nat) : Rr I A k 0 = 1 := by
+  have : Rr I A k 0 = T I k 0 := by
+    unfold Rr T
+    apply List.countP_congr
+    intro c _
+    cases c <;> simp
+  rw [this, T0 I (N-k) k rfl]
+
+theorem Rr_top {N : Nat} (I : Fin N → Fin N → Bool) (A n : Nat) : Rr I A (A+1) (n+1) = 0 := by
+  unfold Rr
+  rw [List.countP_eq_zero]
+  intro c hc h
+  have hm := (mem_cliquesFrom I (N-(A+1)) (A+1) rfl c).1 hc
+  rw [Bool.and_eq_true] at h
+  cases c with
+  | nil => simp at h
+  | cons b cs =>
+    have h1 := (List.all_eq_true.1 h.2) b (by simp)
+    have h2 := hm.2 b (by simp)
+    simp at h1
+    omega
+
+theorem natChoose_zero_right (m : Nat) : natChoose m 0 = 1 := by
+  cases m <;> simp [natChoose]
+
+theorem Rr_eq {N : Nat} (I : Fin N → Fin N → Bool) (A : Nat) (hN : A+1 ≤ N)
+    (R1 : ∀ u v : Fin N, u.val < A+1 → v.val < A+1 → u.val ≠ v.val → I u v = true)
+    (R2 : ∀ u v : Fin N, u.val < A+1 → A+1 ≤ v.val → I u v = false) :
+    ∀ (d k : Nat), A+1-k = d → k ≤ A+1 → ∀ n, Rr I A k n = natChoose d n := by
+  intro d
+  induction d with
+  | zero =>
+    intro k hk hk2 n
+    have : k = A+1 := by omega
+    subst this
+    cases n with
+    | zero => rw [Rr_zero]; simp [natChoose]
+    | succ n => rw [Rr_top]; simp [natChoose]
+  | succ d ih =>
+    intro k hk hk2 n
+    cases n with
+    | zero => rw [Rr_zero, natChoose_zero_right]
+    | succ n =>
+      rw [Rr_step I A R1 R2 k (by omega) (by omega), ih (k+1) (by omega) (by omega),
+        ih (k+1) (by omega) (by omega)]
+      simp [natChoose]
+      omega
+
+theorem T_eq {N : Nat} (I : Fin N → Fin N → Bool) (A : Nat) (hN : A+1 ≤ N)
+    (R1 : ∀ u v : Fin N, u.val < A+1 → v.val < A+1 → u.val ≠ v.val → I u v = true)
+    (R2 : ∀ u v : Fin N, u.val < A+1 → A+1 ≤ v.val → I u v = false) :
+    ∀ (d k : Nat), A+1-k = d → k ≤ A+1 → ∀ n,
+      T I k n + (if n = 0 then 1 else 0) = natChoose d n + T I (A+1) n := by
+  intro d
+  induction d with
+  | zero =>
+    intro k hk hk2 n
+    have : k = A+1 := by omega
+    subst this
+    cases n with
+    | zero => simp [natChoose]; omega
+    | succ n => simp [natChoose]
+  | succ d ih =>
+    intro k hk hk2 n
+    cases n with
+    | zero =>
+      rw [T0 I (N-k) k rfl, T0 I (N-(A+1)) (A+1) rfl, natChoose_zero_right]
+      simp
+    | succ n =>
+      have h1 := ih (k+1) (by omega) (by omega) (n+1)
+      rw [T_succ I k (by omega), P_rot I A R1 R2 k (by omega) (by omega),
+        Rr_eq I A hN R1 R2 d (k+1) (by omega) (by omega)]
+      simp only [Nat.succ_ne_zero, if_false, Nat.add_zero] at h1 ⊢
+      rw [h1]
+      simp [natChoose]
+      omega
+
+theorem cliquePoly_T {N : Nat} (I : Fin N → Fin N → Bool) (n : Nat) :
+    cliquePoly I n = if n % 2 = 0 then (T I 0 n : Int) else -(T I 0 n : Int) := by
+  unfold cliquePoly allCliques T
+  rw [List.countP_eq_length_filter]
+
+theorem P_flip0 {N : Nat} (I : Fin N → Fin N → Bool) (A : Nat)
+    (F0 : ∀ u v : Fin N, A+1 ≤ u.val → I u v = false)
+    (k : Nat) (hkA : A+1 ≤ k) (hk : k < N) (n : Nat) : P I k hk (n+1) = 0 := by
+  unfold P
+  rw [List.countP_eq_zero]
+  intro c _ h
+  rw [Bool.and_eq_true] at h
+  cases c with
+  | nil => simp at h
+  | cons b cs =>
+    have h1 := (List.all_eq_true.1 h.2) b (by simp)
+    rw [F0 ⟨k,hk⟩ b hkA] at h1
+    exact absurd h1 (by simp)
+
+theorem Tflip_rot {N : Nat} (I : Fin N → Fin N → Bool) (A : Nat)
+    (F0 : ∀ u v : Fin N, A+1 ≤ u.val → I u v = false) :
+    ∀ (d k : Nat), N - k = d → A+1 ≤ k → ∀ n, T I k (n+2) = 0 := by
+  intro d
+  induction d with
+  | zero => intro k hk _ n; simp [T, cliquesFrom_ge I k (by omega)]
+  | succ d ih =>
+    intro k hk hkA n
+    rw [T_succ I k (by omega), P_flip0 I A F0 k hkA (by omega), ih (k+1) (by omega) (by omega)]
+
+theorem cliquePoly_rot (A B : Nat) (n : Nat) :
+    cliquePoly (globeRotIndep A B) n =
+          (if n % 2 = 0 then (natChoose (A + 1) n : Int) else -(natChoose (A + 1) n : Int)) -
+          (if n = 1 then (2 * B : Int) else 0) := by
+  have R1 : ∀ u v : Fin (A + 1 + 2 * B), u.val < A+1 → v.val < A+1 → u.val ≠ v.val →
+      globeRotIndep A B u v = true := by
+    intro u v h1 h2 h3
+    simp [globeRotIndep, h1, h2, h3]
+  have R2 : ∀ u v : Fin (A + 1 + 2 * B), u.val < A+1 → A+1 ≤ v.val →
+      globeRotIndep A B u v = false := by
+    intro u v h1 h2
+    simp [globeRotIndep]
+    omega
+  have F0 : ∀ u v : Fin (A + 1 + 2 * B), A+1 ≤ u.val → globeRotIndep A B u v = false := by
+    intro u v h1
+    simp [globeRotIndep]
+    omega
+  have hT := T_eq (globeRotIndep A B) A (by omega) R1 R2 (A+1) 0 rfl (by omega) n
+  rw [cliquePoly_T]
+  rcases n with _ | _ | n
+  · rw [T0 _ _ 0 rfl, natChoose_zero_right]
+    simp
+  · have h1 : T (globeRotIndep A B) (A+1) 1 = 2*B := by rw [T1 _ _ (A+1) rfl]; omega
+    have h2 : T (globeRotIndep A B) 0 (0+1) = natChoose (A+1) (0+1) + 2*B := by
+      rw [h1] at hT
+      simpa using hT
+    rw [h2]
+    push_cast
+    simp
+    ring
+  · rw [Tflip_rot _ A F0 _ (A+1) rfl (le_refl _) n] at hT
+    simp only [Nat.succ_ne_zero, if_false, Nat.add_zero] at hT
+    rw [hT]
+    simp
+
+end OMA.W2663
+namespace OMA.W2663
+open OMA.S_mo_462618
+
+theorem full_iff (A B : Nat) (a b : Fin (A + 1 + 2 * B)) (ha : A+1 ≤ a.val) :
+    globeFullIndep A B a b = true ↔ b.val = A+1 + (a.val - (A+1) + B) % (2*B) := by
+  have h1 := a.isLt
+  have h2 := b.isLt
+  have s := modfact (2*B) (a.val - (A+1) + B) (by omega)
+  simp only [globeFullIndep, decide_eq_true_eq]
+  omega
+
+theorem P_full1 (A B : Nat) (k : Nat) (hkA : A+1 ≤ k) (hk : k < A + 1 + 2 * B) :
+    P (globeFullIndep A B) k hk 1 = if k - (A+1) < B then 1 else 0 := by
+  have s := modfact (2*B) (k - (A+1) + B) (by omega)
+  split_ifs with hj
+  · have hpv : A+1 + (k - (A+1) + B) % (2*B) = k + B := by omega
+    have hcong : P (globeFullIndep A B) k hk 1 =
+        (cliquesFrom (globeFullIndep A B) (k+1)).count [(⟨k+B, by omega⟩ : Fin (A+1+2*B))] := by
+      unfold P List.count
+      apply List.countP_congr
+      intro c _
+      rcases c with _ | ⟨b, _ | ⟨b', cs⟩⟩
+      · simp
+      · have e1 : (([b].length == 1) &&
+            [b].all (fun x => globeFullIndep A B ⟨k,hk⟩ x)) = globeFullIndep A B ⟨k,hk⟩ b := by
+          simp
+        rw [e1, full_iff A B ⟨k,hk⟩ b hkA]
+        show b.val = A+1 + (k - (A+1) + B) % (2*B) ↔ _
+        rw [hpv]
+        simp [Fin.ext_iff]
+      · simp
+    rw [hcong]
+    apply List.count_eq_one_of_mem (nodup_cliquesFrom _ _ (k+1) rfl)
+    rw [mem_cliquesFrom _ _ (k+1) rfl]
+    refine ⟨by simp [IsClique], ?_⟩
+    intro b hb
+    simp at hb
+    subst hb
+    show k + 1 ≤ k + B
+    omega
+  · have hpv : A+1 + (k - (A+1) + B) % (2*B) = k - B := by omega
+    unfold P
+    rw [List.countP_eq_zero]
+    intro c hc h
+    have hm := (mem_cliquesFrom _ _ (k+1) rfl c).1 hc
+    rw [Bool.and_eq_true] at h
+    rcases c with _ | ⟨b, cs⟩
+    · simp at h
+    · have h1 := (List.all_eq_true.1 h.2) b (by simp)
+      rw [full_iff A B ⟨k,hk⟩ b hkA] at h1
+      have h2 := hm.2 b (by simp)
+      have h3 : b.val = A+1 + (k - (A+1) + B) % (2*B) := h1
+      omega
+
+theorem P_full2 (A B : Nat) (k : Nat) (hkA : A+1 ≤ k) (hk : k < A + 1 + 2 * B) (n : Nat) :
+    P (globeFullIndep A B) k hk (n+2) = 0 := by
+  unfold P
+  rw [List.countP_eq_zero]
+  intro c hc h
+  have hm := (mem_cliquesFrom _ _ (k+1) rfl c).1 hc
+  rw [Bool.and_eq_true] at h
+  rcases c with _ | ⟨b, _ | ⟨b', cs⟩⟩
+  · simp at h
+  · simp at h
+  · have h1 := (List.all_eq_true.1 h.2) b (by simp)
+    have h2 := (List.all_eq_true.1 h.2) b' (by simp)
+    rw [full_iff A B ⟨k,hk⟩ _ hkA] at h1 h2
+    have h3 := (hm.1.1 b' (by simp)).1
+    omega
+
+theorem Tfull (A B : Nat) : ∀ (d k : Nat), A + 1 + 2 * B - k = d → A+1 ≤ k →
+    T (globeFullIndep A B) k 2 = B - (k - (A+1)) ∧
+    ∀ n, T (globeFullIndep A B) k (n+3) = 0 := by
+  intro d
+  induction d with
+  | zero =>
+    intro k hk _
+    refine ⟨?_, fun n => ?_⟩
+    · simp [T, cliquesFrom_ge (globeFullIndep A B) k (by omega)]; omega
+    · simp [T, cliquesFrom_ge (globeFullIndep A B) k (by omega)]
+  | succ d ih =>
+    intro k hk hkA
+    obtain ⟨i1, i2⟩ := ih (k+1) (by omega) (by omega)
+    refine ⟨?_, fun n => ?_⟩
+    · rw [T_succ _ k (by omega), P_full1 A B k hkA (by omega), i1]
+      split_ifs <;> omega
+    · rw [T_succ _ k (by omega), P_full2 A B k hkA (by omega), i2]
+
+theorem cliquePoly_full (A B : Nat) (n : Nat) :
+    cliquePoly (globeFullIndep A B) n =
+          (if n % 2 = 0 then (natChoose (A + 1) n : Int) else -(natChoose (A + 1) n : Int)) -
+          (if n = 1 then (2 * B : Int) else 0) +
+          (if n = 2 then (B : Int) else 0) := by
+  have R1 : ∀ u v : Fin (A + 1 + 2 * B), u.val < A+1 → v.val < A+1 → u.val ≠ v.val →
+      globeFullIndep A B u v = true := by
+    intro u v h1 h2 h3
+    simp only [globeFullIndep, decide_eq_true_eq]
+    omega
+  have R2 : ∀ u v : Fin (A + 1 + 2 * B), u.val < A+1 → A+1 ≤ v.val →
+      globeFullIndep A B u v = false := by
+    intro u v h1 h2
+    simp only [globeFullIndep, decide_eq_false_iff_not]
+    omega
+  have hT := T_eq (globeFullIndep A B) A (by omega) R1 R2 (A+1) 0 rfl (by omega) n
+  obtain ⟨f1, f2⟩ := Tfull A B _ (A+1) rfl (le_refl _)
+  rw [cliquePoly_T]
+  rcases n with _ | _ | _ | n
+  · rw [T0 _ _ 0 rfl, natChoose_zero_right]
+    simp
+  · have h1 : T (globeFullIndep A B) (A+1) 1 = 2*B := by rw [T1 _ _ (A+1) rfl]; omega
+    have h2 : T (globeFullIndep A B) 0 (0+1) = natChoose (A+1) (0+1) + 2*B := by
+      rw [h1] at hT
+      simpa using hT
+    rw [h2]
+    push_cast
+    simp
+    ring
+  · have h2 : T (globeFullIndep A B) 0 (0+1+1) = natChoose (A+1) (0+1+1) + B := by
+      rw [f1] at hT
+      simpa using hT
+    rw [h2]
+    push_cast
+    simp
+  · rw [f2 n] at hT
+    simp only [Nat.succ_ne_zero, if_false, Nat.add_zero] at hT
+    rw [hT]
+    simp
+
+theorem indep_rot (A B : Nat) : IsIndep (globeRotIndep A B) := by
+  refine ⟨fun a => by simp [globeRotIndep], fun a b => ?_⟩
+  simp only [globeRotIndep]
+  rw [decide_eq_decide]
+  omega
+
+theorem indep_full (A B : Nat) : IsIndep (globeFullIndep A B) := by
+  refine ⟨fun a => by simp [globeFullIndep], fun a b => ?_⟩
+  have h1 := a.isLt
+  have h2 := b.isLt
+  simp only [globeFullIndep]
+  rw [decide_eq_decide]
+  by_cases ha : A+1 ≤ a.val <;> by_cases hb : A+1 ≤ b.val
+  · have s1 := modfact (2*B) (a.val - (A+1) + B) (by omega)
+    have s2 := modfact (2*B) (b.val - (A+1) + B) (by omega)
+    omega
+  · omega
+  · omega
+  · omega
+
+theorem resp_rot (A B : Nat) (hB : 0 < B) :
     RespectsIndep (globeRotIndep A B) (globeGen A B hB) := by
-  intro u v huv x
-  simp only [globeRotIndep, decide_eq_true_eq] at huv
+  intro u v h x
+  simp only [globeRotIndep, decide_eq_true_eq] at h
+  obtain ⟨_, hu, hv⟩ := h
   unfold globeGen
-  rw [dif_pos huv.2.1, dif_pos huv.2.2]
-  exact globeRot_comm hB _ _ x
+  rw [dif_pos hu, dif_pos hv]
+  exact rot_comm A B hB _ _ x
 
-private theorem globeGen_respects_fullIndep (A B : Nat) (hB : 0 < B) :
+theorem resp_full (A B : Nat) (hB : 0 < B) :
     RespectsIndep (globeFullIndep A B) (globeGen A B hB) := by
-  intro u v huv x
-  simp only [globeFullIndep, decide_eq_true_eq] at huv
-  rcases huv.2 with ⟨hu, hv⟩ | ⟨hu, hv, heq⟩
+  intro u v h x
+  simp only [globeFullIndep, decide_eq_true_eq] at h
+  obtain ⟨_, ⟨hu, hv⟩ | ⟨hu, hv, huv⟩⟩ := h
   · unfold globeGen
     rw [dif_pos hu, dif_pos hv]
-    exact globeRot_comm hB _ _ x
+    exact rot_comm A B hB _ _ x
   · unfold globeGen
-    have hnu : ¬ (u.val < A + 1) := by omega
-    have hnv : ¬ (v.val < A + 1) := by omega
-    rw [dif_neg hnu, dif_neg hnv]
-    let mu : Fin (2 * B) := ⟨u.val - (A + 1), by omega⟩
-    let mv : Fin (2 * B) := ⟨v.val - (A + 1), by omega⟩
-    have hv_eq : mv = ⟨(mu.val + B) % (2 * B), Nat.mod_lt _ (by omega)⟩ := Fin.ext heq.symm
-    change globeFlip A B hB mu (globeFlip A B hB mv x) = globeFlip A B hB mv (globeFlip A B hB mu x)
-    rw [hv_eq]
-    exact globeFlip_opposite_comm hB mu x
+    rw [dif_neg (by omega), dif_neg (by omega)]
+    exact flip_comm A B hB _ _ huv.symm x
 
--- Exact counting of cliques of a complete graph `K_m` inside `Fin N`
-private theorem filter_length_append {α : Type} (p : α → Bool) (xs ys : List α) :
-    ((xs ++ ys).filter p).length = (xs.filter p).length + (ys.filter p).length := by
-  rw [List.filter_append, List.length_append]
+end OMA.W2663
 
-private theorem count_cliques_complete_prefix {N : Nat} (I : Fin N → Fin N → Bool)
-    (M : Nat) (hMN : M ≤ N)
-    (hI_in : ∀ u v : Fin N, u.val < M → v.val < M → u.val ≠ v.val → I u v = true)
-    (hI_cross : ∀ u v : Fin N, u.val < M → M ≤ v.val → I u v = false) :
-    ∀ (k : Nat), k ≤ M → ∀ n : Nat,
-      ((cliquesFrom I k).filter (fun c => c.length == n)).length =
-        natChoose (M - k) n +
-        (if n = 0 then 0 else ((cliquesFrom I M).filter (fun c => c.length == n)).length) := by
-  intro k hk
-  induction hlen : M - k generalizing k with
-  | zero =>
-    have hkm : k = M := by omega
-    subst k
-    intro n
-    cases n with
-    | zero =>
-      simp only [natChoose, ↓reduceIte, Nat.add_zero]
-      have hnd := cliquesFrom_nodup I M
-      have hmem : ∀ c, c ∈ (cliquesFrom I M).filter (fun c => c.length == 0) ↔ c = [] := by
-        intro c
-        simp only [List.mem_filter, mem_cliquesFrom_iff, beq_iff_eq, List.length_eq_zero_iff]
-        exact ⟨fun h => h.2, fun h => by subst h; exact ⟨⟨trivial, fun _ hx => nomatch hx⟩, rfl⟩⟩
-      have hperm := (List.perm_ext_iff_of_nodup (list_nodup_filter _ hnd) (list_nodup_singleton [])).mpr
-        (fun c => by rw [hmem, List.mem_singleton])
-      rw [hperm.length_eq]; rfl
-    | succ n =>
-      simp only [natChoose, Nat.zero_add, Nat.succ_ne_zero, ↓reduceIte]
-  | succ d ih =>
-    have hklt : k < M := by omega
-    have hkN : k < N := Nat.lt_of_lt_of_le hklt hMN
-    intro n
-    rw [cliquesFrom, dif_pos hkN]
-    rw [filter_length_append]
-    have hrest := ih (k + 1) (by omega) (by omega)
-    -- Every clique `cs ∈ cliquesFrom I (k + 1)` that commutes with `k` must lie entirely inside `{k+1, ..., M-1}`!
-    let a : Fin N := ⟨k, hkN⟩
-    have hfil_comm : (cliquesFrom I (k + 1)).filter (fun cs => cs.all (fun b => I a b)) =
-        (cliquesFrom I (k + 1)).filter (fun cs => cs.all (fun b => decide (b.val < M))) := by
-      have hcongr : ∀ (xs : List (List (Fin N))) (p q : List (Fin N) → Bool),
-          (∀ c ∈ xs, p c = q c) → xs.filter p = xs.filter q := by
-        intro xs p q h
-        induction xs with
-        | nil => rfl
-        | cons x xs' ihx =>
-          simp only [List.filter_cons, h x List.mem_cons_self,
-            ihx (fun y hy => h y (List.mem_cons_of_mem x hy))]
-      apply hcongr
-      intro cs hcs
-      have hge := ((mem_cliquesFrom_iff I (k + 1) cs).mp hcs).2
-      cases h1 : cs.all (fun b => I a b) with
-      | true =>
-        symm; rw [List.all_eq_true]
-        intro b hb
-        rw [decide_eq_true_eq]
-        by_cases hbm : b.val < M
-        · exact hbm
-        · exfalso
-          have hfalse := hI_cross a b hklt (by omega)
-          have htrue := List.all_eq_true.mp h1 b hb
-          rw [hfalse] at htrue; exact Bool.noConfusion htrue
-      | false =>
-        symm
-        cases h2 : cs.all (fun b => decide (b.val < M)) with
-        | false => rfl
-        | true =>
-          exfalso
-          have ht : cs.all (fun b => I a b) = true := by
-            rw [List.all_eq_true]
-            intro b hb
-            have hbm : b.val < M := decide_eq_true_eq.mp (List.all_eq_true.mp h2 b hb)
-            have hbk : k + 1 ≤ b.val := hge b hb
-            exact hI_in a b hklt hbm (by dsimp only [a]; omega)
-          rw [ht] at h1; exact Bool.noConfusion h1
-    -- Count of cliques in `{k+1, ..., M-1}` of size `r` is `natChoose d r`
-    have hcount_sub : ∀ r : Nat,
-        (((cliquesFrom I (k + 1)).filter (fun cs => cs.all (fun b => decide (b.val < M)))).filter
-          (fun c => c.length == r)).length = natChoose d r := by
-      -- Prove generally for any `j ≤ M` that cliques in `cliquesFrom I j` supported on `< M` have count `natChoose (M - j) r`
-      have hgen : ∀ (j : Nat), j ≤ M → ∀ r : Nat,
-          (((cliquesFrom I j).filter (fun cs => cs.all (fun b => decide (b.val < M)))).filter
-            (fun c => c.length == r)).length = natChoose (M - j) r := by
-        intro j hj
-        induction hjd : M - j generalizing j with
-        | zero =>
-          have hjm : j = M := by omega
-          subst j
-          intro r
-          cases r with
-          | zero =>
-            have hnd : (((cliquesFrom I M).filter (fun cs => cs.all (fun b => decide (b.val < M)))).filter
-                (fun c => c.length == 0)).Nodup :=
-              list_nodup_filter _ (list_nodup_filter _ (cliquesFrom_nodup I M))
-            have hmem : ∀ c, c ∈ (((cliquesFrom I M).filter (fun cs => cs.all (fun b => decide (b.val < M)))).filter
-                (fun c => c.length == 0)) ↔ c = [] := by
-              intro c
-              simp only [List.mem_filter, mem_cliquesFrom_iff, List.all_eq_true, decide_eq_true_eq,
-                beq_iff_eq, List.length_eq_zero_iff]
-              exact ⟨fun h => h.2, fun h => by subst h; exact ⟨⟨⟨trivial, fun _ hx => nomatch hx⟩, fun _ hx => nomatch hx⟩, rfl⟩⟩
-            have hperm := (List.perm_ext_iff_of_nodup hnd (list_nodup_singleton [])).mpr
-              (fun c => by rw [hmem, List.mem_singleton])
-            rw [hperm.length_eq]; rfl
-          | succ r =>
-            have hemp : (((cliquesFrom I M).filter (fun cs => cs.all (fun b => decide (b.val < M)))).filter
-                (fun c => c.length == r + 1)) = [] := by
-              cases h : (((cliquesFrom I M).filter (fun cs => cs.all (fun b => decide (b.val < M)))).filter
-                  (fun c => c.length == r + 1)) with
-              | nil => rfl
-              | cons c _ =>
-                have hc : c ∈ (((cliquesFrom I M).filter (fun cs => cs.all (fun b => decide (b.val < M)))).filter
-                    (fun c => c.length == r + 1)) := by rw [h]; exact List.mem_cons_self
-                simp only [List.mem_filter, mem_cliquesFrom_iff, List.all_eq_true, decide_eq_true_eq,
-                  beq_iff_eq] at hc
-                cases c with
-                | nil => simp only [List.length_nil] at hc; omega
-                | cons x _ =>
-                  have h1 := hc.1.1.2 x List.mem_cons_self
-                  have h2 := hc.1.2 x List.mem_cons_self
-                  omega
-            rw [hemp]; rfl
-        | succ d' ihj =>
-          have hjlt : j < M := by omega
-          have hjN : j < N := Nat.lt_of_lt_of_le hjlt hMN
-          intro r
-          rw [cliquesFrom, dif_pos hjN, List.filter_append, filter_length_append]
-          have h1 := ihj (j + 1) (by omega) (by omega) r
-          rw [h1]
-          let b : Fin N := ⟨j, hjN⟩
-          have hfil2 : (cliquesFrom I (j + 1)).filter (fun cs => cs.all (fun x => I b x)) =
-              (cliquesFrom I (j + 1)).filter (fun cs => cs.all (fun x => decide (x.val < M))) := by
-            have hcongr : ∀ (xs : List (List (Fin N))) (p q : List (Fin N) → Bool),
-                (∀ c ∈ xs, p c = q c) → xs.filter p = xs.filter q := by
-              intro xs p q h
-              induction xs with
-              | nil => rfl
-              | cons x xs' ihx =>
-                simp only [List.filter_cons, h x List.mem_cons_self,
-                  ihx (fun y hy => h y (List.mem_cons_of_mem x hy))]
-            apply hcongr; intro cs hcs
-            have hge := ((mem_cliquesFrom_iff I (j + 1) cs).mp hcs).2
-            cases hA : cs.all (fun x => I b x) with
-            | true =>
-              symm; rw [List.all_eq_true]; intro x hx; rw [decide_eq_true_eq]
-              by_cases hxm : x.val < M
-              · exact hxm
-              · exfalso; have hf := hI_cross b x hjlt (by omega)
-                have ht := List.all_eq_true.mp hA x hx
-                rw [hf] at ht; exact Bool.noConfusion ht
-            | false =>
-              symm; cases hB : cs.all (fun x => decide (x.val < M)) with
-              | false => rfl
-              | true =>
-                exfalso; have ht : cs.all (fun x => I b x) = true := by
-                  rw [List.all_eq_true]; intro x hx
-                  exact hI_in b x hjlt (decide_eq_true_eq.mp (List.all_eq_true.mp hB x hx)) (by have := hge x hx; dsimp only [b]; omega)
-                rw [ht] at hA; exact Bool.noConfusion hA
-          rw [hfil2]
-          -- Filtering `(xs.map (b :: ·))` by `all (< M)` keeps everything since `b.val < M` and every `cs ∈ xs` already satisfies `all (< M)`!
-          have hkeep : ∀ xs : List (List (Fin N)),
-              (∀ cs ∈ xs, cs.all (fun x => decide (x.val < M)) = true) →
-              ((xs.map (b :: ·)).filter (fun cs => cs.all (fun x => decide (x.val < M)))) =
-                xs.map (b :: ·) := by
-            intro xs hxs
-            induction xs with
-            | nil => rfl
-            | cons cs xs' ihx =>
-              have hbM : b.val < M := hjlt
-              simp only [List.map_cons, List.filter_cons, List.all_cons, decide_eq_true_eq.mpr hbM,
-                hxs cs List.mem_cons_self, Bool.and_true, ↓reduceIte]
-              rw [ihx (fun y hy => hxs y (List.mem_cons_of_mem cs hy))]
-          rw [hkeep _ (fun cs hcs => (List.mem_filter.mp hcs).2)]
-          cases r with
-          | zero =>
-            have hemp : (((cliquesFrom I (j + 1)).filter (fun cs => cs.all (fun x => decide (x.val < M)))).map
-                (b :: ·)).filter (fun c => c.length == 0) = [] := by
-              rw [List.filter_eq_nil_iff]
-              intro c hc
-              rw [List.mem_map] at hc
-              obtain ⟨cs, _, rfl⟩ := hc
-              simp only [List.length_cons, beq_iff_eq, Nat.succ_ne_zero, not_false_eq_true]
-            rw [hemp, List.length_nil, Nat.add_zero]; simp only [natChoose]
-          | succ r =>
-            have hmap_fil : ∀ xs : List (List (Fin N)),
-                ((xs.map (b :: ·)).filter (fun c => c.length == r + 1)).length =
-                  (xs.filter (fun c => c.length == r)).length := by
-              intro xs
-              induction xs with
-              | nil => rfl
-              | cons cs xs' ihx =>
-                simp only [List.map_cons, List.filter_cons, List.length_cons]
-                cases h1 : cs.length == r with
-                | true =>
-                  have h2 : ((cs.length + 1) == (r + 1)) = true := beq_iff_eq.mpr (by have := beq_iff_eq.mp h1; omega)
-                  simp only [h2, ↓reduceIte, List.length_cons, ihx]
-                | false =>
-                  have h2 : ((cs.length + 1) == (r + 1)) = false := by
-                    cases h3 : (cs.length + 1) == (r + 1) with
-                    | false => rfl
-                    | true =>
-                      have := beq_iff_eq.mp h3
-                      have h4 : (cs.length == r) = true := beq_iff_eq.mpr (by omega)
-                      rw [h4] at h1; exact Bool.noConfusion h1
-                  simp only [h2, Bool.false_eq_true, ↓reduceIte, ihx]
-            rw [hmap_fil, ihj (j + 1) (by omega) (by omega) r]
-            simp only [natChoose, Nat.add_comm]
-      intro r
-      have h := hgen (k + 1) (by omega) r
-      have hd : M - (k + 1) = d := by omega
-      rw [hd] at h; exact h
-    rw [hrest n, hfil_comm]
-    cases n with
-    | zero =>
-      have hemp : (((cliquesFrom I (k + 1)).filter (fun cs => cs.all (fun b => decide (b.val < M)))).map
-          (a :: ·)).filter (fun c => c.length == 0) = [] := by
-        rw [List.filter_eq_nil_iff]
-        intro c hc
-        rw [List.mem_map] at hc
-        obtain ⟨cs, _, rfl⟩ := hc
-        simp only [List.length_cons, beq_iff_eq, Nat.succ_ne_zero, not_false_eq_true]
-      rw [hemp, List.length_nil, Nat.add_zero]
-      simp only [natChoose, ↓reduceIte, Nat.add_zero]
-    | succ n =>
-      have hmap_fil : ∀ xs : List (List (Fin N)),
-          ((xs.map (a :: ·)).filter (fun c => c.length == n + 1)).length =
-            (xs.filter (fun c => c.length == n)).length := by
-        intro xs
-        induction xs with
-        | nil => rfl
-        | cons cs xs' ihx =>
-          simp only [List.map_cons, List.filter_cons, List.length_cons]
-          cases h1 : cs.length == n with
-          | true =>
-            have h2 : ((cs.length + 1) == (n + 1)) = true := beq_iff_eq.mpr (by have := beq_iff_eq.mp h1; omega)
-            simp only [h2, ↓reduceIte, List.length_cons, ihx]
-          | false =>
-            have h2 : ((cs.length + 1) == (n + 1)) = false := by
-              cases h3 : (cs.length + 1) == (n + 1) with
-              | false => rfl
-              | true =>
-                have := beq_iff_eq.mp h3
-                have h4 : (cs.length == n) = true := beq_iff_eq.mpr (by omega)
-                rw [h4] at h1; exact Bool.noConfusion h1
-            simp only [h2, Bool.false_eq_true, ↓reduceIte, ihx]
-      rw [hmap_fil, hcount_sub n]
-      simp only [Nat.succ_ne_zero, ↓reduceIte, natChoose]
-      omega
-
-private theorem globeRotIndep_cliquePoly (A B : Nat) (n : Nat) :
-    cliquePoly (globeRotIndep A B) n =
-      (if n % 2 = 0 then (natChoose (A + 1) n : Int) else -(natChoose (A + 1) n : Int)) -
-      (if n = 1 then (2 * B : Int) else 0) := by
-  have hpref := count_cliques_complete_prefix (globeRotIndep A B) (A + 1) (by omega)
-    (fun u v hu hv hne => by simp only [globeRotIndep, decide_eq_true_eq]; exact ⟨hne, hu, hv⟩)
-    (fun u v hu hv => by simp only [globeRotIndep, decide_eq_false_iff_not]; omega)
-    0 (Nat.zero_le _) n
-  rw [Nat.sub_zero] at hpref
-  -- Compute `((cliquesFrom (globeRotIndep A B) (A + 1)).filter (fun c => c.length == n)).length`
-  have htail : ∀ n : Nat, n ≠ 0 →
-      ((cliquesFrom (globeRotIndep A B) (A + 1)).filter (fun c => c.length == n)).length =
-        if n = 1 then 2 * B else 0 := by
-    intro n hn0
-    cases n with
-    | zero => exact False.elim (hn0 rfl)
-    | succ r =>
-      cases r with
-      | zero =>
-        simp only [↓reduceIte]
-        have hnd := list_nodup_filter (fun c : List (Fin ((A + 1) + 2 * B)) => c.length == 1)
-          (cliquesFrom_nodup (globeRotIndep A B) (A + 1))
-        let target : List (List (Fin ((A + 1) + 2 * B))) :=
-          (List.range (2 * B)).attach.map (fun ⟨j, hj⟩ => [⟨A + 1 + j, by have := List.mem_range.mp hj; omega⟩])
-        have hnd_t : target.Nodup := by
-          apply list_nodup_map
-          · intro x _ y _ hxy
-            have h1 := (List.cons.inj hxy).1
-            have h2 := congrArg Fin.val h1
-            dsimp only at h2
-            exact Subtype.ext (by omega)
-          · exact list_nodup_attach (list_nodup_range (2 * B))
-        have hperm : ((cliquesFrom (globeRotIndep A B) (A + 1)).filter (fun c => c.length == 1)).Perm target := by
-          rw [List.perm_ext_iff_of_nodup hnd hnd_t]
-          intro c
-          simp only [List.mem_filter, mem_cliquesFrom_iff, beq_iff_eq, target, List.mem_map,
-            List.mem_attach, true_and, Subtype.exists, List.mem_range]
-          constructor
-          · rintro ⟨⟨_, hge⟩, hlen⟩
-            cases c with
-            | nil => simp only [List.length_nil] at hlen; omega
-            | cons x xs =>
-              cases xs with
-              | cons _ _ => simp only [List.length_cons] at hlen; omega
-              | nil =>
-                have hx := hge x List.mem_cons_self
-                exact ⟨x.val - (A + 1), by have := x.isLt; omega, congrArg (fun y => [y]) (Fin.ext (by dsimp only; omega))⟩
-          · rintro ⟨j, hj, rfl⟩
-            simp only [IsClique]
-            refine ⟨⟨⟨(fun _ hx => nomatch hx), trivial⟩, fun x hx => ?_⟩, rfl⟩
-            rw [List.mem_singleton] at hx; subst hx; dsimp only; omega
-        rw [hperm.length_eq]
-        simp only [target, List.length_map, List.length_attach, List.length_range]
-      | succ r =>
-        have hne1 : r + 2 ≠ 1 := by omega
-        rw [if_neg hne1]
-        rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
-        intro c hc hlen
-        rw [beq_iff_eq] at hlen
-        have h := (mem_cliquesFrom_iff (globeRotIndep A B) (A + 1) c).mp hc
-        cases c with
-        | nil => simp only [List.length_nil] at hlen; omega
-        | cons x xs =>
-          cases xs with
-          | nil => simp only [List.length_cons, List.length_nil] at hlen; omega
-          | cons y _ =>
-            have hIxy := (h.1.1 y List.mem_cons_self).2
-            have hx := h.2 x List.mem_cons_self
-            simp only [globeRotIndep, decide_eq_true_eq] at hIxy
-            omega
-  unfold cliquePoly allCliques
-  rw [hpref]
-  cases n with
-  | zero => simp only [↓reduceIte, Nat.add_zero, Nat.zero_mod]; exact (Int.sub_zero _).symm
-  | succ r =>
-    have hne0 : r + 1 ≠ 0 := Nat.succ_ne_zero r
-    rw [if_neg hne0, htail (r + 1) hne0]
-    cases r with
-    | zero =>
-      simp only [↓reduceIte, Nat.mod_eq_of_lt (by omega : 1 < 2), Nat.one_ne_zero]
-      omega
-    | succ r =>
-      have hne1 : r + 2 ≠ 1 := by omega
-      simp only [if_neg hne1, Nat.add_zero, Int.sub_zero]
-
-private theorem globeFullIndep_cliquePoly (A B : Nat) (hB : 0 < B) (n : Nat) :
-    cliquePoly (globeFullIndep A B) n =
-      (if n % 2 = 0 then (natChoose (A + 1) n : Int) else -(natChoose (A + 1) n : Int)) -
-      (if n = 1 then (2 * B : Int) else 0) +
-      (if n = 2 then (B : Int) else 0) := by
-  have hpref := count_cliques_complete_prefix (globeFullIndep A B) (A + 1) (by omega)
-    (fun u v hu hv hne => by simp only [globeFullIndep, decide_eq_true_eq]; exact ⟨hne, Or.inl ⟨hu, hv⟩⟩)
-    (fun u v hu hv => by simp only [globeFullIndep, decide_eq_false_iff_not]; omega)
-    0 (Nat.zero_le _) n
-  rw [Nat.sub_zero] at hpref
-  have htail : ∀ n : Nat, n ≠ 0 →
-      ((cliquesFrom (globeFullIndep A B) (A + 1)).filter (fun c => c.length == n)).length =
-        if n = 1 then 2 * B else if n = 2 then B else 0 := by
-    intro n hn0
-    cases n with
-    | zero => exact False.elim (hn0 rfl)
-    | succ r =>
-      cases r with
-      | zero =>
-        simp only [↓reduceIte]
-        have hnd := list_nodup_filter (fun c : List (Fin ((A + 1) + 2 * B)) => c.length == 1)
-          (cliquesFrom_nodup (globeFullIndep A B) (A + 1))
-        let target : List (List (Fin ((A + 1) + 2 * B))) :=
-          (List.range (2 * B)).attach.map (fun ⟨j, hj⟩ => [⟨A + 1 + j, by have := List.mem_range.mp hj; omega⟩])
-        have hnd_t : target.Nodup := by
-          apply list_nodup_map
-          · intro x _ y _ hxy
-            have h2 := congrArg Fin.val (List.cons.inj hxy).1
-            dsimp only at h2; exact Subtype.ext (by omega)
-          · exact list_nodup_attach (list_nodup_range (2 * B))
-        have hperm : ((cliquesFrom (globeFullIndep A B) (A + 1)).filter (fun c => c.length == 1)).Perm target := by
-          rw [List.perm_ext_iff_of_nodup hnd hnd_t]
-          intro c
-          simp only [List.mem_filter, mem_cliquesFrom_iff, beq_iff_eq, target, List.mem_map,
-            List.mem_attach, true_and, Subtype.exists, List.mem_range]
-          constructor
-          · rintro ⟨⟨_, hge⟩, hlen⟩
-            cases c with
-            | nil => simp only [List.length_nil] at hlen; omega
-            | cons x xs =>
-              cases xs with
-              | cons _ _ => simp only [List.length_cons] at hlen; omega
-              | nil =>
-                have hx := hge x List.mem_cons_self
-                exact ⟨x.val - (A + 1), by have := x.isLt; omega, congrArg (fun y => [y]) (Fin.ext (by dsimp only; omega))⟩
-          · rintro ⟨j, hj, rfl⟩
-            simp only [IsClique]
-            refine ⟨⟨⟨(fun _ hx => nomatch hx), trivial⟩, fun x hx => ?_⟩, rfl⟩
-            rw [List.mem_singleton] at hx; subst hx; dsimp only; omega
-        rw [hperm.length_eq]
-        simp only [target, List.length_map, List.length_attach, List.length_range]
-      | succ r =>
-        cases r with
-        | zero =>
-          simp only [Nat.reduceEqDiff, ↓reduceIte]
-          have hnd := list_nodup_filter (fun c : List (Fin ((A + 1) + 2 * B)) => c.length == 2)
-            (cliquesFrom_nodup (globeFullIndep A B) (A + 1))
-          let target : List (List (Fin ((A + 1) + 2 * B))) :=
-            (List.range B).attach.map (fun ⟨j, hj⟩ =>
-              [⟨A + 1 + j, by have := List.mem_range.mp hj; omega⟩,
-               ⟨A + 1 + (j + B), by have := List.mem_range.mp hj; omega⟩])
-          have hnd_t : target.Nodup := by
-            apply list_nodup_map
-            · intro x _ y _ hxy
-              have h2 := congrArg Fin.val (List.cons.inj hxy).1
-              dsimp only at h2; exact Subtype.ext (by omega)
-            · exact list_nodup_attach (list_nodup_range B)
-          have hperm : ((cliquesFrom (globeFullIndep A B) (A + 1)).filter (fun c => c.length == 2)).Perm target := by
-            rw [List.perm_ext_iff_of_nodup hnd hnd_t]
-            intro c
-            simp only [List.mem_filter, mem_cliquesFrom_iff, beq_iff_eq, target, List.mem_map,
-              List.mem_attach, true_and, Subtype.exists, List.mem_range]
-            constructor
-            · rintro ⟨⟨hclq, hge⟩, hlen⟩
-              cases c with
-              | nil => simp only [List.length_nil] at hlen; omega
-              | cons x xs =>
-                cases xs with
-                | nil => simp only [List.length_cons, List.length_nil] at hlen; omega
-                | cons y ys =>
-                  cases ys with
-                  | cons _ _ => simp only [List.length_cons] at hlen; omega
-                  | nil =>
-                    have hxy := hclq.1 y List.mem_cons_self
-                    have hxge := hge x List.mem_cons_self
-                    have hyge := hge y (List.mem_cons_of_mem x List.mem_cons_self)
-                    have hIxy := hxy.2
-                    simp only [globeFullIndep, decide_eq_true_eq] at hIxy
-                    rcases hIxy.2 with ⟨h1, _⟩ | ⟨_, _, hmod⟩
-                    · omega
-                    · have hylt : y.val - (A + 1) < 2 * B := by have := y.isLt; omega
-                      have hxlt : x.val - (A + 1) < B := by
-                        by_cases hxB : x.val - (A + 1) < B
-                        · exact hxB
-                        · exfalso
-                          have hm : (x.val - (A + 1) + B) % (2 * B) = x.val - (A + 1) + B - 2 * B := by
-                            rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by have := x.isLt; omega)]
-                          rw [hm] at hmod; omega
-                      have hy_eq : y.val = A + 1 + (x.val - (A + 1) + B) := by
-                        rw [Nat.mod_eq_of_lt (by omega)] at hmod; omega
-                      refine ⟨x.val - (A + 1), hxlt, ?_⟩
-                      congr 1
-                      · exact Fin.ext (by dsimp only; omega)
-                      · congr 1; exact Fin.ext hy_eq.symm
-            · rintro ⟨j, hj, rfl⟩
-              simp only [IsClique]
-              refine ⟨⟨⟨fun b hb => ?_, ⟨(fun _ hx => nomatch hx), trivial⟩⟩, fun z hz => ?_⟩, rfl⟩
-              · rw [List.mem_singleton] at hb; subst hb
-                refine ⟨by dsimp only; omega, ?_⟩
-                simp only [globeFullIndep, decide_eq_true_eq]
-                refine ⟨by omega, Or.inr ⟨by omega, by omega, ?_⟩⟩
-                have h1 : A + 1 + j - (A + 1) + B = j + B := by omega
-                have h2 : A + 1 + (j + B) - (A + 1) = j + B := by omega
-                rw [h1, h2, Nat.mod_eq_of_lt (by omega)]
-              · cases hz with
-                | head => dsimp only; omega
-                | tail _ h2 => cases h2 with | head => dsimp only; omega | tail _ h3 => exact nomatch h3
-          rw [hperm.length_eq]
-          simp only [target, List.length_map, List.length_attach, List.length_range]
-        | succ r =>
-          have hne1 : r + 3 ≠ 1 := by omega
-          have hne2 : r + 3 ≠ 2 := by omega
-          simp only [if_neg hne1, if_neg hne2]
-          rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
-          intro c hc hlen
-          rw [beq_iff_eq] at hlen
-          have h := (mem_cliquesFrom_iff (globeFullIndep A B) (A + 1) c).mp hc
-          cases c with
-          | nil => simp only [List.length_nil] at hlen; omega
-          | cons x xs =>
-            cases xs with
-            | nil => simp only [List.length_cons, List.length_nil] at hlen; omega
-            | cons y ys =>
-              cases ys with
-              | nil => simp only [List.length_cons, List.length_nil] at hlen; omega
-              | cons z _ =>
-                have hxy := h.1.1 y List.mem_cons_self
-                have hxz := h.1.1 z (List.mem_cons_of_mem y List.mem_cons_self)
-                have hyz := h.1.2.1 z List.mem_cons_self
-                have hxge := h.2 x List.mem_cons_self
-                have hIxy := hxy.2
-                have hIxz := hxz.2
-                simp only [globeFullIndep, decide_eq_true_eq] at hIxy hIxz
-                rcases hIxy.2 with ⟨h1, _⟩ | ⟨_, _, hm1⟩
-                · omega
-                · rcases hIxz.2 with ⟨h1, _⟩ | ⟨_, _, hm2⟩
-                  · omega
-                  · have hlt : y.val < z.val := hyz.1
-                    omega
-  unfold cliquePoly allCliques
-  rw [hpref]
-  cases n with
-  | zero => simp only [↓reduceIte, Nat.add_zero, Nat.zero_mod, Nat.reduceEqDiff]; rw [Int.sub_zero, Int.add_zero]
-  | succ r =>
-    have hne0 : r + 1 ≠ 0 := Nat.succ_ne_zero r
-    rw [if_neg hne0, htail (r + 1) hne0]
-    cases r with
-    | zero =>
-      simp only [↓reduceIte, Nat.reduceEqDiff, Nat.mod_eq_of_lt (by omega : 1 < 2), Nat.one_ne_zero,
-        Int.add_zero]
-      omega
-    | succ r =>
-      cases r with
-      | zero =>
-        simp only [Nat.reduceEqDiff, ↓reduceIte, Nat.mod_self, Int.sub_zero]
-        omega
-      | succ r =>
-        have hne1 : r + 3 ≠ 1 := by omega
-        have hne2 : r + 3 ≠ 2 := by omega
-        simp only [if_neg hne1, if_neg hne2, Nat.add_zero, Int.sub_zero, Int.add_zero]
-
-/-! ## 6. Manin Matrices vs Cartier–Foata Matrices & Non-Commutative Cramer Rule (Part 4) -/
-
-/-- Explicit `2 × 2` integer matrices as a concrete non-commutative ring witness. -/
-private structure Mat2Int where
-  a : Int
-  b : Int
-  c : Int
-  d : Int
-
-private theorem Mat2Int.ext {x y : Mat2Int} (ha : x.a = y.a) (hb : x.b = y.b)
-    (hc : x.c = y.c) (hd : x.d = y.d) : x = y := by
-  cases x; cases y; simp only at ha hb hc hd; subst ha; subst hb; subst hc; subst hd; rfl
-
-private def Mat2Int.add (x y : Mat2Int) : Mat2Int :=
-  ⟨x.a + y.a, x.b + y.b, x.c + y.c, x.d + y.d⟩
-
-private def Mat2Int.neg (x : Mat2Int) : Mat2Int :=
-  ⟨-x.a, -x.b, -x.c, -x.d⟩
-
-private def Mat2Int.mul (x y : Mat2Int) : Mat2Int :=
-  ⟨x.a * y.a + x.b * y.c, x.a * y.b + x.b * y.d,
-   x.c * y.a + x.d * y.c, x.c * y.b + x.d * y.d⟩
-
-private local instance : Ring Mat2Int where
-  zero := ⟨0, 0, 0, 0⟩
-  one := ⟨1, 0, 0, 1⟩
-  add := Mat2Int.add
-  neg := Mat2Int.neg
-  mul := Mat2Int.mul
-  nsmul n x := ⟨(n : Int) * x.a, (n : Int) * x.b, (n : Int) * x.c, (n : Int) * x.d⟩
-  zsmul z x := ⟨z * x.a, z * x.b, z * x.c, z * x.d⟩
-  add_assoc x y z := Mat2Int.ext (Int.add_assoc _ _ _) (Int.add_assoc _ _ _) (Int.add_assoc _ _ _) (Int.add_assoc _ _ _)
-  zero_add x := Mat2Int.ext (Int.zero_add _) (Int.zero_add _) (Int.zero_add _) (Int.zero_add _)
-  add_zero x := Mat2Int.ext (Int.add_zero _) (Int.add_zero _) (Int.add_zero _) (Int.add_zero _)
-  add_comm x y := Mat2Int.ext (Int.add_comm _ _) (Int.add_comm _ _) (Int.add_comm _ _) (Int.add_comm _ _)
-  neg_add_cancel x := Mat2Int.ext (Int.add_left_neg _) (Int.add_left_neg _) (Int.add_left_neg _) (Int.add_left_neg _)
-  nsmul_zero x := Mat2Int.ext (Int.zero_mul _) (Int.zero_mul _) (Int.zero_mul _) (Int.zero_mul _)
-  nsmul_succ n x := Mat2Int.ext
-    (by change ((n + 1 : Nat) : Int) * x.a = (n : Int) * x.a + x.a; rw [Int.natCast_succ, Int.add_mul, Int.one_mul])
-    (by change ((n + 1 : Nat) : Int) * x.b = (n : Int) * x.b + x.b; rw [Int.natCast_succ, Int.add_mul, Int.one_mul])
-    (by change ((n + 1 : Nat) : Int) * x.c = (n : Int) * x.c + x.c; rw [Int.natCast_succ, Int.add_mul, Int.one_mul])
-    (by change ((n + 1 : Nat) : Int) * x.d = (n : Int) * x.d + x.d; rw [Int.natCast_succ, Int.add_mul, Int.one_mul])
-  zsmul_zero' x := Mat2Int.ext (Int.zero_mul _) (Int.zero_mul _) (Int.zero_mul _) (Int.zero_mul _)
-  zsmul_succ' n x := Mat2Int.ext
-    (by change (Int.ofNat n.succ) * x.a = (Int.ofNat n) * x.a + x.a; rw [Int.ofNat_eq_natCast, Int.ofNat_eq_natCast, Int.natCast_succ, Int.add_mul, Int.one_mul])
-    (by change (Int.ofNat n.succ) * x.b = (Int.ofNat n) * x.b + x.b; rw [Int.ofNat_eq_natCast, Int.ofNat_eq_natCast, Int.natCast_succ, Int.add_mul, Int.one_mul])
-    (by change (Int.ofNat n.succ) * x.c = (Int.ofNat n) * x.c + x.c; rw [Int.ofNat_eq_natCast, Int.ofNat_eq_natCast, Int.natCast_succ, Int.add_mul, Int.one_mul])
-    (by change (Int.ofNat n.succ) * x.d = (Int.ofNat n) * x.d + x.d; rw [Int.ofNat_eq_natCast, Int.ofNat_eq_natCast, Int.natCast_succ, Int.add_mul, Int.one_mul])
-  zsmul_neg' n x := Mat2Int.ext
-    (by change (Int.negSucc n) * x.a = -((Int.ofNat n.succ) * x.a); rw [Int.negSucc_eq, Int.ofNat_eq_natCast, Int.natCast_succ, Int.neg_mul])
-    (by change (Int.negSucc n) * x.b = -((Int.ofNat n.succ) * x.b); rw [Int.negSucc_eq, Int.ofNat_eq_natCast, Int.natCast_succ, Int.neg_mul])
-    (by change (Int.negSucc n) * x.c = -((Int.ofNat n.succ) * x.c); rw [Int.negSucc_eq, Int.ofNat_eq_natCast, Int.natCast_succ, Int.neg_mul])
-    (by change (Int.negSucc n) * x.d = -((Int.ofNat n.succ) * x.d); rw [Int.negSucc_eq, Int.ofNat_eq_natCast, Int.natCast_succ, Int.neg_mul])
-  left_distrib x y z := Mat2Int.ext
-    (by change x.a * (y.a + z.a) + x.b * (y.c + z.c) = (x.a * y.a + x.b * y.c) + (x.a * z.a + x.b * z.c); rw [Int.mul_add, Int.mul_add]; omega)
-    (by change x.a * (y.b + z.b) + x.b * (y.d + z.d) = (x.a * y.b + x.b * y.d) + (x.a * z.b + x.b * z.d); rw [Int.mul_add, Int.mul_add]; omega)
-    (by change x.c * (y.a + z.a) + x.d * (y.c + z.c) = (x.c * y.a + x.d * y.c) + (x.c * z.a + x.d * z.c); rw [Int.mul_add, Int.mul_add]; omega)
-    (by change x.c * (y.b + z.b) + x.d * (y.d + z.d) = (x.c * y.b + x.d * y.d) + (x.c * z.b + x.d * z.d); rw [Int.mul_add, Int.mul_add]; omega)
-  right_distrib x y z := Mat2Int.ext
-    (by change (x.a + y.a) * z.a + (x.b + y.b) * z.c = (x.a * z.a + x.b * z.c) + (y.a * z.a + y.b * z.c); rw [Int.add_mul, Int.add_mul]; omega)
-    (by change (x.a + y.a) * z.b + (x.b + y.b) * z.d = (x.a * z.b + x.b * z.d) + (y.a * z.b + y.b * z.d); rw [Int.add_mul, Int.add_mul]; omega)
-    (by change (x.c + y.c) * z.a + (x.d + y.d) * z.c = (x.c * z.a + x.d * z.c) + (y.c * z.a + y.d * z.c); rw [Int.add_mul, Int.add_mul]; omega)
-    (by change (x.c + y.c) * z.b + (x.d + y.d) * z.d = (x.c * z.b + x.d * z.d) + (y.c * z.b + y.d * z.d); rw [Int.add_mul, Int.add_mul]; omega)
-  zero_mul x := Mat2Int.ext
-    (by change 0 * x.a + 0 * x.c = 0; rw [Int.zero_mul, Int.zero_mul, Int.add_zero])
-    (by change 0 * x.b + 0 * x.d = 0; rw [Int.zero_mul, Int.zero_mul, Int.add_zero])
-    (by change 0 * x.a + 0 * x.c = 0; rw [Int.zero_mul, Int.zero_mul, Int.add_zero])
-    (by change 0 * x.b + 0 * x.d = 0; rw [Int.zero_mul, Int.zero_mul, Int.add_zero])
-  mul_zero x := Mat2Int.ext
-    (by change x.a * 0 + x.b * 0 = 0; rw [Int.mul_zero, Int.mul_zero, Int.add_zero])
-    (by change x.a * 0 + x.b * 0 = 0; rw [Int.mul_zero, Int.mul_zero, Int.add_zero])
-    (by change x.c * 0 + x.d * 0 = 0; rw [Int.mul_zero, Int.mul_zero, Int.add_zero])
-    (by change x.c * 0 + x.d * 0 = 0; rw [Int.mul_zero, Int.mul_zero, Int.add_zero])
-  mul_assoc x y z := Mat2Int.ext
-    (by change (x.a * y.a + x.b * y.c) * z.a + (x.a * y.b + x.b * y.d) * z.c = x.a * (y.a * z.a + y.b * z.c) + x.b * (y.c * z.a + y.d * z.c); simp only [Int.mul_add, Int.add_mul, Int.mul_assoc]; omega)
-    (by change (x.a * y.a + x.b * y.c) * z.b + (x.a * y.b + x.b * y.d) * z.d = x.a * (y.a * z.b + y.b * z.d) + x.b * (y.c * z.b + y.d * z.d); simp only [Int.mul_add, Int.add_mul, Int.mul_assoc]; omega)
-    (by change (x.c * y.a + x.d * y.c) * z.a + (x.c * y.b + x.d * y.d) * z.c = x.c * (y.a * z.a + y.b * z.c) + x.d * (y.c * z.a + y.d * z.c); simp only [Int.mul_add, Int.add_mul, Int.mul_assoc]; omega)
-    (by change (x.c * y.a + x.d * y.c) * z.b + (x.c * y.b + x.d * y.d) * z.d = x.c * (y.a * z.b + y.b * z.d) + x.d * (y.c * z.b + y.d * z.d); simp only [Int.mul_add, Int.add_mul, Int.mul_assoc]; omega)
-  one_mul x := Mat2Int.ext
-    (by change 1 * x.a + 0 * x.c = x.a; rw [Int.one_mul, Int.zero_mul, Int.add_zero])
-    (by change 1 * x.b + 0 * x.d = x.b; rw [Int.one_mul, Int.zero_mul, Int.add_zero])
-    (by change 0 * x.a + 1 * x.c = x.c; rw [Int.zero_mul, Int.one_mul, Int.zero_add])
-    (by change 0 * x.b + 1 * x.d = x.d; rw [Int.zero_mul, Int.one_mul, Int.zero_add])
-  mul_one x := Mat2Int.ext
-    (by change x.a * 1 + x.b * 0 = x.a; rw [Int.mul_one, Int.mul_zero, Int.add_zero])
-    (by change x.a * 0 + x.b * 1 = x.b; rw [Int.mul_zero, Int.mul_one, Int.zero_add])
-    (by change x.c * 1 + x.d * 0 = x.c; rw [Int.mul_one, Int.mul_zero, Int.add_zero])
-    (by change x.c * 0 + x.d * 1 = x.d; rw [Int.mul_zero, Int.mul_one, Int.zero_add])
-
-private theorem part4_manin :
-    (∀ (n : Nat) (R : Type) [Ring R] (M : Fin n → Fin n → R),
-      IsRowCommuting M → IsManinMatrix M) ∧
-    (∃ (R : Type) (_ : Ring R) (M : Fin 2 → Fin 2 → R),
-      IsManinMatrix M ∧ ¬ IsRowCommuting M) ∧
-    (∀ (R : Type) [Ring R] (M : Fin 2 → Fin 2 → R),
-      IsManinMatrix M →
-      colDet2 M = M 1 1 * M 0 0 - M 0 1 * M 1 0 ∧
-      ∀ i j : Fin 2, matMul2 (adj2 M) M i j = if i = j then colDet2 M else 0) := by
-  refine ⟨?_, ?_, ?_⟩
-  · -- Row-commuting implies Manin
-    intro n R _ M hrc
-    constructor
-    · intro i j k
-      by_cases hij : i = j
-      · subst hij; rfl
-      · exact hrc i j k k hij
-    · intro i j k l
-      by_cases hij : i = j
-      · subst hij; rfl
-      · rw [hrc i j k l hij, hrc j i k l (Ne.symm hij), sub_self, sub_self]
-  · -- Strictness witness: `M = [[E₁₁, E₁₂], [E₁₁, E₁₂]]` over `Mat2Int`
-    let e11 : Mat2Int := ⟨1, 0, 0, 0⟩
-    let e12 : Mat2Int := ⟨0, 1, 0, 0⟩
-    let M : Fin 2 → Fin 2 → Mat2Int := fun _ j => if j.val = 0 then e11 else e12
-    refine ⟨Mat2Int, inferInstance, M, ⟨?_, ?_⟩, ?_⟩
-    · intro i j k
-      simp only [M]
-    · intro i j k l
-      simp only [M]
-    · intro hrc
-      have h := hrc 0 1 0 1 (by decide)
-      have hb := congrArg Mat2Int.b h
-      have h10 : (1 : Int) = 0 := hb
-      omega
-  · -- Exact 2×2 non-commutative Manin Cramer rule
-    intro R _ M ⟨hcol, hcross⟩
-    have h01_cross : M 0 0 * M 1 1 - M 1 1 * M 0 0 = M 1 0 * M 0 1 - M 0 1 * M 1 0 :=
-      hcross 0 1 0 1
-    have hdet_eq : colDet2 M = M 1 1 * M 0 0 - M 0 1 * M 1 0 := by
-      unfold colDet2
-      have h1 : (M 0 0 * M 1 1 - M 1 1 * M 0 0) + M 1 1 * M 0 0 = M 0 0 * M 1 1 :=
-        sub_add_cancel _ _
-      have h2 : M 0 0 * M 1 1 - M 1 0 * M 0 1 =
-          ((M 1 0 * M 0 1 - M 0 1 * M 1 0) + M 1 1 * M 0 0) - M 1 0 * M 0 1 := by
-        rw [← h01_cross, h1]
-      rw [h2]
-      have hsub : ∀ x y z : R, (x - y + z) - x = z - y := by
-        intro x y z
-        -- In `Ring R`, `sub_eq_add_neg` and `add_comm`
-        simp only [sub_eq_add_neg]
-        calc x + -y + z + -x = x + (-y + z) + -x := by rw [add_assoc x (-y) z]
-          _ = x + (z + -y) + -x := by rw [add_comm (-y) z]
-          _ = x + ((z + -y) + -x) := by rw [add_assoc]
-          _ = x + (-x + (z + -y)) := by rw [add_comm (z + -y) (-x)]
-          _ = (x + -x) + (z + -y) := by rw [← add_assoc]
-          _ = z + -y := by rw [add_neg_cancel, zero_add]
-      -- Wait: `x = M 1 0 * M 0 1`, `y = M 0 1 * M 1 0`, `z = M 1 1 * M 0 0`
-      exact hsub (M 1 0 * M 0 1) (M 0 1 * M 1 0) (M 1 1 * M 0 0)
-    refine ⟨hdet_eq, fun i j => ?_⟩
-    have hi : i = 0 ∨ i = 1 := by
-      rcases i with ⟨_ | _ | _, h⟩
-      · exact Or.inl rfl
-      · exact Or.inr rfl
-      · omega
-    have hj : j = 0 ∨ j = 1 := by
-      rcases j with ⟨_ | _ | _, h⟩
-      · exact Or.inl rfl
-      · exact Or.inr rfl
-      · omega
-    rcases hi with rfl | rfl <;> rcases hj with rfl | rfl
-    · simp only [matMul2, adj2, Fin.val_zero, Fin.val_one, neg_mul, ← sub_eq_add_neg, ↓reduceIte, hdet_eq]
-    · have hne : (0 : Fin 2) ≠ 1 := by decide
-      simp only [matMul2, adj2, Fin.val_zero, Fin.val_one, neg_mul, if_neg hne]
-      rw [hcol 1 0 1, add_neg_cancel]
-    · have hne : (1 : Fin 2) ≠ 0 := by decide
-      simp only [matMul2, adj2, Fin.val_zero, Fin.val_one, neg_mul, if_neg hne]
-      rw [hcol 1 0 0, neg_add_cancel]
-    · simp only [matMul2, adj2, Fin.val_zero, Fin.val_one, neg_mul, ↓reduceIte, colDet2, sub_eq_add_neg, add_comm]
-
-private theorem main_proof : type_of% @OMA.S_mo_462618.main := by
-  refine ⟨?_, ?_, ?_, part4_manin⟩
+theorem OMA.solution : type_of% @OMA.S_mo_462618.main := by
+  refine ⟨?_, ?_, ?_, OMA.W2663.part4⟩
   · intro N I hI
-    exact ⟨part1_bijection I hI, part1_generating_fn I hI⟩
-  · intro N I G gen hI hresp
-    exact part2_diameter_bound I G gen hI hresp
+    exact ⟨fun k => OMA.W2663.part1_enum I hI k, OMA.W2663.main_e I hI⟩
+  · intro N I G gen hI hR
+    exact OMA.W2663.part2 I G gen hI hR
   · intro A B hB
-    refine ⟨?_, globeRot_comm hB, ?_, globeRotIndep_isIndep A B, globeFullIndep_isIndep A B hB,
-      globeGen_respects_rotIndep A B hB, globeGen_respects_fullIndep A B hB,
-      globeRotIndep_cliquePoly A B, globeFullIndep_cliquePoly A B hB⟩
-    · intro k
-      refine ⟨?_, ?_⟩
-      · intro p
-        rw [iterFun_globeRot]
-        by_cases h : p.1 = k
-        · rw [if_pos h]
-          refine Prod.ext rfl (Fin.ext ?_)
-          dsimp only
-          rw [Nat.add_mod_right, Nat.mod_eq_of_lt p.2.isLt]
-        · rw [if_neg h]
-      · intro t ht0 htlt
-        refine ⟨(k, ⟨0, by omega⟩), fun heq => ?_⟩
-        rw [iterFun_globeRot, if_pos rfl] at heq
-        have hval := congrArg (fun q => q.2.val) heq
-        dsimp only at hval
-        rw [Nat.zero_add, Nat.mod_eq_of_lt htlt] at hval
-        omega
-    · intro m
-      exact ⟨globeFlip_invol hB m, globeFlip_nontriv hB m, globeFlip_opposite_comm hB m⟩
-
-end OMA.P_mo_462618
-
-theorem OMA.solution : type_of% @OMA.S_mo_462618.main := OMA.P_mo_462618.main_proof
+    obtain ⟨h1, h2, h3⟩ := OMA.W2663.part3a A B hB
+    exact ⟨h1, h2, h3, OMA.W2663.indep_rot A B, OMA.W2663.indep_full A B,
+      OMA.W2663.resp_rot A B hB, OMA.W2663.resp_full A B hB,
+      OMA.W2663.cliquePoly_rot A B, OMA.W2663.cliquePoly_full A B⟩
