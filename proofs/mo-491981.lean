@@ -1,101 +1,69 @@
 import OMAStatements.S_mo_491981
-import Mathlib
 
-open OMA.S_mo_491981
-
-private lemma reflPoly_mul (p q : Polynomial ℤ) :
-    reflPoly (p * q) = reflPoly p * reflPoly q := by
-  unfold reflPoly; simp [Polynomial.mul_comp]
-
-private lemma reflPoly_sub (p q : Polynomial ℤ) :
-    reflPoly (p - q) = reflPoly p - reflPoly q := by
-  unfold reflPoly; simp [Polynomial.sub_comp]
-
-private lemma reflPoly_add (p q : Polynomial ℤ) :
-    reflPoly (p + q) = reflPoly p + reflPoly q := by
-  unfold reflPoly; simp [Polynomial.add_comp]
-
-private lemma reflPoly_smul (c : ℤ) (p : Polynomial ℤ) :
-    reflPoly (c • p) = c • reflPoly p := by
-  unfold reflPoly; simp
-
-private lemma reflPoly_neg (p : Polynomial ℤ) :
-    reflPoly (-p) = -reflPoly p := by
-  unfold reflPoly; simp [Polynomial.neg_comp]
-
-private lemma reflPoly_X : reflPoly Polynomial.X = -Polynomial.X := by
-  unfold reflPoly; simp [Polynomial.X_comp]
-
-private lemma reflPoly_invol (p : Polynomial ℤ) : reflPoly (reflPoly p) = p := by
-  unfold reflPoly
-  rw [Polynomial.comp_assoc]
-  simp [Polynomial.neg_comp, Polynomial.X_comp]
-
-private lemma X_mul_diffQuot (p : Polynomial ℤ) :
-    Polynomial.X * diffQuot p = p - reflPoly p := by
-  unfold diffQuot
-  have h := Polynomial.X_mul_divX_add (p - reflPoly p)
-  have hc : (p - reflPoly p).coeff 0 = 0 := by
-    rw [Polynomial.coeff_sub, Polynomial.coeff_zero_eq_eval_zero,
-      Polynomial.coeff_zero_eq_eval_zero]
-    unfold reflPoly
-    rw [Polynomial.eval_comp, Polynomial.eval_neg, Polynomial.eval_X, neg_zero, sub_self]
-  rw [hc, map_zero, add_zero] at h
-  exact h
+open OMA.S_mo_491981 Polynomial
 
 theorem OMA.solution : type_of% @OMA.S_mo_491981.main := by
+  have hx (p : Polynomial ℤ) : derivative (X * p) - X * derivative p = p := by
+    rw [derivative_mul, derivative_X, one_mul, add_sub_cancel_right]
+  have hr (p : Polynomial ℤ) : reflPoly (reflPoly p) = p := by
+    simp [reflPoly, comp_assoc]
+  have hsub (p q : Polynomial ℤ) :
+      reflPoly (p - q) = reflPoly p - reflPoly q := by
+    simp [reflPoly, sub_comp]
+  have hmul (p q : Polynomial ℤ) :
+      reflPoly (p * q) = reflPoly p * reflPoly q := by
+    simp [reflPoly, mul_comp]
+  have hrx (p : Polynomial ℤ) : reflPoly (X * p) = -(X * reflPoly p) := by
+    rw [hmul]
+    simp [reflPoly]
+  have hsmul (c : ℤ) (p : Polynomial ℤ) :
+      reflPoly (c • p) = c • reflPoly p := by
+    rw [zsmul_eq_mul, zsmul_eq_mul, hmul]
+    simp [reflPoly]
+  have hq (p : Polynomial ℤ) : X * diffQuot p = p - reflPoly p := by
+    have h := X_mul_divX_add (p - reflPoly p)
+    have hc : (p - reflPoly p).coeff 0 = 0 := by
+      simp [reflPoly, coeff_zero_eq_eval_zero, eval_comp]
+    simpa [hc, diffQuot] using h
+  have cancelX {p q : Polynomial ℤ} (h : X * p = X * q) : p = q :=
+    mul_left_cancel₀ X_ne_zero h
+  have hqx (p : Polynomial ℤ) : diffQuot (X * p) = p + reflPoly p := by
+    apply cancelX
+    rw [hq, hrx, mul_add]
+    ring
+  have hqr (p : Polynomial ℤ) : reflPoly (diffQuot p) = -diffQuot (reflPoly p) := by
+    apply cancelX
+    have h := congrArg reflPoly (hq p)
+    rw [hrx, hsub, hr] at h
+    rw [mul_neg, hq, hr]
+    linear_combination -h
+  have hdr (p : Polynomial ℤ) : reflPoly (derivative p) = -derivative (reflPoly p) := by
+    simp [reflPoly, derivative_comp]
   refine ⟨?_, ?_, ?_⟩
-  · -- (1) Integral rank-1 Weyl algebra identities on ℤ[X]
-    intro p q k
-    refine ⟨?_, ?_, ?_⟩
-    · rw [Polynomial.derivative_mul, Polynomial.derivative_X, one_mul]; ring
-    · exact Polynomial.derivative_mul
-    · rw [Polynomial.derivative_mul, Polynomial.derivative_X_pow]
-      rw [← Polynomial.smul_eq_C_mul]
-      simp only [Polynomial.smul_eq_C_mul]
+  · intro p q k
+    refine ⟨hx p, derivative_mul, ?_⟩
+    rw [derivative_mul, derivative_X_pow, add_sub_cancel_right, zsmul_eq_mul]
+    rw [C_eq_natCast, Int.cast_natCast]
+    ring
+  · intro u v
+    rcases u with ⟨a, b⟩
+    rcases v with ⟨d, e⟩
+    refine ⟨?_, ?_, neg_neg _, ?_⟩
+    · dsimp [stdSymp]
       ring
-  · -- (2) Symplectic reflection -I on (ℝ^2, ω)
-    intro u v
-    unfold stdSymp
-    refine ⟨by ring, by simp, by simp, fun h => ?_⟩
-    ext
-    · have h1 := congr_arg Prod.fst h; simp at h1 ⊢; linarith
-    · have h2 := congr_arg Prod.snd h; simp at h2 ⊢; linarith
-  · -- (3) Integral rank-1 Dunkl / rational Cherednik algebra over ℤ[X]
-    intro c p
-    have hinv : reflPoly (reflPoly p) = p := reflPoly_invol p
-    have hXd : Polynomial.X * diffQuot p = p - reflPoly p := X_mul_diffQuot p
-    have hdX : diffQuot (Polynomial.X * p) = p + reflPoly p := by
-      apply mul_left_cancel₀ (Polynomial.X_ne_zero (R := ℤ))
-      rw [X_mul_diffQuot, reflPoly_mul, reflPoly_X]; ring
-    have hcomm : dunkl c (Polynomial.X * p) - Polynomial.X * dunkl c p =
-        p - (2 * c) • reflPoly p := by
-      unfold dunkl
-      rw [Polynomial.derivative_mul, Polynomial.derivative_X, one_mul, hdX,
-        mul_sub, mul_smul_comm, hXd]
-      simp only [zsmul_eq_mul, Int.cast_mul, Int.cast_ofNat]
+    · dsimp [stdSymp]
       ring
-    have hsX : reflPoly (Polynomial.X * p) = -(Polynomial.X * reflPoly p) := by
-      rw [reflPoly_mul, reflPoly_X]; ring
-    have hsD : reflPoly (dunkl c p) = -dunkl c (reflPoly p) := by
-      have hs_deriv : reflPoly (Polynomial.derivative p) =
-          -Polynomial.derivative (reflPoly p) := by
-        unfold reflPoly
-        rw [Polynomial.derivative_comp, Polynomial.derivative_neg, Polynomial.derivative_X]; ring
-      have hs_dq : reflPoly (diffQuot p) = diffQuot p := by
-        apply mul_left_cancel₀ (Polynomial.X_ne_zero (R := ℤ))
-        have h1 : reflPoly (Polynomial.X * diffQuot p) = -(Polynomial.X * reflPoly (diffQuot p)) := by
-          rw [reflPoly_mul, reflPoly_X]; ring
-        rw [X_mul_diffQuot, reflPoly_sub, hinv] at h1
-        have h2 : Polynomial.X * reflPoly (diffQuot p) = p - reflPoly p := by
-          have hneg := congr_arg Neg.neg h1
-          simp only [neg_sub, neg_neg] at hneg
-          exact hneg.symm
-        rw [h2, X_mul_diffQuot]
-      have hdq_refl : diffQuot (reflPoly p) = -diffQuot p := by
-        apply mul_left_cancel₀ (Polynomial.X_ne_zero (R := ℤ))
-        rw [X_mul_diffQuot, hinv, mul_neg, X_mul_diffQuot]; ring
-      unfold dunkl
-      rw [reflPoly_sub, hs_deriv, reflPoly_smul, hs_dq, hdq_refl, smul_neg]
+    · intro h
+      have ha := congrArg Prod.fst h
+      have hb := congrArg Prod.snd h
+      change -a - a = 0 at ha
+      change -b - b = 0 at hb
+      exact Prod.ext (show a = 0 by linarith) (show b = 0 by linarith)
+  · intro c p
+    refine ⟨hr p, hq p, hqx p, ?_, hrx p, ?_⟩
+    · have h := hx p
+      rw [dunkl, dunkl, hqx, mul_sub, mul_smul_comm, hq]
+      simp only [zsmul_eq_mul, Int.cast_mul, Int.cast_ofNat] at *
+      linear_combination h
+    · rw [dunkl, hsub, hsmul, hdr, hqr, dunkl, smul_neg]
       ring
-    exact ⟨hinv, hXd, hdX, hcomm, hsX, hsD⟩

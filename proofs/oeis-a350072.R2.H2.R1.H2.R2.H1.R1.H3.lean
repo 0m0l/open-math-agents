@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a350072_R2_H2_R1_H2_R2_H1_R1
 
+-- Credit: @pankajarm
+-- Shorter proof by KoaOkano.
 open Finset
 
 -- Only the linear and quadratic thresholds matter, irrespective of b.

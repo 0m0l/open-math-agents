@@ -1,16 +1,14 @@
 import OMAReductions.R_burdzy_twin_peaks_grid_R3_H1_R1
-import Mathlib
 
 -- Credit: @pankajarm
+-- Shorter proof by KoaOkano.
 
-open OMA.S_burdzy_twin_peaks_grid
-open Filter Topology
-open scoped Classical
+open SimpleGraph OMA.S_burdzy_twin_peaks_grid
 
 theorem OMA.solution : OMA.R_burdzy_twin_peaks_grid_R3_H1_R1.H1 := by
   intro n p q
   unfold grid SimpleGraph.dist
-  rw [SimpleGraph.edist_boxProd]
-  exact ENat.toNat_add
-    (SimpleGraph.edist_ne_top_iff_reachable.mpr (SimpleGraph.pathGraph_preconnected n p.1 q.1))
-    (SimpleGraph.edist_ne_top_iff_reachable.mpr (SimpleGraph.pathGraph_preconnected n p.2 q.2))
+  rw [edist_boxProd, ENat.toNat_add]
+  all_goals
+    rw [edist_ne_top_iff_reachable]
+    exact pathGraph_preconnected n _ _

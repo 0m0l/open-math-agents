@@ -1,27 +1,13 @@
 import OMAStatements.S_mo_50970
 
 theorem OMA.solution : type_of% @OMA.S_mo_50970.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro d u v p hd hp
-    constructor
-    · nlinarith [sq_nonneg v]
-    · intro hv
-      have hv2 : 0 < v ^ 2 := sq_pos_of_ne_zero hv
-      nlinarith
-  · intro d u₁ v₁ u₂ v₂
-    ring
-  · intro d u v T hd
+  refine ⟨fun d u v p hd h => ⟨by nlinarith [mul_nonneg (by linarith : (0 : ℤ) ≤ d) (sq_nonneg v)],
+    fun hv => by nlinarith [mul_pos (by linarith : (0 : ℤ) < d) (by positivity : 0 < v ^ 2)]⟩,
+    fun _ _ _ _ _ => by ring, fun d u v T hd => ?_, fun α T => ?_⟩
+  · have hs : (⟨0, Real.sqrt (d : ℝ)⟩ : ℂ) * ⟨0, Real.sqrt (d : ℝ)⟩ = -(d : ℂ) := by
+      apply Complex.ext <;> simp [Real.mul_self_sqrt (by exact_mod_cast hd : (0 : ℝ) ≤ d)]
     dsimp only
-    have hd0 : (0 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
-    have hs2 : (⟨0, Real.sqrt (d : ℝ)⟩ : ℂ) ^ 2 = -(d : ℂ) := by
-      apply Complex.ext <;> simp [sq, Real.mul_self_sqrt hd0]
-    have hcalc :
-        (1 - ((u : ℂ) + (v : ℂ) * ⟨0, Real.sqrt (d : ℝ)⟩) * (T : ℂ)) *
-        (1 - ((u : ℂ) - (v : ℂ) * ⟨0, Real.sqrt (d : ℝ)⟩) * (T : ℂ)) =
-        1 - 2 * (u : ℂ) * (T : ℂ) + ((u : ℂ) ^ 2 - (v : ℂ) ^ 2 * (⟨0, Real.sqrt (d : ℝ)⟩ : ℂ) ^ 2) * (T : ℂ) ^ 2 := by
-      ring
-    rw [hcalc, hs2]
     push_cast
-    ring
-  · intro α T
-    apply Complex.ext <;> simp [sq, Complex.normSq_apply] <;> ring
+    linear_combination (-(v : ℂ) ^ 2 * (T : ℂ) ^ 2) * hs
+  · linear_combination (-T) * (by rw [Complex.add_conj]; push_cast; ring :
+      α + starRingEnd ℂ α = 2 * (α.re : ℂ)) + T ^ 2 * Complex.mul_conj α
