@@ -1,30 +1,25 @@
 import OMAStatements.S_mo_182743
-import Mathlib
+
+open OMA.S_mo_182743
 
 theorem OMA.solution : type_of% @OMA.S_mo_182743.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro R _ n m A B α β
-    refine ⟨?_, ?_⟩
-    · simp only [Matrix.trace, Matrix.diag, Matrix.kroneckerMap_apply, Fintype.sum_prod_type]
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [Finset.mul_sum]
+    constructor
+    · exact Matrix.trace_kronecker A B
     · rw [neg_mul, Finset.sum_mul]
-      congr 1
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [Finset.mul_sum]
+      simp only [Finset.mul_sum]
   · intro R _ n m A B
-    have hdet := Matrix.det_kronecker A B
-    simpa [Fintype.card_fin] using hdet
+    simpa using Matrix.det_kronecker A B
   · intro g hg
-    have hcongr : (fun s : ℂ ↦ (s - 1) * (g s / (s - 1))) =ᶠ[nhdsWithin 1 {1}ᶜ] g := by
-      filter_upwards [self_mem_nhdsWithin] with s hs
-      have hne : s - 1 ≠ 0 := sub_ne_zero.mpr hs
-      exact mul_div_cancel₀ (g s) hne
-    exact hg.tendsto.mono_left nhdsWithin_le_nhds |>.congr' hcongr.symm
-  · intro L hfe
-    have h := hfe (1 / 2 : ℂ)
-    have hsub : (1 : ℂ) - 1 / 2 = 1 / 2 := by norm_num
-    rw [hsub] at h
-    have h2 : (2 : ℂ) * L (1 / 2 : ℂ) = 0 := by linear_combination h
-    exact (mul_eq_zero.mp h2).resolve_left (by norm_num)
+    have hc : ∀ᶠ s : ℂ in nhdsWithin 1 ({1} : Set ℂ)ᶜ, s ∈ ({1} : Set ℂ)ᶜ :=
+      self_mem_nhdsWithin
+    have he : (fun s : ℂ ↦ (s - 1) * (g s / (s - 1))) =ᶠ[nhdsWithin 1 ({1} : Set ℂ)ᶜ] g := by
+      filter_upwards [hc] with s hs
+      have hn : s - 1 ≠ 0 := sub_ne_zero.mpr (by simpa using hs)
+      rw [mul_comm, div_mul_cancel₀ _ hn]
+    exact (hg.mono_left nhdsWithin_le_nhds).congr' he.symm
+  · intro L h
+    have he := h (1 / 2 : ℂ)
+    rw [show (1 : ℂ) - 1 / 2 = 1 / 2 by ring] at he
+    linear_combination he / 2
