@@ -1,41 +1,44 @@
 import OMAStatements.S_mo_462587
-
+import Mathlib
+namespace OMA.P_mo_462587
 open OMA.S_mo_462587
 
+instance instDomR : IsDomain R := NoZeroDivisors.to_isDomain _
+
+lemma X_ne (i : Bool) : (MvPowerSeries.X i : R) ≠ 0 := by
+  intro h
+  have := congrArg (MvPowerSeries.coeff (Finsupp.single i 1)) h
+  simp [MvPowerSeries.coeff_X] at this
+
+lemma t_ne : t ≠ 0 := by
+  unfold t x y
+  exact mul_ne_zero (X_ne _) (X_ne _)
+
+lemma cc_t : MvPowerSeries.constantCoeff t = 0 := by
+  simp [t, x, y]
+
+end OMA.P_mo_462587
+
+open OMA.S_mo_462587 in
+/-- R is a domain and t = xy ≠ 0 has zero constant term: cancel t, and a*b ≡ t*(1+…) mod t²
+would force 1 to have zero constant term; nilpotency and specialization are direct. -/
 theorem OMA.solution : type_of% @OMA.S_mo_462587.main := by
-  have variable_ne_zero (s : Bool) : (MvPowerSeries.X s : R) ≠ 0 := by
-    intro h
-    have hc := congrArg (MvPowerSeries.coeff (R := ℂ) (Finsupp.single s 1)) h
-    simpa [MvPowerSeries.coeff_index_single_self_X] using hc
-  have ht : t ≠ 0 := mul_ne_zero (variable_ne_zero false) (variable_ne_zero true)
-  have cancel (f : R) : t ^ 2 ∣ t * f ↔ t ∣ f := by
-    constructor
-    · rintro ⟨k, hk⟩
-      refine ⟨k, mul_left_cancel₀ ht ?_⟩
-      simpa only [pow_two, mul_assoc] using hk
-    · rintro ⟨k, rfl⟩
-      exact ⟨k, by rw [pow_two, mul_assoc]⟩
-  refine ⟨cancel, ?_, ?_, ?_⟩
-  · intro a b ha hb hab
-    obtain ⟨c, hc⟩ := ha
-    obtain ⟨d, hd⟩ := hb
-    have ha' : a = x + t * c := by
-      rw [← hc]
-      ring
-    have hb' : b = y + t * d := by
-      rw [← hd]
-      ring
-    have factor : a * b = t * (1 + x * d + y * c + t * c * d) := by
-      rw [ha', hb']
-      unfold t
-      ring
-    rw [factor] at hab
-    obtain ⟨k, hk⟩ := (cancel _).mp hab
-    have h := congrArg (MvPowerSeries.constantCoeff (σ := Bool) (R := ℂ)) hk
-    simpa [t, x, y, MvPowerSeries.constantCoeff_X] using h
-  · intro A inst e he n hn
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
-    rw [pow_add, he, zero_mul]
-  · intro A L inst r u hu label special hlabel n m hn hm
-    rw [hlabel, hlabel, map_pow, map_pow, hu, zero_pow (Nat.ne_of_gt hn),
-      zero_pow (Nat.ne_of_gt hm)]
+  have ht := OMA.P_mo_462587.t_ne
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro f
+    rw [pow_two]
+    exact mul_dvd_mul_iff_left ht
+  · rintro a b ⟨a', ha⟩ ⟨b', hb⟩ ⟨m, hm⟩
+    have ea : a = x + t * a' := by rw [← ha]; ring
+    have eb : b = y + t * b' := by rw [← hb]; ring
+    have key : t * (1 + x * b' + y * a') = t * (t * m - t * a' * b') := by
+      have : a * b = t * (1 + x * b' + y * a') + t * (t * a' * b') := by
+        rw [ea, eb]; unfold t; ring
+      linear_combination hm - this
+    have h2 := mul_left_cancel₀ ht key
+    have h3 := congrArg MvPowerSeries.constantCoeff h2
+    simp [OMA.P_mo_462587.cc_t, x, y] at h3
+  · intro A _ e he n hn
+    exact pow_eq_zero_of_le hn he
+  · intro A L _ r u hu label special hl n m hn hm
+    rw [hl, hl, map_pow, map_pow, hu, zero_pow hn.ne', zero_pow hm.ne']

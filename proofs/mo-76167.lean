@@ -1,27 +1,32 @@
 import OMAStatements.S_mo_76167
+import Mathlib
 
-open OMA.S_mo_76167
+-- Problem: mo-76167
+-- Upstream: https://mathoverflow.net/questions/76167
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 theorem OMA.solution : type_of% @OMA.S_mo_76167.main := by
   classical
   intro X Y _ _
-  constructor
-  · intro A hA f₁ f₂ hf₁ hf₂
-    let g : X → Y := fun x => if hx : x ∈ A then f₁ ⟨x, hx⟩ else f₂ ⟨x, hx⟩
-    refine ⟨g, ⟨hf₁.dite hf₂ hA, ?_, ?_⟩, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
+  · intro A hA f₁ f₂ h₁ h₂
+    refine ⟨_, ⟨h₁.dite h₂ hA, ?_, ?_⟩, ?_⟩
     · intro x
       exact dif_pos x.property
     · intro x
-      exact dif_neg x.property
-    · intro k hk
+      exact dif_neg (show x.val ∉ A from x.property)
+    · rintro g ⟨_, hg₁, hg₂⟩
       funext x
       by_cases hx : x ∈ A
-      · exact (hk.2.1 ⟨x, hx⟩).trans (by simp [g, hx])
-      · exact (hk.2.2 ⟨x, hx⟩).trans (by simp [g, hx])
-  constructor
+      · rw [dif_pos hx]
+        exact hg₁ ⟨x, hx⟩
+      · rw [dif_neg hx]
+        exact hg₂ ⟨x, hx⟩
   · intro A hA y₀ f hf
     have hc : Measurable (fun _ : (Aᶜ : Set X) => y₀) := measurable_const
-    refine ⟨fun x => if hx : x ∈ A then f ⟨x, hx⟩ else y₀, hf.dite hc hA, ?_, ?_⟩
+    refine ⟨_, hf.dite hc hA, ?_, ?_⟩
     · intro x
       exact dif_pos x.property
     · intro x hx
