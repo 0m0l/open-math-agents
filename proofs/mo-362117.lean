@@ -1,111 +1,78 @@
 import OMAStatements.S_mo_362117
-import Mathlib
 
-namespace OMA.MO362117
+namespace OMA.P_mo_362117
+open Polynomial OMA.S_mo_362117
 
-open OMA.S_mo_362117
+theorem deriv_cover (w : ℂ) : deriv cover w = 2 * w := by
+  have : cover = fun w : ℂ => w ^ 2 := rfl
+  rw [this]
+  simp
 
-open OMA.S_mo_362117
+theorem branch_iff (z : ℂ) : branch z ↔ z = 0 := by
+  constructor
+  · rintro ⟨w, hw, hd⟩
+    rw [deriv_cover] at hd
+    have : w = 0 := by simpa using hd
+    rw [← hw, this]; simp [cover]
+  · rintro rfl
+    exact ⟨0, by simp [cover], by rw [deriv_cover]; simp⟩
 
-open Polynomial
-theorem main' : 
-    (∀ w t : ℂ, cover t = cover w ↔ t = w ∨ t = -w) ∧
-    (∀ z : ℂ, branch z ↔ z = 0) ∧
-    (∀ r : ℂ[X], r ≠ 0 →
-      (∀ w, r.eval (cover w) ≠ 0 → gen r w / r.eval (cover w) = w) ∧
-      (∀ w, gen r w ^ 2 + constantTerm r (cover w) = 0) ∧
-      (∀ A B : ℂ[X], (∀ w, A.eval (cover w) * gen r w + B.eval (cover w) = 0) →
-        A = 0 ∧ B = 0) ∧
-      (∀ z, disc r z = 0 ↔ branch z ∨ r.eval z = 0)) ∧
-    ((X - 1 : ℂ[X]) ≠ 0 ∧ disc (X - 1) 1 = 0 ∧ ¬branch 1)
-    := by
-  have hd : ∀ w : ℂ, deriv OMA.S_mo_362117.cover w = 2 * w := fun w => (hasDerivAt_pow 2 w).deriv.trans (by norm_num)
-  have hb : ∀ z : ℂ, OMA.S_mo_362117.branch z ↔ z = 0 := by
-    intro z
-    constructor
-    · rintro ⟨w, hw, hdw⟩
-      rw [hd] at hdw
-      have w0 : w = 0 := by simpa using hdw
-      rw [← hw, w0]
-      show (0:ℂ)^2 = 0
-      norm_num
-    · rintro rfl
-      refine ⟨0, ?_, ?_⟩
-      · show (0:ℂ)^2 = 0
-        norm_num
-      · rw [hd]
-        norm_num
-  have hsq : ∀ z : ℂ, ∃ w : ℂ, w^2 = z := fun z => IsAlgClosed.exists_pow_nat_eq z (by norm_num)
-  refine ⟨?_, hb, ?_, ?_, ?_, ?_⟩
-  · intro w t
-    show t^2 = w^2 ↔ t = w ∨ t = -w
+theorem poly_zero_of_forall (P : ℂ[X]) (h : ∀ z : ℂ, z ≠ 0 → P.eval z = 0) : P = 0 := by
+  apply Polynomial.eq_zero_of_infinite_isRoot
+  apply Set.Infinite.mono (s := {z : ℂ | z ≠ 0})
+  · intro z hz; exact h z hz
+  · exact (Set.finite_singleton (0 : ℂ)).infinite_compl.mono (fun z hz => hz)
+
+end OMA.P_mo_362117
+
+open Polynomial OMA.S_mo_362117 in
+/-- Elementary computations; for the independence claim substitute w ↦ -w to kill B, then A·r vanishes at all nonzero points. -/
+theorem OMA.solution : type_of% @OMA.S_mo_362117.main := by
+  refine ⟨fun w t => ?_, OMA.P_mo_362117.branch_iff, fun r hr => ⟨?_, ?_, ?_, ?_⟩, ?_⟩
+  · simp only [cover]; exact sq_eq_sq_iff_eq_or_eq_neg
+  · intro w hw
+    simp only [gen]
+    field_simp
+  · intro w
+    simp only [gen, constantTerm, cover]
+    ring
+  · intro A B h
+    have hB : B = 0 := by
+      apply OMA.P_mo_362117.poly_zero_of_forall
+      intro z _
+      obtain ⟨w, hw⟩ := IsAlgClosed.exists_pow_nat_eq z (by norm_num : 0 < 2)
+      have h1 := h w
+      have h2 := h (-w)
+      simp only [gen, cover] at h1 h2
+      have : (-w) ^ 2 = w ^ 2 := by ring
+      rw [this] at h2
+      rw [← hw]
+      linear_combination (h1 + h2) / 2
+    subst hB
+    refine ⟨?_, rfl⟩
+    have hAr : A * r = 0 := by
+      apply OMA.P_mo_362117.poly_zero_of_forall
+      intro z hz
+      obtain ⟨w, hw⟩ := IsAlgClosed.exists_pow_nat_eq z (by norm_num : 0 < 2)
+      have hw0 : w ≠ 0 := by rintro rfl; simp at hw; exact hz hw.symm
+      have h1 := h w
+      simp only [gen, cover, eval_zero, add_zero] at h1
+      rw [eval_mul, ← hw]
+      have : A.eval (w ^ 2) * r.eval (w ^ 2) * w = 0 := by linear_combination h1
+      simpa [hw0] using this
+    rcases mul_eq_zero.mp hAr with h | h
+    · exact h
+    · exact absurd h hr
+  · intro z
+    rw [OMA.P_mo_362117.branch_iff]
+    simp only [disc, constantTerm]
     constructor
     · intro h
-      have h1 : (t - w) * (t + w) = 0 := by linear_combination h
-      rcases mul_eq_zero.mp h1 with h2 | h2
-      · exact Or.inl (sub_eq_zero.mp h2)
-      · exact Or.inr (eq_neg_iff_add_eq_zero.mpr h2)
-    · rintro (rfl | rfl)
-      · rfl
-      · ring
-  · intro r hr
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro w hw
-      exact mul_div_cancel_left₀ w hw
-    · intro w
-      simp only [OMA.S_mo_362117.gen, OMA.S_mo_362117.constantTerm, OMA.S_mo_362117.cover]
-      ring
-    · intro A B h
-      have hB : ∀ w : ℂ, Polynomial.eval (w^2) B = 0 := by
-        intro w
-        have h1 := h w
-        have h2 := h (-w)
-        simp only [OMA.S_mo_362117.gen, OMA.S_mo_362117.cover, neg_sq] at h1 h2
-        linear_combination (1/2 : ℂ) * h1 + (1/2 : ℂ) * h2
-      have hA : ∀ w : ℂ, Polynomial.eval (w^2) A * Polynomial.eval (w^2) r * w^2 = 0 := by
-        intro w
-        have h1 := h w
-        simp only [OMA.S_mo_362117.gen, OMA.S_mo_362117.cover] at h1
-        linear_combination w * h1 - w * hB w
-      have hB0 : B = 0 := by
-        apply Polynomial.funext
-        intro z
-        obtain ⟨w, rfl⟩ := hsq z
-        rw [hB w, Polynomial.eval_zero]
-      have hAr : A * r * Polynomial.X = 0 := by
-        apply Polynomial.funext
-        intro z
-        obtain ⟨w, rfl⟩ := hsq z
-        rw [Polynomial.eval_mul, Polynomial.eval_mul, Polynomial.eval_X, hA w, Polynomial.eval_zero]
-      have hA0 : A = 0 := by
-        rcases mul_eq_zero.mp hAr with h1 | h1
-        · rcases mul_eq_zero.mp h1 with h2 | h2
-          · exact h2
-          · exact absurd h2 hr
-        · exact absurd h1 Polynomial.X_ne_zero
-      exact ⟨hA0, hB0⟩
-    · intro z
-      simp only [OMA.S_mo_362117.disc, OMA.S_mo_362117.constantTerm]
-      rw [hb z]
-      constructor
-      · intro h
-        have h1 : z * Polynomial.eval z r ^ 2 = 0 := by linear_combination (1/4 : ℂ) * h
-        rcases mul_eq_zero.mp h1 with h2 | h2
-        · exact Or.inl h2
-        · exact Or.inr ((pow_eq_zero_iff two_ne_zero).mp h2)
-      · rintro (h | h)
-        · rw [h]
-          ring
-        · rw [h]
-          ring
-  · intro h
-    have h1 := congrArg (Polynomial.eval 0) h
-    simp at h1
-  · simp [OMA.S_mo_362117.disc, OMA.S_mo_362117.constantTerm]
-  · rw [hb]
-    exact one_ne_zero
-
-end OMA.MO362117
-
-theorem OMA.solution : type_of% @OMA.S_mo_362117.main := by
-  exact OMA.MO362117.main'
+      have : z * r.eval z ^ 2 = 0 := by linear_combination h / 4
+      rcases mul_eq_zero.mp this with h | h
+      · exact Or.inl h
+      · exact Or.inr (pow_eq_zero_iff (by norm_num) |>.mp h)
+    · rintro (h | h) <;> simp [h]
+  · refine ⟨X_sub_C_ne_zero 1, ?_, ?_⟩
+    · simp [disc, constantTerm]
+    · rw [OMA.P_mo_362117.branch_iff]; norm_num

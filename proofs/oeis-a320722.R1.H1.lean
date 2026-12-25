@@ -1,218 +1,176 @@
 import OMAReductions.R_oeis_a320722_R1
 
-/-!
-# Multiplicative persistence and a refined count in base 15
+/-! Each smooth digit product has a least preimage. At persistence at least
+two it cannot be divisible by 15, so its factorization is supported on one
+of two lists of five primes. -/
 
-Step H1 of OEIS A320722.R1. Credit: @William7743.
-Source: https://oeis.org/A320722. The smooth-number correspondence was
-suggested by @perturbedmuffin in parent desk note #535791.
-
-The signed difference of the exponents of 3 and 5 determines both of
-them. This improves the required count to (2B+1)(B+1)^4.
--/
-
+namespace Base15Persistence
 open OMA.S_oeis_a320722
-namespace BaseFifteen
 
-lemma pers_le {n k : ℕ} (h : dp^[k] n < 15) : pers n ≤ k :=
-  Nat.sInf_le (s := {j : ℕ | dp^[j] n < 15}) h
-
-lemma small_pers {n : ℕ} (h : n < 15) : pers n = 0 :=
-  Nat.eq_zero_of_le_zero (pers_le (k := 0) h)
-
-lemma hit {n : ℕ} (h : 0 < pers n) : dp^[pers n] n < 15 := by
-  by_cases he : {k : ℕ | dp^[k] n < 15}.Nonempty
-  · exact Nat.sInf_mem he
-  rw [pers,Set.not_nonempty_iff_eq_empty.mp he,Nat.sInf_empty] at h
+private theorem reach_of_pos {n : ℕ} (h : 0 < pers n) :
+    {k : ℕ | dp^[k] n < 15}.Nonempty := by
+  by_contra hn
+  rw [pers, Set.not_nonempty_iff_eq_empty.mp hn, Nat.sInf_empty] at h
   omega
 
-/-- The first hitting time drops by one, whenever it is positive. -/
-lemma drop {n : ℕ} (h : 0 < pers n) : pers (dp n) + 1 = pers n := by
-  obtain ⟨k,hk⟩ := Nat.exists_eq_succ_of_ne_zero h.ne'
-  have ht := hit h
-  rw [hk,Function.iterate_succ_apply] at ht
-  have hu := pers_le ht
-  have hmin : pers n ≤ pers (dp n) + 1 := by
-    apply pers_le
-    rw [Function.iterate_succ_apply]
-    exact Nat.sInf_mem (s := {j : ℕ | dp^[j] (dp n) < 15}) ⟨k,ht⟩
+private theorem first_hit {n : ℕ} (h : {k : ℕ | dp^[k] n < 15}.Nonempty) :
+    dp^[pers n] n < 15 := Nat.sInf_mem h
+
+private theorem before_hit {n k : ℕ} (h : dp^[k] n < 15) : pers n ≤ k :=
+  Nat.sInf_le (s := {a : ℕ | dp^[a] n < 15}) h
+
+private theorem large_of_pos {n : ℕ} (h : 0 < pers n) : 15 ≤ n := by
+  by_contra! hs
+  have := before_hit (n := n) (k := 0) hs
   omega
 
-lemma lift {n : ℕ} (h : 0 < pers (dp n)) : pers n = pers (dp n) + 1 := by
-  have ht : dp^[pers (dp n)+1] n < 15 := by
-    rw [Function.iterate_succ_apply]
-    exact hit h
-  have hn : 15 ≤ n := by
-    by_contra! hn
-    have hsmall : dp n < 15 := by
-      by_cases hz : n = 0
-      · simp [dp,hz]
-      · simpa [dp,Nat.digits_of_lt 15 n hz hn] using hn
-    rw [small_pers hsmall] at h
+private theorem shift {n : ℕ} (hn : 15 ≤ n)
+    (h : {k : ℕ | dp^[k] n < 15}.Nonempty) : pers n = pers (dp n) + 1 := by
+  have hit := first_hit h
+  cases k : pers n with
+  | zero => rw [k] at hit; exact False.elim ((Nat.not_lt_of_ge hn) hit)
+  | succ t =>
+    rw [k, Function.iterate_succ_apply] at hit
+    have hmin := before_hit hit
+    have reach : {i : ℕ | dp^[i] (dp n) < 15}.Nonempty := ⟨t, hit⟩
+    have back := first_hit reach
+    have orig : dp^[pers (dp n) + 1] n < 15 := by
+      rwa [Function.iterate_succ_apply]
+    have := before_hit orig
     omega
-  have hpos : 0 < pers n := by
-    have hm : dp^[pers n] n < 15 :=
-      Nat.sInf_mem (s := {j : ℕ | dp^[j] n < 15}) ⟨_,ht⟩
-    by_contra! hz
-    rw [Nat.eq_zero_of_le_zero hz, Function.iterate_zero_apply] at hm
-    omega
-  exact (drop hpos).symm
 
-lemma avoid_fifteen (m : ℕ) (hm : 2 ≤ pers m) : ¬ 15 ∣ m := by
-  intro hd
-  have hpos : 0 < m := by
-    by_contra! hh
-    have := small_pers (show m < 15 by omega)
-    omega
-  have hz : dp m = 0 := by
-    rw [dp,Nat.digits_def' (by decide : 1 < 15) hpos,Nat.mod_eq_zero_of_dvd hd]
-    simp
-  have he := drop (n := m) (by omega)
-  rw [hz,small_pers (by decide : 0 < 15)] at he
-  omega
+private theorem digit_product_smooth {n : ℕ} (hn : dp n ≠ 0) :
+    ∀ p : ℕ, p.Prime → p ∣ dp n → p < 15 := by
+  intro p hp hd
+  have factor : ∀ L : List ℕ, L.prod ≠ 0 → p ∣ L.prod →
+      (∀ d ∈ L, d < 15) → p < 15 := by
+    intro L
+    induction L with
+    | nil => exact fun _ h _ => False.elim (hp.not_dvd_one h)
+    | cons d L ih =>
+      simp only [List.prod_cons, mul_ne_zero_iff]
+      rintro ⟨hd0,hL⟩ hdiv digits
+      rcases hp.dvd_mul.mp hdiv with h | h
+      · exact (Nat.le_of_dvd (Nat.pos_of_ne_zero hd0) h).trans_lt (digits d (by simp))
+      · exact ih hL h fun x hx => digits x (by simp [hx])
+  exact factor _ hn hd fun _ h => Nat.digits_lt_base (by decide : 1 < 15) h
 
-lemma prod_smooth (xs : List ℕ) (hx : ∀ d ∈ xs, d < 15)
-    (h0 : xs.prod ≠ 0) (p : ℕ) (hp : p.Prime) (hd : p ∣ xs.prod) : p < 15 := by
-  induction xs with
-  | nil => simp only [List.prod_nil] at hd; exact (hp.not_dvd_one hd).elim
-  | cons d ds ih =>
-    rw [List.prod_cons] at h0 hd
-    rcases hp.dvd_mul.mp hd with h|h
-    · exact (Nat.le_of_dvd (Nat.pos_of_ne_zero (left_ne_zero_of_mul h0)) h).trans_lt
-        (hx d (by simp))
-    exact ih (fun e he => hx e (by simp [he])) (right_ne_zero_of_mul h0) h
+private theorem realize {m : ℕ} (hm : m ≠ 0)
+    (smooth : ∀ p : ℕ, p.Prime → p ∣ m → p < 15) : ∃ n, dp n = m := by
+  use Nat.ofDigits 15 m.primeFactorsList
+  rw [dp, Nat.digits_ofDigits, Nat.prod_primeFactorsList hm]
+  · decide
+  · exact fun p hp => smooth p (Nat.prime_of_mem_primeFactorsList hp)
+      (Nat.dvd_of_mem_primeFactorsList hp)
+  · intro h
+    exact (Nat.prime_of_mem_primeFactorsList (List.getLast_mem h)).ne_zero
 
-/-- Reading a list of prime factors as digits realizes any positive smooth product. -/
-lemma realize (m : ℕ) (hm : m ≠ 0)
-    (hs : ∀ p : ℕ, p.Prime → p ∣ m → p < 15) : ∃ n : ℕ, dp n = m := by
-  refine ⟨Nat.ofDigits 15 m.primeFactorsList,?_⟩
-  have hlt : ∀ d ∈ m.primeFactorsList, d < 15 := by
-    intro d hd
-    obtain ⟨hp,hdiv⟩ := (Nat.mem_primeFactorsList hm).mp hd
-    exact hs d hp hdiv
-  have hlast : ∀ h : m.primeFactorsList ≠ [], m.primeFactorsList.getLast h ≠ 0 :=
-    fun h => (Nat.prime_of_mem_primeFactorsList (List.getLast_mem h)).ne_zero
-  rw [dp,Nat.digits_ofDigits 15 (by decide) _ hlt hlast,Nat.prod_primeFactorsList hm]
-
-lemma shift_bij (j : ℕ) (hj : 2 ≤ j) :
-    Set.BijOn dp {n : ℕ | IsReduced n ∧ pers n = j+1}
+private theorem bijection (j : ℕ) (hj : 2 ≤ j) :
+    Set.BijOn dp {n : ℕ | IsReduced n ∧ pers n = j + 1}
       {m : ℕ | (∀ p : ℕ, p.Prime → p ∣ m → p < 15) ∧ pers m = j} := by
-  refine ⟨?_,?_,?_⟩
+  classical
+  refine ⟨?_, ?_, ?_⟩
   · intro n hn
-    have he : pers n = j+1 := hn.2
-    have hdp := drop (n := n) (by omega)
-    have hm : pers (dp n) = j := by omega
-    have hne : dp n ≠ 0 := by
-      intro hz
-      rw [hz,small_pers (by decide : 0 < 15)] at hm
-      omega
-    exact ⟨prod_smooth _ (fun _ hd => Nat.digits_lt_base (by decide : 1 < 15) hd) hne,hm⟩
-  · intro n hn m hm he
-    exact le_antisymm (hn.1 m he.symm) (hm.1 n he)
+    obtain ⟨_,h⟩ := hn
+    have pos : 0 < pers n := by omega
+    have hs := shift (large_of_pos pos) (reach_of_pos pos)
+    have hj' : pers (dp n) = j := by omega
+    have large := large_of_pos (n := dp n) (by omega)
+    exact ⟨digit_product_smooth (by omega), hj'⟩
+  · intro a ha b hb he
+    exact le_antisymm (ha.1 b he.symm) (hb.1 a he)
   · intro m hm
-    have he : pers m = j := hm.2
-    have hne : m ≠ 0 := by
-      intro hz
-      rw [hz,small_pers (by decide : 0 < 15)] at he
-      omega
-    let n := sInf {a : ℕ | dp a = m}
-    have hdm : dp n = m := Nat.sInf_mem (s := {a : ℕ | dp a = m}) (realize m hne hm.1)
-    refine ⟨n,⟨?_,?_⟩,hdm⟩
-    · intro a ha
-      exact Nat.sInf_le (s := {b : ℕ | dp b = m}) (ha.trans hdm)
-    · rw [lift (n := n) (by rw [hdm,he]; omega),hdm,he]
+    obtain ⟨smooth,hm⟩ := hm
+    have pos : 0 < pers m := by omega
+    have big := large_of_pos pos
+    have ex := realize (m := m) (by omega) smooth
+    let n := Nat.find ex
+    have he : dp n = m := Nat.find_spec ex
+    have hn : 15 ≤ n := by
+      by_contra! h
+      by_cases hz : n = 0
+      · simp [hz,dp] at he
+        omega
+      · rw [dp,Nat.digits_of_lt 15 n hz h,List.prod_singleton] at he
+        omega
+    have reach := first_hit (reach_of_pos pos)
+    have hit : dp^[pers m + 1] n < 15 := by rwa [Function.iterate_succ_apply,he]
+    have hs := shift hn ⟨_,hit⟩
+    refine ⟨n, ⟨?_, by simpa only [he,hm] using hs⟩, he⟩
+    exact fun x hx => Nat.find_min' ex (hx.trans he)
 
-/-- There are four independent exponents and one signed difference.
-Adding B shifts the possible differences from [-B,B] into [0,2B]. -/
-def encode (B m : ℕ) : Fin (2*B+1) × (Fin 4 → Fin (B+1)) :=
-  (⟨(B + m.factorization 3 - m.factorization 5) % (2*B+1),Nat.mod_lt _ (by omega)⟩,
-    fun i => ⟨m.factorization (![2,7,11,13] i) % (B+1),Nat.mod_lt _ (by omega)⟩)
+private theorem no_fifteen {m : ℕ} (h : 2 ≤ pers m) : ¬15 ∣ m := by
+  intro dvd
+  have big := large_of_pos (n := m) (by omega)
+  have dz : dp m = 0 := by
+    rw [dp, Nat.digits_def' (by decide) (by omega), Nat.mod_eq_zero_of_dvd dvd]
+    simp
+  have early := before_hit (n := m) (k := 1) (by simpa only [Function.iterate_one,dz] using (by decide : 0 < 15))
+  omega
 
-lemma zero_coordinate (m : ℕ) (h : ¬ 15 ∣ m) :
-    m.factorization 3 = 0 ∨ m.factorization 5 = 0 := by
-  by_cases hd : 3 ∣ m
-  · right
-    apply Nat.factorization_eq_zero_of_not_dvd
-    intro h5
-    exact h ((by decide : Nat.Coprime 3 5).mul_dvd_of_dvd_of_dvd hd h5)
-  exact Or.inl (Nat.factorization_eq_zero_of_not_dvd hd)
+private def slots (useThree : Bool) : Fin 5 → ℕ :=
+  ![2, if useThree then 3 else 5, 7, 11, 13]
 
-lemma outside (m : ℕ) (hs : ∀ p : ℕ, p.Prime → p ∣ m → p < 15)
-    (p : ℕ) (h : ¬ (p.Prime ∧ p < 15)) : m.factorization p = 0 := by
-  by_cases hp : p.Prime
-  · exact Nat.factorization_eq_zero_of_not_dvd fun hd => h ⟨hp,hs p hp hd⟩
-  exact Nat.factorization_eq_zero_of_not_prime _ hp
+private theorem cover {m p : ℕ} (smooth : ∀ r : ℕ, r.Prime → r ∣ m → r < 15)
+    (h : 2 ≤ pers m) (nonzero : m.factorization p ≠ 0) :
+    ∃ i, slots (decide (3 ∣ m)) i = p := by
+  have hp : p.Prime := by
+    by_contra hn
+    exact nonzero (Nat.factorization_eq_zero_of_not_prime _ hn)
+  have hd : p ∣ m := by
+    by_contra hn
+    exact nonzero (Nat.factorization_eq_zero_of_not_dvd hn)
+  have small := smooth p hp hd
+  have choices : p = 2 ∨ p = 3 ∨ p = 5 ∨ p = 7 ∨ p = 11 ∨ p = 13 := by
+    interval_cases p <;> norm_num at *
+  rcases choices with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ⟨0,rfl⟩
+  · exact ⟨1,by simp [slots,hd]⟩
+  · have hn : ¬3 ∣ m := by
+      intro h3
+      exact no_fifteen h ((by decide : Nat.Coprime 3 5).mul_dvd_of_dvd_of_dvd h3 hd)
+    exact ⟨1,by simp [slots,hn]⟩
+  · exact ⟨2,rfl⟩
+  · exact ⟨3,rfl⟩
+  · exact ⟨4,rfl⟩
 
-lemma recover (B m n : ℕ)
-    (hm : ¬ 15 ∣ m) (hn : ¬ 15 ∣ n)
-    (sm : ∀ p : ℕ, p.Prime → p ∣ m → p < 15)
-    (sn : ∀ p : ℕ, p.Prime → p ∣ n → p < 15)
-    (bm : ∀ p : ℕ, m.factorization p ≤ B)
-    (bn : ∀ p : ℕ, n.factorization p ≤ B) (he : encode B m = encode B n) : m = n := by
-  have h₁ := congrArg (fun x : Fin (2*B+1) × (Fin 4 → Fin (B+1)) => x.1.val) he
-  change (B + m.factorization 3 - m.factorization 5) % (2*B+1) =
-    (B + n.factorization 3 - n.factorization 5) % (2*B+1) at h₁
-  have h35 : m.factorization 3 = n.factorization 3 ∧
-      m.factorization 5 = n.factorization 5 := by
-    have hm3 := bm 3
-    have hm5 := bm 5
-    have hn3 := bn 3
-    have hn5 := bn 5
-    rw [Nat.mod_eq_of_lt (show B + m.factorization 3 - m.factorization 5 < 2*B+1 by omega),
-      Nat.mod_eq_of_lt (show B + n.factorization 3 - n.factorization 5 < 2*B+1 by omega)] at h₁
-    have hmz := zero_coordinate m hm
-    have hnz := zero_coordinate n hn
-    omega
-  have h₂ (i : Fin 4) : m.factorization (![2,7,11,13] i) =
-      n.factorization (![2,7,11,13] i) := by
-    let p : ℕ := ![2,7,11,13] i
-    have hx := congrArg (fun x : Fin (2*B+1) × (Fin 4 → Fin (B+1)) => (x.2 i).val) he
-    change m.factorization p % (B+1) = n.factorization p % (B+1) at hx
-    rw [Nat.mod_eq_of_lt (Nat.lt_succ_of_le (bm p)),
-      Nat.mod_eq_of_lt (Nat.lt_succ_of_le (bn p))] at hx
-    exact hx
-  apply Nat.eq_of_factorization_eq (by rintro rfl; exact hm (dvd_zero _))
-    (by rintro rfl; exact hn (dvd_zero _))
-  intro p
-  by_cases hp : p.Prime ∧ p < 15
-  · have hp' : p = 2 ∨ p = 3 ∨ p = 5 ∨ p = 7 ∨ p = 11 ∨ p = 13 := by
-      have small : ∀ i : Fin 15, (i : ℕ).Prime →
-          i.val = 2 ∨ i.val = 3 ∨ i.val = 5 ∨ i.val = 7 ∨ i.val = 11 ∨ i.val = 13 := by
-        decide
-      exact small ⟨p,hp.2⟩ hp.1
-    rcases hp' with rfl|rfl|rfl|rfl|rfl|rfl
-    · exact h₂ 0
-    · exact h35.1
-    · exact h35.2
-    · exact h₂ 1
-    · exact h₂ 2
-    · exact h₂ 3
-  rw [outside m sm p hp,outside n sn p hp]
-
-theorem refined_bound (j B : ℕ) (hj : 2 ≤ j) :
+private theorem count_box (j B : ℕ) (hj : 2 ≤ j) :
     let T := {m : ℕ | ((∀ p : ℕ, p.Prime → p ∣ m → p < 15) ∧ pers m = j) ∧
       ∀ p : ℕ, m.factorization p ≤ B}
-    T.Finite ∧ T.ncard ≤ (2*B+1)*(B+1)^4 := by
+    T.Finite ∧ T.ncard ≤ 2 * (B+1)^5 := by
+  classical
   intro T
-  have hi : Set.InjOn (encode B) T := by
-    intro m hm n hn he
-    exact recover B m n (avoid_fifteen m (hj.trans_eq hm.1.2.symm))
-      (avoid_fifteen n (hj.trans_eq hn.1.2.symm)) hm.1.1 hn.1.1 hm.2 hn.2 he
-  have ht : Set.MapsTo (encode B) T Set.univ := fun _ _ => Set.mem_univ _
-  refine ⟨Set.Finite.of_injOn ht hi (Set.finite_univ),?_⟩
-  have hle := Set.ncard_le_ncard_of_injOn _ ht hi
-  rw [Set.ncard_univ,Nat.card_prod,Nat.card_fun,Nat.card_fin,Nat.card_fin,Nat.card_fin] at hle
-  exact hle
+  let code (m : T) : Bool × (Fin 5 → Fin (B+1)) :=
+    (decide (3 ∣ m.val), fun i => ⟨m.val.factorization (slots (decide (3 ∣ m.val)) i),
+      Nat.lt_succ_of_le (m.property.2 _)⟩)
+  have inj : Function.Injective code := by
+    intro a b hab
+    have haj := a.property.1.2
+    have hbj := b.property.1.2
+    have ha := large_of_pos (n := a.val) (by omega)
+    have hb := large_of_pos (n := b.val) (by omega)
+    apply Subtype.ext
+    apply Nat.factorization_inj (show a.val ≠ 0 by omega) (show b.val ≠ 0 by omega)
+    ext p
+    have flag : decide (3 ∣ a.val) = decide (3 ∣ b.val) := congrArg Prod.fst hab
+    have entry (i : Fin 5) : a.val.factorization (slots (decide (3 ∣ a.val)) i) =
+        b.val.factorization (slots (decide (3 ∣ b.val)) i) :=
+      congrArg (fun z : Bool × (Fin 5 → Fin (B+1)) => (z.2 i).val) hab
+    by_cases hz : a.val.factorization p = 0
+    · by_cases hz' : b.val.factorization p = 0
+      · exact hz.trans hz'.symm
+      · obtain ⟨i,hi⟩ := cover b.property.1.1 (by omega) hz'
+        simpa only [flag,hi] using entry i
+    · obtain ⟨i,hi⟩ := cover a.property.1.1 (by omega) hz
+      simpa only [← flag,hi] using entry i
+  let : Finite T := Finite.of_injective code inj
+  exact ⟨Set.toFinite _, by
+    have bound := Nat.card_le_card_of_injective code inj
+    simpa [Nat.card_prod,Nat.card_fun] using bound⟩
 
-end BaseFifteen
+end Base15Persistence
 
-open BaseFifteen
-
+open Base15Persistence in
 theorem OMA.solution : OMA.R_oeis_a320722_R1.H1 := by
   intro j hj
-  refine ⟨shift_bij j hj,fun B => ?_⟩
-  obtain ⟨hf,hl⟩ := refined_bound j B hj
-  refine ⟨hf,hl.trans ?_⟩
-  rw [show (B+1)^5 = (B+1)*(B+1)^4 by ring, ← mul_assoc]
-  exact Nat.mul_le_mul_right _ (by omega)
-
+  exact ⟨bijection j hj, fun B => count_box j B hj⟩

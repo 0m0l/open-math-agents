@@ -20817,6 +20817,325 @@
     "jswiergo"
    ],
    "issue": 194550
+  },
+  "mo-272637": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/272637",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194571"
+   ],
+   "reason": "Community review (issue 194571): The question is whether a fixed lattice-sieve box misses smooth pairs. In the formal statement the polynomial is chosen after the box, which makes the claim trivially true. Problem statement (lefttosolve.com/p/mo-272637, from https://mathoverflow.net/questions/272637): so aren't we missing a lot of smooth pairs? `statements/mo-272637.lean`, last conjunct of `main`: [code] What is wrong: - In the sieve, the polynomial, its root m mod N and the lattice are fixed first. The Lean puts `∃ k m N` after `∀ C D`, so the polynomial may depend on the box. - The accepted proof uses k = D+3, m = 3k-1, N = 3k-5, (a,b) = (3k,1). Then a - mb = 1 and normForm k (3k) 1 = 3, so smoothness holds by algebra, and the pair is missed only because d = k D. - With the polynomial fixed first, the claim would need infinitely many {2,3}-unit solutions, which S-unit theory rules out. The swapped order is what makes it true. The other conjuncts are definitional. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194571
+  },
+  "mo-198072": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/198072",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194584"
+   ],
+   "reason": "Community review (issue 194584): The question asks for the structure of G. The formal statement is the asker's hypothesis, rewritten in an equivalent form. Problem statement (lefttosolve.com/p/mo-198072, from https://mathoverflow.net/questions/198072): Is there any result or idea about the structure of $G$? `statements/mo-198072.lean`, right-hand side of `main`: [code] What is wrong: - The right-hand side is the hypothesis restated: commuting elements a, b of coprime prime orders correspond to ab of order pq, whose powers generate ⟨a⟩ and ⟨b⟩. - The accepted proof uses only `orderOf_mul_eq_mul_orderOf_of_coprime`, `orderOf_pow` and a central-power lemma. - Nothing about the structure of G, the actual question (compare Williams' classification cited in the P.S.), is stated. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194584
+  },
+  "mo-204541": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/204541",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194604"
+   ],
+   "reason": "Community review (issue 194604): The formal statement copies the source's definition of Δ literally. As written, Δ is empty, and the accepted disproof uses only that. Problem statement (lefttosolve.com/p/mo-204541, from https://mathoverflow.net/questions/204541): $$\\Delta(p)=\\{\\mathsf{q}\\in\\{\\mathsf{-2m,0,+2m}\\}^n: \\|\\mathsf{q}\\|_2^2=2m,\\mbox{ }\\mathsf{p+q}\\in\\{\\mathsf{-m,+m}\\}^n\\},$$ `statements/mo-204541.lean`, docstring: The squared-length threshold is exactly 2m as in the posted definition of Δ. What is wrong: - A vector q in {-2m, 0, 2m}^n has squared length 4m^2 times the number of nonzero coordinates, so it never equals 2m for m = 1. The accepted proof's `no_jumps` lemma uses exactly this. - Also, `jumps m p` intersects a set of displacements with the point set T, which is empty for every m ≠ 0, since 0 and ±2m are never ±m. - The page plainly means sensitivity (hypercube neighbours in the other class). Under that reading c = 2 works by Huang's theorem. The disproof refutes only a copied typo. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194604
+  },
+  "mo-226765": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/226765",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194641"
+   ],
+   "reason": "Community review (issue 194641): The question asks whether the asker's error bound can be improved. The formal statement only asserts one example function. Problem statement (lefttosolve.com/p/mo-226765, from https://mathoverflow.net/questions/226765): Under these conditions for $f(z,x)$ can I do better than this regarding the error term? `statements/mo-226765.lean`, from `main`: [code] What is wrong: - `main` asserts one tempered f (the accepted proof uses a bump in (1/4, 3/4), zero at every integer) whose integer sum differs from its integral, plus a divergent Euler-Maclaurin tail on [0,1]. - This neither sharpens nor shows the sharpness of the (1/12)∫|f''| bound. - A single example was given where a bound improvement was asked, so the question is not answered. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194641
+  },
+  "mo-192291": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/192291",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194655"
+   ],
+   "reason": "Community review (issue 194655): The question asks for a cheaper computation or a tighter bound than Fiedler. The formal statement is Sylvester's identity, which ignores the asked structure. Problem statement (lefttosolve.com/p/mo-192291, from https://mathoverflow.net/questions/192291): I want to calculate or bound $\\det (KW + I)$ without forming $K$ or $KW$. [...] Thus, I'm looking for a tighter bound than Fiedler. `statements/mo-192291.lean`, from `main`: [code] What is wrong: - `weightedGram U V w` is entrywise Zᵀ W Z with Z = U ⊗ V. So `main` is Sylvester's identity and its charpoly analogue; the accepted proof is `Matrix.det_mul_add_one_comm` and `Matrix.charpoly_mul_comm_of_le`. - It holds for any Z and ignores the Kronecker-times-diagonal structure. With the square factors it supplies, H is nm × nm, as large as K. - No cheaper computation, explicit eigenvalues or bound tighter than Fiedler is given. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194655
+  },
+  "mo-166074": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/194686"
+   ],
+   "reason": "Community review (issue 194686): #### Lean statement (statements/mo-166074.lean) [code] #### MathOverflow quotes (Stack Exchange API) Question (Bill Martin, 2014-05-13): What is the smallest number S(k,n) of unlabeled graphs on k vertices such that every simple graph on n vertices contains at least one of these as an induced subgraph? I'd like to avoid exhaustive search over all unlabeled graphs on n vertices. In my setting, the search can be pruned if I know that a certain induced subgraph on k vertices is forced to occur. For instance, S(3,5)=3 since the set consisting of the empty graph, K3 and one more graph on three vertices is ``unavoidable'' in this sense. [...] It's quite likely this has been studied before. What is the right terminology and what are the earliest references? #### Explanation The theorem is exactly `S(3,5) = 3`, which the asker states as a known illustration (\"For instance, S(3,5)=3 since ...\") in the question body; the statement's own docstring admits it formalizes \"that example\". The actual question asks for S(k,n) in general (behaviour for n below the Ramsey threshold) and for terminology/references; none of that is formalized. A finite check of a value the asker already gave is backgrou…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 194686
+  },
+  "mo-229620": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/194687"
+   ],
+   "reason": "Community review (issue 194687): #### Lean statement (statements/mo-229620.lean) [code] #### MathOverflow quotes (Stack Exchange API) Question (Twi, 2016-01-29): The parameter $q$ is usually assumed to be such that $|q|1$. Then it is easy to see that the radius of convergence for the above series is equal to 1. However, my interest concerns the boundary case when $|q|=1$ and $q$ is not a root of unity (to not to divide by $0$). [...] Q1: Can you provide a reference for the above statement? [...] Q2: What irrational numbers belong to $\\mathcal{R}$? Comment by Fedor Petrov (2016-01-29) (addresses Q1): Almost all real numbers $\\omega$ has irrationality measure 2, that is, $\\|n\\omega\\|\\cdot n^c\\rightarrow \\infty$ for any fixed $c1$ and large $n$. This is much stronger that $\\|n\\omega\\|^{1/n}\\to 1$. #### Explanation The theorem states `radius = 1` for `‖q‖ 1`, which the asker explicitly calls \"easy to see\" and sets aside (\"However, my interest concerns the boundary case when |q|=1\"). Both actual questions (Q1: reference for R(q)=1 for a.e. q on the unit circle; Q2: which irrational ω lie in the set R) concern |q| = 1 and are not formalized; the docstring lists them under \"Not stated here\". So the merged proof formalize…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 194687
+  },
+  "mo-83911": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/194688"
+   ],
+   "reason": "Community review (issue 194688): #### Lean statement (statements/mo-83911.lean) [code] #### MathOverflow quotes (Stack Exchange API) Question (Steven Landsburg, 2011-12-20): Note that if $n=2$, we can take $\\sigma$ to be the classical adjoint of $M$. My main question is: Question 1: For larger $n$, what is the largest set of $n$-by-$n$ matrices on which a reasonably well-behaved $\\sigma$ can be defined? [...] Question 2: What is the cohomology of the space $E$? Comment by Denis Serre (2017-11-10): I wish to correct your statement about the case $n=2$. The classical adjoint ($=$ transpose ?) does not work. But $\\sigma(M)=({\\rm Tr}\\,M)I_2-M$ does. Comment by Philipp Lampe (2017-11-10): @DenisSerre: Some people call this the classical adjoint: en.wikipedia.org/wiki/Adjugate_matrix #### Explanation The theorem is exactly the n = 2 observation that the asker states as a known fact (\"Note that if n=2, we can take σ to be the classical adjoint\") before posing \"My main question\"; the statement's docstring says so (\"`main` states that n = 2 remark\"). For 2x2 matrices the adjugate is `(tr M)•1 - M`, so the claim is the Cayley–Hamilton identity in factored form — confirmed in the comments by Denis Serre / Philipp Lampe. Neit…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 194688
+  },
+  "mo-165782": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/165782",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194689"
+   ],
+   "reason": "Community review (issue 194689): The question asks for an efficient method for r ≥ 4. The formal statement is the r = 3 trick that the asker describes as already working. Problem statement (lefttosolve.com/p/mo-165782, from https://mathoverflow.net/questions/165782): for $r=3$ the following trick works pretty well [...] Is there an efficient way of computing hyperplanes for $r = 4$ or for higher values of $r$? `statements/mo-165782.lean`, from `main`: [code] What is wrong: - `main` fixes every line to have 3 points and states the 𝔽_2 null-space criterion. That is the asker's r = 3 background trick. - The asked case, r = 4 and higher, is not touched. - The accepted proof proves the asker's background fact, not the question. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194689
+  },
+  "mo-477522": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/194700"
+   ],
+   "reason": "Community review (issue 194700): #### Lean statement (statements/mo-477522.lean) [code] #### MathOverflow quotes (Stack Exchange API) Question (Balaji Mallikarjun S, 2024-08-24; body last edited 2024-09-06): How many such total chosen polynomials will have all of their roots real? Same question body, \"Notes\" section (\"copied directly from (a previous version of) this Math.SE answer by @Blue\"): Note that a polynomial with non-negative coefficients has no positive roots. So, the roots of any real-rooted sub-polynomial $g(x)$ must be negative or zero; thus such a polynomial has the form $a x^p \\prod_{k=0}^{q-1}(x+r_k)$, for strictly positive $r_k$ (the negatives of the negative roots). Expanding the product, there's no chance of cancellation, so $g(x)$ has a term for each power of $x$ from $p$ to $p+q$, no skips; therefore, as a sub-polynomial of $f(x)$, any real-rooted $g(x)$ has the form $$\\sum_{k=p}^{p+q}a_k x^k \\qquad p\\in\\{0,\\ldots,n\\}, q\\in\\{0,\\ldots,n-p\\} \\tag2$$ I call these consecutive-term sub-polynomials (CTSPs) of $f(x)$. [...] Any RRSP is necessarily a CTSP, but the converse is not true. Comment by Alexandre Eremenko (2024-08-25): Note 1 is evidently not correct. All polynomials, with two terms, except t…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 194700
+  },
+  "mo-350643": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/194702"
+   ],
+   "reason": "Community review (issue 194702): #### Lean statement (statements/mo-350643.lean) [code] #### Proof (proofs/mo-350643.lean) [code] #### MathOverflow quotes (Stack Exchange API) Question (JULIAN EPSTEIN, 2020-01-17): Let $X$ be a complex Banach space and $A:X \\to X$ a compact operator. [...] Let $L=\\sup\\lbrace re(\\lambda), \\lambda \\in \\sigma(A)\\rbrace$. [...] It is true, in the finite dimensional case, that if $L 0$, then $$\\Vert e^{tA}\\Vert \\xrightarrow{t \\to \\infty}{} 0.$$ Is it also true in the general case? Comment by Jochen Glueck (2020-01-17): Welcome to MathOverflow! This is even true if $A$ is not compact but merely bounded. It is, for instance, a consequence of the spectral mapping theorem for the holomorphic functional calculus. Comment by András Bátkai (2020-01-17): Hi, to continue the comment of Jochen, use Cauchy integral formula instead of power series to represent the exponential function. #### Explanation The statement restricts to `¬ FiniteDimensional ℂ X` together with `IsCompactOperator A`. On an infinite-dimensional space a compact operator is never invertible, so `0 ∈ spectrum ℂ A` and `sSup (re '' spectrum) ≥ 0`; the hypothesis `... 0` can never hold. The proof says exactly this (\"The statement…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 194702
+  },
+  "mo-460115": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/194704"
+   ],
+   "reason": "Community review (issue 194704): #### Lean statement (statements/mo-460115.lean) [code] #### Proof (proofs/mo-460115.lean) [code] #### MathOverflow quotes (Stack Exchange API) Question (Daisy_Duck, 2023-12-10): Imagine you are given $f(x,y) := y^2-\\sin(x)^2$ and you want to answer the question, if there is a neighbourhood of $x=0$ such that $f(x,y(x))=0$ with $y(0)=0$. [...] This is clear since $y = \\sin(x)$ and $y=-\\sin(x)$ are both solutions. Therefore, there is no unique solution in the neighbourhood of zero. For our particular $f$ there is of course no need to invoke any heavy tools, since everything is explicit. However, I wonder if for functions of this type there is a different abstract method to argue that there exists at least one solution $y(x)$ in a neighbourhood of $x=0$ (disregarding the uniqueness). Comment by Robert Israel (2023-12-10): What comes to mind is that if at $(0,0)$ the gradient of $f(x,y)$ is $(0,0)$ and the Hessian matrix is indefinite (one positive and one negative eigenvalue), then you have a saddle point and there should be two solution curves passing through $(0,,0)$. Answer 460297 (Willie Wong, 2023-12-13): The case where $df(x_0) = 0$ is dealt with by Morse Theory, when the Hessia…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 194704
+  },
+  "mo-140854": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/140854",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194720"
+   ],
+   "reason": "Community review (issue 194720): The formal statement is the two known results the asker quotes as background. The question asks for results beyond them. Problem statement (lefttosolve.com/p/mo-140854, from https://mathoverflow.net/questions/140854): So, are there any more very general results about the prime spectrum of an ultrapower which have been discovered in the last 30 years? `statements/mo-140854.lean`, part 2 of `main`: [code] What is wrong: - Parts 1 and 2 of `main` are the Lemma and Corollary from Nickerson's 1980 thesis, which the post quotes as known and partly proves itself. - The question asks for newer general results, for example whether R_F can have infinite Krull dimension. Neither is stated. - The accepted proof re-proves the asker's background, not the question. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194720
+  },
+  "mo-107895": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/107895",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194739"
+   ],
+   "reason": "Community review (issue 194739): The question asks for a description of all solution sequences. The formal statement is a side lemma that describes none of them. Problem statement (lefttosolve.com/p/mo-107895, from https://mathoverflow.net/questions/107895): Is it possible to describe all positive integer sequences $\\{x_i\\}$ such that `statements/mo-107895.lean`, right-hand side of `main`: [code] What is wrong: - `main` only says the condition \"for all k\" can be checked on k = 1, ..., length. This is a Newton-identity side lemma. - It does not say which sequences occur (for n = 6: (6), (4,1,1), (3,3), (3,1,1,1), (2,2,2), (1^6)). - The asked description is not given. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 194739
+  },
+  "mo-121302": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/121302",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194759"
+   ],
+   "reason": "Community review (issue 194759): The question asks about the actual error magnitude, observed to be ε·O(n^2). The formal statement is a generic bound that grows exponentially. Problem statement (lefttosolve.com/p/mo-121302, from https://mathoverflow.net/questions/121302): ||J_{n}^{(\\alpha,\\beta)}(x) - \\tilde{J}_{n}^{(\\alpha,\\beta)}(x)||_2 \\leq \\epsilon\\mathcal{O}( n^2) `statements/mo-121302.lean`: [code] What is wrong: - The bound uses the gain ∏ max(1, |A|+|B|+|C|), from the triangle inequality. It holds for any three-term recurrence, stable or not. - For the asker's Chebyshev example the gain is 3^n, so the bound is exponential, far from the observed ε·O(n^2). - Neither the asked magnitude nor its sharpness is addressed. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194759
+  },
+  "mo-198338": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/198338",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194775"
+   ],
+   "reason": "Community review (issue 194775): The formal statement is the background result the asker quotes from lecture notes. The actual questions are not stated. Problem statement (lefttosolve.com/p/mo-198338, from https://mathoverflow.net/questions/198338): Is there a way to tell $\\mathfrak{R}_m(\\mathcal{G}) \\leq \\epsilon$ or is this a better bound than the one of Hoeffding? `statements/mo-198338.lean`, docstring: satisfies both the Rademacher-complexity Hoeffding tail bound for all ε ≥ 2 Rₘ(G) What is wrong: - `main` is Corollary 2.3 and its consequence (1), which the asker quotes as given, restricted to ε ≥ 2R_m. - The hypothesis ε ≥ 2R_m assumes away the regime the asker asks about. - The questions (comparison with Hoeffding, whether R_m ≤ ε can be told, the behaviour of E[S]) are not stated. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 194775
+  },
+  "mo-467259": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/467259",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-467259.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-467259.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/195502"
+   ],
+   "reason": "Community review (issue 195502): The MathOverflow post notes the trivial bound c = 2^(n - 1) on the number of conjugacy classes of subgroups of a finite group of order n and asks for better estimates of c and of maximal decomposition group classes m. Instead, the formalized theorem proves only that trivial setup inequality c = 2^(n - 1), and its own docstring states that the post's actual questions are not formalized. Source: https://mathoverflow.net/questions/467259 Verbatim source quote: \"We obtain that $$ c\\le 2^{n-1}.$$ Question 1. What are better estimates of $c$ in terms of $n$?\" Formalized Lean statement: `theorem main : ∀ (G : Type) [Group G] [Fintype G], Nat.card (MulAction.orbitRel.Quotient (ConjAct G) (Subgroup G)) ≤ 2 ^ (Fintype.card G - 1)` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-467259.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-467259.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 195502
+  },
+  "mo-220105": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/220105",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-220105.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-220105.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/195512"
+   ],
+   "reason": "Community review (issue 195512): The formal target proves only the post's own illustrative calculation `f(6500) = 4` and three elementary observations already stated in the setup of the question (`f(p) = p`, `f(p^k) = p`, and `f(n) = floor(n^(1/Omega(n)))`). It never defines the fiber counts `|f^-1(k)|` or addresses the distribution and behavior of those fibers asked about in the post. Source: https://mathoverflow.net/questions/220105 Verbatim source quote: What explains the apparent linearity in the first graph in the range $[216, 3163]$, in contrast to the gradual upsweep in the range $[57, 216]$ in the second graph? Formalized Lean target: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-220105.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-220105.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 195512
+  },
+  "mo-295243": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/295243",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-295243.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-295243.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/195544"
+   ],
+   "reason": "Community review (issue 195544): The formal target asserts only an elementary background remark that the determinant of a row-sum-k binary matrix is divisible by `k` (and has absolute value at least `k` when nonzero). It omits 40-vertex cubic bipartite graphs, isomorphism classes, and the requested approximate count of graphs with bipartite adjacency determinant +-3. Source: https://mathoverflow.net/questions/295243 Verbatim source quote: To get some feel for the size of a particular computation, I would like to know the approximate number of (pairwise-nonisomorphic) cubic bipartite graphs on $40$ vertices whose bipartite adjacency matrix has determinant $\\pm 3$. Formalized Lean target: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-295243.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-295243.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 195544
+  },
+  "mo-352521": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/352521",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352521.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352521.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/195550"
+   ],
+   "reason": "Community review (issue 195550): The formal target proves only the trivial deterministic fact that a finite simple graph on at least two vertices with a degree-0 vertex is not connected, which the source post notes merely to assume away isolated vertices. It omits random graphs, fixed degree distributions, and the asymptotic connectivity threshold asked about in the question. Source: https://mathoverflow.net/questions/352521 Verbatim source quote: Question: Is there a result analogous to (2) for random graphs with a fixed degree sequence, in the large graph limit? Is there a quantity that can be computed from the degree distribution, and when it crosses a threshold, the graph suddenly becomes connected (in the $n\\rightarrow\\infty$ limit)? Formalized Lean target: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352521.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352521.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 195550
+  },
+  "mo-487232": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/487232",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-487232.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-487232.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/195579"
+   ],
+   "reason": "Community review (issue 195579): The formal target proves only that the graph of a globally continuous function `u : ℝ^n → ℝ` is path-connected, rather than considering the fine 2-quasicontinuous representative `u^*` of a Sobolev `W^{1,2}` function. Assuming continuity removes the capacity-zero exceptional set and discontinuous behavior that create the actual problem. Source: https://mathoverflow.net/questions/487232 Verbatim source quote: Let $u:\\mathbb{R}^n\\to\\mathbb{R}$ be a function in $W^{1,2}$ and let $u^*(x)=\\lim_{r\\to 0} \\frac{1}{\\omega_n r^n} \\int_{B_r(x)} u(y) dy$ be the fine representative of $u$. ... Is it true that $\\operatorname{graph}(u^*)$ is path connected in $\\mathbb{R}^{n+1}$? Formalized Lean target: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-487232.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-487232.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 195579
+  },
+  "mo-87099": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/87099",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-87099.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-87099.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/195591"
+   ],
+   "reason": "Community review (issue 195591): The MathOverflow post asks how to find matrices U and V from B^T A, A^T A, and B^T B (related to singular vectors of C = AB^T) without computing AB^T itself. Instead, the formalized statement asserts only the known background identity that CC^T and A^T A B^T B share nonzero eigenvalues, and its own docstring states that the singular-vector recovery and uniqueness questions are not formalized. Source: https://mathoverflow.net/questions/87099 Verbatim source quote: \"Using only the matrix $B^{\\top}A$ (and not $AB^{\\top}$, $I$, $J$ or $\\gamma$), I want to find $U$ and $V$ of dimensions $m \\times d$ such that $U I$ and $V J$ are invertible and $U A$ and $V B$ can be calculated.\" Formalized Lean statement: `theorem main : ∀ (d n : ℕ) (A B : Matrix (Fin d) (Fin n) ℝ), (A * Bᵀ) * (A * Bᵀ)ᵀ = A * Bᵀ * B * Aᵀ ∧ Polynomial.X ^ n * ((A * Bᵀ) * (A * Bᵀ)ᵀ).charpoly = Polynomial.X ^ d * (Aᵀ * A * (Bᵀ * B)).charpoly ∧ ∀ μ : ℝ, μ ≠ 0 → (((A * Bᵀ) * (A * Bᵀ)ᵀ).charpoly.IsRoot μ ↔ (Aᵀ * A * (Bᵀ * B)).charpoly.IsRoot μ)` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-87099.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-87099.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 195591
   }
  },
  "known": {
@@ -40864,6 +41183,298 @@
     "jswiergo"
    ],
    "issue": 194421
+  },
+  "mo-124919": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/124919",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194675"
+   ],
+   "reason": "Community review (issue 194675): The formal statement is part a) of the question. A 2013 comment gives it with a complete argument, and the statement docstring credits that comment. Andreas Blass, comment on the question (lefttosolve.com/p/mo-124919, from https://mathoverflow.net/questions/124919): In a Hilbert space, each triangle lies in a 2-dimensional subspace where lengths and angles are exactly as in Euclidean $\\mathbb R^2$, so Euclidean facts about triangles remain true for triangles in Hilbert space. `statements/mo-124919.lean`, docstring: The answer and argument follow Andreas Blass's comment of 2013-03-19 What is wrong: - `main` is part a) for real Hilbert spaces. Blass's comment proves it in the same generality, by reducing to a 2-dimensional subspace. - The comment is dated 2013-03-19 and the docstring credits it, long before the 2026-12-02 proof. - Parts b) to d) are not formalized. The part that is formalized was already settled. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194675
+  },
+  "mo-291061": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/194694"
+   ],
+   "reason": "Community review (issue 194694): #### Lean statement (statements/mo-291061.lean) [code] #### Proof (proofs/mo-291061.lean) [code] #### MathOverflow quotes (Stack Exchange API) Question (mukhujje, 2018-01-19): Is there known structures/ or has there been studies on $Hom(L_1,L_2)$ of distributive lattices? Could it be made into a lattice naturally? [...] Answer 292567 (Dominic van der Zypen, 2018-02-09): Something more general holds: if $P$ is a poset and $L$ is a lattice, then $\\text{Hom}(P,L)$ is also a lattice. If $f,g \\in \\text{Hom}(P,L)$ we define $f\\vee g: P\\to L$ by $$(f\\vee g)(x) = f(x) \\vee g(x) \\text { for all } x\\in P.$$ Comment on that answer by Todd Trimble (2018-02-09): Yes, but I think OP is looking not just at poset maps $L_1 \\to L_2$, but at maps that preserve finite meets and joins. It's not true that your pointwise definition for $f \\vee g$ gives a distributive lattice map, because $(f \\vee g)(x \\wedge y) = (f(x) \\wedge f(y)) \\vee (g(x) \\wedge g(y))$ does not match $(f(x) \\vee g(x)) \\wedge (f(y) \\vee g(y))$. Comment on that answer by Todd Trimble (2018-08-08): [...] The point is that the inequality $(a \\wedge b) \\vee (c \\wedge d) \\leq (a \\vee c) \\wedge (b \\vee d)$ typically isn't an equality, as o…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 194694
+  },
+  "mo-286517": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/194697"
+   ],
+   "reason": "Community review (issue 194697): #### Lean statement (statements/mo-286517.lean) [code] #### MathOverflow quotes (Stack Exchange API) Question (Joakim Færgeman, 2017-11-20): What is the largest subset of a $2k$-dimensional vector space over the binary field $\\mathbb{F}_2$ such that no four distinct elements in the subset sum to zero? Comment by Fedor Petrov (2017-11-20): Ah, we may get $2^k-1$ vectors: look at our space as a plane over $\\mathbb{F}_{2^k}$ and consider all vectors $(x,1/x)$. The key word to search is Sidon set. Comment by Fedor Petrov (2017-11-21): @PietroMajer yes, it is $(X^2-U^2)(X^2-V^2)=(X-U)^2(X-V)^2$, where $U^2,V^2$ are roots of $X^2+pX+q$. Alternatively, you rewrite your equation in the form $(a,1/a)+(b,1/b)=(c,1/c)+(d,1/d)$, thus $a+b=c+d$ and $ab=cd$, so $(x-a)(x-b)=(x-c)(x-d)$. #### Explanation The theorem is exactly Fedor Petrov's construction {(x, 1/x) : x ≠ 0} ⊂ 𝔽_{2^k}² of size 2^k − 1; the docstring says \"A comment on the question gives an explicit lower bound ... That claim is stated here\". Petrov also gave the proof in the comments (a+b=c+d and ab=cd force {a,b}={c,d}), and the Lean proof uses the same embedding `x ↦ (x, x⁻¹)`. It is also the classical Sidon-set construction in 𝔽₂…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 194697
+  },
+  "mo-188179": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/188179,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194740"
+   ],
+   "reason": "Community review (issue 194740): `statements/mo-188179.lean` states that, given adjunctions G ⊣ F and G′ ⊣ F′ and T : F ⟶ U ⋙ F′, there is a unique S : G′ ⟶ G ⋙ U that is the mate of T, with the explicit formula S_X = G′(η_X ≫ T_{G X}) ≫ ε′_{U G X}, and that mates respect identities, composition and 2-cells. The docstring itself says \"The sole answer gives the mate, using the two adjunctions' unit and counit.\" The answer on the page (https://mathoverflow.net/questions/188179, answer 189014, 2014-12-06, checked via the Stack Exchange API) says: Yes. The map $G_{A'} \\to F_f \\circ G_A$ is called the mate of $T_f : F_A \\to F_{A'} \\circ F_f$. It's the composite $$ G_{A'} \\to G_{A'} F_A G_A \\to G_{A'} F_{A'} F_f G_A \\to F_f G_A$$ of $T_f$ with the unit of the adjunction $G_A \\dashv F_A$ and the counit of the adjunction $G_{A'}\\dashv F_{A'}$. That is exactly the formula in `main`. The functoriality clauses (identity, composite, 2-cell) are the standard calculus of mates (Kelly–Street 1974). So the question was answered on the page in 2014, and `main` formalizes that answer.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 194740
+  },
+  "mo-267733": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/267733,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194750"
+   ],
+   "reason": "Community review (issue 194750): `statements/mo-267733.lean` states that for a normed field F and an algebraic closure A of F, the completion of A is complete and algebraically closed, and F embeds isometrically. The docstring says \"A MathOverflow comment gave the algebraic-closure-first construction.\" Emil Jeřábek's comment on the question (https://mathoverflow.net/questions/267733, 2017-04-20, via the Stack Exchange API): The completion of an algebraically closed valued field is algebraically closed. So, for any valued field, just two steps are enough: first take algebraic closure, then take completion. That is `main`. It is also a classical theorem (Kürschák / Krasner's lemma, e.g. the construction of ℂ_p). The page settled it in 2017; PR #175051 formalizes it.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 194750
+  },
+  "mo-247134": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/247134,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194751"
+   ],
+   "reason": "Community review (issue 194751): `statements/mo-247134.lean` states Galois descent for fractions: for a perfect field k and a finitely generated k-domain A, an element p/q of A ⊗ k̄ (q a non-zero-divisor) is invariant under every automorphism of k̄/k iff it equals a/b with a, b ∈ A. The docstring says \"The answer yes follows the comment by Daniel Loughran on 2016-08-09.\" That comment (https://mathoverflow.net/questions/247134, via the Stack Exchange API) reads: Yes. See p7 and exercise 1.12 of \"Silverman - The arithmetic of elliptic curves\". This is the standard descent statement k̄(V)^{G_{k̄/k}} = k(V) for varieties over perfect fields, i.e. textbook material that the page pointed to in 2016. PR #91117 formalizes it.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 194751
+  },
+  "mo-233089": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/233089,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194752"
+   ],
+   "reason": "Community review (issue 194752): `statements/mo-233089.lean` states that, for random orthonormal frames, the event that the minimal energy equals d₀ (statement 1 of the question, μ = 0) has probability 0. Its docstring says: \"Richard Zhang's comment of 2016-03-10 gives the answer and the orthogonality argument using the first column. Only the Lean formalization is this submission's own.\" The comment (https://mathoverflow.net/questions/233089, via the Stack Exchange API): Thanks Suvrit. Looking at the rank-1 case immediately proves that $\\mathbf{Pr}(\\mu=0) = 0$, because the event can only occur if $u$ is exactly orthogonal to the rank-1 eigenspace associated with the smallest eigenvalue. Still working on statements 2 and 3.... So the formalized part (statement 1) was proved on the page in 2016, as the statement itself acknowledges; statements 2 and 3 are not formalized. PR #166846 (2026-12-04).",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 194752
+  },
+  "mo-26719": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/26719,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194753"
+   ],
+   "reason": "Community review (issue 194753): `statements/mo-26719.lean` states that there are three circles, not all of the same radius and not all concentric, with infinitely many unit equilateral triangles inscribed (one vertex on each). The docstring says \"A comment on the question answers it positively with a degenerate example: any circle c₁ together with c₂ = c₃ the unit circle centred at a point of c₁.\" That comment (https://mathoverflow.net/questions/26719, Roland Bacher, 2010-06-23, via the Stack Exchange API): There is a degenerate case of three circles neither congruent not concentric satsifying your requirements: Consider an arbitrary first circle $C_1$ and two coinciding circles $C_2=C_3$ of radius $1$ centered at a point of $C_1$. and his answer 29254 analyses the non-degenerate case. `main` is witnessed exactly by this degenerate configuration (it only forbids all three radii equal and all three centres equal), so the formalized claim was settled on the page in 2010. PR #167098.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 194753
+  },
+  "mo-297267": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/297267,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194769"
+   ],
+   "reason": "Community review (issue 194769): `statements/mo-297267.lean` states that if a complex polynomial p has no critical points over the segment [−1, 1], then p⁻¹([−1, 1]) has exactly deg p connected components, each homeomorphic to a segment. The docstring says \"The posted answer settles this by lifting inverse branches of the covering over the interval.\" Answer 297288 (https://mathoverflow.net/questions/297267, Alexandre Eremenko, 2018-04-08, via the Stack Exchange API): If $f$ has no critical values on $[-1,1]$ then the restriction of $$f:f^{-1}([-1,1])\\to [-1,1]$$ is a covering map. This covering has degree $n=\\deg f$, so there are $n$ inverse branches of $f$ on $[-1,1]$. The mages of $[-1,1]$ under these branches are $n$ distinct curves, components of $f^{-1}$. That is the full argument for `main`. PR #150984 (2026-12-04) formalizes it.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 194769
+  },
+  "mo-309652": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/309652,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194770"
+   ],
+   "reason": "Community review (issue 194770): `statements/mo-309652.lean` states that there is a finite-dimensional 𝔽₂-algebra that is weakly symmetric but not symmetric. Two answers on the page (https://mathoverflow.net/questions/309652, via the Stack Exchange API) give such algebras: - Answer 374280 (Mare, 2020-10-17): \"According to QPA the algebra $K/(x^2,y^3,(x+y)^3)$ over a field with 2 elements is weakly-symmetric but not symmetric.\" - Answer 451973 (Dave Benson, 2023-08-02), which the statement's docstring cites: a four-dimensional 𝔽₂-algebra built from 𝔽₄ and its Frobenius automorphism, with the argument that it is weakly symmetric but not symmetric. So the existence over 𝔽₂ was on the page in 2020 and again in 2023. PR #171587 (2026-12-02) formalizes Benson's example.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 194770
+  },
+  "mo-314527": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/314527,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194771"
+   ],
+   "reason": "Community review (issue 194771): `statements/mo-314527.lean` states the value of the coloring game: A's strategy (a uniformly random relabelling of an almost-equal k-coloring) and B's strategy (any graph with m edges) both achieve `gameValue m`. The docstring says \"The score-2 answer gives both strategies.\" Answer 314543 (https://mathoverflow.net/questions/314527, Fedor Petrov, 2018-11-04, score 2, via the Stack Exchange API) begins: Consider the following strategy of $A$: randomly partition the vertices onto $k$ almost equal groups (of size $\\lfloor n/k \\rfloor$ and $\\lceil n/k \\rceil$) and color each of them into its own color. Denote by $E(n,k)$ the number of non-properly-coloured pairs in such colouring. … and goes on to B's matching strategy. `main` formalizes exactly this solution. PR #151279 (2026-12-04).",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 194771
+  },
+  "mo-317602": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/317602,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194774"
+   ],
+   "reason": "Community review (issue 194774): `statements/mo-317602.lean` states that, over all choices of centres θ, the largest value of the transport cost from the Gaussian mixture to its centres is exactly σ²·d, so the asker's bound cannot be improved uniformly in θ. The docstring says \"MathOverflow status: Steve's comment gave the coincident-center sharpness argument.\" The comment (https://mathoverflow.net/questions/317602, Steve, 2018-12-21, via the Stack Exchange API): If you do not allow your bound to depend on the centers, you will not be able to improve it, as for the case $\\theta_1 = ... = \\theta_k$ the bound is equal to $W_2(P, Q)$. That is the sharpness (attainment at coincident centres) that `main` states, and the upper bound is the asker's own. So `main` was settled on the page in 2018; PR #175057 (2026-12-03) formalizes it.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 194774
+  },
+  "mo-366626": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/366626,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194777"
+   ],
+   "reason": "Community review (issue 194777): `statements/mo-366626.lean` states that if, for some p ≥ 1, all ±1 sign changes of the Fourier partial sums are uniformly bounded on Lᵖ(𝕋), then p = 2, i.e. the trigonometric system is an unconditional basis of Lᵖ only for p = 2. This is a classical theorem, and the page pointed to its proof. Giorgio Metafune's comment (https://mathoverflow.net/questions/366626, 2020-07-26, score 3, via the Stack Exchange API): You can find a proof in Chapter II.D of the book: Banach spaces for analysts, by P. Wojtaszczyk and the asker replied \"Thanks for the reference!\". The statement's docstring acknowledges the book reference. The result (via Khintchine's inequality: an unconditional trigonometric expansion would force the Lᵖ norm to be equivalent to the ℓ² norm of the coefficients) is textbook material. PR #143179 (2026-12-03) formalizes a known theorem.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 194777
+  },
+  "mo-373158": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/373158,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194778"
+   ],
+   "reason": "Community review (issue 194778): `statements/mo-373158.lean` states the commutative case of the question: a field whose unit group is finitely generated is finite. The docstring says \"A comment on the question settles the commutative case\". YCor's comment (https://mathoverflow.net/questions/373158, 2020-10-03, via the Stack Exchange API): In the commutative case it's easy to check that this implies that the division ring $D$ is finite. This is more generally true when $D$ is finite-dimensional over its center (see this MathSE answer by Jeremy Rickard, which refers to this Proc AMS paper by S. Akbari and M. Mahdavi-Hezavehi). In general this seems to be conjectural. So the formalized (commutative) case is a known fact recorded on the page, with a published generalization (Akbari–Mahdavi-Hezavehi, Proc. AMS). The open non-commutative case is not stated. PR #155818 (2026-12-04).",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 194778
+  },
+  "mo-433894": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/433894,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194788"
+   ],
+   "reason": "Community review (issue 194788): `statements/mo-433894.lean` states that there is an epimorphism of schemes f : X ⟶ Y that is not Zariski-locally split (some affine T → Y and point t admit no Zariski neighbourhood lifting through f). Its docstring says \"Marc Hoyois's comment of 2022-11-04 gives the affirmative answer using free finite group actions. Only the Lean formalization is this submission's own.\" The comment (https://mathoverflow.net/questions/433894, Marc Hoyois, score 3, via the Stack Exchange API): Certainly this happens in practice. Take a finite group acting freely on a quasi-projective variety. The quotient exists as a scheme and is the same as the étale sheaf quotient, but not the Zariski one. The formal witness (ℤ/2 acting by complex conjugation) is an instance of exactly this. So `main` was answered on the page in 2022; PR #169340 (2026-12-05) formalizes it.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 194788
+  },
+  "mo-449617": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/449617,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/194791"
+   ],
+   "reason": "Community review (issue 194791): `statements/mo-449617.lean` states that for n ≥ 3 and m ≥ 1 there is a formula φ and a persistent valuation V on the \"Chinese lantern\" frame with the stated separation property such that φ is true under V but not valid on the frame. The docstring itself says: \"Credit: the answer (yes, this can happen) is due to Emil Jeřábek, in the comments under the MathOverflow question: under any such valuation V the formula ¬¬p (and also ¬p ∨ ¬¬p) is true, while it is not valid on the frame.\" Jeřábek's comments (https://mathoverflow.net/questions/449617, June 2023, via the Stack Exchange API) include: Actually, already $\\neg\\neg p_i$ is true under any such $V$, but not valid in $\\mathcal F(n,2^m)$ (or any other nonempty frame, for that matter). and the preceding comment explains why: under V all upper levels collapse to one point, so V validates the KC + BD₃ tautologies, and the frame has neither a unique top node nor depth 3, so e.g. ¬p ∨ ¬¬p fails on it. So `main` was answered, with the argument, in the 2023 comments. PR #175250 (2026-12-03) formalizes that answer.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 194791
+  },
+  "oeis-a032250": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/194847"
+   ],
+   "reason": "Community review (issue 194847): #### Lean `main` [code] #### Conjecture (verbatim from the OEIS entry) %C A032250 We conjecture that gg(k, x)= Sum_{d|k} mu(d)*ff(k/d, x^d). #### \"Proved\" note / link (verbatim) %C A032250 From _Petros Hadjicostas_, Feb 24 2019: (Start) %H A032250 Petros Hadjicostas, a href=\"/A032250/a032250.pdf\"The aperiodic version of Herbert Kociemba's formula for bracelets with no reflection symmetry/a, 2019. %p A032250 # This is a crude program that assumes the above conjecture is true (which was later proved in Hadjicostas (2019)). … Note date: 2019. #### Numeric check Not run (claim is structural / analytic; nothing cheap to check). #### Explanation The entry's conjecture gg(k,x) = Sum_{d|k} mu(d) ff(k/d, x^d) is exactly `main`; the Maple comment says it 'was later proved in Hadjicostas (2019)'. (Proof PR #96886 merged 2026-12-01.) The OEIS lines were checked against the oeisdata repository, the Lean lines against current main, and the id is not listed in data/settled_elsewhere/*.json.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 194847
+  },
+  "mo-55788": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/194992"
+   ],
+   "reason": "Community review (issue 194992): #### `main` (verbatim) [code] #### MathOverflow (verbatim, HTML stripped) Question 55788 by Anton Petrunin, 2011-02-17: Is it true that any component of intersection of $\\Omega$ with any 2-plane is simply connected? Answer 56285 by Anton Petrunin, 2011-02-22 (score 1): The answer is \"no\"; see \"Plane sections of two-convex domains\" by Zhigang Li Chuntao Yang Hui Zhang #### Why `main` is exactly the asker's question (open, simply connected, two-convex in the sense \"three faces of a 3-simplex in Ω ⇒ whole simplex in Ω\", every component of every affine 2-plane section simply connected), and the proof is `OMA.disproof`, i.e. the answer is \"no\". The asker himself posted that negative answer on 2011-02-22 with a published reference (Li–Yang–Zhang, \"Plane sections of two-convex domains\"). Same polarity, same statement: the result was on the page ~15 years before the PR. The MathOverflow quotes were re-checked against the Stack Exchange API and the Lean lines against current main; the id is not listed in data/settled_elsewhere/*.json.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 194992
+  },
+  "mo-423898": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/195003"
+   ],
+   "reason": "Community review (issue 195003): #### `main` (verbatim) [code] #### MathOverflow (verbatim, HTML stripped) Question 423898 by Agelos, 2022-06-03: Must their complements $\\mathbb{R}^3 - A, \\mathbb{R}^3 - B$ be homeomorphic to each other? Answer 429194 by Agelos, 2022-08-26 (score 1): The answer is yes, and it is now given in the preprint Georgakopoulos. Every countable compact subset of S^n is tame. #### Why `main` (closed countable homeomorphic A, B ⊆ ℝ³ ⇒ complements homeomorphic) is the question verbatim, proved as `OMA.solution`. The asker posted on 2022-08-26 that the answer is yes, with a proof sketch, citing Georgakopoulos' preprint \"Every countable compact subset of S^n is tame\". The statement's own docstring records this (\"Status, from the answer under the source ...: the answer says that the answer is yes\"), but not in the \"Status: known result\" form, so it was not filtered. Same polarity; result on the page and in the literature before the PR. The MathOverflow quotes were re-checked against the Stack Exchange API and the Lean lines against current main; the id is not listed in data/settled_elsewhere/*.json.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 195003
+  },
+  "mo-453962": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/195004"
+   ],
+   "reason": "Community review (issue 195004): #### `main` (verbatim) [code] #### MathOverflow (verbatim, HTML stripped) Question 453962 by user506835, 2023-09-04: Do we still have for almost all $\\Lambda \\in X$ and compactly supported continuous function $f$ Answer 454613 by Asaf, 2023-09-14 (score 1): This thing cannot hold no matter what. Answer 454613 by Asaf, 2023-09-14 (score 1): Anyhow, I will demonstrate the answer is STRONGLY NEGATIVE even with the \"reasonable\" adjustment (say taking $t\\in [1,T]$). #### Why The MathOverflow quotes were re-checked against the Stack Exchange API and the Lean lines against current main; the id is not listed in data/settled_elsewhere/*.json.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 195004
+  },
+  "mo-321676": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/321676,",
+    "https://arxiv.org/abs/2101.06163",
+    "https://arxiv.org/abs/2101.06163.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/195374"
+   ],
+   "reason": "Community review (issue 195374): The formal statement is exactly Theorem 1 of Battistoni–Molteni, arXiv:2101.06163 (v1 dated 15 Jan 2021, later in J. Number Theory, DOI 10.1016/j.jnt.2021.04.014). That paper proves the maximum and gives the same extremal point. Problem (MathOverflow question 321676, https://mathoverflow.net/questions/321676, quoted from the MathOverflow data dump): In 1977 M. Pohst [...] proved $$f(x_1,\\ldots,x_n)\\leq 2^{[(n+1)/2]}\\hspace{0.5cm}\\forall n\\leq 11,$$ where f is the product $\\prod_{i=1}^n\\prod_{j=i}^n\\left(1-\\prod_{k=i}^j x_k\\right)$ on $[-1,1]^n$. arXiv:2101.06163v1 (https://arxiv.org/abs/2101.06163), page 2. Q_n is the same product, on D_n = [-1,1]^n. Formulas are rendered here, because the PDF text extraction flattens them: Theorem 1. The maximum M_n of Q_n in D_n is 2^⌊(n+1)/2⌋ for every n, so that P_n = M_{n-1} = 2^⌊n/2⌋ for every n ≥ 2. It is easy to verify that Qn attains its maximum at (-1, 0, -1, 0, . . .) when n is odd (For even n the paper lists maximizers that include this same point.) `statements/mo-321676.lean`, docstring: The authors answer by linking their alternative proof in https://arxiv.org/abs/2101.06163. Its first theorem gives the exact maximum. `main`: [code] W…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 195374
   }
  },
  "checked": {
@@ -43843,6 +44454,20 @@
     "jswiergo"
    ],
    "issue": 193716
+  },
+  "oeis-a382655": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/194574"
+   ],
+   "reason": "Community review (issue 194574): **Finding, in detail.** `main` states the entry's conjecture that A382655 is a permutation of the numbers 1 that are not prime powers, with the greedy definition encoded faithfully. The proof is a genuine argument (every term has two distinct prime factors; a value related to infinitely many terms must appear; a pigeonhole on exact prime-power components forces every such number to appear), not a loophole. I recomputed the sequence and found no earlier proof. I am fairly confident; the one open item is that I could not open arXiv:2607.24832 (\"Further proofs of conjectures from the OEIS\"), which a search returned but whose snippets do not mention this sequence. **Pull request.** #113935 (jsnider3, merged 2026-12-01T19:50:22Z). The statement was added in commit e4dce1aca7 (Sudharsan Rajendiran, 2026-11-29). **Source.** OEIS A382655 (David James Sycamore, Apr 01 2025), \"Lexicographically earliest sequence of distinct positive integers such that if m = a(n-1), a(n) is the smallest novel number k such that: g = gcd(m, k) 1, m/g 1, k/g 1 and gcd(m/g, k) = gcd(k/g, m) = 1.\", offset 1. The comment (part of the original entry) reads: From the definition it follows that 1, primes and prime p…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 194574
   }
  }
 }

@@ -1,66 +1,59 @@
 import OMAStatements.S_mo_107500
 import Mathlib
 
-private lemma dvd_prod_primes_pow {S : Finset ℕ} {E : ℕ}
-    (hS : ∀ p ∈ S, p.Prime) {N : ℕ} (hN : 1 ≤ N)
-    (hsupp : ∀ q : ℕ, q.Prime → q ∣ N → q ∈ S)
-    (hval : ∀ p ∈ S, padicValNat p N ≤ E) :
-    N ∣ (∏ p ∈ S, p) ^ E := by
-  rw [← Finset.prod_pow]
-  have hprod_pos : 0 < ∏ p ∈ S, p ^ E :=
-    Finset.prod_pos fun p hp ↦ pow_pos (hS p hp).pos E
-  rw [Nat.dvd_iff_prime_pow_dvd_dvd]
-  intro q k hq hqk
-  by_cases hk : k = 0
-  · subst hk; simp
-  · have hqN : q ∣ N := dvd_trans (dvd_pow_self q hk) hqk
-    have hqS : q ∈ S := hsupp q hq hqN
-    have : Fact q.Prime := ⟨hq⟩
-    have hkle : k ≤ padicValNat q N := (padicValNat_dvd_iff_le (by omega : N ≠ 0)).mp hqk
-    have hkE : k ≤ E := le_trans hkle (hval q hqS)
-    exact dvd_trans (Nat.pow_dvd_pow q hkE) (Finset.dvd_prod_of_mem _ hqS)
+namespace OMA_H_S
 
-private lemma card_divisors_prod_primes_pow (S : Finset ℕ) (e : ℕ)
-    (hS : ∀ p ∈ S, p.Prime) :
-    ((∏ p ∈ S, p) ^ e).divisors.card = (e + 1) ^ S.card := by
-  induction S using Finset.cons_induction with
+lemma sq (S : Finset ℕ) (h : ∀ p ∈ S, p.Prime) (k : ℕ) :
+    ((∏ p ∈ S, p) ^ k).divisors.card = (k+1) ^ S.card := by
+  induction S using Finset.induction with
   | empty => simp
-  | cons p T hp ih =>
-    have hp_prime : p.Prime := hS p (Finset.mem_cons_self p T)
-    have hT : ∀ q ∈ T, q.Prime := fun q hq ↦ hS q (Finset.mem_cons_of_mem hq)
-    have hcop_base : Nat.Coprime p (∏ q ∈ T, q) := by
-      refine Nat.Coprime.prod_right fun q hq ↦ ?_
-      have hqp : p ≠ q := fun heq ↦ hp (heq ▸ hq)
-      exact (hp_prime.coprime_iff_not_dvd).mpr fun hdvd ↦
-        hqp ((Nat.prime_dvd_prime_iff_eq hp_prime (hT q hq)).mp hdvd)
-    have hcop : Nat.Coprime (p ^ e) ((∏ q ∈ T, q) ^ e) := hcop_base.pow e e
-    rw [Finset.prod_cons, mul_pow, hcop.card_divisors_mul, Finset.card_cons, pow_succ',
-      ih hT, (by rw [Nat.divisors_prime_pow hp_prime, Finset.card_map, Finset.card_range] : (p ^ e).divisors.card = e + 1)]
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, mul_pow, Nat.Coprime.card_divisors_mul, ih (fun p hp => h p (Finset.mem_insert_of_mem hp)),
+      Nat.divisors_prime_pow (h a (Finset.mem_insert_self _ _)), Finset.card_insert_of_notMem ha]
+    · simp [pow_succ, mul_comm]
+    · apply Nat.Coprime.pow
+      apply Nat.Coprime.prod_right
+      intro i hi
+      exact (Nat.coprime_primes (h a (Finset.mem_insert_self _ _)) (h i (Finset.mem_insert_of_mem hi))).2 (fun e => ha (e ▸ hi))
+
+end OMA_H_S
 
 theorem OMA.solution : type_of% @OMA.S_mo_107500.main := by
-  refine ⟨fun S E hS N hN hsupp hval ↦ dvd_prod_primes_pow hS hN hsupp hval, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro S E hS N hN hq hv
+    have hN0 : N ≠ 0 := by omega
+    have hP : (∏ p ∈ S, p) ≠ 0 := Finset.prod_ne_zero_iff.2 (fun p hp => (hS p hp).ne_zero)
+    rw [← Nat.factorization_le_iff_dvd hN0 (pow_ne_zero _ hP)]
+    intro q
+    by_cases h : q.Prime ∧ q ∣ N
+    · have hqS := hq q h.1 h.2
+      have h1 : N.factorization q ≤ E := by
+        rw [Nat.factorization_def N h.1]; exact hv q hqS
+      have h2 : 1 ≤ (∏ p ∈ S, p).factorization q :=
+        h.1.factorization_pos_of_dvd hP (Finset.dvd_prod_of_mem _ hqS)
+      rw [Nat.factorization_pow]
+      simp only [Finsupp.smul_apply, smul_eq_mul]
+      exact h1.trans (Nat.le_mul_of_pos_right E h2)
+    · have : N.factorization q = 0 := by
+        rcases not_and_or.1 h with h | h
+        · exact Nat.factorization_eq_zero_of_not_prime _ h
+        · exact Nat.factorization_eq_zero_of_not_dvd h
+      omega
   · intro S hS
-    simpa using card_divisors_prod_primes_pow S 1 hS
+    simpa using OMA_H_S.sq S hS 1
   · intro S hS
-    have hSp : ∀ p ∈ S, p.Prime := fun p hp ↦ (hS p hp).1
-    have hcop23 : Nat.Coprime (2 ^ 8) (3 ^ 5) := by decide
-    have hcop2S : Nat.Coprime (2 ^ 8) ((∏ p ∈ S, p) ^ 2) := by
-      refine Nat.Coprime.pow 8 2 (Nat.Coprime.prod_right fun p hp ↦ ?_)
-      have ⟨hpp, hp5⟩ := hS p hp
-      exact (Nat.prime_two.coprime_iff_not_dvd).mpr fun hdvd ↦ by
-        have := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hpp).mp hdvd; omega
-    have hcop3S : Nat.Coprime (3 ^ 5) ((∏ p ∈ S, p) ^ 2) := by
-      refine Nat.Coprime.pow 5 2 (Nat.Coprime.prod_right fun p hp ↦ ?_)
-      have ⟨hpp, hp5⟩ := hS p hp
-      exact (Nat.prime_three.coprime_iff_not_dvd).mpr fun hdvd ↦ by
-        have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three hpp).mp hdvd; omega
-    have hcop23S : Nat.Coprime (2 ^ 8 * 3 ^ 5) ((∏ p ∈ S, p) ^ 2) :=
-      hcop2S.mul_left hcop3S
-    have hd2 : (2 ^ 8).divisors.card = 9 := by
-      rw [Nat.divisors_prime_pow Nat.prime_two, Finset.card_map, Finset.card_range]
-    have hd3 : (3 ^ 5).divisors.card = 6 := by
-      rw [Nat.divisors_prime_pow Nat.prime_three, Finset.card_map, Finset.card_range]
-    rw [hcop23S.card_divisors_mul, hcop23.card_divisors_mul, hd2, hd3,
-      card_divisors_prod_primes_pow S 2 hSp]
-  · intro α C Fiber hF
-    exact C.finite_toSet.biUnion hF
+    have c : ∀ p ∈ S, Nat.Coprime 6 p := by
+      intro p hp
+      have h2 : Nat.Coprime 2 p := (Nat.coprime_primes Nat.prime_two (hS p hp).1).2 (by have := (hS p hp).2; omega)
+      have h3 : Nat.Coprime 3 p := (Nat.coprime_primes Nat.prime_three (hS p hp).1).2 (by have := (hS p hp).2; omega)
+      exact Nat.Coprime.mul h2 h3
+    have c6 : Nat.Coprime 6 (∏ p ∈ S, p) := Nat.Coprime.prod_right c
+    have c2 : Nat.Coprime 2 (∏ p ∈ S, p) := Nat.Coprime.coprime_dvd_left (by norm_num) c6
+    have c3 : Nat.Coprime 3 (∏ p ∈ S, p) := Nat.Coprime.coprime_dvd_left (by norm_num) c6
+    rw [Nat.Coprime.card_divisors_mul, Nat.Coprime.card_divisors_mul, OMA_H_S.sq S (fun p hp => (hS p hp).1) 2,
+      Nat.divisors_prime_pow Nat.prime_two, Nat.divisors_prime_pow Nat.prime_three]
+    · simp
+    · exact Nat.Coprime.pow _ _ (by norm_num)
+    · exact Nat.Coprime.mul (Nat.Coprime.pow _ _ c2) (Nat.Coprime.pow _ _ c3)
+  · intro α C F h
+    exact Set.Finite.biUnion C.finite_toSet h

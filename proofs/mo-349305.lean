@@ -1,46 +1,32 @@
 import OMAStatements.S_mo_349305
 
-open OMA.S_mo_349305
 open Module
-
 
 theorem OMA.solution : type_of% @OMA.S_mo_349305.main := by
   intro A P _ _ s ι _ _ b c
-  let N := LinearMap.range s
-  let e := b.equiv c (Equiv.refl ι)
-  let f : P →ₗ[ℤ] P := N.subtype.comp e.toLinearMap
-  have det : (LinearMap.det f).natAbs = Nat.card (P ⧸ N) := by
-    letI := Module.Free.of_basis b
-    letI := Module.Finite.of_basis b
-    exact N.natAbs_det_equiv e
-  have lift : ∀ i, ∃ a, s a = f (b i) := fun i => (e (b i)).property
-  choose v hv using lift
-  have att : (b.det (s ∘ v)).natAbs = Nat.card (P ⧸ N) := by
-    have he : s ∘ v = f ∘ b := funext hv
-    rw [he, b.det_comp, b.det_self, mul_one, det]
-  have div (w : ι → A) : Nat.card (P ⧸ N) ∣ (b.det (s ∘ w)).natAbs := by
-    let u : ι → P := fun i => e.symm (s.rangeRestrict (w i))
-    have he : s ∘ w = f ∘ u := by
-      funext i
-      change s (w i) = (e (e.symm (s.rangeRestrict (w i))) : N).val
-      rw [e.apply_symm_apply]
-      rfl
-    rw [he, b.det_comp, Int.natAbs_mul, det]
+  have := Module.Free.of_basis b
+  have := Module.Finite.of_basis b
+  let F := b.det.compLinearMap (LinearMap.range s).subtype
+  have hc : (F c).natAbs = Nat.card (P ⧸ LinearMap.range s) :=
+    Submodule.natAbs_det_basis_change b (LinearMap.range s) c
+  have hlift : ∀ i, ∃ a, s a = (c i : P) := fun i => (c i).property
+  choose w hw using hlift
+  have hw' : (b.det (s ∘ w)).natAbs = Nat.card (P ⧸ LinearMap.range s) := by
+    rw [show s ∘ w = fun i => (c i : P) from funext hw]
+    exact hc
+  have hd (v : ι → A) : Nat.card (P ⧸ LinearMap.range s) ∣ (b.det (s ∘ v)).natAbs := by
+    let x := s.rangeRestrict ∘ v
+    change Nat.card (P ⧸ LinearMap.range s) ∣ (F x).natAbs
+    rw [F.eq_smul_basis_det c, AlternatingMap.smul_apply, smul_eq_mul, Int.natAbs_mul, hc]
     exact dvd_mul_right _ _
-  refine ⟨⟨v, att⟩, fun d => ⟨fun hd w => dvd_trans hd (div w), ?_⟩, ?_⟩
-  · intro h
-    rw [← att]
-    exact h v
-  · have one : Nat.card (P ⧸ N) = 1 ↔ Function.Surjective s := by
-      change N.toAddSubgroup.index = 1 ↔ _
-      rw [AddSubgroup.index_eq_one, ← LinearMap.range_eq_top]
-      exact ⟨fun h => by
-        apply top_unique
-        intro x _
-        change x ∈ N.toAddSubgroup
-        rw [h]
-        trivial, fun h => by simp [N, h]⟩
-    constructor
-    · exact fun hs => ⟨v, att.trans (one.mpr hs)⟩
-    · rintro ⟨w, hw⟩
-      exact one.mp (Nat.eq_one_of_dvd_one (hw ▸ div w))
+  refine ⟨⟨w, hw'⟩, fun d => ⟨fun h v => h.trans (hd v), fun h => hw' ▸ h w⟩, ?_⟩
+  constructor
+  · intro hs
+    choose v hv using fun i => hs (b i)
+    exact ⟨v, by rw [show s ∘ v = ⇑b from funext hv, b.det_self, Int.natAbs_one]⟩
+  · rintro ⟨v, hv⟩
+    have h := hd v
+    rw [hv] at h
+    have := (Nat.card_eq_one_iff_unique.mp (Nat.eq_one_of_dvd_one h)).1
+    intro y
+    exact (Submodule.Quotient.mk_eq_zero (LinearMap.range s)).mp (Subsingleton.elim _ _)

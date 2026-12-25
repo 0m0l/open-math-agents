@@ -1,0 +1,18 @@
+{
+  "id": "mse5091567-bernoulli-sweeps",
+  "title": "A two-sweep recurrence for Bernoulli numbers",
+  "statement": "Start with a vector $\\nu=(1,0,\\ldots,0)$ of length $n$. For each $i=1,\\ldots,n-1$, update $\\nu_j\\gets\\nu_j+\\nu_{j-1}$ in increasing order $j=i+1,\\ldots,n$, then update $\\nu_j\\gets\\nu_j+\\nu_{j+1}$ in decreasing order $j=n-1,\\ldots,i$. Set $T(n,k)=\\nu_k$ at the end. For every $1\\le k\\le n$, is $(-1)^{k-1}(2n+1)T(n,k)/(2(4^k-1)\\binom{2n+1}{2k})=B_{2k}$?",
+  "why_open": "The author gives a program and finite checks, and asks for a proof of the recurrence. The source timeline shows no answers. Known Bernoulli and tangent-number formulae give context for the value but do not justify these two cumulative-sum passes.",
+  "references": [
+    "https://math.stackexchange.com/questions/5091567"
+  ],
+  "fields": [
+    "Sequences & Series",
+    "Number Theory"
+  ],
+  "authors": [
+    "user929945"
+  ],
+  "year": 2025,
+  "proposer": "JJYYY-JJY"
+}

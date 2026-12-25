@@ -1,568 +1,411 @@
 import OMAStatements.S_mo_207538
-import Mathlib
+open OMA.S_mo_207538 Set MeasureTheory
+namespace OMA_Helpers
 
-/-!
-# Constructibility detected by Borelness of classes
-Source: https://mathoverflow.net/questions/207538
-Credit: @Cameron-Lyons
+abbrev Seq := ℕ → ℕ
+abbrev Node := (Σ n : ℕ, Fin n → ℕ) × ℕ
 
-This also addresses Problem 5.11 of O. Drucker, Borel Canonization of
-Analytic Sets with Borel Sections (arXiv:1512.06368). Fix a candidate
-real x. Among codes of linear orders keep all ill-founded orders and
-every order into which some record of x embeds. Checks on a record are
-Borel. If x has no well-founded record the complement of this set,
-including the linearity test, is precisely WO. If x has a well-founded
-record, use a shortest such record. The complement then consists of
-linear orders embeddable below an element of its stage order.
+def agrees (x : Seq) (p : Node) := ∀ i : Fin p.1.1, x i = p.1.2 i
 
-We prove nonanalyticity of WO directly. From a hypothetical continuous
-enumeration by Baire space, form a countable relation recording possible
-decreases along longer data. It is well-founded. Extend it to a well-order
-with a new top and follow a name for that very order, getting a contradiction.
--/
+def branchRel (F : Seq → Table) (p q : Node) :=
+  q.1.1 < p.1.1 ∧ (∀ x, agrees x p → agrees x q) ∧
+  ∀ x, agrees x p → edge (F x) p.2 q.2
 
-namespace OMA.S_mo_207538
-
-open Filter Set Function MeasureTheory PolishSpace
-open scoped Topology BigOperators
-
-noncomputable section
-
-/-! ## Countable Borel operations -/
-
-section
-
-variable {X : Type} [MeasurableSpace X]
-
-def B (p : X → Prop) := MeasurableSet {x | p x}
-
-variable {p q : X → Prop}
-
-theorem B.congr (h : B p) (e : ∀ x, p x ↔ q x) : B q :=
-  (show p = q from funext fun x => propext (e x)) ▸ h
-
-theorem B.prop (a : Prop) : B (fun _ : X => a) := by
-  by_cases h : a <;> simp [B,h]
-
-theorem B.and (h : B p) (k : B q) : B (fun x => p x ∧ q x) :=
-  MeasurableSet.inter h k
-
-theorem B.or (h : B p) (k : B q) : B (fun x => p x ∨ q x) :=
-  MeasurableSet.union h k
-
-theorem B.neg (h : B p) : B (fun x => ¬ p x) := MeasurableSet.compl h
-
-theorem B.imp (h : B p) (k : B q) : B (fun x => p x → q x) :=
-  (h.neg.or k).congr fun _ => or_iff_not_imp_left.trans (by simp)
-
-theorem B.iff (h : B p) (k : B q) : B (fun x => p x ↔ q x) :=
-  ((h.imp k).and (k.imp h)).congr fun _ => iff_iff_implies_and_implies.symm
-
-theorem B.all {I : Type} [Countable I] {r : X → I → Prop}
-    (h : ∀ i, B (fun x => r x i)) : B (fun x => ∀ i, r x i) := by
-  unfold B
-  rw [Set.ofPred_forall]
-  exact MeasurableSet.iInter h
-
-theorem B.ex {I : Type} [Countable I] {r : X → I → Prop}
-    (h : ∀ i, B (fun x => r x i)) : B (fun x => ∃ i, r x i) := by
-  unfold B
-  rw [Set.ofPred_exists]
-  exact MeasurableSet.iUnion h
-
-theorem B.same {Y : Type} [MeasurableSpace Y] [MeasurableEq Y] {f g : X → Y}
-    (hf : Measurable f) (hg : Measurable g) : B fun x => f x = g x :=
-  measurableSet_eq_fun hf hg
-
-end
-
-/-! ## Truth in countable coded structures -/
-
-section
-
-variable {X : Type} [MeasurableSpace X]
-
-theorem B.atIdx {r : X → Table} {m n : X → ℕ}
-    (hr : Measurable r) (hm : Measurable m) (hn : Measurable n) :
-    B fun x => edge (r x) (m x) (n x) := by
-  have h : B fun x => ∃ i j, m x = i ∧ n x = j ∧ edge (r x) i j := by
-    apply B.ex
+theorem wfBranch {F : Seq → Table} (h : ∀ x, WellFounded (edge (F x))) :
+    WellFounded (branchRel F) := by
+  rw [wellFounded_iff_isEmpty_descending_chain]
+  constructor
+  rintro ⟨f,hf⟩
+  have len (n) : n ≤ (f n).1.1 := by
+    induction n with
+    | zero => exact Nat.zero_le _
+    | succ n ih => exact Nat.succ_le_of_lt (ih.trans_lt (hf n).1)
+  have incl (n m : ℕ) (e : n ≤ m) (x) (hx : agrees x (f m)) : agrees x (f n) := by
+    induction e with
+    | refl => exact hx
+    | step e ih => exact ih ((hf _).2.1 x hx)
+  let y (n i : ℕ) := if hi : i < (f n).1.1 then (f n).1.2 ⟨i,hi⟩ else 0
+  have hy (n) : agrees (y n) (f n) := fun i => by simp [y,i.isLt]
+  let x := fun i => y (i+1) i
+  have hx (n) : agrees x (f n) := by
     intro i
-    apply B.ex
-    intro j
-    exact (B.same hm measurable_const).and ((B.same hn measurable_const).and
-      (B.same ((hr.eval (a := i)).eval (a := j)) measurable_const))
-  exact h.congr fun _ => by simp
-
-theorem bLinear {r : X → Table} (hr : Measurable r) : B fun x => linear (r x) := by
-  have h (i j : ℕ) : B fun x => edge (r x) i j :=
-    B.atIdx hr measurable_const measurable_const
-  exact (B.all fun i => (h i i).neg).and
-    ((B.all fun i => B.all fun j => B.all fun k => (h i j).imp ((h j k).imp (h i k))).and
-      (B.all fun i => B.all fun j => (B.prop (i = j)).or ((h i j).or (h j i))))
-
-variable {b : X → Book}
-
-theorem bBefore (hb : Measurable b) (i v : ℕ) : B fun x => before (b x) i v :=
-  B.atIdx hb.fst hb.snd.fst.eval measurable_const
-
-theorem bPresent (hb : Measurable b) (i v : ℕ) : B fun x => present (b x) i v :=
-  (bBefore hb i v).or (B.same hb.snd.fst.eval measurable_const)
-
-theorem bElem (hb : Measurable b) (v w : ℕ) : B fun x => elem (b x) v w :=
-  B.atIdx hb.snd.snd.fst measurable_const measurable_const
-
-theorem bSat (hb : Measurable b) (i : ℕ) (a : List ℕ) (f : Formula) :
-    B fun x => sat (b x) i a f := by
-  induction f generalizing a with
-  | eq j k => exact B.prop _
-  | mem j k => exact bElem hb _ _
-  | bot => exact B.prop _
-  | imp _ _ ih ik => exact (ih a).imp (ik a)
-  | ex _ ih => exact B.ex fun v => (bBefore hb i v).and (ih (v :: a))
-
-theorem bDefines (hb : Measurable b) (i v : ℕ) (a : List ℕ) (f : Formula) :
-    B fun x => defines (b x) i v a f :=
-  B.all fun w => (bElem hb w v).iff ((bBefore hb i w).and (bSat hb i (w::a) f))
-
-theorem bParams (hb : Measurable b) (i : ℕ) (a : List ℕ) :
-    B fun x => ∀ j ∈ a, before (b x) i j :=
-  B.all fun j => (B.prop _).imp (bBefore hb i j)
-
-end
-
-/-! ## The checks do not require testing well-foundedness -/
-
-section
-
-variable {X : Type} [MeasurableSpace X]
-
-theorem bBook {r : X → Digit} {b : X → Book} (hr : Measurable r) (hb : Measurable b) :
-    B fun x => checks (r x) (b x) := by
-  unfold checks
-  refine (bLinear hb.fst).and (B.and ?_ (B.and ?_ (B.and ?_ (B.and ?_ ?_))))
-  · exact B.all fun v => B.all fun w =>
-      (B.all fun u => (bElem hb u v).iff (bElem hb u w)).imp (B.prop _)
-  · exact B.all fun i => B.all fun v => (bPresent hb i v).imp
-      (B.ex fun a => (bParams hb i a).and (B.ex fun f => bDefines hb i v a f))
-  · exact B.all fun i => B.all fun a => (bParams hb i a).imp
-      (B.all fun f => B.ex fun v => (bPresent hb i v).and (bDefines hb i v a f))
-  · apply B.all
-    intro n
-    apply B.all
-    intro v
-    exact (B.atIdx hb.snd.snd.fst measurable_const hb.snd.snd.snd.fst.eval).iff
-      (B.ex fun m => (B.prop (m < n)).and (B.same hb.snd.snd.snd.fst.eval measurable_const))
-  · apply B.all
-    intro v
-    exact (B.atIdx hb.snd.snd.fst measurable_const hb.snd.snd.snd.snd).iff
-      (B.ex fun n => (B.same hr.eval measurable_const).and
-        (B.same hb.snd.snd.snd.fst.eval measurable_const))
-
-def maps (r s : Table) (f : ℕ → ℕ) := ∀ i j, edge r i j → edge s (f i) (f j)
-
-theorem bMaps {r s : X → Table} {f : X → ℕ → ℕ}
-    (hr : Measurable r) (hs : Measurable s) (hf : Measurable f) :
-    B fun x => maps (r x) (s x) (f x) :=
-  B.all fun _ => B.all fun _ => (B.atIdx hr measurable_const measurable_const).imp
-    (B.atIdx hs hf.eval hf.eval)
-
-end
-
-/-! ## The coding spaces -/
-
-instance digit_polish : PolishSpace Digit := ⟨⟩
-instance table_polish : PolishSpace Table := ⟨⟩
-instance book_polish : PolishSpace Book := ⟨⟩
-instance point_polish : PolishSpace Point := ⟨⟩
-instance book_borel : BorelSpace Book := by
-  have : BorelSpace (Table × (ℕ → ℕ) × ℕ) := Prod.borelSpace
-  have : BorelSpace ((ℕ → ℕ) × Table × (ℕ → ℕ) × ℕ) := Prod.borelSpace
-  exact Prod.borelSpace
-
-/-! ## Projection and analytic predicates -/
-
-section
-
-variable {X : Type} [TopologicalSpace X]
-
-def A (p : X → Prop) := AnalyticSet {x | p x}
-
-variable {p q : X → Prop}
-
-theorem A.congr (h : A p) (e : ∀ x, p x ↔ q x) : A q :=
-  (show p = q from funext fun x => propext (e x)) ▸ h
-
-theorem A.or (h : A p) (k : A q) : A (fun x => p x ∨ q x) := by
-  let s : Bool → Set X := fun b => cond b {x | p x} {x | q x}
-  have hs : ∀ b, AnalyticSet (s b)
-    | true => h
-    | false => k
-  have he : {x | p x ∨ q x} = ⋃ b, s b := by ext; simp [s,or_comm]
-  unfold A
-  rw [he]
-  exact AnalyticSet.iUnion hs
-
-theorem A.and [T2Space X] (h : A p) (k : A q) : A (fun x => p x ∧ q x) := by
-  let s : Bool → Set X := fun b => cond b {x | p x} {x | q x}
-  have hs : ∀ b, AnalyticSet (s b)
-    | true => h
-    | false => k
-  have he : {x | p x ∧ q x} = ⋂ b, s b := by ext; simp [s,and_comm]
-  unfold A
-  rw [he]
-  exact AnalyticSet.iInter hs
-
-theorem A.project {Y : Type} [TopologicalSpace Y] {r : X → Y → Prop}
-    (h : A fun p : X × Y => r p.1 p.2) : A (fun x => ∃ y, r x y) := by
-  have he : {x | ∃ y, r x y} = Prod.fst '' {p : X × Y | r p.1 p.2} := by
-    ext
-    simp [Set.mem_image]
-  unfold A
-  rw [he]
-  exact AnalyticSet.image_of_continuous h continuous_fst
-
-variable [MeasurableSpace X] [PolishSpace X] [BorelSpace X]
-
-theorem B.toA (h : B p) : A p := MeasurableSet.analyticSet h
-
-theorem aBad {r : X → Table} (hr : Measurable r) :
-    A fun x => ¬ WellFounded (edge (r x)) := by
-  have h : A fun x => ∃ f : ℕ → ℕ, ∀ n, edge (r x) (f (n+1)) (f n) := by
-    apply A.project
-    apply B.toA
-    exact B.all fun n => B.atIdx (hr.comp measurable_fst) measurable_snd.eval measurable_snd.eval
-  apply h.congr
-  intro x
-  rw [wellFounded_iff_isEmpty_descending_chain, not_isEmpty_iff]
-  exact nonempty_subtype.symm
-
-theorem aFits {r s : X → Table} (hr : Measurable r) (hs : Measurable s) :
-    A fun x => fits (r x) (s x) := by
-  unfold fits
-  apply A.project
-  exact (bMaps (hr.comp measurable_fst) (hs.comp measurable_fst) measurable_snd).toA
-
-theorem aBig {r : X → Digit} {s : X → Table} (hr : Measurable r) (hs : Measurable s) :
-    A fun x => big (r x) (s x) := by
-  unfold big
-  refine (bLinear hs).neg.toA.or ((aBad hs).or ?_)
-  apply A.project
-  have : PolishSpace (X × Book) := ⟨⟩
-  have : BorelSpace (X × Book) := Prod.borelSpace
-  exact (bBook (hr.comp measurable_fst) measurable_snd).toA.and
-    (aFits measurable_snd.fst (hs.comp measurable_fst))
-
-end
-
-/-! ## One analytic equivalence relation -/
-
-theorem equivE : Equivalence E := by
-  refine ⟨fun p => ⟨rfl,.inl rfl⟩,?_,?_⟩
-  · rintro ⟨x,r⟩ ⟨y,s⟩ h
-    change x = y ∧ (r = s ∨ big x r ∧ big y s) at h
-    obtain ⟨rfl,h⟩ := h
-    exact ⟨rfl,h.imp Eq.symm And.symm⟩
-  · rintro ⟨x,r⟩ ⟨y,s⟩ ⟨z,t⟩ h k
-    change x = y ∧ (r = s ∨ big x r ∧ big y s) at h
-    change y = z ∧ (s = t ∨ big y s ∧ big z t) at k
-    obtain ⟨rfl,h⟩ := h
-    obtain ⟨rfl,k⟩ := k
-    exact ⟨rfl,by rcases h with rfl | h; exact k
-                  rcases k with rfl | k; exact .inr h
-                  exact .inr ⟨h.1,k.2⟩⟩
-
-theorem graphE : AnalyticSet {z : Point × Point | E z.1 z.2} := by
-  have : PolishSpace (Point × Point) := ⟨⟩
-  have : BorelSpace (Point × Point) := Prod.borelSpace
-  change A fun z : Point × Point => E z.1 z.2
-  exact (B.same measurable_fst.fst measurable_snd.fst).toA.and
-    ((B.same measurable_fst.snd measurable_snd.snd).toA.or
-      ((aBig measurable_fst.fst measurable_fst.snd).and
-        (aBig measurable_snd.fst measurable_snd.snd)))
-
-theorem transfer_wf {r s : Table} (h : fits r s) (hs : WellFounded (edge s)) :
-    WellFounded (edge r) := by
-  obtain ⟨f,hf⟩ := h
-  exact Subrelation.wf (q := edge r) (r := InvImage (edge s) f)
-    (fun {_ _} hij => hf _ _ hij) (InvImage.wf f hs)
-
-theorem big_old {x : Digit} (h : ¬ constructible x) (r : Table) :
-    ¬ big x r ↔ linear r ∧ WellFounded (edge r) := by
-  refine ⟨fun hn => ⟨by_contra fun k => hn (.inl k),
-    by_contra fun k => hn (.inr (.inl k))⟩, ?_⟩
-  rintro ⟨hl,hw⟩ (k|k|⟨b,hb,hf⟩)
-  · exact k hl
-  · exact k hw
-  · exact h ⟨b,hb,transfer_wf hf hw⟩
-
-/-! ## Comparison with the shortest well-founded record -/
-
-def WO := {r : Table | linear r ∧ WellFounded (edge r)}
-
-theorem ordered {r : Table} (hr : r ∈ WO) : IsWellOrder ℕ (edge r) := by
-  have : IsWellFounded ℕ (edge r) := ⟨hr.2⟩
-  have : Std.Trichotomous (edge r) := ⟨fun i j h k => by
-    rcases hr.1.2.2 i j with h'|h'|h'
-    · exact h'
-    · exact (h h').elim
-    · exact (k h').elim⟩
-  exact ⟨⟩
-
-theorem fits_refl (r : Table) : fits r r := ⟨id, fun _ _ => id⟩
-
-theorem fits_trans {r s u : Table} (h : fits r s) (k : fits s u) : fits r u := by
-  obtain ⟨f,hf⟩ := h
-  obtain ⟨g,hg⟩ := k
-  exact ⟨g ∘ f,fun i j h => hg _ _ (hf i j h)⟩
-
-theorem fits_le {r s : Table} [IsWellOrder ℕ (edge r)] [IsWellOrder ℕ (edge s)]
-    (h : Ordinal.type (edge r) ≤ Ordinal.type (edge s)) : fits r s := by
-  obtain ⟨e⟩ := Ordinal.type_le_iff.mp h
-  exact ⟨e.toRelEmbedding,fun _ _ h => e.toRelEmbedding.map_rel_iff.mpr h⟩
-
-def short (r s : Table) : Prop :=
-  ∃ f : ℕ → ℕ, maps r s f ∧ ∃ t, ∀ i, edge s (f i) t
-
-theorem short_of_no_fit {r s : Table} (hr : r ∈ WO) (hs : s ∈ WO) (h : ¬ fits s r) :
-    short r s := by
-  have := ordered hr
-  have := ordered hs
-  have hlt : Ordinal.type (edge r) < Ordinal.type (edge s) :=
-    lt_of_not_ge fun hle => h (fits_le hle)
-  obtain ⟨e⟩ := Ordinal.type_lt_iff.mp hlt
-  exact ⟨e.toRelEmbedding,fun _ _ hij => e.toRelEmbedding.map_rel_iff.mpr hij,e.top,e.lt_top⟩
-
-theorem short_excludes {r s : Table} (hs : WellFounded (edge s)) (h : short r s) :
-    ¬ fits s r := by
-  obtain ⟨f,hf,t,ht⟩ := h
-  rintro ⟨g,hg⟩
-  let D := {k | edge s (f (g k)) k}
-  obtain ⟨k,hk,hmin⟩ := hs.has_min D ⟨t,ht _⟩
-  exact hmin (f (g k)) (hf _ _ (hg _ _ hk)) hk
-
-theorem least_record {x : Digit} (h : constructible x) :
-    ∃ b, checks x b ∧ b.1 ∈ WO ∧ ∀ c, checks x c → WellFounded (edge c.1) → fits b.1 c.1 := by
-  let I := {b : Book // checks x b ∧ WellFounded (edge b.1)}
-  have hi (i : I) : i.val.1 ∈ WO := ⟨i.2.1.1,i.2.2⟩
-  let f : I → Ordinal := fun i => @Ordinal.type ℕ (edge i.val.1) (ordered (hi i))
-  obtain ⟨a,ha⟩ := h
-  obtain ⟨b,_,hm⟩ := (InvImage.wf f wellFounded_lt).has_min Set.univ ⟨⟨a,ha⟩, trivial⟩
-  refine ⟨b.val,b.2.1,hi b,fun c hc hw => ?_⟩
-  let d : I := ⟨c,hc,hw⟩
-  exact @fits_le b.val.1 c.1 (ordered (hi b)) (ordered (hi d))
-    (le_of_not_gt (hm d trivial))
-
-/-! ## All classes over a constructible real are Borel -/
-
-theorem aShort (s : Table) : A fun r => short r s := by
-  unfold short
-  apply A.project
-  apply B.toA
-  refine (bMaps measurable_fst measurable_const measurable_snd).and (B.ex fun t => ?_)
-  exact B.all fun i => B.atIdx measurable_const measurable_snd.eval measurable_const
-
-theorem big_borel {x : Digit} (h : constructible x) : MeasurableSet {r | big x r} := by
-  obtain ⟨b,hb,hwo,hmin⟩ := least_record h
-  apply AnalyticSet.measurableSet_of_compl
-  · exact aBig measurable_const measurable_id
-  · have hh := (bLinear (measurable_id (α := Table))).toA.and (aShort b.1)
-    apply hh.congr (q := fun r => ¬ big x r)
-    intro r
-    constructor
-    · rintro ⟨hl,hs⟩
-      have hw : WellFounded (edge r) := transfer_wf ⟨hs.choose,hs.choose_spec.1⟩ hwo.2
-      rintro (k|k|⟨c,hc,hf⟩)
-      · exact k hl
-      · exact k hw
-      · exact short_excludes hwo.2 hs (fits_trans (hmin c hc (transfer_wf hf hw)) hf)
-    · intro hn
-      have hr : r ∈ WO :=
-        (show linear r ∧ WellFounded (edge r) from
-          ⟨by_contra fun h => hn (.inl h),by_contra fun h => hn (.inr (.inl h))⟩)
-      exact ⟨hr.1,short_of_no_fit hr hwo (fun h => hn (.inr (.inr ⟨b,hb,h⟩)))⟩
-
-theorem old_classes {x : Digit} (h : constructible x) (s : Table) :
-    MeasurableSet (cls (x,s)) := by
-  have hh : B (fun q : Point => big x q.2) := (big_borel h).preimage measurable_snd
-  have he : B (fun q : Point => x = q.1 ∧ (s = q.2 ∨ big x s ∧ big x q.2)) :=
-    (B.same measurable_const measurable_fst).and ((B.same measurable_const measurable_snd).or
-      ((B.prop (big x s)).and hh))
-  apply he.congr (q := fun q => E (x,s) q)
-  rintro ⟨y,t⟩
-  simp only [E]
-  by_cases hxy : x = y <;> simp [hxy]
-
-/-! ## Nested finite data and the universal descending relation -/
-
-abbrev SeqN := ℕ → ℕ
-abbrev Word := List ℕ
-abbrev Node := Word × ℕ
-
-def plays (x : SeqN) (a : Word) := ∀ i < a.length, x i = a.getD i 0
-
-def longer (a b : Word) :=
-  a.length < b.length ∧ ∀ i < a.length, b.getD i 0 = a.getD i 0
-
-def down (F : SeqN → Table) (b a : Node) : Prop :=
-  longer a.1 b.1 ∧ ∀ x, plays x b.1 → edge (F x) b.2 a.2
-
-theorem chain_real {s : ℕ → Word} (h : ∀ n, longer (s n) (s (n+1))) :
-    ∃ x : SeqN, ∀ n, plays x (s n) := by
-  have hlen : StrictMono fun n => (s n).length :=
-    strictMono_nat_of_lt_succ fun n => (h n).1
-  have he (i m n : ℕ) (hi : i < (s m).length) (hmn : m ≤ n) :
-      (s n).getD i 0 = (s m).getD i 0 := by
-    induction n, hmn using Nat.le_induction with
-    | base => rfl
-    | succ n hn ih => exact ((h n).2 i (hi.trans_le (hlen.monotone hn))).trans ih
-  refine ⟨fun i => (s (i+1)).getD i 0, fun n i hi => ?_⟩
-  have hi' : i < (s (i+1)).length := (Nat.lt_succ_self i).trans_le (hlen.id_le _)
-  exact (he i _ (max n (i+1)) hi' (le_max_right _ _)).symm.trans
-    (he i _ _ hi (le_max_left _ _))
-
-theorem no_chain {X : Type} {r : X → X → Prop}
-    (h : ∀ f : ℕ → X, (∀ n, r (f (n+1)) (f n)) → False) :
-    WellFounded r :=
-  wellFounded_iff_isEmpty_descending_chain.mpr ⟨fun f => h f.val f.2⟩
-
-theorem down_wf {F : SeqN → Table} (h : ∀ x, F x ∈ WO) : WellFounded (down F) := by
-  apply no_chain
-  intro f hf
-  obtain ⟨x,hx⟩ := chain_real (s := fun n => (f n).1) fun n => (hf n).1
-  exact (wellFounded_iff_isEmpty_descending_chain.mp (h x).2).false
-    ⟨fun n => (f n).2,fun n => (hf n).2 x (hx _)⟩
-
-/-! ## Continuity makes each decrease visible after finitely many digits -/
-
-def word (x : SeqN) (n : ℕ) : Word := (List.range n).map x
-
-theorem word_len (x : SeqN) (n : ℕ) : (word x n).length = n := by simp [word]
-
-theorem plays_word (x : SeqN) (n : ℕ) : plays x (word x n) := by
-  intro i hi
-  rw [word_len] at hi
-  simp [word,List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_range hi]
-
-theorem realize_step {F : SeqN → Table} (hF : Continuous F) {x : SeqN} {a : Word}
-    (ha : plays x a) {i j : ℕ} (h : edge (F x) j i) :
-    ∃ b, plays x b ∧ down F (b,j) (a,i) := by
-  have cont : Continuous fun y => F y j i :=
-    (continuous_apply i).comp ((continuous_apply j).comp hF)
-  have ho : IsOpen {y | edge (F y) j i} :=
-    (isOpen_discrete ({true} : Set Bool)).preimage cont
-  obtain ⟨_,⟨z,n,rfl⟩,hx,hs⟩ :=
-    (PiNat.isTopologicalBasis_cylinders (fun _ => ℕ)).exists_subset_of_mem_open h ho
-  let k := max n (a.length+1)
-  have hk : a.length < k := (Nat.lt_succ_self _).trans_le (le_max_right _ _)
-  have he := plays_word x k
-  refine ⟨word x k,he,⟨by simpa only [word_len] using hk,?_⟩,?_⟩
-  · intro d hd
-    exact (he d (by rw [word_len]; exact hd.trans hk)).symm.trans (ha d hd)
-  · intro y hy
-    apply hs
-    rw [PiNat.mem_cylinder_iff] at hx ⊢
-    intro d hd
-    have hk' : d < (word x k).length := by rw [word_len]; exact hd.trans_le (le_max_left _ _)
-    exact (hy d hk').trans ((he d hk').symm.trans (hx d hd))
-
-/-! ## Extending the universal relation and diagonalizing -/
-
-def decodeN (i : ℕ) : Node := Denumerable.ofNat Node (i-1)
-def encodeN (v : Node) := Encodable.encode v + 1
-
-theorem decode_encodeN (v : Node) : decodeN (encodeN v) = v := by
-  simp only [decodeN,encodeN,Nat.add_sub_cancel,Denumerable.ofNat_encode]
-
-def lifted (F : SeqN → Table) (i j : ℕ) :=
-  i ≠ 0 ∧ (j = 0 ∨ down F (decodeN i) (decodeN j))
-
-theorem lifted_wf {F : SeqN → Table} (h : ∀ x, F x ∈ WO) : WellFounded (lifted F) := by
-  apply no_chain
-  intro f hf
-  exact (wellFounded_iff_isEmpty_descending_chain.mp (down_wf h)).false
-    ⟨fun n => decodeN (f (n+1)),fun n => ((hf (n+1)).2.resolve_left (hf n).1)⟩
-
-theorem table_cover {r : ℕ → ℕ → Prop} (hr : WellFounded r) :
-    ∃ s ∈ WO, ∀ i j, r i j → edge s i j := by
+    let m := n + i.val + 1
+    have e := incl n m (by unfold m; omega) _ (hy m) i
+    have g := incl (i.val+1) m (by unfold m; omega) _ (hy m)
+      ⟨i.val, lt_of_lt_of_le (Nat.lt_succ_self _) (len _)⟩
+    change y (i.val+1) i.val = _
+    rw [← e, g, show y (i.val+1) i.val = _ from hy (i.val+1)
+      ⟨i.val, lt_of_lt_of_le (Nat.lt_succ_self _) (len _)⟩]
+  exact (wellFounded_iff_isEmpty_descending_chain.mp (h x)).false
+    ⟨fun n => (f n).2,fun n => (hf n).2.2 x (hx _)⟩
+
+theorem uniform {F : Seq → Table} (hc : Continuous F) {x i j}
+    (h : edge (F x) i j) (k : ℕ) :
+    ∃ n > k, ∀ y : Seq, (∀ t : Fin n, y t = x t) → edge (F y) i j := by
+  by_contra! hn
+  choose y hy hg using fun n => hn (n+k+1) (by omega)
+  have ht : Filter.Tendsto y Filter.atTop (nhds x) := by
+    apply tendsto_pi_nhds.mpr
+    intro t
+    apply tendsto_const_nhds.congr'
+    filter_upwards [Filter.eventually_ge_atTop t] with n he
+    exact (hy n ⟨t,by omega⟩).symm
+  have H := tendsto_pi_nhds.mp (tendsto_pi_nhds.mp (hc.continuousAt.tendsto.comp ht) i) j
+  obtain ⟨n,he⟩ := (H.eventually (isOpen_discrete {F x i j} |>.mem_nhds (mem_singleton _))).exists
+  exact hg n ((show F (y n) i j = F x i j from he).trans h)
+
+def WO := {s : Table | linear s ∧ WellFounded (edge s)}
+
+theorem coded (r : ℕ → ℕ → Prop) [IsWellOrder ℕ r] :
+    ∃ s ∈ WO, edge s = r := by
   classical
-  have : IsWellFounded ℕ r := ⟨hr⟩
-  obtain ⟨u,hu,hw⟩ := IsWellFounded.exists_well_order_ge r
-  let s : Table := fun i j => decide (u i j)
-  have he : edge s = u := by ext i j; simp [edge,s]
-  refine ⟨s,?_,fun i j h => by rw [he]; exact hu i j h⟩
-  change linear s ∧ WellFounded (edge s)
+  let s : Table := fun i j => decide (r i j)
+  have he : edge s = r := by funext i j; simp [edge,s]
+  refine ⟨s,?_,he⟩
+  change linear s ∧ _
   unfold linear
   rw [he]
-  refine ⟨⟨fun i => irrefl_of u i,fun i j k a b => trans_of u a b,?_⟩,hw.wf⟩
-  intro i j
-  rcases trichotomous (r := u) i j with h|h|h
-  · exact .inr (.inl h)
-  · exact .inl h
-  · exact .inr (.inr h)
+  exact ⟨⟨fun i => irrefl_of r i,fun _ _ _ => trans_of r,
+    fun i j => by have := trichotomous_of r i j; tauto⟩,IsWellFounded.wf⟩
 
-theorem diagonal {F : SeqN → Table} (hf : Continuous F) (h : ∀ x, F x ∈ WO) :
-    ∃ r ∈ WO, r ∉ range F := by
-  obtain ⟨r,hr,he⟩ := table_cover (lifted_wf h)
-  refine ⟨r,hr,?_⟩
-  rintro ⟨x,rfl⟩
-  let D := {v : Node | plays x v.1 ∧ edge (F x) (encodeN v) v.2}
-  have h0 : ([],0) ∈ D :=
-    ⟨by simp [plays],he _ _ ⟨Nat.succ_ne_zero _,.inl rfl⟩⟩
-  obtain ⟨v,hv,hmin⟩ := (down_wf h).has_min D ⟨_,h0⟩
-  obtain ⟨a,ha,hd⟩ := realize_step hf hv.1 hv.2
-  let w := (a,encodeN v)
-  have hw : w ∈ D := by
-    refine ⟨ha,he _ _ ⟨Nat.succ_ne_zero _,.inr ?_⟩⟩
-    simpa only [w,decode_encodeN] using hd
-  exact hmin w hw hd
-
-/-! ## A non-Borel class over every new real -/
-
-theorem no_analytic_wo : ¬ AnalyticSet WO := by
-  intro h
-  rw [AnalyticSet] at h
-  rcases h with h|⟨F,hf,he⟩
-  · obtain ⟨r,hr,_⟩ := table_cover (wellFounded_lt (α := ℕ))
-    exact Set.notMem_empty r (h ▸ hr)
-  · have hall : ∀ x, F x ∈ WO := fun x => he ▸ (mem_range_self x)
-    obtain ⟨r,hr,hno⟩ := diagonal hf hall
-    exact hno (he.symm ▸ hr)
-
-def base : Table := fun _ _ => false
-
-theorem base_big (x : Digit) : big x base := by
-  refine Or.inl fun h => ?_
-  simpa [base,edge] using h.2.2 0 1
-
-theorem new_class {x : Digit} (h : ¬ constructible x) :
-    ¬ MeasurableSet (cls (x,base)) := by
+theorem noWO : ¬ MeasurableSet WO := by
+  classical
   intro hm
-  have hc : Measurable (fun r : Table => ((x,r) : Point)) :=
-    measurable_const.prodMk measurable_id
-  have he : (fun r : Table => ((x,r) : Point)) ⁻¹' (cls (x,base))ᶜ = WO := by
-    ext r
-    change (¬ E (x,base) (x,r)) ↔ _
-    rw [show E (x,base) (x,r) ↔ big x r by
-      constructor
-      · rintro ⟨_,hr|hr⟩
-        · change base = r at hr
-          subst r
-          exact base_big x
-        · exact hr.2
-      · exact fun a => ⟨rfl,.inr ⟨base_big x,a⟩⟩]
-    exact big_old h r
-  exact no_analytic_wo (he ▸ (hm.compl.preimage hc).analyticSet)
+  have : PolishSpace Table := by constructor
+  have ha := hm.analyticSet
+  rw [AnalyticSet] at ha
+  rcases ha with e | ⟨F,hc,hF⟩
+  · obtain ⟨s,hs,_⟩ := coded (· < ·)
+    rw [e] at hs
+    exact hs
+  have hw (x) : WellFounded (edge (F x)) :=
+    (show F x ∈ WO by rw [← hF]; exact mem_range_self x).2
+  let R : Option Node → Option Node → Prop
+    | some p, some q => branchRel F p q
+    | some _, none => True
+    | none, _ => False
+  have hR : WellFounded R := by
+    have H (p) : Acc R (some p) := by
+      induction p using (wfBranch hw).induction with
+      | h p ih =>
+        constructor
+        rintro (_|q) h
+        · exact False.elim h
+        exact ih q h
+    constructor
+    rintro (_|p)
+    · constructor
+      rintro (_|q) h
+      · exact False.elim h
+      exact H q
+    exact H p
+  have : Infinite Node := Infinite.of_injective
+    (fun n : ℕ => (⟨0,fun _ => 0⟩,n) : ℕ → Node) (fun _ _ e => congrArg Prod.snd e)
+  let e : Option Node ≃ ℕ := nonempty_equiv_of_countable.some
+  have : IsWellFounded ℕ (InvImage R e.symm) := ⟨InvImage.wf _ hR⟩
+  obtain ⟨r,hr,ho⟩ := IsWellFounded.exists_well_order_ge (InvImage R e.symm)
+  obtain ⟨s,hs,es⟩ := coded r
+  rw [← hF] at hs
+  obtain ⟨x,rfl⟩ := hs
+  have inc {p q} (h : R p q) : edge (F x) (e p) (e q) := by
+    rw [es]
+    apply hr
+    simpa [InvImage] using h
+  have bad (p : Node) (hp : agrees x p) : ¬ edge (F x) (e (some p)) p.2 := by
+    induction p using (wfBranch hw).induction with
+    | h p ih =>
+      intro h
+      obtain ⟨n,hn,ht⟩ := uniform hc h p.1.1
+      let q : Node := (⟨n,fun i => x i⟩,e (some p))
+      have rel : branchRel F q p :=
+        ⟨hn,fun y hy i => (hy ⟨i.val,i.isLt.trans hn⟩).trans (hp i),ht⟩
+      exact ih q rel (fun _ => rfl) (inc (p := some q) (q := some p) rel)
+  exact bad (⟨0,fun _ => 0⟩,e none) (fun i => Fin.elim0 i)
+    (inc (q := none) trivial)
+
+section
+variable {A : Type} [MeasurableSpace A] {P Q : A → Prop} {I : Type} [Countable I]
+
+abbrev M (P : A → Prop) := MeasurableSet {z | P z}
+
+theorem mand (h : M P) (g : M Q) : M (fun z => P z ∧ Q z) := h.inter g
+
+theorem mor (h : M P) (g : M Q) : M (fun z => P z ∨ Q z) := h.union g
+
+theorem mnot (h : M P) : M (fun z => ¬ P z) := h.compl
+
+theorem mimp (h : M P) (g : M Q) : M (fun z => P z → Q z) := by
+  simp only [imp_iff_not_or]
+  exact mor (mnot h) g
+
+theorem miff (h : M P) (g : M Q) : M (fun z => P z ↔ Q z) := by
+  simp only [iff_iff_implies_and_implies]
+  exact mand (mimp h g) (mimp g h)
+
+theorem mall {p : A → I → Prop} (h : ∀ i, M (fun z => p z i)) :
+    M (fun z => ∀ i, p z i) := by
+  unfold M
+  rw [ofPred_forall]
+  exact MeasurableSet.iInter h
+
+theorem mex {p : A → I → Prop} (h : ∀ i, M (fun z => p z i)) :
+    M (fun z => ∃ i, p z i) := by
+  unfold M
+  rw [ofPred_exists]
+  exact MeasurableSet.iUnion h
+
+theorem mc (p : Prop) : M (fun _ : A => p) := by
+  by_cases h : p <;> simp [M,h]
+
+theorem me {B : Type} [MeasurableSpace B] [MeasurableEq B] {f g : A → B}
+    (h : Measurable f) (k : Measurable g) : M (fun z => f z = g z) :=
+  measurableSet_eq_fun h k
+
+theorem medge {r : A → Table} {i j : A → ℕ} (hr : Measurable r)
+    (hi : Measurable i) (hj : Measurable j) : M (fun z => edge (r z) (i z) (j z)) := by
+  have e : (fun z => edge (r z) (i z) (j z)) =
+      (fun z => ∃ a b, i z = a ∧ j z = b ∧ r z a b = true) := by
+    funext z; simp [edge]
+  rw [e]
+  apply mex; intro a; apply mex; intro b
+  exact mand (me hi measurable_const) (mand (me hj measurable_const)
+    (me ((measurable_pi_apply b).comp ((measurable_pi_apply a).comp hr)) measurable_const))
+
+theorem ml {r : A → Table} (h : Measurable r) : M (fun z => linear (r z)) := by
+  unfold linear
+  repeat' first
+    | apply mand | apply mall; intro i | apply mnot | apply mimp | apply mor
+    | exact medge h measurable_const measurable_const | apply mc
+
+variable {b : A → Book}
+
+theorem mb (h : Measurable b) (i v) : M (fun z => before (b z) i v) :=
+  medge h.fst ((measurable_pi_apply v).comp h.snd.fst) measurable_const
+
+theorem mm (h : Measurable b) {i j : A → ℕ} (hi : Measurable i) (hj : Measurable j) :
+    M (fun z => elem (b z) (i z) (j z)) := medge h.snd.snd.fst hi hj
+
+theorem ms (h : Measurable b) (i a f) : M (fun z => sat (b z) i a f) := by
+  induction f generalizing a with
+  | eq => simp only [sat]; apply mc
+  | mem => simp only [sat]; exact mm h measurable_const measurable_const
+  | bot => simp only [sat]; apply mc
+  | imp _ _ u v => simp only [sat]; exact mimp (u a) (v a)
+  | ex _ u =>
+    simp only [sat]
+    apply mex; intro v
+    exact mand (mb h i v) (u _)
+
+theorem md (h : Measurable b) (i v a f) : M (fun z => defines (b z) i v a f) := by
+  unfold defines
+  apply mall; intro w
+  exact miff (mm h measurable_const measurable_const) (mand (mb h i w) (ms h i _ f))
+
+theorem mpres (h : Measurable b) (i v) : M (fun z => present (b z) i v) :=
+  mor (mb h i v) (me ((measurable_pi_apply v).comp h.snd.fst) measurable_const)
+
+theorem mcheck {x : A → Digit} (hx : Measurable x) (h : Measurable b) :
+    M (fun z => checks (x z) (b z)) := by
+  unfold checks
+  repeat' first
+    | exact ml h.fst | apply mand | apply mall; intro i | apply mex; intro i
+    | apply miff | apply mimp | apply ms h | apply mpres h | apply mb h
+    | apply mc | apply mm h <;> fun_prop | apply me <;> fun_prop
 
 end
 
-end OMA.S_mo_207538
+theorem desc (r : Table) : ¬ WellFounded (edge r) ↔
+    ∃ f : Seq, ∀ n, edge r (f (n+1)) (f n) := by
+  rw [wellFounded_iff_isEmpty_descending_chain,not_isEmpty_iff]
+  exact nonempty_subtype
 
-open OMA.S_mo_207538
+def test (x : Digit) (s : Table) (w : Book × Seq) :=
+  ¬ linear s ∨ (∀ n, edge s (w.2 (n+1)) (w.2 n)) ∨
+    checks x w.1 ∧ ∀ i j, edge w.1.1 i j → edge s (w.2 i) (w.2 j)
+
+theorem bigTest (x s) : big x s ↔ ∃ w, test x s w := by
+  rw [big,desc]
+  constructor
+  · rintro (h|⟨f,h⟩|⟨b,h,f,g⟩)
+    · exact ⟨default,.inl h⟩
+    · exact ⟨(default,f),.inr (.inl h)⟩
+    exact ⟨(b,f),.inr (.inr ⟨h,g⟩)⟩
+  rintro ⟨⟨b,f⟩,h|h|⟨h,g⟩⟩
+  · exact .inl h
+  · exact .inr (.inl ⟨f,h⟩)
+  exact .inr (.inr ⟨b,h,f,g⟩)
+
+theorem mt {A : Type} [MeasurableSpace A] {x : A → Digit} {s : A → Table}
+    {w : A → Book × Seq} (hx : Measurable x) (hs : Measurable s) (hw : Measurable w) :
+    M (fun z => test (x z) (s z) (w z)) := by
+  unfold test
+  refine mor (mnot (ml hs)) (mor ?_ (mand (mcheck hx hw.fst) ?_))
+  · apply mall; intro n
+    apply medge hs <;> fun_prop
+  apply mall; intro i; apply mall; intro j
+  apply mimp (medge hw.fst.fst measurable_const measurable_const)
+  apply medge hs <;> fun_prop
+
+theorem proj {A B : Type} [TopologicalSpace A] [TopologicalSpace B]
+    [MeasurableSpace A] [MeasurableSpace B] [PolishSpace (A × B)] [BorelSpace (A × B)]
+    (p : A → B → Prop) (h : M (fun z : A × B => p z.1 z.2)) :
+    AnalyticSet {z | ∃ w, p z w} := by
+  convert h.analyticSet.image_of_continuous continuous_fst using 1
+  ext
+  simp [Set.mem_image]
+
+abbrev W := (Book × Seq) × (Book × Seq)
+
+set_option synthInstance.maxSize 8192 in
+theorem analyticE : AnalyticSet {z : Point × Point | E z.1 z.2} := by
+  have : PolishSpace ((Point × Point) × W) := by unfold W; constructor
+  let p := fun (z : Point × Point) (w : W) => z.1.1 = z.2.1 ∧
+    (z.1.2 = z.2.2 ∨ test z.1.1 z.1.2 w.1 ∧ test z.2.1 z.2.2 w.2)
+  have e : {z : Point × Point | E z.1 z.2} = {z | ∃ w, p z w} := by
+    ext z
+    simp only [mem_ofPred_eq,E,bigTest,p,W,Prod.exists]
+    aesop
+  rw [e]
+  apply proj p
+  unfold p
+  apply mand
+  · apply me <;> fun_prop
+  apply mor
+  · apply me <;> fun_prop
+  apply mand <;> apply mt <;> fun_prop
+
+theorem wo {r : Table} (l : linear r) (w : WellFounded (edge r)) :
+    IsWellOrder ℕ (edge r) where
+  trichotomous := by
+    intro a b h k
+    exact (l.2.2 a b).resolve_right (not_or.mpr ⟨h,k⟩)
+  wf := w
+
+theorem pull {r s : Table} (w : WellFounded (edge s)) (h : fits r s) :
+    WellFounded (edge r) := by
+  obtain ⟨f,hf⟩ := h
+  exact Subrelation.wf (fun {i j} => hf i j) (InvImage.wf f w)
+
+def small (r s : Table) := linear r ∧ ∃ f : Seq, (∀ i j, edge r i j → edge s (f i) (f j))
+  ∧ ∃ k, ∀ i, edge s (f i) k
+
+theorem compareWO {r s : Table} (l : linear r) (w : WellFounded (edge r))
+    (l' : linear s) (w' : WellFounded (edge s)) (h : ¬ fits s r) : small r s := by
+  have := wo l w
+  have := wo l' w'
+  have e : Ordinal.type (edge r) < Ordinal.type (edge s) := by
+    by_contra! hn
+    obtain ⟨f⟩ := Ordinal.type_le_iff'.mp hn
+    exact h ⟨f,fun _ _ => f.map_rel_iff.mpr⟩
+  obtain ⟨f⟩ := Ordinal.type_lt_iff.mp e
+  exact ⟨l,f,fun _ _ => f.map_rel_iff.mpr,f.top,f.lt_top⟩
+
+theorem leastBook {x} (h : constructible x) :
+    ∃ b, checks x b ∧ WellFounded (edge b.1) ∧
+      ∀ c, checks x c → WellFounded (edge c.1) → fits b.1 c.1 := by
+  let B := {b : Book // checks x b ∧ WellFounded (edge b.1)}
+  let ord (b : B) := @Ordinal.type ℕ (edge b.val.1) (wo b.property.1.1 b.property.2)
+  obtain ⟨b,hb⟩ := h
+  obtain ⟨_,⟨a,rfl⟩,hm⟩ := Ordinal.lt_wf.has_min (range ord) ⟨_,⟨b,hb⟩,rfl⟩
+  refine ⟨a.val,a.property.1,a.property.2,fun c hc wc => ?_⟩
+  have := wo a.property.1.1 a.property.2
+  have := wo hc.1 wc
+  have e : ord a ≤ ord ⟨c,hc,wc⟩ := le_of_not_gt (hm _ ⟨⟨c,hc,wc⟩,rfl⟩)
+  obtain ⟨f⟩ := Ordinal.type_le_iff'.mp e
+  exact ⟨f,fun _ _ => f.map_rel_iff.mpr⟩
+
+theorem complement {x} (h : constructible x) :
+    ∃ s, ∀ r, ¬ big x r ↔ small r s := by
+  obtain ⟨b,hb,wb,hm⟩ := leastBook h
+  refine ⟨b.1,fun r => ?_⟩
+  constructor
+  · intro hn
+    unfold big at hn
+    push Not at hn
+    exact compareWO hn.1 hn.2.1 hb.1 wb (hn.2.2 b hb)
+  rintro ⟨l,f,hf,k,hk⟩
+  have wr := pull wb (r := r) ⟨f,hf⟩
+  rintro (g|g|⟨c,hc,u⟩)
+  · exact g l
+  · exact g wr
+  obtain ⟨d,hd⟩ := hm c hc (pull wr u)
+  obtain ⟨g,hg⟩ := u
+  have e (i) : ¬ edge b.1 (f (g (d i))) i := by
+    induction i using wb.induction with
+    | h i ih => exact fun a => ih _ a (hf _ _ (hg _ _ (hd _ _ a)))
+  exact e k (hk _)
+
+set_option synthInstance.maxSize 4096 in
+theorem mbig {x} (h : constructible x) : M (big x) := by
+  have : PolishSpace (Table × (Book × Seq)) := by constructor
+  have : PolishSpace (Table × Seq) := by constructor
+  apply AnalyticSet.measurableSet_of_compl
+  · have e : {r | big x r} = {r | ∃ w, test x r w} := Set.ext fun r => bigTest x r
+    rw [e]
+    exact proj (test x) (mt measurable_const measurable_fst measurable_snd)
+  obtain ⟨s,hs⟩ := complement h
+  let p := fun (r : Table) (f : Seq) => linear r ∧
+    (∀ i j, edge r i j → edge s (f i) (f j)) ∧ ∃ k, ∀ i, edge s (f i) k
+  have e : {r | big x r}ᶜ = {r | ∃ f, p r f} := by
+    ext r
+    change ¬ big x r ↔ _
+    simp only [hs,small,mem_ofPred_eq,p,← exists_and_left]
+  rw [e]
+  apply proj p
+  unfold p
+  refine mand (ml measurable_fst) (mand ?_ ?_)
+  · apply mall; intro i; apply mall; intro j
+    apply mimp (medge measurable_fst measurable_const measurable_const)
+    apply medge measurable_const <;> fun_prop
+  apply mex; intro k; apply mall; intro i
+  apply medge measurable_const <;> fun_prop
+
+theorem good {x} (h : constructible x) (s : Table) : MeasurableSet (cls (x,s)) := by
+  have e : cls (x,s) = {q : Point | x = q.1 ∧ (s = q.2 ∨ big x s ∧ big x q.2)} := by
+    ext ⟨y,t⟩
+    simp [cls,E]
+    grind
+  rw [e]
+  exact mand (me measurable_const measurable_fst)
+    (mor (me measurable_const measurable_snd) (mand (mc _) (measurable_snd (mbig h))))
+
+theorem bad {x} (h : ¬ constructible x) :
+    ¬ MeasurableSet (cls (x,fun _ _ => false)) := by
+  let t : Table := fun _ _ => false
+  have ht : big x t := by
+    left
+    intro l
+    simpa [t,edge] using l.2.2 0 1
+  have e : WO = (fun s : Table => (x,s)) ⁻¹' (cls (x,t))ᶜ := by
+    ext s
+    change linear s ∧ WellFounded (edge s) ↔ ¬ E (x,t) (x,s)
+    have g : E (x,t) (x,s) ↔ big x s := by
+      simp only [E,ht,true_and]
+      exact ⟨fun u => u.elim (fun a => a ▸ ht) id,Or.inr⟩
+    rw [g,big]
+    push Not
+    exact ⟨fun ⟨l,w⟩ => ⟨l,w,fun b hb f => h ⟨b,hb,pull w f⟩⟩,fun a => ⟨a.1,a.2.1⟩⟩
+  intro hm
+  apply noWO
+  rw [e]
+  exact (measurable_const.prodMk measurable_id) hm.compl
+
+theorem equivE : Equivalence E := by
+  constructor
+  · exact fun _ => ⟨rfl,.inl rfl⟩
+  · rintro ⟨x,s⟩ ⟨y,t⟩
+    simp only [E]
+    grind
+  · rintro ⟨x,s⟩ ⟨y,t⟩ ⟨z,u⟩
+    simp only [E]
+    grind
+
+end OMA_Helpers
+
+open OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_207538.main := by
-  refine ⟨equivE, graphE, fun x => ⟨old_classes,new_class⟩,?_,?_⟩
-  · intro h x
-    by_contra hn
-    exact new_class hn (h (x,base))
-  · exact fun h p => old_classes (h p.1) p.2
+  refine ⟨equivE,analyticE,fun x => ⟨good,bad⟩,?_,?_⟩
+  · exact fun h x => Classical.byContradiction fun hn => bad hn (h _)
+  · rintro h ⟨x,s⟩
+    exact good (h x) s
