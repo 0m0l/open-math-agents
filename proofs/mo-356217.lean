@@ -1,127 +1,82 @@
 import OMAStatements.S_mo_356217
-import Mathlib
 
-open OMA.S_mo_356217
+open OMA.S_mo_356217 Set
 
 theorem OMA.solution : type_of% @OMA.S_mo_356217.main := by
+  have extend {S : Set ℝ} (hne : S.Nonempty) (hb : BddAbove S)
+      {f : ℝ → ℝ} (hf : Continuous f) {a : ℝ}
+      (h : ∀ x ∈ S, f x ≤ a) : f (sSup S) ≤ a := by
+    apply (isClosed_le hf continuous_const).closure_subset_iff.mpr h
+    exact csSup_mem_closure hne hb
+  have selfPair (r : ℕ) : delPezzoPair (antiCan r) (antiCan r) = 9 - (r : ℤ) := by
+    simp [delPezzoPair, antiCan]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro n Ln t s hn
-    have heq : blowupPair n Ln t s = Ln - t * s ^ (n - 1) := by
+  · intro n L t s hn
+    have h : blowupPair n L t s = L - t * s ^ (n - 1) := by
       unfold blowupPair
-      rw [mul_assoc, show (-s) ^ (n - 1) * (-1 : ℝ) ^ (n - 1) = ((-s) * (-1)) ^ (n - 1) from (mul_pow _ _ _).symm]
-      simp [sub_eq_add_neg]
-    exact ⟨heq, by rw [heq]; constructor <;> intro h <;> linarith⟩
-  · intro n Ln B A hn hLn hBne hAne hBnn hAnn hBbd hle
-    have hstep1 : ∀ s ∈ A, sSup B * s ^ (n - 1) ≤ Ln := by
-      intro s hs
-      have hspow : 0 ≤ s ^ (n - 1) := pow_nonneg (hAnn s hs) _
-      by_cases hsz : s ^ (n - 1) = 0
-      · rw [hsz, mul_zero]; exact le_of_lt hLn
-      · have hpos : 0 < s ^ (n - 1) := lt_of_le_of_ne hspow (Ne.symm hsz)
-        have hsup : sSup B ≤ Ln / s ^ (n - 1) := by
-          refine csSup_le hBne fun t ht => ?_
-          exact (le_div_iff₀ hpos).mpr (hle t ht s hs)
-        exact (le_div_iff₀ hpos).mp hsup
-    have hsig_nn : 0 ≤ sSup B := by
-      obtain ⟨t, ht⟩ := hBne
-      exact le_trans (hBnn t ht) (le_csSup hBbd ht)
-    have hmain : sSup B * (sSup A) ^ (n - 1) ≤ Ln := by
-      by_cases hA_bd : BddAbove A
-      · by_cases hsz : sSup B = 0
-        · rw [hsz, zero_mul]; exact le_of_lt hLn
-        · have hpos : 0 < sSup B := lt_of_le_of_ne hsig_nn (Ne.symm hsz)
-          have hpow_le : ∀ s ∈ A, s ^ (n - 1) ≤ Ln / sSup B := fun s hs => by
-            have := hstep1 s hs
-            exact (le_div_iff₀' hpos).mpr this
-          have hAsup_le : (sSup A) ^ (n - 1) ≤ Ln / sSup B := by
-            by_cases hn1 : n = 1
-            · subst hn1; simp only [Nat.sub_self, pow_zero]
-              obtain ⟨s, hs⟩ := hAne
-              simpa using hpow_le s hs
-            · have hpos_exp : 0 < n - 1 := by omega
-              have hroot_le : ∀ s ∈ A, s ≤ (Ln / sSup B) ^ ((n - 1 : ℕ) : ℝ)⁻¹ := by
-                intro s hs
-                have hrhs_nn : 0 ≤ Ln / sSup B := le_trans (pow_nonneg (hAnn s hs) _) (hpow_le s hs)
-                have h1 := Real.rpow_le_rpow (pow_nonneg (hAnn s hs) _) (hpow_le s hs)
-                  (inv_nonneg.mpr (Nat.cast_nonneg (α := ℝ) (n - 1)))
-                rw [← Real.rpow_natCast s (n - 1), ← Real.rpow_mul (hAnn s hs),
-                  mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hpos_exp.ne'), Real.rpow_one] at h1
-                exact h1
-              have hAsup_nn : 0 ≤ sSup A := by
-                obtain ⟨s, hs⟩ := hAne
-                exact le_trans (hAnn s hs) (le_csSup hA_bd hs)
-              have hsub := csSup_le hAne hroot_le
-              have hrhs_nn : 0 ≤ Ln / sSup B := div_nonneg (le_of_lt hLn) hsig_nn
-              have h2 := Real.rpow_le_rpow hAsup_nn hsub (Nat.cast_nonneg (α := ℝ) (n - 1))
-              rw [← Real.rpow_mul hrhs_nn, inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hpos_exp.ne'),
-                Real.rpow_one, Real.rpow_natCast] at h2
-              exact h2
-          exact (le_div_iff₀' hpos).mp hAsup_le
-      · rw [Real.sSup_of_not_bddAbove hA_bd]
-        by_cases hn1 : n = 1
-        · subst hn1; simp only [Nat.sub_self, pow_zero, mul_one]
-          obtain ⟨s, hs⟩ := hAne
-          simpa using hstep1 s hs
-        · simp [zero_pow (by omega : n - 1 ≠ 0), le_of_lt hLn]
-    refine ⟨hmain, fun hsub hAbd => ?_⟩
-    have hAle : sSup A ≤ sSup B := csSup_le_csSup hBbd hAne hsub
-    have hAsup_nn : 0 ≤ sSup A := by
-      obtain ⟨s, hs⟩ := hAne; exact le_trans (hAnn s hs) (le_csSup hAbd hs)
-    calc (sSup A) ^ n = sSup A * (sSup A) ^ (n - 1) := by
-          rw [← pow_succ', show n - 1 + 1 = n by omega]
-      _ ≤ sSup B * (sSup A) ^ (n - 1) := mul_le_mul_of_nonneg_right hAle (pow_nonneg hAsup_nn _)
-      _ ≤ Ln := hmain
-  · intro X _ n Ln sig eps hn hsignn hepsnn hle hsig_bd heps_bd hprod
-    have heps_inf_nn : 0 ≤ sInf (Set.range eps) :=
-      le_csInf (Set.range_nonempty eps) fun _ ⟨x, hx⟩ => hx ▸ hepsnn x
-    have hprod_inf : ∀ x : X, sig x * (sInf (Set.range eps)) ^ (n - 1) ≤ Ln := fun x => by
-      have he : sInf (Set.range eps) ≤ eps x := csInf_le heps_bd ⟨x, rfl⟩
-      calc sig x * (sInf (Set.range eps)) ^ (n - 1)
-          ≤ sig x * (eps x) ^ (n - 1) :=
-            mul_le_mul_of_nonneg_left (pow_le_pow_left₀ heps_inf_nn he _) (hsignn x)
-        _ ≤ Ln := hprod x
-    have hglobal : sSup (Set.range sig) * (sInf (Set.range eps)) ^ (n - 1) ≤ Ln := by
-      by_cases hz : (sInf (Set.range eps)) ^ (n - 1) = 0
-      · rw [hz, mul_zero]
-        obtain ⟨x⟩ := ‹Nonempty X›
-        exact le_trans (mul_nonneg (hsignn x) (pow_nonneg (hepsnn x) _)) (hprod x)
-      · have hpos : 0 < (sInf (Set.range eps)) ^ (n - 1) :=
-          lt_of_le_of_ne (pow_nonneg heps_inf_nn _) (Ne.symm hz)
-        exact (le_div_iff₀ hpos).mp (csSup_le (Set.range_nonempty sig) fun _ ⟨x, hx⟩ => by
-          rw [← hx]; exact (le_div_iff₀ hpos).mpr (hprod_inf x))
-    have heps_le_sig : sInf (Set.range eps) ≤ sSup (Set.range sig) := by
-      obtain ⟨x⟩ := ‹Nonempty X›
-      calc sInf (Set.range eps) ≤ eps x := csInf_le heps_bd ⟨x, rfl⟩
-        _ ≤ sig x := hle x
-        _ ≤ sSup (Set.range sig) := le_csSup hsig_bd ⟨x, rfl⟩
-    refine ⟨hglobal, ?_, fun c hc hcle => ?_⟩
-    · calc (sInf (Set.range eps)) ^ n
-          = sInf (Set.range eps) * (sInf (Set.range eps)) ^ (n - 1) := by
-            rw [← pow_succ', show n - 1 + 1 = n by omega]
-        _ ≤ sSup (Set.range sig) * (sInf (Set.range eps)) ^ (n - 1) :=
-            mul_le_mul_of_nonneg_right heps_le_sig (pow_nonneg heps_inf_nn _)
-        _ ≤ Ln := hglobal
-    · have hsig_nn : 0 ≤ sSup (Set.range sig) := by
-        obtain ⟨x⟩ := ‹Nonempty X›; exact le_trans (hsignn x) (le_csSup hsig_bd ⟨x, rfl⟩)
-      have hcpos : 0 < c ^ (n - 1) := pow_pos hc _
-      have hmul : sSup (Set.range sig) * c ^ (n - 1) ≤ Ln :=
-        le_trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (le_of_lt hc) hcle _) hsig_nn) hglobal
-      exact (le_div_iff₀ hcpos).mpr hmul
-  · intro n _; simp
+      rw [mul_assoc, ← mul_pow]
+      ring
+    exact ⟨h, by rw [h, sub_nonneg]⟩
+  · intro n L B A hn hL hB hA hBn hAn hb hp
+    have bound (ha : BddAbove A) : sSup B * sSup A ^ (n - 1) ≤ L := by
+      apply extend hB hb (continuous_id.mul continuous_const)
+      intro t ht
+      exact extend hA ha (continuous_const.mul (continuous_id.pow _)) (hp t ht)
+    refine ⟨?_, ?_⟩
+    · by_cases ha : BddAbove A
+      · exact bound ha
+      · rw [Real.sSup_of_not_bddAbove ha]
+        cases hk : n - 1 with
+        | zero =>
+          obtain ⟨s, hs⟩ := hA
+          simpa [hk] using (csSup_le hB fun t ht => by simpa [hk] using hp t ht s hs)
+        | succ k => simp [hL.le]
+    · intro hsub ha
+      have hs : sSup A ≤ sSup B := csSup_le hA fun s hs => le_csSup hb (hsub hs)
+      have hz : 0 ≤ sSup A := by
+        obtain ⟨s, hs⟩ := hA
+        exact (hAn s hs).trans (le_csSup ha hs)
+      calc
+        sSup A ^ n = sSup A * sSup A ^ (n - 1) := by
+          conv_lhs => rw [show n = (n - 1) + 1 by omega, pow_succ']
+        _ ≤ _ := (mul_le_mul_of_nonneg_right hs (pow_nonneg hz _)).trans (bound ha)
+  · intro X inst n L sig eps hn hsig heps hes hb ha hp
+    have hz : 0 ≤ sInf (range eps) := le_csInf (range_nonempty _) (by
+      rintro _ ⟨x, rfl⟩
+      exact heps x)
+    have he (x : X) : sInf (range eps) ≤ eps x := csInf_le ha (mem_range_self x)
+    have hs (x : X) : sig x ≤ sSup (range sig) := le_csSup hb (mem_range_self x)
+    have hm : sSup (range sig) * sInf (range eps) ^ (n - 1) ≤ L := by
+      apply extend (range_nonempty _) hb (continuous_id.mul continuous_const)
+      rintro _ ⟨x, rfl⟩
+      exact (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hz (he x) _) (hsig x)).trans (hp x)
+    obtain ⟨x⟩ := inst
+    have hle := (he x).trans ((hes x).trans (hs x))
+    refine ⟨hm, ?_, ?_⟩
+    · calc
+        sInf (range eps) ^ n = sInf (range eps) * sInf (range eps) ^ (n - 1) := by
+          conv_lhs => rw [show n = (n - 1) + 1 by omega, pow_succ']
+        _ ≤ _ := (mul_le_mul_of_nonneg_right hle (pow_nonneg hz _)).trans hm
+    · intro c hc hce
+      apply (le_div_iff₀ (pow_pos hc _)).mpr
+      exact (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hc.le hce _)
+        ((hsig x).trans (hs x))).trans hm
+  · intros
+    simp
   · intro r
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · simp [delPezzoPair, antiCan]
-    · intro hr; simp [delPezzoPair, antiCan]; omega
-    · intro i; simp [delPezzoPair, antiCan, excDiv]
-    · intro i; simp [delPezzoPair, antiCan]
+    refine ⟨selfPair r, ?_, ?_, ?_, ?_⟩
+    · intro hr
+      rw [selfPair]
+      omega
+    · intro i
+      simpa [delPezzoPair, antiCan, excDiv, mul_ite]
+    · intro i
+      norm_num [delPezzoPair, antiCan, mul_ite]
     · intro i j hij
-      simp only [delPezzoPair, antiCan, mul_one, mul_ite, mul_neg, mul_zero]
-      have hsum : ∑ k : Fin r, (if k = i ∨ k = j then (1 : ℤ) else 0) = 2 := by
-        have : (Finset.univ.filter fun k : Fin r => k = i ∨ k = j) = {i, j} := by
-          ext k; simp
-        rw [Finset.sum_boole, this, Finset.card_pair hij]; norm_num
-      have hneg' : ∑ k : Fin r, (if k = i ∨ k = j then -(-1 : ℤ) else 0) = 2 := by
-        simpa using hsum
-      rw [hneg']; norm_num
-  · refine ⟨by simp [delPezzoPair, antiCan], by simp [delPezzoPair, antiCan],
-      fun s h1 h2 => by linarith⟩
+      have h (k : Fin r) : (if k = i ∨ k = j then (-1 : ℤ) else 0) =
+          (if k = i then -1 else 0) + (if k = j then -1 else 0) := by
+        by_cases hi : k = i <;> by_cases hj : k = j <;> simp_all
+      norm_num [delPezzoPair, antiCan, h, mul_add, mul_ite, Finset.sum_add_distrib]
+  · refine ⟨by norm_num [selfPair], by norm_num [selfPair], ?_⟩
+    intro s h₁ h₂
+    exact le_antisymm (by simpa using h₂) h₁
