@@ -1,68 +1,63 @@
 import OMAStatements.S_mo_93626
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
+import Mathlib
 
 open OMA.S_mo_93626
 
 theorem OMA.solution : type_of% @OMA.S_mo_93626.main := by
   intro F _ D hD
-  have h1 : D 1 = 0 := by
+  have one : D 1 = 0 := by
     have h := hD 1 1
-    rw [one_mul, mul_one, one_mul] at h
-    linear_combination -h
-  have ric (a b f : F) (hf : f ≠ 0) :
-      miura D a b = miura D (a + f) (b - f) ↔
-        D f⁻¹ = (b - a) * f⁻¹ - 1 := by
-    have h := hD f f⁻¹
-    rw [mul_inv_cancel₀ hf, h1] at h
-    have hp : D f + f^2 * D f⁻¹ = 0 := by
-      have hi := mul_inv_cancel₀ hf
-      linear_combination -f * h - D f * hi
-    simp only [miura, Prod.mk.injEq, neg_inj, map_sub]
+    simp at h
+    exact h
+  have shift (a b u : F) (hu : u ≠ 0) :
+      miura D a b = miura D (a + u⁻¹) (b - u⁻¹) ↔
+        D u = (b - a) * u - 1 := by
+    have hi := mul_inv_cancel₀ hu
+    have h := hD u u⁻¹
+    rw [hi, one] at h
+    have hd : D u⁻¹ = -(D u * (u⁻¹)^2) := by
+      linear_combination -u⁻¹ * h - D u⁻¹ * hi
+    simp only [miura, Prod.mk.injEq, neg_inj, map_sub, hd]
     constructor
-    · rintro ⟨_, he⟩
-      apply mul_left_cancel₀ (pow_ne_zero 2 hf)
-      have hi := mul_inv_cancel₀ hf
-      linear_combination hp + he - (b - a) * f * hi
-    · intro he
-      constructor
-      · ring
-      · have hi := mul_inv_cancel₀ hf
-        linear_combination f^2 * he - hp + (b - a) * f * hi
+    · rintro ⟨_, e⟩
+      apply mul_right_cancel₀ (pow_ne_zero 2 (inv_ne_zero hu))
+      linear_combination e - (b - a) * u⁻¹ * hi
+    · intro e
+      refine ⟨by ring, ?_⟩
+      linear_combination (u⁻¹)^2 * e + (b - a) * u⁻¹ * hi
   constructor
   · intro a b c d
     constructor
     · intro h
-      have hs := congrArg Prod.fst h
-      simp only [miura, neg_inj] at hs
+      have s : a + b = c + d := neg_injective (congrArg Prod.fst h)
       by_cases hc : c = a
-      · exact Or.inl ⟨hc, by linear_combination -hs - hc⟩
-      have hf := sub_ne_zero.mpr hc
-      have hd : d = b - (c - a) := by linear_combination -hs
-      refine Or.inr ⟨(c - a)⁻¹, inv_ne_zero hf, (ric a b _ hf).mp ?_, ?_, ?_⟩
-      · rw [show a + (c - a) = c by ring, ← hd]
-        exact h
-      · rw [inv_inv]; ring
-      · rwa [inv_inv]
-    · rintro (⟨rfl, rfl⟩ | ⟨u, hu, he, rfl, rfl⟩)
+      · exact Or.inl ⟨hc, by rw [hc] at s; exact (add_left_cancel s).symm⟩
+      have hu := inv_ne_zero (sub_ne_zero.mpr hc)
+      have ec : c = a + ((c - a)⁻¹)⁻¹ := by rw [inv_inv]; ring
+      have ed : d = b - ((c - a)⁻¹)⁻¹ := by rw [inv_inv]; linear_combination -s
+      refine Or.inr ⟨_, hu, (shift a b _ hu).mp ?_, ec, ed⟩
+      rw [← ec, ← ed]
+      exact h
+    · rintro (⟨rfl, rfl⟩ | ⟨u, hu, e, rfl, rfl⟩)
       · rfl
-      · apply (ric a b _ (inv_ne_zero hu)).mpr
-        rwa [inv_inv]
-  · intro t ht hdt a b c d _ hb _ hd
-    simp only [miura, Prod.mk.injEq, neg_inj, hD b t, hD d t, hb, hd, hdt]
+      · exact (shift a b u hu).mpr e
+  · intro t ht dt a b c d _ hb _ hd
+    simp only [miura, Prod.mk.injEq, neg_inj, hD b t, hD d t, hb, hd, dt]
     constructor
-    · rintro ⟨hs, hp⟩
+    · rintro ⟨e, f⟩
       have s : a + b = c + d := by
         apply mul_right_cancel₀ ht
-        simpa only [add_mul] using hs
-      have p : a*b + b = c*d + d := by
+        simpa only [add_mul] using e
+      have p : (c - a) * (c - b + 1) = 0 := by
         apply mul_right_cancel₀ (pow_ne_zero 2 ht)
-        linear_combination hp
-      have h : (d - b) * (d - (a + 1)) = 0 := by
-        linear_combination p - d * s
-      rcases mul_eq_zero.mp h with h | h
+        linear_combination f - (c + 1) * t^2 * s
+      rcases mul_eq_zero.mp p with h | h
       · left
-        exact ⟨by linear_combination -s - h, sub_eq_zero.mp h⟩
+        constructor
+        · exact sub_eq_zero.mp h
+        · linear_combination -s - h
       · right
-        exact ⟨by linear_combination -s - h, sub_eq_zero.mp h⟩
+        constructor
+        · linear_combination h
+        · linear_combination -s - h
     · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> constructor <;> ring
