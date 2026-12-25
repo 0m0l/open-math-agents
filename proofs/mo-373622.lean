@@ -1,72 +1,62 @@
 import OMAStatements.S_mo_373622
+import Mathlib
 
-open OMA.S_mo_373622 MvPolynomial
+namespace OMA_H_S
 
-private theorem recoverFraction {R : Type} [CommRing R] [IsDomain R] [UniqueFactorizationMonoid R]
-    (x y : R) (h : IsRelPrime x y) (hx : x ≠ 0) (q : FractionRing R)
-    (hq : inLocAway x q) (hq' : inLocAway y q) :
-    ∃ r : R, algebraMap R (FractionRing R) r = q := by
-  obtain ⟨a, m, ha⟩ := hq
-  obtain ⟨b, k, hb⟩ := hq'
-  let F := algebraMap R (FractionRing R)
-  have hinj := IsFractionRing.injective R (FractionRing R)
-  have eq : a * y ^ k = b * x ^ m := by
-    apply hinj
-    simp only [map_mul]
-    rw [← ha, ← hb]
-    ring
-  have hdiv : x ^ m ∣ a := by
-    apply h.pow.dvd_of_dvd_mul_right
-    rw [eq]
-    exact dvd_mul_left _ _
-  obtain ⟨r, hr⟩ := hdiv
+open MvPolynomial OMA.S_mo_373622
+
+theorem hartogs {R : Type} [CommRing R] [IsDomain R] [UniqueFactorizationMonoid R] (x y : R)
+    (h : IsRelPrime x y) (hx : x ≠ 0) (q : FractionRing R)
+    (h1 : inLocAway x q) (h2 : inLocAway y q) : ∃ r : R, algebraMap R (FractionRing R) r = q := by
+  obtain ⟨a, m, ha⟩ := h1
+  obtain ⟨b, k, hb⟩ := h2
+  have inj := IsFractionRing.injective R (FractionRing R)
+  have e : a * y ^ k = b * x ^ m := by
+    apply inj
+    rw [map_mul, map_mul, ← ha, ← hb]; ring
+  have hrel : IsRelPrime (x ^ m) (y ^ k) := h.pow
+  have hd : x ^ m ∣ a := by
+    apply hrel.dvd_of_dvd_mul_right
+    exact ⟨b, by rw [e]; ring⟩
+  obtain ⟨r, hr⟩ := hd
   refine ⟨r, ?_⟩
-  have hne : F (x ^ m) ≠ 0 := by
-    exact fun hz => pow_ne_zero m hx (hinj (hz.trans F.map_zero.symm))
+  have hne : algebraMap R (FractionRing R) (x ^ m) ≠ 0 := by
+    rw [Ne, map_eq_zero_iff _ inj]; exact pow_ne_zero _ hx
   apply mul_right_cancel₀ hne
-  change F r * F (x ^ m) = q * F (x ^ m)
   rw [ha, hr, map_mul, mul_comm]
 
+end OMA_H_S
+
+open MvPolynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_373622.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro R _ _ _ S hfin q hq
-    letI := hfin
-    have hi : IsIntegral R (⟨q, hq⟩ : S) := Algebra.IsIntegral.isIntegral _
-    exact IsIntegrallyClosed.isIntegral_iff.mp (hi.map S.val)
-  · intro R _ _ _ x y h hx _ q ha hb
-    exact recoverFraction x y h hx q ha hb
+  · intro R _ _ _ S hS q hq
+    have : IsIntegral R (⟨q, hq⟩ : S) := IsIntegral.of_finite R _
+    have h2 : IsIntegral R q := this.map S.val
+    exact IsIntegrallyClosed.isIntegral_iff.mp h2
+  · intro R _ _ _ x y h hx _ q h1 h2
+    exact OMA_H_S.hartogs x y h hx q h1 h2
   · intro K _ n hn
-    let i : Fin n := ⟨0, by omega⟩
-    let j : Fin n := ⟨1, by omega⟩
-    have hij : i ≠ j := by
-      intro he
-      have := congrArg Fin.val he
-      simp [i, j] at this
-    change IsRelPrime (X i : MvPolynomial (Fin n) K) (X j) ∧ _
-    have hp : IsRelPrime (X i : MvPolynomial (Fin n) K) (X j) := by
-      apply (MvPolynomial.X_prime (i := i)).irreducible.isRelPrime_iff_not_dvd.mpr
-      intro hd
-      let f := eval (fun l : Fin n => if l = i then (0 : K) else 1)
-      have hh := map_dvd f hd
-      simpa [f, Ne.symm hij] using hh
-    exact ⟨hp, fun q ha hb => recoverFraction _ _ hp (X_ne_zero i) q ha hb⟩
-  · intro R S _ _ _ f g hcomp hg him
+    have hrel : IsRelPrime (X (⟨0, by omega⟩ : Fin n) : MvPolynomial (Fin n) K) (X (⟨1, by omega⟩ : Fin n)) := by
+      have hp : Prime (X (⟨0, by omega⟩ : Fin n) : MvPolynomial (Fin n) K) := X_prime
+      apply hp.irreducible.isRelPrime_iff_not_dvd.mpr
+      rw [X_dvd_X]
+      simp [Fin.ext_iff]
+    exact ⟨hrel, fun q h1 h2 => OMA_H_S.hartogs _ _ hrel (X_ne_zero _) q h1 h2⟩
+  · intro R S _ _ _ f g hfg hg hs
     refine ⟨RingEquiv.ofBijective f ⟨?_, ?_⟩⟩
     · intro a b hab
       apply IsFractionRing.injective R (FractionRing R)
-      simpa only [hcomp] using congrArg g hab
+      rw [← hfg, ← hfg, hab]
     · intro s
-      obtain ⟨r, hr⟩ := him s
-      exact ⟨r, hg ((hcomp r).trans hr)⟩
-  · intro K _ h
-    obtain ⟨r, hr⟩ := h
-    let P := MvPolynomial (Fin 1) K
-    let F := algebraMap P (FractionRing P)
-    have hinj := IsFractionRing.injective P (FractionRing P)
-    have hX : F (X 0) ≠ 0 := by
-      exact fun h => X_ne_zero 0 (hinj (h.trans F.map_zero.symm))
-    have hr' : r * X 0 = 1 := by
-      apply hinj
-      rw [map_mul, map_one, hr, inv_mul_cancel₀ hX]
-    have hzero := congrArg (eval (fun _ : Fin 1 => (0 : K))) hr'
-    simpa using hzero
+      obtain ⟨r, hr⟩ := hs s
+      exact ⟨r, hg (by rw [hfg, hr])⟩
+  · intro K _ ⟨r, hr⟩
+    have inj := IsFractionRing.injective (MvPolynomial (Fin 1) K) (FractionRing (MvPolynomial (Fin 1) K))
+    have hne : algebraMap (MvPolynomial (Fin 1) K) (FractionRing (MvPolynomial (Fin 1) K)) (X 0) ≠ 0 := by
+      rw [Ne, map_eq_zero_iff _ inj]; exact X_ne_zero _
+    have : r * X 0 = 1 := by
+      apply inj
+      rw [map_mul, map_one, hr, inv_mul_cancel₀ hne]
+    have := congrArg (MvPolynomial.eval (fun _ => (0:K))) this
+    simp at this
