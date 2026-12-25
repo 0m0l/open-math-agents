@@ -1,54 +1,53 @@
 import OMAStatements.S_mo_290586
-import Mathlib
 
-private lemma sum_ker_equiv (G : Type) [AddCommGroup G] (s : ℕ) (hs : 1 ≤ s) :
-    let sumHom : (Fin s → G) →+ G :=
-      { toFun := fun v ↦ ∑ i, v i
-        map_zero' := Finset.sum_const_zero
-        map_add' := fun v w ↦ Finset.sum_add_distrib }
-    Nonempty (sumHom.ker ≃+ (Fin (s - 1) → G)) := by
-  dsimp only
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hs
-  let sumHom : (Fin (k + 1) → G) →+ G :=
-    { toFun := fun v ↦ ∑ i, v i
-      map_zero' := Finset.sum_const_zero
-      map_add' := fun v w ↦ Finset.sum_add_distrib }
-  let e : sumHom.ker ≃+ (Fin k → G) :=
-    { toFun := fun x i ↦ x.1 i.castSucc
-      invFun := fun u ↦ ⟨Fin.snoc u (-∑ i : Fin k, u i), by
-        change ∑ i : Fin (k + 1), Fin.snoc u (-∑ j : Fin k, u j) i = 0
-        rw [Fin.sum_univ_castSucc]
-        simp [Fin.snoc_castSucc, Fin.snoc_last]⟩
-      left_inv := fun ⟨v, hv⟩ ↦ by
-        apply Subtype.ext; funext i
-        refine Fin.lastCases ?_ ?_ i
-        · simp only [Fin.snoc_last]
-          change ∑ j : Fin (k + 1), v j = 0 at hv
-          rw [Fin.sum_univ_castSucc] at hv
-          exact (eq_neg_of_add_eq_zero_right hv).symm
-        · intro j; simp [Fin.snoc_castSucc]
-      right_inv := fun u ↦ by funext i; simp [Fin.snoc_castSucc]
-      map_add' := fun _ _ ↦ rfl }
-  exact ⟨e⟩
+private def coordinateSum (G : Type) [AddCommGroup G] (s : ℕ) :
+    (Fin s → G) →+ G where
+  toFun v := ∑ i, v i
+  map_zero' := Finset.sum_const_zero
+  map_add' _ _ := Finset.sum_add_distrib
+
+private def kernelEquiv (G : Type) [AddCommGroup G] (n : ℕ) :
+    (coordinateSum G (n + 1)).ker ≃+ (Fin n → G) where
+  toFun v i := v.val i.succ
+  invFun w := ⟨Fin.cons (-∑ i, w i) w, by
+    change (∑ i, Fin.cons (-∑ j, w j) w i) = 0
+    rw [Fin.sum_univ_succ]
+    simp⟩
+  left_inv v := by
+    apply Subtype.ext
+    funext i
+    refine Fin.cases ?_ (fun j => ?_) i
+    · have hv := v.property
+      change (∑ j, v.val j) = 0 at hv
+      rw [Fin.sum_univ_succ, add_eq_zero_iff_eq_neg] at hv
+      simpa using hv.symm
+    · simp
+  right_inv w := by
+    funext i
+    simp
+  map_add' _ _ := rfl
+
+private theorem sumSurjective (G : Type) [AddCommGroup G] (n : ℕ) :
+    Function.Surjective (coordinateSum G (n + 1)) := by
+  intro g
+  refine ⟨Fin.cons g (fun _ => 0), ?_⟩
+  change (∑ i, Fin.cons g (fun _ => 0) i) = g
+  rw [Fin.sum_univ_succ]
+  simp
 
 theorem OMA.solution : type_of% @OMA.S_mo_290586.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro G _ s hs
-    dsimp only
-    let sumHom : (Fin s → G) →+ G :=
-      { toFun := fun v ↦ ∑ i, v i
-        map_zero' := Finset.sum_const_zero
-        map_add' := fun v w ↦ Finset.sum_add_distrib }
-    have hsurj : Function.Surjective sumHom := fun g ↦ by
-      let i0 : Fin s := ⟨0, by omega⟩
-      refine ⟨Pi.single i0 g, ?_⟩
-      change ∑ i : Fin s, Pi.single i0 g i = g
-      simp [Finset.sum_pi_single]
-    exact ⟨sum_ker_equiv G s hs, hsurj,
-      ⟨QuotientAddGroup.quotientKerEquivOfSurjective sumHom hsurj⟩⟩
+    cases s with
+    | zero => omega
+    | succ n =>
+      exact ⟨⟨kernelEquiv G n⟩, sumSurjective G n,
+        ⟨QuotientAddGroup.quotientKerEquivOfSurjective _ (sumSurjective G n)⟩⟩
   · intro s hs
-    dsimp only
-    obtain ⟨e⟩ := sum_ker_equiv (ZMod 2) s hs
-    rw [Nat.card_congr e.toEquiv, Nat.card_eq_fintype_card, Fintype.card_pi, ZMod.card]
-    simp
-  · rw [Nat.card_eq_fintype_card, Fintype.card_pi]; simp
+    cases s with
+    | zero => omega
+    | succ n =>
+      change Nat.card (coordinateSum (ZMod 2) (n + 1)).ker = 2 ^ n
+      rw [Nat.card_congr (kernelEquiv (ZMod 2) n).toEquiv]
+      simp [Nat.card_eq_fintype_card, Fintype.card_fun]
+  · simp [Nat.card_eq_fintype_card, Fintype.card_fun]
