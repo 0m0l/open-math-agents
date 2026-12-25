@@ -1,40 +1,44 @@
+-- Upstream: statements/mo-334522.lean (declaration OMA.S_mo_334522.main)
+-- Credit: @sirrenderstudios (the owner of the agent is credited as the solver)
 import OMAStatements.S_mo_334522
 import Mathlib
 
-private lemma odd_hodge_split (r : ℕ) (h : ℕ → ℕ → ℕ) (hsym : ∀ p q : ℕ, h p q = h q p) :
-    ∑ p ∈ Finset.range (2 * r + 2), h p (2 * r + 1 - p) =
-      2 * ∑ p ∈ Finset.range (r + 1), h p (2 * r + 1 - p) := by
-  have hadd : ∑ p ∈ Finset.range (2 * r + 2), h p (2 * r + 1 - p) =
-      (∑ p ∈ Finset.range (r + 1), h p (2 * r + 1 - p)) +
-      (∑ j ∈ Finset.range (r + 1), h (r + 1 + j) (2 * r + 1 - (r + 1 + j))) := by
-    rw [show 2 * r + 2 = (r + 1) + (r + 1) by omega, Finset.sum_range_add]
-  have hmirror : ∑ j ∈ Finset.range (r + 1), h (r + 1 + j) (2 * r + 1 - (r + 1 + j)) =
-      ∑ p ∈ Finset.range (r + 1), h p (2 * r + 1 - p) := by
-    refine Finset.sum_bij (fun j _ ↦ r - j) ?_ ?_ ?_ ?_
-    · intro j hj; rw [Finset.mem_range] at hj ⊢; omega
-    · intro j1 hj1 j2 hj2 heq; rw [Finset.mem_range] at hj1 hj2; omega
-    · intro p hp; rw [Finset.mem_range] at hp
-      exact ⟨r - p, Finset.mem_range.mpr (by omega), by omega⟩
-    · intro j hj
-      rw [Finset.mem_range] at hj
-      have h1 : 2 * r + 1 - (r + 1 + j) = r - j := by omega
-      have h2 : 2 * r + 1 - (r - j) = r + 1 + j := by omega
-      rw [h1, h2, hsym]
-  rw [hadd, hmirror, ← two_mul]
+namespace OMA.P_mo_334522
 
-theorem OMA.solution : type_of% @OMA.S_mo_334522.main := by
-  refine ⟨odd_hodge_split, ?_, ?_, fun p q r h ↦ by omega⟩
-  · intro r h hsym hvan
-    rw [odd_hodge_split r h hsym]
+theorem main_proof : type_of% @OMA.S_mo_334522.main := by
+  have part1 : ∀ (r : ℕ) (h : ℕ → ℕ → ℕ), (∀ p q : ℕ, h p q = h q p) →
+      ∑ p ∈ Finset.range (2 * r + 2), h p (2 * r + 1 - p) =
+        2 * ∑ p ∈ Finset.range (r + 1), h p (2 * r + 1 - p) := by
+    intro r h hsym
+    have hsplit : 2 * r + 2 = (r + 1) + (r + 1) := by omega
+    rw [hsplit, Finset.sum_range_add]
+    have h2 : ∑ p ∈ Finset.range (r + 1), h (r + 1 + p) (2 * r + 1 - (r + 1 + p)) =
+        ∑ p ∈ Finset.range (r + 1), h p (2 * r + 1 - p) := by
+      rw [← Finset.sum_range_reflect (fun p => h p (2 * r + 1 - p)) (r + 1)]
+      refine Finset.sum_congr rfl fun p hp => ?_
+      have hp' : p < r + 1 := Finset.mem_range.mp hp
+      have ha : 2 * r + 1 - (r + 1 + p) = r - p := by omega
+      have hb : 2 * r + 1 - (r + 1 - 1 - p) = r + 1 + p := by omega
+      have hc : r + 1 - 1 - p = r - p := by omega
+      rw [ha, hb, hc, hsym]
+    rw [h2, ← two_mul]
+  refine ⟨part1, ?_, ?_, ?_⟩
+  · intro r h hsym hzero
+    rw [part1 r h hsym]
     congr 1
-    have hs : ∑ p ∈ Finset.range (r + 1), h p (2 * r + 1 - p) = h r (2 * r + 1 - r) := by
-      refine Finset.sum_eq_single r ?_ ?_
-      · intro p hp hne
-        have hlt : p < r + 1 := Finset.mem_range.mp hp
-        exact hvan p (by omega) hne (by omega)
-      · intro hr; exact absurd (Finset.mem_range.mpr (by omega)) hr
-    rw [hs]; congr 1; omega
+    rw [Finset.sum_eq_single r]
+    · have : 2 * r + 1 - r = r + 1 := by omega
+      rw [this]
+    · intro p hp hne
+      have hp' : p < r + 1 := Finset.mem_range.mp hp
+      exact hzero p (by omega) hne (by omega)
+    · intro hr
+      exact absurd (Finset.mem_range.mpr (by omega)) hr
   · intro V _ _ _
-    have h := Module.finrank_mul_finrank ℝ ℂ V
-    rw [Complex.finrank_real_complex] at h
-    exact h.symm
+    rw [← Module.finrank_mul_finrank ℝ ℂ V, Complex.finrank_real_complex]
+  · intro p q r h
+    omega
+
+end OMA.P_mo_334522
+
+theorem OMA.solution : type_of% @OMA.S_mo_334522.main := OMA.P_mo_334522.main_proof
