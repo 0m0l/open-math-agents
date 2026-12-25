@@ -1,209 +1,141 @@
 import OMAStatements.S_mo_365186
 import Mathlib
 
-open OMA.S_mo_365186
+namespace OMA_H_S
+open OMA.S_mo_365186 Real
 
-private lemma integral_cos_sq_m_pi (m : ℕ) (hm : 1 ≤ m) :
-    (∫ t in (0 : ℝ)..1, (Real.cos ((m : ℝ) * Real.pi * t)) ^ 2) = 1 / 2 := by
-  have hm0 : (m : ℝ) * Real.pi ≠ 0 := mul_ne_zero (by exact_mod_cast (by omega : m ≠ 0)) Real.pi_ne_zero
-  let F : ℝ → ℝ := fun t => t / 2 + Real.sin (2 * (m : ℝ) * Real.pi * t) / (4 * (m : ℝ) * Real.pi)
-  have hF : ∀ t ∈ Set.uIcc (0 : ℝ) 1,
-      HasDerivAt F ((Real.cos ((m : ℝ) * Real.pi * t)) ^ 2) t := fun t _ => by
-    have h1 : HasDerivAt (fun s : ℝ => s / 2) (1 / 2) t := by
-      simpa using (hasDerivAt_id' t).div_const 2
-    have h2 : HasDerivAt (fun s : ℝ => Real.sin (2 * (m : ℝ) * Real.pi * s) / (4 * (m : ℝ) * Real.pi))
-        (Real.cos (2 * (m : ℝ) * Real.pi * t) / 2) t := by
-      have hin : HasDerivAt (fun s : ℝ => 2 * (m : ℝ) * Real.pi * s) (2 * (m : ℝ) * Real.pi) t := by
-        simpa using (hasDerivAt_id' t).const_mul (2 * (m : ℝ) * Real.pi)
-      have h := hin.sin.div_const (4 * (m : ℝ) * Real.pi)
-      have hv : Real.cos (2 * (m : ℝ) * Real.pi * t) * (2 * (m : ℝ) * Real.pi) / (4 * (m : ℝ) * Real.pi) =
-          Real.cos (2 * (m : ℝ) * Real.pi * t) / 2 := by field_simp [hm0]; ring
-      rwa [hv] at h
-    have hs := h1.add h2
-    have hcos : 1 / 2 + Real.cos (2 * (m : ℝ) * Real.pi * t) / 2 =
-        (Real.cos ((m : ℝ) * Real.pi * t)) ^ 2 := by
-      have h := Real.cos_two_mul ((m : ℝ) * Real.pi * t)
-      rw [show 2 * ((m : ℝ) * Real.pi * t) = 2 * (m : ℝ) * Real.pi * t by ring] at h
-      linarith
-    rwa [hcos] at hs
-  have hint : IntervalIntegrable (fun t => (Real.cos ((m : ℝ) * Real.pi * t)) ^ 2)
-      MeasureTheory.volume 0 1 :=
-    (Continuous.pow (Real.continuous_cos.comp (continuous_const.mul continuous_id)) 2).intervalIntegrable 0 1
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF hint]
-  dsimp only [F]
-  have hsin : Real.sin (2 * (m : ℝ) * Real.pi) = 0 := by
-    rw [show 2 * (m : ℝ) * Real.pi = (2 * m : ℕ) * Real.pi by push_cast; ring,
-      Real.sin_nat_mul_pi]
-  simp [hsin]
+lemma d1 (c x : ℝ) (t : ℝ) : deriv (fun s => Real.sin (π * s) * x) t = π * Real.cos (π * t) * x := by
+  have h : HasDerivAt (fun s => Real.sin (π * s) * x) (Real.cos (π * t) * (π * 1) * x) t :=
+    (((hasDerivAt_id t).const_mul π).sin).mul_const x
+  rw [h.deriv]; ring
 
-private lemma integral_sin_sq_m_pi (m : ℕ) (hm : 1 ≤ m) :
-    (∫ t in (0 : ℝ)..1, (Real.sin ((m : ℝ) * Real.pi * t)) ^ 2) = 1 / 2 := by
-  have hc := integral_cos_sq_m_pi m hm
-  have hadd : (∫ t in (0 : ℝ)..1, (Real.sin ((m : ℝ) * Real.pi * t)) ^ 2) +
-      (∫ t in (0 : ℝ)..1, (Real.cos ((m : ℝ) * Real.pi * t)) ^ 2) = 1 := by
-    have hi1 : IntervalIntegrable (fun t => (Real.sin ((m : ℝ) * Real.pi * t)) ^ 2)
-        MeasureTheory.volume 0 1 :=
-      (Continuous.pow (Real.continuous_sin.comp (continuous_const.mul continuous_id)) 2).intervalIntegrable 0 1
-    have hi2 : IntervalIntegrable (fun t => (Real.cos ((m : ℝ) * Real.pi * t)) ^ 2)
-        MeasureTheory.volume 0 1 :=
-      (Continuous.pow (Real.continuous_cos.comp (continuous_const.mul continuous_id)) 2).intervalIntegrable 0 1
-    rw [← intervalIntegral.integral_add hi1 hi2]
-    have h1 : ∀ t : ℝ, (Real.sin ((m : ℝ) * Real.pi * t)) ^ 2 + (Real.cos ((m : ℝ) * Real.pi * t)) ^ 2 = 1 :=
-      fun t => Real.sin_sq_add_cos_sq _
-    simp_rw [h1]; simp
-  linarith
+lemma d2 (t : ℝ) : deriv (fun s => Real.cos (π * s)) t = -(π * Real.sin (π * t)) := by
+  have h : HasDerivAt (fun s => Real.cos (π * s)) (-Real.sin (π * t) * (π * 1)) t :=
+    ((hasDerivAt_id t).const_mul π).cos
+  rw [h.deriv]; ring
+
+lemma sq_mul {n : ℕ} (c : ℝ) (v : Fin n → ℝ) : sqNorm (fun i => c * v i) = c^2 * sqNorm v := by
+  unfold sqNorm
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl (fun i _ => by ring)
+
+lemma intcos (j : ℕ) (hj : 1 ≤ j) : (∫ t in (0:ℝ)..1, Real.cos (2 * ((j:ℝ) * π * t))) = 0 := by
+  have hc : (2 * ((j:ℝ) * π)) ≠ 0 := by
+    have : (0:ℝ) < j := by exact_mod_cast hj
+    positivity
+  have : (fun t : ℝ => Real.cos (2 * ((j:ℝ) * π * t))) = fun t => Real.cos ((2 * ((j:ℝ) * π)) * t) := by
+    funext t; ring_nf
+  rw [this, intervalIntegral.integral_comp_mul_left (f := Real.cos) hc, integral_cos]
+  have : Real.sin (2 * ((j:ℝ) * π) * 1) = 0 := by
+    have h := Real.sin_nat_mul_pi (2*j)
+    push_cast at h
+    rw [← h]; ring_nf
+  rw [this]; simp
+
+end OMA_H_S
 
 theorem OMA.solution : type_of% @OMA.S_mo_365186.main := by
+  open OMA.S_mo_365186 OMA_H_S Real in
   refine ⟨?_, ?_, ?_, ?_⟩
-  · -- (1) Great semicircle family S^{n-1} joining poles of S^n
-    intro n v w hv
-    have hspeed : ∀ t : ℝ,
-        sqNorm (fun i => deriv (fun s => (greatSemi v s).1 i) t) +
-          (deriv (fun s => (greatSemi v s).2) t) ^ 2 = Real.pi ^ 2 := fun t => by
-      have hd1 : ∀ i : Fin n, deriv (fun s => (greatSemi v s).1 i) t =
-          Real.cos (Real.pi * t) * Real.pi * v i := fun i => by
-        unfold greatSemi
-        have h := (((hasDerivAt_id' t).const_mul Real.pi).sin).mul_const (v i)
-        simpa using h.deriv
-      have hd2 : deriv (fun s => (greatSemi v s).2) t = -Real.sin (Real.pi * t) * Real.pi := by
-        unfold greatSemi
-        have h := ((hasDerivAt_id' t).const_mul Real.pi).cos
-        simpa using h.deriv
-      unfold sqNorm
-      simp_rw [hd1, hd2]
-      have hfac : ∑ i : Fin n, (Real.cos (Real.pi * t) * Real.pi * v i) ^ 2 =
-          (Real.cos (Real.pi * t) * Real.pi) ^ 2 * ∑ i : Fin n, (v i) ^ 2 := by
-        rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-      rw [hfac, show ∑ i : Fin n, (v i) ^ 2 = 1 from hv]
-      linear_combination Real.pi ^ 2 * Real.sin_sq_add_cos_sq (Real.pi * t)
-    refine ⟨?_, ?_, ?_, hspeed, ?_, ?_⟩
+  · intro n v w hv
+    have speed : ∀ t : ℝ, sqNorm (fun i => deriv (fun s => (greatSemi v s).1 i) t) + (deriv (fun s => (greatSemi v s).2) t) ^ 2 = π ^ 2 := by
+      intro t
+      simp only [greatSemi]
+      simp only [d1 0, d2]
+      rw [sq_mul, hv]
+      linear_combination π^2 * Real.sin_sq_add_cos_sq (π * t)
+    refine ⟨?_, ?_, ?_, speed, ?_, ?_⟩
     · intro t
-      unfold greatSemi sqNorm
-      have hfac : ∑ i : Fin n, (Real.sin (Real.pi * t) * v i) ^ 2 =
-          (Real.sin (Real.pi * t)) ^ 2 * ∑ i : Fin n, (v i) ^ 2 := by
-        rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-      rw [hfac, show ∑ i : Fin n, (v i) ^ 2 = 1 from hv, mul_one]
-      exact Real.sin_sq_add_cos_sq _
-    · unfold greatSemi; ext i <;> simp
-    · unfold greatSemi; ext i <;> simp
-    · simp_rw [hspeed]; simp
+      simp only [greatSemi]
+      rw [sq_mul, hv]
+      linear_combination Real.sin_sq_add_cos_sq (π * t)
+    · unfold greatSemi
+      refine Prod.ext ?_ ?_
+      · funext i; simp
+      · simp
+    · unfold greatSemi
+      refine Prod.ext ?_ ?_
+      · funext i; simp
+      · simp
+    · simp only [speed]
+      simp
+      try ring
     · intro h
-      have hhalf := congr_arg (fun f => (f (1 / 2)).1) h
-      ext i
-      have hi := congr_fun hhalf i
-      unfold greatSemi at hi
-      dsimp only at hi
-      rw [show Real.pi * (1 / 2 : ℝ) = Real.pi / 2 by ring, Real.sin_pi_div_two, one_mul, one_mul] at hi
-      exact hi
-  · -- (2) Orthogonal speed splitting and energy lower bound π²/2
-    intro n α v hα hv hdα hdv hunit hα0 hα1
-    have horth : ∀ t : ℝ, ∑ i : Fin n, v t i * deriv (fun s => v s i) t = 0 := fun t => by
-      have hd : HasDerivAt (fun s => ∑ i : Fin n, (v s i) ^ 2)
-          (∑ i : Fin n, 2 * v t i * deriv (fun s => v s i) t) t := by
-        refine HasDerivAt.fun_sum fun i _ => ?_
-        have h := ((hv i) t).hasDerivAt.fun_pow 2
-        have hv' : (2 : ℕ) * (v t i) ^ (2 - 1) * deriv (fun s => v s i) t =
-            2 * v t i * deriv (fun s => v s i) t := by norm_num
-        rwa [hv'] at h
-      have hconst : (fun s => ∑ i : Fin n, (v s i) ^ 2) = fun _ => 1 := funext hunit
-      rw [hconst] at hd
-      have h0 := hd.unique (hasDerivAt_const t (1 : ℝ))
-      have h2 : 2 * ∑ i : Fin n, v t i * deriv (fun s => v s i) t = 0 := by
-        rw [Finset.mul_sum]; convert h0 using 1; refine Finset.sum_congr rfl fun i _ => by ring
+      funext i
+      have := congrArg (fun p => p.1 i) (congrFun h (1/2))
+      simpa [greatSemi, ← div_eq_mul_inv] using this
+  · intro n α v hα hv hαc hvc hn h0 h1
+    have orth : ∀ t, ∑ i, v t i * deriv (fun s => v s i) t = 0 := by
+      intro t
+      have h : HasDerivAt (fun s => ∑ i, (v s i)^2) (∑ i, 2 * v t i * deriv (fun s => v s i) t) t := by
+        apply HasDerivAt.fun_sum
+        intro i _
+        have := ((hv i t).hasDerivAt).fun_pow 2
+        simpa using this
+      have e : (fun s => ∑ i, (v s i)^2) = fun _ => (1:ℝ) := by
+        funext s; exact hn s
+      rw [e] at h
+      have := h.unique (hasDerivAt_const t (1:ℝ))
+      simp only [mul_assoc, ← Finset.mul_sum] at this
       linarith
-    have hsplit : ∀ t : ℝ,
-        sqNorm (fun i => deriv (fun s => Real.sin (α s) * v s i) t) +
-          (deriv (fun s => Real.cos (α s)) t) ^ 2 =
-        (deriv α t) ^ 2 + (Real.sin (α t)) ^ 2 * sqNorm (fun i => deriv (fun s => v s i) t) :=
-      fun t => by
-        have hdi : ∀ i : Fin n, deriv (fun s => Real.sin (α s) * v s i) t =
-            Real.cos (α t) * deriv α t * v t i + Real.sin (α t) * deriv (fun s => v s i) t :=
-          fun i => ((hα t).hasDerivAt.sin.fun_mul ((hv i) t).hasDerivAt).deriv
-        have hdz : deriv (fun s => Real.cos (α s)) t = -Real.sin (α t) * deriv α t :=
-          (hα t).hasDerivAt.cos.deriv
+    refine ⟨?_, ?_⟩
+    · intro t
+      have a : ∀ i, deriv (fun s => Real.sin (α s) * v s i) t = Real.cos (α t) * deriv α t * v t i + Real.sin (α t) * deriv (fun s => v s i) t := by
+        intro i
+        exact ((hα t).hasDerivAt.sin.mul (hv i t).hasDerivAt).deriv
+      have b : deriv (fun s => Real.cos (α s)) t = -Real.sin (α t) * deriv α t :=
+        (hα t).hasDerivAt.cos.deriv
+      have c : sqNorm (fun i => deriv (fun s => Real.sin (α s) * v s i) t)
+          = (Real.cos (α t) * deriv α t)^2 * sqNorm (v t) + (Real.sin (α t))^2 * sqNorm (fun i => deriv (fun s => v s i) t)
+            + 2 * (Real.cos (α t) * deriv α t) * Real.sin (α t) * ∑ i, v t i * deriv (fun s => v s i) t := by
         unfold sqNorm
-        simp_rw [hdi, hdz]
-        have hexp : ∑ i : Fin n, (Real.cos (α t) * deriv α t * v t i + Real.sin (α t) * deriv (fun s => v s i) t) ^ 2 =
-            (Real.cos (α t) * deriv α t) ^ 2 * ∑ i : Fin n, (v t i) ^ 2 +
-            2 * Real.cos (α t) * deriv α t * Real.sin (α t) * ∑ i : Fin n, v t i * deriv (fun s => v s i) t +
-            (Real.sin (α t)) ^ 2 * ∑ i : Fin n, (deriv (fun s => v s i) t) ^ 2 := by
-          rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun i _ => by ring
-        rw [hexp, show ∑ i : Fin n, (v t i) ^ 2 = 1 from hunit t, horth t]
-        linear_combination (deriv α t) ^ 2 * Real.sin_sq_add_cos_sq (α t)
-    refine ⟨hsplit, ?_⟩
-    have hcont_a : Continuous (fun t => (deriv α t - Real.pi) ^ 2) := (hdα.sub continuous_const).pow 2
-    have hcont_a2 : Continuous (fun t => (deriv α t) ^ 2) := hdα.pow 2
-    have hcont_da : Continuous (deriv α) := hdα
-    have hcont_s : Continuous (fun t => (Real.sin (α t)) ^ 2 * sqNorm (fun i => deriv (fun s => v s i) t)) :=
-      ((Real.continuous_sin.comp hα.continuous).pow 2).mul
-        (continuous_finset_sum Finset.univ fun i _ => (hdv i).pow 2)
-    have hftc : (∫ t in (0 : ℝ)..1, deriv α t) = Real.pi := by
-      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => (hα t).hasDerivAt)
-        (hdα.intervalIntegrable 0 1), hα1, hα0, sub_zero]
-    have hcs : Real.pi ^ 2 ≤ ∫ t in (0 : ℝ)..1, (deriv α t) ^ 2 := by
-      have hnn : 0 ≤ ∫ t in (0 : ℝ)..1, (deriv α t - Real.pi) ^ 2 :=
-        intervalIntegral.integral_nonneg (by norm_num) fun t _ => sq_nonneg _
-      have hi1 := hcont_a2.intervalIntegrable (μ := MeasureTheory.volume) 0 1
-      have hi2 := (hcont_da.const_mul (2 * Real.pi)).intervalIntegrable (μ := MeasureTheory.volume) 0 1
-      have hi3 := (continuous_const (y := Real.pi ^ 2)).intervalIntegrable (μ := MeasureTheory.volume) 0 1
-      have hcongr : (∫ t in (0 : ℝ)..1, (deriv α t - Real.pi) ^ 2) =
-          (∫ t in (0 : ℝ)..1, (deriv α t) ^ 2) - 2 * Real.pi * (∫ t in (0 : ℝ)..1, deriv α t) + Real.pi ^ 2 := by
-        have hfn : (fun t => (deriv α t - Real.pi) ^ 2) =
-            fun t => (deriv α t) ^ 2 - 2 * Real.pi * deriv α t + Real.pi ^ 2 := funext fun t => by ring
-        rw [hfn, intervalIntegral.integral_add (hi1.sub hi2) hi3, intervalIntegral.integral_sub hi1 hi2,
-          intervalIntegral.integral_const_mul]
-        simp
-      rw [hcongr, hftc] at hnn; linarith
-    have hle : (∫ t in (0 : ℝ)..1, (deriv α t) ^ 2 / 2) ≤
-        ∫ t in (0 : ℝ)..1, ((deriv α t) ^ 2 + (Real.sin (α t)) ^ 2 * sqNorm (fun i => deriv (fun s => v s i) t)) / 2 :=
-      intervalIntegral.integral_mono_on (by norm_num)
-        ((hcont_a2.div_const 2).intervalIntegrable 0 1)
-        (((hcont_a2.add hcont_s).div_const 2).intervalIntegrable 0 1)
-        fun t _ => by
-          have hs_nn : 0 ≤ (Real.sin (α t)) ^ 2 * sqNorm (fun i => deriv (fun s => v s i) t) :=
-            mul_nonneg (sq_nonneg _) (Finset.sum_nonneg fun i _ => sq_nonneg _)
-          linarith
-    have hhalf : (∫ t in (0 : ℝ)..1, (deriv α t) ^ 2 / 2) = (∫ t in (0 : ℝ)..1, (deriv α t) ^ 2) / 2 := by
-      rw [intervalIntegral.integral_div]
-    linarith
-  · -- (3) Exact second variation Fourier integral
-    intro k m hk hm
-    have hval : (∫ t in (0 : ℝ)..1,
-        (((m : ℝ) * Real.pi * Real.cos ((m : ℝ) * Real.pi * t)) ^ 2 -
-          ((k : ℝ) * Real.pi) ^ 2 * (Real.sin ((m : ℝ) * Real.pi * t)) ^ 2)) =
-        Real.pi ^ 2 / 2 * ((m : ℝ) ^ 2 - (k : ℝ) ^ 2) := by
-      have hi1 : IntervalIntegrable (fun t => ((m : ℝ) * Real.pi) ^ 2 * (Real.cos ((m : ℝ) * Real.pi * t)) ^ 2)
-          MeasureTheory.volume 0 1 :=
-        (continuous_const.mul ((Real.continuous_cos.comp (continuous_const.mul continuous_id)).pow 2)).intervalIntegrable 0 1
-      have hi2 : IntervalIntegrable (fun t => ((k : ℝ) * Real.pi) ^ 2 * (Real.sin ((m : ℝ) * Real.pi * t)) ^ 2)
-          MeasureTheory.volume 0 1 :=
-        (continuous_const.mul ((Real.continuous_sin.comp (continuous_const.mul continuous_id)).pow 2)).intervalIntegrable 0 1
-      have hfn : (fun t => ((m : ℝ) * Real.pi * Real.cos ((m : ℝ) * Real.pi * t)) ^ 2 -
-          ((k : ℝ) * Real.pi) ^ 2 * (Real.sin ((m : ℝ) * Real.pi * t)) ^ 2) =
-          fun t => ((m : ℝ) * Real.pi) ^ 2 * (Real.cos ((m : ℝ) * Real.pi * t)) ^ 2 -
-            ((k : ℝ) * Real.pi) ^ 2 * (Real.sin ((m : ℝ) * Real.pi * t)) ^ 2 :=
-        funext fun t => by ring
-      rw [hfn, intervalIntegral.integral_sub hi1 hi2, intervalIntegral.integral_const_mul,
-        intervalIntegral.integral_const_mul, integral_cos_sq_m_pi m hm, integral_sin_sq_m_pi m hm]
-      ring
-    refine ⟨hval, ?_⟩
-    rw [hval]
-    have hpi : 0 < Real.pi ^ 2 / 2 := by positivity
+        rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl (fun i _ => ?_)
+        simp only [a i]; ring
+      rw [c, b, hn, orth]
+      linear_combination (deriv α t)^2 * Real.sin_sq_add_cos_sq (α t)
+    · have c1 : Continuous (fun t => sqNorm (fun i => deriv (fun s => v s i) t)) := by
+        unfold sqNorm
+        exact continuous_finset_sum _ (fun i _ => (hvc i).pow 2)
+      have cα := hα.continuous
+      have ftc : (∫ t in (0:ℝ)..1, deriv α t) = π := by
+        rw [intervalIntegral.integral_deriv_eq_sub (fun x _ => hα x) (hαc.intervalIntegrable _ _), h0, h1, sub_zero]
+      have low : (∫ t in (0:ℝ)..1, (π * deriv α t - π^2/2)) = π^2/2 := by
+        rw [intervalIntegral.integral_sub ((hαc.intervalIntegrable _ _).const_mul _) intervalIntegrable_const,
+          intervalIntegral.integral_const_mul, ftc]
+        simp; ring
+      refine low.symm.le.trans (intervalIntegral.integral_mono_on zero_le_one ?_ ?_ ?_)
+      · exact Continuous.intervalIntegrable (by fun_prop) _ _
+      · exact Continuous.intervalIntegrable (by fun_prop) _ _
+      · intro t _
+        have : 0 ≤ (Real.sin (α t))^2 * sqNorm (fun i => deriv (fun s => v s i) t) :=
+          mul_nonneg (sq_nonneg _) (Finset.sum_nonneg (fun i _ => sq_nonneg _))
+        nlinarith [sq_nonneg (deriv α t - π)]
+  · intro k m hk hm
+    have key : (∫ t in (0 : ℝ)..1, (((m : ℝ) * π * Real.cos ((m : ℝ) * π * t)) ^ 2 - ((k : ℝ) * π) ^ 2 * (Real.sin ((m : ℝ) * π * t)) ^ 2)) = π ^ 2 / 2 * ((m : ℝ) ^ 2 - (k : ℝ) ^ 2) := by
+      have e : (fun t : ℝ => ((m : ℝ) * π * Real.cos ((m : ℝ) * π * t)) ^ 2 - ((k : ℝ) * π) ^ 2 * (Real.sin ((m : ℝ) * π * t)) ^ 2)
+          = fun t => π ^ 2 / 2 * ((m : ℝ) ^ 2 - (k : ℝ) ^ 2) + (π^2/2 * ((m:ℝ)^2 + (k:ℝ)^2)) * Real.cos (2 * ((m:ℝ) * π * t)) := by
+        funext t
+        rw [mul_pow _ (Real.cos _), Real.sin_sq, Real.cos_two_mul]
+        ring
+      rw [e, intervalIntegral.integral_add intervalIntegrable_const (Continuous.intervalIntegrable (by fun_prop) _ _),
+        intervalIntegral.integral_const_mul (π^2/2 * ((m:ℝ)^2 + (k:ℝ)^2)), intcos m hm]
+      simp
+    refine ⟨key, ?_⟩
+    rw [key]
+    have p : (0:ℝ) < π^2/2 := by positivity
     constructor
-    · intro hlt
-      have hsq : (m : ℝ) ^ 2 < (k : ℝ) ^ 2 := by nlinarith
-      by_contra hge; push_neg at hge
-      have hle : (k : ℝ) ≤ (m : ℝ) := by exact_mod_cast hge
-      nlinarith
-    · intro hlt
-      have hlt' : (m : ℝ) < (k : ℝ) := by exact_mod_cast hlt
-      have hm_nn : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-      have hsq : (m : ℝ) ^ 2 < (k : ℝ) ^ 2 := by nlinarith
-      exact mul_neg_of_pos_of_neg hpi (by linarith)
-  · -- (4) Bott-Milnor Morse index (k - 1)(n - 1) ≥ n - 1
-    intro n k hn hk
-    refine ⟨by simp [Nat.card_Ico], ?_⟩
-    have h1 : 1 ≤ k - 1 := by omega
-    calc n - 1 = 1 * (n - 1) := by ring
-      _ ≤ (k - 1) * (n - 1) := Nat.mul_le_mul_right _ h1
+    · intro h
+      have : (m:ℝ)^2 < (k:ℝ)^2 := by
+        by_contra hc
+        have := mul_nonneg p.le (sub_nonneg.2 (not_lt.1 hc))
+        linarith
+      have := lt_of_pow_lt_pow_left₀ 2 (Nat.cast_nonneg k) this
+      exact_mod_cast this
+    · intro h
+      have h' : (m:ℝ) < k := by exact_mod_cast h
+      have : (m:ℝ)^2 < (k:ℝ)^2 := pow_lt_pow_left₀ h' (Nat.cast_nonneg m) two_ne_zero
+      exact mul_neg_of_pos_of_neg p (by linarith)
+  · intro n k hn hk
+    refine ⟨by simp, ?_⟩
+    exact Nat.le_mul_of_pos_left _ (by omega)
