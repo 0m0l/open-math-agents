@@ -14,16 +14,8 @@ lemma skew (n m : ℕ) (A : Matrix (Fin (2 * n)) (Fin m) ℝ) : (pullbackMat n A
   simp only [pullbackMat, transpose_mul, transpose_transpose, JT, Matrix.neg_mul, Matrix.mul_neg, Matrix.mul_assoc]
 
 lemma det2 (n : ℕ) (A : Matrix (Fin (2 * n)) (Fin 2) ℝ) : det (pullbackMat n A) = (pullbackMat n A 0 1) ^ 2 := by
-  have h := skew n 2 A
-  have e : ∀ i j, pullbackMat n A j i = -pullbackMat n A i j := fun i j => by
-    have := congrFun (congrFun h i) j
-    simpa using this
-  have h0 := e 0 0
-  have h1 := e 1 1
-  have h2 := e 0 1
-  have a : pullbackMat n A 0 0 = 0 := by linarith
-  have b : pullbackMat n A 1 1 = 0 := by linarith
-  rw [det_fin_two, a, b, h2]; ring
+  have e : ∀ i j, pullbackMat n A j i = -pullbackMat n A i j := fun i j => congrFun (congrFun (skew n 2 A) i) j
+  rw [det_fin_two, e 0 1, show pullbackMat n A 0 0 = 0 by linarith [e 0 0]]; ring
 
 lemma cont (n m : ℕ) : Continuous (fun A : Matrix (Fin (2 * n)) (Fin m) ℝ => pullbackMat n A) := by
   unfold pullbackMat
@@ -65,10 +57,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_245099.main := by
       simp [JMat, rotPath4, show (2 * 2) = 4 from rfl]
       nlinarith [Real.sin_sq_add_cos_sq (Real.pi * t)]
     refine ⟨?_, ?_, ?_, hr, ?_⟩
-    · ext i j
-      fin_cases i <;> fin_cases j <;> simp [linePath4, rotPath4]
-    · ext i j
-      fin_cases i <;> fin_cases j <;> simp [linePath4, rotPath4] <;> norm_num
+    iterate 2 (ext i j; fin_cases i <;> fin_cases j <;> simp [linePath4, rotPath4] <;> norm_num)
     · have : linePath4 (1/2) = 0 := by
         ext i j
         fin_cases i <;> fin_cases j <;> simp [linePath4]
