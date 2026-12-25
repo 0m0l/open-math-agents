@@ -1,142 +1,135 @@
 import OMAStatements.S_mo_260689
-import Mathlib
 
 open OMA.S_mo_260689
+open Filter Set
 
 theorem OMA.solution : type_of% @OMA.S_mo_260689.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · -- (1) Wolpert Beltrami path coefficient β(t) = (t - 1) / (t + 1)
-    refine ⟨by unfold wolpertPath; norm_num, ?_, ?_, ?_, ?_⟩
-    · intro t ht
-      unfold wolpertPath
-      exact ⟨div_nonneg (by linarith) (by linarith), (div_lt_one (by linarith)).mpr (by linarith)⟩
-    · intro t₁ ht₁ t₂ ht₂ hlt
-      unfold wolpertPath
-      have hd1 : 0 < t₁ + 1 := by linarith [Set.mem_Ici.mp ht₁]
-      have hd2 : 0 < t₂ + 1 := by linarith [Set.mem_Ici.mp ht₂]
-      rw [div_lt_div_iff₀ hd1 hd2]; linarith
-    · intro t ht
-      unfold wolpertPath
-      have hd : t + 1 ≠ 0 := by linarith
-      have h := ((hasDerivAt_id' t).sub_const 1).fun_div ((hasDerivAt_id' t).add_const 1) hd
-      have hv : (1 * (t + 1) - (t - 1) * 1) / (t + 1) ^ 2 = 2 / (t + 1) ^ 2 := by ring
-      rwa [hv] at h
-    · have heq : wolpertPath =ᶠ[Filter.atTop] fun t : ℝ => 1 - 2 / (t + 1) := by
-        filter_upwards [Filter.eventually_ge_atTop (1 : ℝ)] with t ht
-        unfold wolpertPath; field_simp [show t + 1 ≠ 0 by linarith]; ring
-      refine Filter.Tendsto.congr' heq.symm ?_
-      have htend : Filter.Tendsto (fun t : ℝ => 2 / (t + 1)) Filter.atTop (nhds 0) := by
-        have h1 : Filter.Tendsto (fun t : ℝ => (t + 1)⁻¹) Filter.atTop (nhds 0) :=
-          tendsto_inv_atTop_zero.comp (Filter.tendsto_atTop_add_const_right _ 1 Filter.tendsto_id)
-        simpa [div_eq_mul_inv] using h1.const_mul (2 : ℝ)
-      simpa using htend.const_sub (1 : ℝ)
-  · -- (2) Comparison of ∫ 1/(2t) vs ∫ t^{-3/2} on [1, R]
-    intro R hR
-    have hi1 : ∫ t in (1 : ℝ)..R, 1 / (2 * t) = Real.log R / 2 := by
-      have hF : ∀ t ∈ Set.uIcc (1 : ℝ) R, HasDerivAt (fun x : ℝ => Real.log x / 2) (1 / (2 * t)) t :=
-        fun t ht => by
-          rw [Set.uIcc_of_le hR] at ht
-          have htpos : 0 < t := lt_of_lt_of_le zero_lt_one ht.1
-          have h := (Real.hasDerivAt_log htpos.ne').div_const 2
-          have hv : t⁻¹ / 2 = 1 / (2 * t) := by field_simp [htpos.ne']
-          rwa [hv] at h
-      have hc : ContinuousOn (fun t : ℝ => 1 / (2 * t)) (Set.uIcc (1 : ℝ) R) := by
-        rw [Set.uIcc_of_le hR]
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+  · norm_num [wolpertPath]
+  · intro t ht
+    have hp : 0 < t + 1 := by linarith
+    exact ⟨div_nonneg (by linarith) hp.le, (div_lt_one hp).2 (by linarith)⟩
+  · intro x hx y hy hxy
+    change 1 ≤ x at hx
+    change 1 ≤ y at hy
+    unfold wolpertPath
+    apply (div_lt_div_iff₀ (by linarith : 0 < x + 1) (by linarith : 0 < y + 1)).2
+    nlinarith
+  · intro t ht
+    have ht' : t + 1 ≠ 0 := by linarith
+    have heq : (1 * (t + 1) - (t - 1) * 1) / (t + 1) ^ 2 = 2 / (t + 1) ^ 2 := by ring
+    rw [← heq]
+    exact ((hasDerivAt_id t).sub_const 1).div ((hasDerivAt_id t).add_const 1) ht'
+  · have h : Tendsto (fun t : ℝ => t + 1) atTop atTop :=
+      tendsto_atTop_add_const_right _ 1 tendsto_id
+    have hlim : Tendsto (fun t : ℝ => 1 - 2 * (t + 1)⁻¹) atTop (nhds (1 - 2 * 0)) :=
+      tendsto_const_nhds.sub (tendsto_const_nhds.mul (tendsto_inv_atTop_zero.comp h))
+    simp only [mul_zero, sub_zero] at hlim
+    refine hlim.congr' ?_
+    filter_upwards [eventually_ge_atTop (1 : ℝ)] with t ht
+    have hn : t + 1 ≠ 0 := by linarith
+    unfold wolpertPath
+    field_simp
+    <;> ring
+  · intro R hR
+    have hp (t : ℝ) (ht : t ∈ uIcc 1 R) : 0 < t := by
+      rw [uIcc_of_le hR] at ht
+      linarith [ht.1]
+    have hlog (t : ℝ) (ht : t ∈ uIcc 1 R) :
+        HasDerivAt (fun x : ℝ => Real.log x / 2) (1 / (2 * t)) t := by
+      have hn := (hp t ht).ne'
+      have heq : t⁻¹ / 2 = 1 / (2 * t) := by field_simp
+      rw [← heq]
+      exact (Real.hasDerivAt_log hn).div_const 2
+    have hrpow (t : ℝ) (ht : t ∈ uIcc 1 R) :
+        HasDerivAt (fun x : ℝ => -2 * x ^ (-(1 / 2 : ℝ))) (t ^ (-(3 / 2 : ℝ))) t := by
+      have hn := (hp t ht).ne'
+      have heq : -2 * (-(1 / 2 : ℝ) * t ^ (-(1 / 2 : ℝ) - 1)) = t ^ (-(3 / 2 : ℝ)) := by
+        rw [show -(1 / 2 : ℝ) - 1 = -(3 / 2 : ℝ) by norm_num]
+        ring
+      rw [← heq]
+      exact (Real.hasDerivAt_rpow_const (Or.inl hn)).const_mul (-2)
+    have hintlog := intervalIntegral.integral_eq_sub_of_hasDerivAt hlog
+      (by
+        apply ContinuousOn.intervalIntegrable
         exact continuousOn_const.div (continuousOn_const.mul continuousOn_id)
-          fun t ht => by linarith [ht.1]
-      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF hc.intervalIntegrable]
-      simp
-    have hi2 : ∫ t in (1 : ℝ)..R, t ^ (-(3 / 2 : ℝ)) = 2 * (1 - R ^ (-(1 / 2 : ℝ))) := by
-      have hF : ∀ t ∈ Set.uIcc (1 : ℝ) R,
-          HasDerivAt (fun x : ℝ => -2 * x ^ (-(1 / 2 : ℝ))) (t ^ (-(3 / 2 : ℝ))) t :=
-        fun t ht => by
-          rw [Set.uIcc_of_le hR] at ht
-          have htpos : 0 < t := lt_of_lt_of_le zero_lt_one ht.1
-          have h := (Real.hasDerivAt_rpow_const (p := -(1 / 2 : ℝ)) (Or.inl htpos.ne')).const_mul (-2)
-          have hv : -2 * (-(1 / 2 : ℝ) * t ^ (-(1 / 2 : ℝ) - 1)) = t ^ (-(3 / 2 : ℝ)) := by
-            rw [show -(1 / 2 : ℝ) - 1 = -(3 / 2 : ℝ) by norm_num]; ring
-          rwa [hv] at h
-      have hc : ContinuousOn (fun t : ℝ => t ^ (-(3 / 2 : ℝ))) (Set.uIcc (1 : ℝ) R) := by
-        rw [Set.uIcc_of_le hR]
-        exact ContinuousOn.rpow_const continuousOn_id fun t ht => Or.inl (by linarith [ht.1])
-      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF hc.intervalIntegrable]
-      rw [Real.one_rpow]; ring
-    have hlt : 2 * (1 - R ^ (-(1 / 2 : ℝ))) < 2 := by
-      have hp : 0 < R ^ (-(1 / 2 : ℝ)) := Real.rpow_pos_of_pos (by linarith) _
+          (fun t ht => mul_ne_zero (by norm_num) (hp t ht).ne'))
+    have hintrpow := intervalIntegral.integral_eq_sub_of_hasDerivAt hrpow
+      (by
+        apply ContinuousOn.intervalIntegrable
+        exact continuousOn_id.rpow_const (fun t ht => Or.inl (hp t ht).ne'))
+    rw [Real.log_one, zero_div, sub_zero] at hintlog
+    rw [Real.one_rpow] at hintrpow
+    refine ⟨hintlog, ?_, ?_⟩
+    · rw [hintrpow]
+      ring
+    · rw [hintrpow]
+      have : 0 < R ^ (-(1 / 2 : ℝ)) := Real.rpow_pos_of_pos (by linarith) _
       linarith
-    exact ⟨hi1, hi2, by rw [hi2]; exact hlt⟩
-  · -- (3) Collar metric integral ∫_a^b y^{-1} (log y)^{-2} dy
-    intro a b ha hab
-    have hF : ∀ y ∈ Set.uIcc a b,
-        HasDerivAt (fun x : ℝ => -(Real.log x)⁻¹) ((y * (Real.log y) ^ 2)⁻¹) y :=
-      fun y hy => by
-        rw [Set.uIcc_of_le hab] at hy
-        have hy1 : 1 < y := lt_of_lt_of_le ha hy.1
-        have hpos : 0 < y := by linarith
-        have hlpos : 0 < Real.log y := Real.log_pos hy1
-        have h := ((Real.hasDerivAt_log hpos.ne').inv hlpos.ne').fun_neg
-        have hv : -(-y⁻¹ / (Real.log y) ^ 2) = (y * (Real.log y) ^ 2)⁻¹ := by
-          field_simp [hpos.ne', hlpos.ne']
-        rwa [hv] at h
-    have hc : ContinuousOn (fun y : ℝ => (y * (Real.log y) ^ 2)⁻¹) (Set.uIcc a b) := by
-      rw [Set.uIcc_of_le hab]
-      exact ContinuousOn.inv₀
-        (continuousOn_id.mul ((Real.continuousOn_log.mono fun y hy => show y ≠ 0 by linarith [hy.1, ha]).pow 2))
-        fun y hy => mul_ne_zero (by linarith [hy.1]) (pow_ne_zero 2 (Real.log_pos (lt_of_lt_of_le ha hy.1)).ne')
-    have hi : ∫ y in a..b, (y * (Real.log y) ^ 2)⁻¹ = (Real.log a)⁻¹ - (Real.log b)⁻¹ := by
-      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF hc.intervalIntegrable]; ring
-    have hlt : (Real.log a)⁻¹ - (Real.log b)⁻¹ < (Real.log a)⁻¹ := by
-      have hp : 0 < (Real.log b)⁻¹ := inv_pos.mpr (Real.log_pos (lt_of_lt_of_le ha hab))
-      linarith
-    exact ⟨hi, by rw [hi]; exact hlt⟩
-  · -- (4) Discrete Weil-Petersson duality / Cauchy-Schwarz
-    intro m w μ φ hw
-    have hcs : ‖∑ i : Fin m, (w i : ℂ) * μ i * star (φ i)‖ ^ 2 ≤
-        (∑ i : Fin m, w i * ‖μ i‖ ^ 2) * (∑ i : Fin m, w i * ‖φ i‖ ^ 2) := by
-      have htri : ‖∑ i : Fin m, (w i : ℂ) * μ i * star (φ i)‖ ≤
-          ∑ i : Fin m, w i * ‖μ i‖ * ‖φ i‖ := by
-        calc ‖∑ i : Fin m, (w i : ℂ) * μ i * star (φ i)‖
-            ≤ ∑ i : Fin m, ‖(w i : ℂ) * μ i * star (φ i)‖ := norm_sum_le _ _
-          _ = ∑ i : Fin m, w i * ‖μ i‖ * ‖φ i‖ :=
-              Finset.sum_congr rfl fun i _ => by
-                rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_of_nonneg (hw i).le, norm_star]
-      have hreal_cs : (∑ i : Fin m, w i * ‖μ i‖ * ‖φ i‖) ^ 2 ≤
-          (∑ i : Fin m, w i * ‖μ i‖ ^ 2) * (∑ i : Fin m, w i * ‖φ i‖ ^ 2) := by
-        have hnn : 0 ≤ ∑ i : Fin m, ∑ j : Fin m,
-            w i * w j * (‖μ i‖ * ‖φ j‖ - ‖μ j‖ * ‖φ i‖) ^ 2 :=
-          Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ =>
-            mul_nonneg (mul_nonneg (hw i).le (hw j).le) (sq_nonneg _)
-        have hexp : ∑ i : Fin m, ∑ j : Fin m,
-            w i * w j * (‖μ i‖ * ‖φ j‖ - ‖μ j‖ * ‖φ i‖) ^ 2 =
-            2 * ((∑ i : Fin m, w i * ‖μ i‖ ^ 2) * (∑ i : Fin m, w i * ‖φ i‖ ^ 2) -
-              (∑ i : Fin m, w i * ‖μ i‖ * ‖φ i‖) ^ 2) := by
-          have hsub : ∀ i j : Fin m, w i * w j * (‖μ i‖ * ‖φ j‖ - ‖μ j‖ * ‖φ i‖) ^ 2 =
-              (w i * ‖μ i‖ ^ 2) * (w j * ‖φ j‖ ^ 2) -
-              2 * ((w i * ‖μ i‖ * ‖φ i‖) * (w j * ‖μ j‖ * ‖φ j‖)) +
-              (w i * ‖φ i‖ ^ 2) * (w j * ‖μ j‖ ^ 2) := fun i j => by ring
-          simp_rw [hsub, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-            ← Finset.mul_sum, ← Finset.sum_mul]
+  · intro a b ha hab
+    have hp (y : ℝ) (hy : y ∈ uIcc a b) : 1 < y := by
+      rw [uIcc_of_le hab] at hy
+      exact ha.trans_le hy.1
+    have hd (y : ℝ) (hy : y ∈ uIcc a b) :
+        HasDerivAt (fun t : ℝ => -(Real.log t)⁻¹)
+          (y * (Real.log y) ^ 2)⁻¹ y := by
+      have hy0 : 0 < y := by linarith [hp y hy]
+      have hl := (Real.log_pos (hp y hy)).ne'
+      have heq : -(-y⁻¹ / (Real.log y) ^ 2) = (y * (Real.log y) ^ 2)⁻¹ := by
+        field_simp [hy0.ne', hl]
+      rw [← heq]
+      exact ((Real.hasDerivAt_log hy0.ne').inv hl).neg
+    have hi := intervalIntegral.integral_eq_sub_of_hasDerivAt hd
+      (by
+        apply ContinuousOn.intervalIntegrable
+        apply ContinuousOn.inv₀
+        · exact continuousOn_id.mul ((Real.continuousOn_log.mono
+            (fun y hy => show y ≠ 0 by linarith [hp y hy])).pow 2)
+        · intro y hy
+          exact mul_ne_zero (by linarith [hp y hy]) (pow_ne_zero _ (Real.log_pos (hp y hy)).ne'))
+    have hs : -(Real.log b)⁻¹ - -(Real.log a)⁻¹ = (Real.log a)⁻¹ - (Real.log b)⁻¹ := by ring
+    rw [hs] at hi
+    exact ⟨hi, hi ▸ sub_lt_self _ (inv_pos.mpr (Real.log_pos (ha.trans_le hab)))⟩
+  · intro m w μ φ hw
+    let u (i : Fin m) := Real.sqrt (w i) * ‖μ i‖
+    let v (i : Fin m) := Real.sqrt (w i) * ‖φ i‖
+    have hs (i : Fin m) : Real.sqrt (w i) ^ 2 = w i := Real.sq_sqrt (hw i).le
+    have ha : ∑ i, u i ^ 2 = ∑ i, w i * ‖μ i‖ ^ 2 := by
+      apply Finset.sum_congr rfl
+      intro i _
+      dsimp only [u]
+      rw [mul_pow, hs]
+    have hb : ∑ i, v i ^ 2 = ∑ i, w i * ‖φ i‖ ^ 2 := by
+      apply Finset.sum_congr rfl
+      intro i _
+      dsimp only [v]
+      rw [mul_pow, hs]
+    have hnorm : ‖∑ i, (w i : ℂ) * μ i * star (φ i)‖ ≤ ∑ i, u i * v i := by
+      calc
+        _ ≤ ∑ i, ‖(w i : ℂ) * μ i * star (φ i)‖ := norm_sum_le _ _
+        _ = _ := by
+          apply Finset.sum_congr rfl
+          intro i _
+          rw [norm_mul, norm_mul, norm_star, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (hw i)]
+          change w i * ‖μ i‖ * ‖φ i‖ = _
+          rw [← hs i]
+          dsimp [u, v]
           ring
-        linarith
-      have hsq : ‖∑ i : Fin m, (w i : ℂ) * μ i * star (φ i)‖ ^ 2 ≤
-          (∑ i : Fin m, w i * ‖μ i‖ * ‖φ i‖) ^ 2 :=
-        pow_le_pow_left₀ (norm_nonneg _) htri 2
-      exact hsq.trans hreal_cs
-    refine ⟨hcs, fun hne => ?_⟩
-    have hφ_pos : 0 < ∑ i : Fin m, w i * ‖φ i‖ ^ 2 := by
-      have hex : ∃ i : Fin m, φ i ≠ 0 := by
-        by_contra h; push Not at h; exact hne (funext h)
-      obtain ⟨i₀, hi₀⟩ := hex
-      exact Finset.sum_pos' (fun i _ => mul_nonneg (hw i).le (sq_nonneg _))
-        ⟨i₀, Finset.mem_univ i₀, mul_pos (hw i₀) (pow_pos (norm_pos_iff.mpr hi₀) 2)⟩
-    have hμ_nn : 0 ≤ ∑ i : Fin m, w i * ‖μ i‖ ^ 2 :=
-      Finset.sum_nonneg fun i _ => mul_nonneg (hw i).le (sq_nonneg _)
-    rw [div_le_iff₀ (Real.sqrt_pos.mpr hφ_pos)]
-    have hrw : Real.sqrt (∑ i : Fin m, w i * ‖μ i‖ ^ 2) * Real.sqrt (∑ i : Fin m, w i * ‖φ i‖ ^ 2) =
-        Real.sqrt ((∑ i : Fin m, w i * ‖μ i‖ ^ 2) * (∑ i : Fin m, w i * ‖φ i‖ ^ 2)) :=
-      (Real.sqrt_mul hμ_nn _).symm
-    rw [hrw]
-    calc ‖∑ i : Fin m, (w i : ℂ) * μ i * star (φ i)‖
-        = Real.sqrt (‖∑ i : Fin m, (w i : ℂ) * μ i * star (φ i)‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
-      _ ≤ Real.sqrt ((∑ i : Fin m, w i * ‖μ i‖ ^ 2) * (∑ i : Fin m, w i * ‖φ i‖ ^ 2)) :=
-          Real.sqrt_le_sqrt hcs
+    have hcs : (∑ i, u i * v i) ^ 2 ≤ (∑ i, u i ^ 2) * (∑ i, v i ^ 2) := by
+      exact Finset.sum_mul_sq_le_sq_mul_sq Finset.univ u v
+    rw [ha, hb] at hcs
+    have hsq := (pow_le_pow_left₀ (norm_nonneg _) hnorm 2).trans hcs
+    refine ⟨hsq, ?_⟩
+    intro _
+    have hA : 0 ≤ ∑ i, w i * ‖μ i‖ ^ 2 :=
+      Finset.sum_nonneg (fun i _ => mul_nonneg (hw i).le (sq_nonneg _))
+    have hB : 0 ≤ ∑ i, w i * ‖φ i‖ ^ 2 :=
+      Finset.sum_nonneg (fun i _ => mul_nonneg (hw i).le (sq_nonneg _))
+    by_cases hz : (∑ i, w i * ‖φ i‖ ^ 2) = 0
+    · rw [hz, Real.sqrt_zero, div_zero]
+      exact Real.sqrt_nonneg _
+    · apply (div_le_iff₀ (Real.sqrt_pos.2 (lt_of_le_of_ne hB (Ne.symm hz)))).2
+      have hh := mul_nonneg (Real.sqrt_nonneg (∑ i, w i * ‖μ i‖ ^ 2))
+        (Real.sqrt_nonneg (∑ i, w i * ‖φ i‖ ^ 2))
+      apply le_of_pow_le_pow_left₀ (n := 2) (by decide) hh
+      rwa [mul_pow, Real.sq_sqrt hA, Real.sq_sqrt hB]
