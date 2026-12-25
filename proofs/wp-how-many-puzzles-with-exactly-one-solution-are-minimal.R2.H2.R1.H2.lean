@@ -1,5 +1,8 @@
 import OMAReductions.R_wp_how_many_puzzles_with_exactly_one_solution_are_minimal_R2_H2_R1
 
+-- Credit: @pankajarm
+-- Shorter proof by KoaOkano.
+
 open OMA.S_wp_how_many_puzzles_with_exactly_one_solution_are_minimal
 
 theorem OMA.solution : OMA.R_wp_how_many_puzzles_with_exactly_one_solution_are_minimal_R2_H2_R1.H2 := by
