@@ -1,2823 +1,1679 @@
 import OMAStatements.S_mo_403024
 
+/-!
+Proof of all five parts. The internal truth predicates are built from satisfaction tables.
+A table is a set of entries `(code, A, S)` where `A` is a set of internal environments and
+`S ⊆ A` consists of those satisfying the coded bounded formula, subject to Tarski clauses that
+refer only to entries of the same table. Any valid table is correct on genuine codes, by
+induction on the formula, and a valid table with a prescribed entry exists, built with pairing,
+union, bounded separation and collection. Unbounded quantifier blocks of a code are handled by
+chains of environment extensions indexed by finite ordinals. This gives a fixed formula at each
+level of the hierarchy, which is complete for the level by the obvious reduction. The strictness
+statements follow by diagonalisation with one self-referential substitution, and the remaining
+parts by composing reductions.
+-/
+
+namespace OMA.mo_403024_proof
+
 open OMA.S_mo_403024
 
-namespace OMA.P_mo_403024
+open Classical
 
-/-! ## Section 1: Basic ZF Model Lemmas -/
+theorem cz {M : Type} (x : M) (env : Nat → M) : consEnv x env 0 = x := rfl
+theorem cs {M : Type} (x : M) (env : Nat → M) (k : Nat) : consEnv x env (k + 1) = env k := rfl
 
-lemma pair_eq_iff (M : ZFModel) (x1 y1 x2 y2 : M.Carrier) :
-    M.pair x1 y1 = M.pair x2 y2 ↔ (x1 = x2 ∧ y1 = y2) ∨ (x1 = y2 ∧ y1 = x2) := by
-  constructor
-  · intro h
-    have hx1 : M.mem x1 (M.pair x2 y2) := h ▸ (M.pair_spec x1 x1 y1).mpr (Or.inl rfl)
-    have hy1 : M.mem y1 (M.pair x2 y2) := h ▸ (M.pair_spec y1 x1 y1).mpr (Or.inr rfl)
-    have hx2 : M.mem x2 (M.pair x1 y1) := h.symm ▸ (M.pair_spec x2 x2 y2).mpr (Or.inl rfl)
-    have hy2 : M.mem y2 (M.pair x1 y1) := h.symm ▸ (M.pair_spec y2 x2 y2).mpr (Or.inr rfl)
-    rw [M.pair_spec] at hx1 hy1 hx2 hy2
-    rcases hx1 with h1 | h1 <;> rcases hy1 with h2 | h2
-    · exact Or.inl ⟨h1, h2.trans (by rcases hy2 with h4 | h4; exact (h4.trans h1).symm; exact (h4.trans h2).symm)⟩
-    · exact Or.inl ⟨h1, h2⟩
-    · exact Or.inr ⟨h1, h2⟩
-    · exact Or.inr ⟨h1, h2.trans (by rcases hx2 with h3 | h3; exact (h3.trans h1).symm; exact (h3.trans h2).symm)⟩
-  · intro h
-    apply M.ext
-    intro z
-    simp only [M.pair_spec]
-    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact Iff.rfl
-    · exact or_comm
+/-! ## Renaming of variables -/
 
-lemma pair_self_inj (M : ZFModel) {x y : M.Carrier} (h : M.pair x x = M.pair y y) : x = y := by
-  rcases (pair_eq_iff M x x y y).mp h with ⟨h1, _⟩ | ⟨h1, _⟩ <;> exact h1
-
-lemma op_inj (M : ZFModel) {x1 y1 x2 y2 : M.Carrier}
-    (h : op M x1 y1 = op M x2 y2) : x1 = x2 ∧ y1 = y2 := by
-  have hp := (pair_eq_iff M (M.pair x1 x1) (M.pair x1 y1) (M.pair x2 x2) (M.pair x2 y2)).mp h
-  rcases hp with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · have hx : x1 = x2 := pair_self_inj M h1
-    subst hx
-    rcases (pair_eq_iff M x1 y1 x1 y2).mp h2 with ⟨_, hy⟩ | ⟨hy1, hy2⟩
-    · exact ⟨rfl, hy⟩
-    · exact ⟨rfl, hy2.trans hy1⟩
-  · rcases (pair_eq_iff M x1 x1 x2 y2).mp h1 with ⟨h1a, h1b⟩ | ⟨h1a, h1b⟩ <;>
-      rcases (pair_eq_iff M x1 y1 x2 x2).mp h2 with ⟨h2a, h2b⟩ | ⟨h2a, h2b⟩
-    · exact ⟨h1a, h2b.trans (h1a.symm.trans h1b)⟩
-    · exact ⟨h1a, h2b.trans (h1a.symm.trans h1b)⟩
-    · exact ⟨h1b, h2b.trans (h1b.symm.trans h1a)⟩
-    · exact ⟨h1b, h2b.trans (h1b.symm.trans h1a)⟩
-
-def bUnion (M : ZFModel) (a b : M.Carrier) : M.Carrier :=
-  M.union (M.pair a b)
-
-lemma mem_bUnion_iff (M : ZFModel) (z a b : M.Carrier) :
-    M.mem z (bUnion M a b) ↔ M.mem z a ∨ M.mem z b := by
-  unfold bUnion
-  rw [M.union_spec]
-  constructor
-  · rintro ⟨y, hy, hz⟩
-    rcases (M.pair_spec y a b).mp hy with rfl | rfl
-    · exact Or.inl hz
-    · exact Or.inr hz
-  · rintro (hz | hz)
-    · exact ⟨a, (M.pair_spec _ _ _).mpr (Or.inl rfl), hz⟩
-    · exact ⟨b, (M.pair_spec _ _ _).mpr (Or.inr rfl), hz⟩
-
-def sing (M : ZFModel) (x : M.Carrier) : M.Carrier :=
-  M.pair x x
-
-lemma mem_sing_iff (M : ZFModel) (z x : M.Carrier) :
-    M.mem z (sing M x) ↔ z = x := by
-  unfold sing
-  rw [M.pair_spec]
-  exact ⟨fun h => h.elim id id, Or.inl⟩
-
-lemma mem_vSucc_iff (M : ZFModel) (z x : M.Carrier) :
-    M.mem z (vSucc M x) ↔ M.mem z x ∨ z = x := by
-  unfold vSucc
-  rw [M.union_spec]
-  constructor
-  · rintro ⟨y, hy, hz⟩
-    rcases (M.pair_spec y x (M.pair x x)).mp hy with rfl | rfl
-    · exact Or.inl hz
-    · exact Or.inr ((mem_sing_iff M z x).mp hz)
-  · rintro (hz | rfl)
-    · exact ⟨x, (M.pair_spec _ _ _).mpr (Or.inl rfl), hz⟩
-    · exact ⟨M.pair z z, (M.pair_spec _ _ _).mpr (Or.inr rfl), (M.pair_spec _ _ _).mpr (Or.inl rfl)⟩
-
-lemma mem_natCode_iff (M : ZFModel) (z : M.Carrier) :
-    ∀ n : Nat, M.mem z (natCode M n) ↔ ∃ k : Nat, k < n ∧ z = natCode M k
-  | 0 => by
-    simp only [natCode, Nat.not_lt_zero, false_and, exists_false, iff_false]
-    exact M.empty_spec z
-  | n + 1 => by
-    simp only [natCode, mem_vSucc_iff, mem_natCode_iff M z n]
-    constructor
-    · rintro (⟨k, hk, rfl⟩ | rfl)
-      · exact ⟨k, Nat.lt_succ_of_lt hk, rfl⟩
-      · exact ⟨n, Nat.lt_succ_self n, rfl⟩
-    · rintro ⟨k, hk, rfl⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hlt | rfl
-      · exact Or.inl ⟨k, hlt, rfl⟩
-      · exact Or.inr rfl
-
-lemma natCode_not_mem_self (M : ZFModel) : ∀ n : Nat, ¬ M.mem (natCode M n) (natCode M n) := by
-  have aux : ∀ n : Nat, (∀ a b : Nat, a < b → b ≤ n → natCode M a ≠ natCode M b) ∧
-      ¬ M.mem (natCode M n) (natCode M n) := by
-    intro n
-    induction n with
-    | zero =>
-      exact ⟨fun _ _ hab hb => absurd hab (by omega), M.empty_spec _⟩
-    | succ n ih =>
-      have hne_top : ∀ a : Nat, a ≤ n → natCode M a ≠ natCode M (n + 1) := by
-        intro a ha heq
-        have hm : M.mem (natCode M a) (natCode M (n + 1)) :=
-          (mem_natCode_iff M _ _).mpr ⟨a, Nat.lt_succ_of_le ha, rfl⟩
-        rw [← heq] at hm
-        rcases (mem_natCode_iff M _ _).mp hm with ⟨k, hk, hka⟩
-        exact ih.1 k a hk ha hka.symm
-      have hlt_all : ∀ a b : Nat, a < b → b ≤ n + 1 → natCode M a ≠ natCode M b := by
-        intro a b hab hb
-        rcases Nat.eq_or_lt_of_le hb with rfl | hlt
-        · exact hne_top a (Nat.lt_succ_iff.mp hab)
-        · exact ih.1 a b hab (Nat.lt_succ_iff.mp hlt)
-      refine ⟨hlt_all, fun hself => ?_⟩
-      rcases (mem_natCode_iff M _ _).mp hself with ⟨k, hk, hkeq⟩
-      exact hne_top k (Nat.lt_succ_iff.mp hk) hkeq.symm
-  exact fun n => (aux n).2
-
-lemma natCode_inj (M : ZFModel) {m n : Nat} (h : natCode M m = natCode M n) : m = n := by
-  rcases Nat.lt_trichotomy m n with hlt | heq | hgt
-  · have hm : M.mem (natCode M m) (natCode M n) := (mem_natCode_iff M _ _).mpr ⟨m, hlt, rfl⟩
-    rw [h] at hm
-    exact absurd hm (natCode_not_mem_self M n)
-  · exact heq
-  · have hm : M.mem (natCode M n) (natCode M m) := (mem_natCode_iff M _ _).mpr ⟨n, hgt, rfl⟩
-    rw [h] at hm
-    exact absurd hm (natCode_not_mem_self M n)
-
-lemma vSucc_eq_natCode_iff (M : ZFModel) {k n : Nat} :
-    vSucc M (natCode M k) = natCode M (n + 1) ↔ k = n := by
-  constructor
-  · intro h; exact Nat.succ.inj (natCode_inj M h)
-  · rintro rfl; rfl
-
-lemma natCode_succ_ne_zero (M : ZFModel) (n : Nat) : natCode M (n + 1) ≠ natCode M 0 :=
-  fun h => absurd (natCode_inj M h) (Nat.succ_ne_zero n)
-
-lemma vSucc_inj_of_mem_natCode (M : ZFModel) {j : M.Carrier} {n : Nat}
-    (hmem : M.mem j (natCode M (n + 1))) (heq : natCode M (n + 1) = vSucc M j) :
-    j = natCode M n := by
-  rcases (mem_natCode_iff M j (n + 1)).mp hmem with ⟨k, _, rfl⟩
-  rw [(vSucc_eq_natCode_iff M).mp heq.symm]
-
-/-! ## Section 2: Renaming, Conjunction, Implication, and Negation -/
-
-def liftRen (σ : Nat → Nat) : Nat → Nat
+def lift (ρ : Nat → Nat) : Nat → Nat
   | 0 => 0
-  | k + 1 => σ k + 1
+  | k + 1 => ρ k + 1
 
-lemma consEnv_comp_liftRen {M : Type} (x : M) (env : Nat → M) (σ : Nat → Nat) :
-    consEnv x env ∘ liftRen σ = consEnv x (env ∘ σ) := by
+def ren (ρ : Nat → Nat) : Delta0Form → Delta0Form
+  | .mem i j => .mem (ρ i) (ρ j)
+  | .eq i j => .eq (ρ i) (ρ j)
+  | .bot => .bot
+  | .imp φ ψ => .imp (ren ρ φ) (ren ρ ψ)
+  | .bex b φ => .bex (ρ b) (ren (lift ρ) φ)
+
+theorem cons_lift {M : Type} (x : M) (env : Nat → M) (ρ : Nat → Nat) :
+    (fun k => consEnv x env (lift ρ k)) = consEnv x (fun k => env (ρ k)) := by
   funext k; cases k <;> rfl
 
-def renDelta0 (σ : Nat → Nat) : Delta0Form → Delta0Form
-  | .mem i j => .mem (σ i) (σ j)
-  | .eq i j => .eq (σ i) (σ j)
-  | .bot => .bot
-  | .imp φ ψ => .imp (renDelta0 σ φ) (renDelta0 σ ψ)
-  | .bex b φ => .bex (σ b) (renDelta0 (liftRen σ) φ)
-
-lemma evalDelta0_ren {M : Type} (mem : M → M → Prop) (σ : Nat → Nat)
-    (env : Nat → M) (φ : Delta0Form) :
-    evalDelta0 mem env (renDelta0 σ φ) ↔ evalDelta0 mem (env ∘ σ) φ := by
-  induction φ generalizing σ env with
-  | mem i j => rfl
-  | eq i j => rfl
-  | bot => rfl
-  | imp φ ψ ih1 ih2 => simp only [renDelta0, evalDelta0, ih1, ih2]
+theorem ev_ren {M : Type} (mem : M → M → Prop) (φ : Delta0Form) :
+    ∀ (ρ : Nat → Nat) (env : Nat → M),
+      evalDelta0 mem env (ren ρ φ) ↔ evalDelta0 mem (fun k => env (ρ k)) φ := by
+  induction φ with
+  | mem i j => intro ρ env; exact Iff.rfl
+  | eq i j => intro ρ env; exact Iff.rfl
+  | bot => intro ρ env; exact Iff.rfl
+  | imp φ ψ ih1 ih2 =>
+    intro ρ env
+    show (evalDelta0 mem env (ren ρ φ) → evalDelta0 mem env (ren ρ ψ)) ↔ _
+    rw [ih1, ih2]; exact Iff.rfl
   | bex b φ ih =>
-    simp only [renDelta0, evalDelta0, ih, consEnv_comp_liftRen]
-    rfl
+    intro ρ env
+    show (∃ x, mem x (env (ρ b)) ∧ evalDelta0 mem (consEnv x env) (ren (lift ρ) φ)) ↔
+      ∃ x, mem x (env (ρ b)) ∧ evalDelta0 mem (consEnv x (fun k => env (ρ k))) φ
+    simp only [ih, cons_lift]
 
-mutual
-  def renSigma (σ : Nat → Nat) : ∀ {n : Nat}, SigmaForm n → SigmaForm n
-    | 0, .base φ => .base (renDelta0 σ φ)
-    | _ + 1, .ofPi ψ => .ofPi (renPi σ ψ)
-    | _ + 1, .ex φ => .ex (renSigma (liftRen σ) φ)
+/-! ## Propositional and bounded abbreviations -/
 
-  def renPi (σ : Nat → Nat) : ∀ {n : Nat}, PiForm n → PiForm n
-    | 0, .base φ => .base (renDelta0 σ φ)
-    | _ + 1, .ofSigma φ => .ofSigma (renSigma σ φ)
-    | _ + 1, .all ψ => .all (renPi (liftRen σ) ψ)
-end
+def neg (φ : Delta0Form) : Delta0Form := .imp φ .bot
+def conj (φ ψ : Delta0Form) : Delta0Form := neg (.imp φ (neg ψ))
+def disj (φ ψ : Delta0Form) : Delta0Form := .imp (neg φ) ψ
+def biff (φ ψ : Delta0Form) : Delta0Form := conj (.imp φ ψ) (.imp ψ φ)
+def ball (b : Nat) (φ : Delta0Form) : Delta0Form := neg (.bex b (neg φ))
 
-mutual
-  lemma evalSigma_ren {M : Type} (mem : M → M → Prop) :
-      ∀ {n : Nat} (σ : Nat → Nat) (env : Nat → M) (φ : SigmaForm n),
-        evalSigma mem env (renSigma σ φ) ↔ evalSigma mem (env ∘ σ) φ
-    | 0, σ, env, .base φ => evalDelta0_ren mem σ env φ
-    | _ + 1, σ, env, .ofPi ψ => evalPi_ren mem σ env ψ
-    | _ + 1, σ, env, .ex φ => by
-      simp only [renSigma, evalSigma, evalSigma_ren mem (liftRen σ), consEnv_comp_liftRen]
+section
+variable {M : Type} (mem : M → M → Prop) (env : Nat → M)
 
-  lemma evalPi_ren {M : Type} (mem : M → M → Prop) :
-      ∀ {n : Nat} (σ : Nat → Nat) (env : Nat → M) (ψ : PiForm n),
-        evalPi mem env (renPi σ ψ) ↔ evalPi mem (env ∘ σ) ψ
-    | 0, σ, env, .base φ => evalDelta0_ren mem σ env φ
-    | _ + 1, σ, env, .ofSigma φ => evalSigma_ren mem σ env φ
-    | _ + 1, σ, env, .all ψ => by
-      simp only [renPi, evalPi, evalPi_ren mem (liftRen σ), consEnv_comp_liftRen]
-end
-
-mutual
-  def piAndD0 : ∀ {n : Nat}, Delta0Form → PiForm n → PiForm n
-    | 0, δ, .base φ => .base (.imp (.imp δ (.imp φ .bot)) .bot)
-    | _ + 1, δ, .ofSigma φ => .ofSigma (sigmaAndD0 δ φ)
-    | _ + 1, δ, .all ψ => .all (piAndD0 (renDelta0 Nat.succ δ) ψ)
-
-  def sigmaAndD0 : ∀ {n : Nat}, Delta0Form → SigmaForm n → SigmaForm n
-    | 0, δ, .base φ => .base (.imp (.imp δ (.imp φ .bot)) .bot)
-    | _ + 1, δ, .ofPi ψ => .ofPi (piAndD0 δ ψ)
-    | _ + 1, δ, .ex φ => .ex (sigmaAndD0 (renDelta0 Nat.succ δ) φ)
-end
-
-mutual
-  def piImpD0 : ∀ {n : Nat}, Delta0Form → PiForm n → PiForm n
-    | 0, δ, .base φ => .base (.imp δ φ)
-    | _ + 1, δ, .ofSigma φ => .ofSigma (sigmaImpD0 δ φ)
-    | _ + 1, δ, .all ψ => .all (piImpD0 (renDelta0 Nat.succ δ) ψ)
-
-  def sigmaImpD0 : ∀ {n : Nat}, Delta0Form → SigmaForm n → SigmaForm n
-    | 0, δ, .base φ => .base (.imp δ φ)
-    | _ + 1, δ, .ofPi ψ => .ofPi (piImpD0 δ ψ)
-    | _ + 1, δ, .ex φ => .ex (sigmaImpD0 (renDelta0 Nat.succ δ) φ)
-end
-
-mutual
-  lemma evalPi_piAndD0 {M : Type} (dflt : M) (mem : M → M → Prop) :
-      ∀ {n : Nat} (env : Nat → M) (δ : Delta0Form) (ψ : PiForm n),
-        evalPi mem env (piAndD0 δ ψ) ↔ (evalDelta0 mem env δ ∧ evalPi mem env ψ)
-    | 0, env, δ, .base φ => by
-      simp only [piAndD0, evalPi, evalDelta0]
-      exact ⟨fun h => ⟨Classical.byContradiction fun hδ => h fun h' => absurd h' hδ,
-                       Classical.byContradiction fun hφ => h fun _ h' => absurd h' hφ⟩,
-             fun ⟨hδ, hφ⟩ h => h hδ hφ⟩
-    | _ + 1, env, δ, .ofSigma φ => evalSigma_sigmaAndD0 dflt mem env δ φ
-    | _ + 1, env, δ, .all ψ => by
-      simp only [piAndD0, evalPi, evalPi_piAndD0 dflt mem, evalDelta0_ren]
-      have hc : ∀ x : M, consEnv x env ∘ Nat.succ = env := fun _ => funext fun _ => rfl
-      simp only [hc]
-      exact ⟨fun h => ⟨(h dflt).1, fun x => (h x).2⟩, fun ⟨hδ, hψ⟩ x => ⟨hδ, hψ x⟩⟩
-
-  lemma evalSigma_sigmaAndD0 {M : Type} (dflt : M) (mem : M → M → Prop) :
-      ∀ {n : Nat} (env : Nat → M) (δ : Delta0Form) (φ : SigmaForm n),
-        evalSigma mem env (sigmaAndD0 δ φ) ↔ (evalDelta0 mem env δ ∧ evalSigma mem env φ)
-    | 0, env, δ, .base φ => by
-      simp only [sigmaAndD0, evalSigma, evalDelta0]
-      exact ⟨fun h => ⟨Classical.byContradiction fun hδ => h fun h' => absurd h' hδ,
-                       Classical.byContradiction fun hφ => h fun _ h' => absurd h' hφ⟩,
-             fun ⟨hδ, hφ⟩ h => h hδ hφ⟩
-    | _ + 1, env, δ, .ofPi ψ => evalPi_piAndD0 dflt mem env δ ψ
-    | _ + 1, env, δ, .ex φ => by
-      simp only [sigmaAndD0, evalSigma, evalSigma_sigmaAndD0 dflt mem, evalDelta0_ren]
-      have hc : ∀ x : M, consEnv x env ∘ Nat.succ = env := fun _ => funext fun _ => rfl
-      simp only [hc]
-      exact ⟨fun ⟨x, hδ, hφ⟩ => ⟨hδ, x, hφ⟩, fun ⟨hδ, x, hφ⟩ => ⟨x, hδ, hφ⟩⟩
-end
-
-mutual
-  lemma evalPi_piImpD0 {M : Type} (dflt : M) (mem : M → M → Prop) :
-      ∀ {n : Nat} (env : Nat → M) (δ : Delta0Form) (ψ : PiForm n),
-        evalPi mem env (piImpD0 δ ψ) ↔ (evalDelta0 mem env δ → evalPi mem env ψ)
-    | 0, _, _, .base _ => Iff.rfl
-    | _ + 1, env, δ, .ofSigma φ => evalSigma_sigmaImpD0 dflt mem env δ φ
-    | _ + 1, env, δ, .all ψ => by
-      simp only [piImpD0, evalPi, evalPi_piImpD0 dflt mem, evalDelta0_ren]
-      have hc : ∀ x : M, consEnv x env ∘ Nat.succ = env := fun _ => funext fun _ => rfl
-      simp only [hc]
-      exact ⟨fun h hδ x => h x hδ, fun h x hδ => h hδ x⟩
-
-  lemma evalSigma_sigmaImpD0 {M : Type} (dflt : M) (mem : M → M → Prop) :
-      ∀ {n : Nat} (env : Nat → M) (δ : Delta0Form) (φ : SigmaForm n),
-        evalSigma mem env (sigmaImpD0 δ φ) ↔ (evalDelta0 mem env δ → evalSigma mem env φ)
-    | 0, _, _, .base _ => Iff.rfl
-    | _ + 1, env, δ, .ofPi ψ => evalPi_piImpD0 dflt mem env δ ψ
-    | _ + 1, env, δ, .ex φ => by
-      simp only [sigmaImpD0, evalSigma, evalSigma_sigmaImpD0 dflt mem, evalDelta0_ren]
-      have hc : ∀ x : M, consEnv x env ∘ Nat.succ = env := fun _ => funext fun _ => rfl
-      simp only [hc]
-      constructor
-      · intro ⟨x, h⟩ hδ; exact ⟨x, h hδ⟩
-      · intro h
-        by_cases hδ : evalDelta0 mem env δ
-        · rcases h hδ with ⟨x, hx⟩; exact ⟨x, fun _ => hx⟩
-        · exact ⟨dflt, fun h' => absurd h' hδ⟩
-end
-
-mutual
-  def negSigma : ∀ {n : Nat}, SigmaForm n → PiForm n
-    | 0, .base φ => .base (.imp φ .bot)
-    | _ + 1, .ofPi ψ => .ofSigma (negPi ψ)
-    | _ + 1, .ex φ => .all (negSigma φ)
-
-  def negPi : ∀ {n : Nat}, PiForm n → SigmaForm n
-    | 0, .base φ => .base (.imp φ .bot)
-    | _ + 1, .ofSigma φ => .ofPi (negSigma φ)
-    | _ + 1, .all ψ => .ex (negPi ψ)
-end
-
-mutual
-  lemma evalPi_negSigma {M : Type} (mem : M → M → Prop) :
-      ∀ {n : Nat} (env : Nat → M) (φ : SigmaForm n),
-        evalPi mem env (negSigma φ) ↔ ¬ evalSigma mem env φ
-    | 0, _, .base _ => Iff.rfl
-    | _ + 1, env, .ofPi ψ => evalSigma_negPi mem env ψ
-    | _ + 1, env, .ex φ => by
-      simp only [negSigma, evalPi, evalSigma, evalPi_negSigma mem]
-      exact ⟨fun h ⟨x, hx⟩ => h x hx, fun h x hx => h ⟨x, hx⟩⟩
-
-  lemma evalSigma_negPi {M : Type} (mem : M → M → Prop) :
-      ∀ {n : Nat} (env : Nat → M) (ψ : PiForm n),
-        evalSigma mem env (negPi ψ) ↔ ¬ evalPi mem env ψ
-    | 0, _, .base _ => Iff.rfl
-    | _ + 1, env, .ofSigma φ => evalPi_negSigma mem env φ
-    | _ + 1, env, .all ψ => by
-      simp only [negPi, evalSigma, evalPi, evalSigma_negPi mem]
-      exact ⟨fun ⟨x, hx⟩ h => hx (h x), fun h =>
-        Classical.byContradiction fun hne =>
-          h fun x => Classical.byContradiction fun hx => hne ⟨x, hx⟩⟩
-end
-
-/-! ## Section 3: Level-Indexed `Δ₀` Builder DSL -/
-
-def stackEnv {M : Type} (vs : Nat → M) (d : Nat) : Nat → M :=
-  fun k => vs (d - 1 - k)
-
-def pushVar {M : Type} (vs : Nat → M) (d : Nat) (x : M) : Nat → M :=
-  fun i => if i = d then x else vs i
-
-@[simp] lemma pushVar_self {M : Type} (vs : Nat → M) (d : Nat) (x : M) :
-    pushVar vs d x d = x := by simp [pushVar]
-
-lemma pushVar_lt {M : Type} (vs : Nat → M) {d i : Nat} (x : M) (hi : i < d) :
-    pushVar vs d x i = vs i := by simp [pushVar, Nat.ne_of_lt hi]
-
-lemma stackEnv_pushVar {M : Type} (vs : Nat → M) {d : Nat} (hd : 0 < d) (x : M) :
-    stackEnv (pushVar vs d x) (d + 1) = consEnv x (stackEnv vs d) := by
-  funext k
-  cases k with
-  | zero => simp [stackEnv, consEnv, pushVar]
-  | succ k =>
-    have hidx : d + 1 - 1 - (k + 1) = d - 1 - k := by omega
-    simp only [stackEnv, consEnv, hidx]
-    have hne : d - 1 - k ≠ d := by omega
-    simp [pushVar, hne]
-
-lemma stackEnv_eval_var {M : Type} (vs : Nat → M) {d i : Nat} (hi : i < d) :
-    stackEnv vs d (d - 1 - i) = vs i := by
-  have : d - 1 - (d - 1 - i) = i := by omega
-  simp [stackEnv, this]
-
-abbrev D0 := Nat → Delta0Form
-
-def dBot : D0 := fun _ => .bot
-def dImp (a b : D0) : D0 := fun d => .imp (a d) (b d)
-def dNot (a : D0) : D0 := dImp a dBot
-def dTrue : D0 := dImp dBot dBot
-def dAnd (a b : D0) : D0 := dNot (dImp a (dNot b))
-def dOr (a b : D0) : D0 := dImp (dNot a) b
-def dIff (a b : D0) : D0 := dAnd (dImp a b) (dImp b a)
-def dMem (a b : Nat) : D0 := fun d => .mem (d - 1 - a) (d - 1 - b)
-def dEq (a b : Nat) : D0 := fun d => .eq (d - 1 - a) (d - 1 - b)
-def dNe (a b : Nat) : D0 := dNot (dEq a b)
-def dBex (b : Nat) (body : Nat → D0) : D0 := fun d => .bex (d - 1 - b) (body d (d + 1))
-def dBall (b : Nat) (body : Nat → D0) : D0 := dNot (dBex b (fun v => dNot (body v)))
-
-def dEval {M : Type} (mem : M → M → Prop) (vs : Nat → M) (d : Nat) (φ : D0) : Prop :=
-  evalDelta0 mem (stackEnv vs d) (φ d)
-
-@[simp] lemma dEval_bot {M : Type} (mem : M → M → Prop) (vs : Nat → M) (d : Nat) :
-    dEval mem vs d dBot ↔ False := Iff.rfl
-
-@[simp] lemma dEval_true {M : Type} (mem : M → M → Prop) (vs : Nat → M) (d : Nat) :
-    dEval mem vs d dTrue ↔ True := by simp [dEval, dTrue, dImp, dBot, evalDelta0]
-
-@[simp] lemma dEval_imp {M : Type} (mem : M → M → Prop) (vs : Nat → M) (d : Nat) (a b : D0) :
-    dEval mem vs d (dImp a b) ↔ (dEval mem vs d a → dEval mem vs d b) := Iff.rfl
-
-@[simp] lemma dEval_not {M : Type} (mem : M → M → Prop) (vs : Nat → M) (d : Nat) (a : D0) :
-    dEval mem vs d (dNot a) ↔ ¬ dEval mem vs d a := Iff.rfl
-
-@[simp] lemma dEval_and {M : Type} (mem : M → M → Prop) (vs : Nat → M) (d : Nat) (a b : D0) :
-    dEval mem vs d (dAnd a b) ↔ (dEval mem vs d a ∧ dEval mem vs d b) := by
-  simp only [dAnd, dNot, dEval_imp, dEval_bot]
-  exact ⟨fun h => ⟨Classical.byContradiction fun ha => h fun h' => absurd h' ha,
-                   Classical.byContradiction fun hb => h fun _ h' => absurd h' hb⟩,
-         fun ⟨ha, hb⟩ h => h ha hb⟩
-
-@[simp] lemma dEval_or {M : Type} (mem : M → M → Prop) (vs : Nat → M) (d : Nat) (a b : D0) :
-    dEval mem vs d (dOr a b) ↔ (dEval mem vs d a ∨ dEval mem vs d b) := by
-  simp only [dOr, dNot, dEval_imp, dEval_bot]
+theorem ev_imp (φ ψ : Delta0Form) : evalDelta0 mem env (.imp φ ψ) ↔
+    (evalDelta0 mem env φ → evalDelta0 mem env ψ) := Iff.rfl
+theorem ev_mem (i j : Nat) : evalDelta0 mem env (.mem i j) ↔ mem (env i) (env j) := Iff.rfl
+theorem ev_eq (i j : Nat) : evalDelta0 mem env (.eq i j) ↔ env i = env j := Iff.rfl
+theorem ev_bot : evalDelta0 mem env .bot ↔ False := Iff.rfl
+theorem ev_bex (b : Nat) (φ : Delta0Form) : evalDelta0 mem env (.bex b φ) ↔
+    ∃ x, mem x (env b) ∧ evalDelta0 mem (consEnv x env) φ := Iff.rfl
+theorem ev_neg (φ : Delta0Form) : evalDelta0 mem env (neg φ) ↔ ¬ evalDelta0 mem env φ := Iff.rfl
+theorem ev_conj (φ ψ : Delta0Form) : evalDelta0 mem env (conj φ ψ) ↔
+    evalDelta0 mem env φ ∧ evalDelta0 mem env ψ := by
+  show ¬ (_ → ¬ _) ↔ _
   constructor
   · intro h
-    by_cases ha : dEval mem vs d a
-    · exact Or.inl ha
-    · exact Or.inr (h ha)
-  · rintro (ha | hb) hna
-    · exact absurd ha hna
-    · exact hb
-
-@[simp] lemma dEval_iff {M : Type} (mem : M → M → Prop) (vs : Nat → M) (d : Nat) (a b : D0) :
-    dEval mem vs d (dIff a b) ↔ (dEval mem vs d a ↔ dEval mem vs d b) := by
-  simp only [dIff, dEval_and, dEval_imp]
-  exact ⟨fun ⟨h1, h2⟩ => ⟨h1, h2⟩, fun h => ⟨h.mp, h.mpr⟩⟩
-
-lemma dEval_mem {M : Type} (mem : M → M → Prop) (vs : Nat → M) {d a b : Nat}
-    (ha : a < d) (hb : b < d) :
-    dEval mem vs d (dMem a b) ↔ mem (vs a) (vs b) := by
-  simp [dEval, dMem, evalDelta0, stackEnv_eval_var vs ha, stackEnv_eval_var vs hb]
-
-lemma dEval_eq {M : Type} (mem : M → M → Prop) (vs : Nat → M) {d a b : Nat}
-    (ha : a < d) (hb : b < d) :
-    dEval mem vs d (dEq a b) ↔ vs a = vs b := by
-  simp [dEval, dEq, evalDelta0, stackEnv_eval_var vs ha, stackEnv_eval_var vs hb]
-
-lemma dEval_ne {M : Type} (mem : M → M → Prop) (vs : Nat → M) {d a b : Nat}
-    (ha : a < d) (hb : b < d) :
-    dEval mem vs d (dNe a b) ↔ vs a ≠ vs b := by
-  simp [dNe, dEval_not, dEval_eq mem vs ha hb]
-
-lemma dEval_bex {M : Type} (mem : M → M → Prop) (vs : Nat → M) {d b : Nat}
-    (hb : b < d) (body : Nat → D0) :
-    dEval mem vs d (dBex b body) ↔
-      ∃ x : M, mem x (vs b) ∧ dEval mem (pushVar vs d x) (d + 1) (body d) := by
-  simp only [dEval, dBex, evalDelta0, stackEnv_eval_var vs hb, stackEnv_pushVar vs (by omega : 0 < d)]
-
-lemma dEval_ball {M : Type} (mem : M → M → Prop) (vs : Nat → M) {d b : Nat}
-    (hb : b < d) (body : Nat → D0) :
-    dEval mem vs d (dBall b body) ↔
-      ∀ x : M, mem x (vs b) → dEval mem (pushVar vs d x) (d + 1) (body d) := by
-  simp only [dBall, dEval_not, dEval_bex mem vs hb]
-  exact ⟨fun h x hx => Classical.byContradiction fun hc => h ⟨x, hx, hc⟩,
-         fun h ⟨x, hx, hc⟩ => hc (h x hx)⟩
-
-/-! ## Section 4: `Δ₀` Set-Theory Predicates -/
-
-def dIsEmpty (z : Nat) : D0 := dBall z (fun _ => dBot)
-
-def dIsPair (z x y : Nat) : D0 :=
-  dAnd (dMem x z) (dAnd (dMem y z) (dBall z (fun w => dOr (dEq w x) (dEq w y))))
-
-def dIsSing (z x : Nat) : D0 := dIsPair z x x
-
-def dIsOp (z x y : Nat) : D0 :=
-  dBex z (fun u => dBex z (fun v =>
-    dAnd (dIsSing u x) (dAnd (dIsPair v x y) (dIsPair z u v))))
-
-def dWithOp (z : Nat) (body : Nat → Nat → D0) : D0 :=
-  dBex z (fun u => dBex z (fun v =>
-    dBex u (fun x => dBex v (fun y =>
-      dAnd (dIsSing u x) (dAnd (dIsPair v x y) (dAnd (dIsPair z u v) (body x y)))))))
-
-def dForOp (z : Nat) (body : Nat → Nat → D0) : D0 :=
-  dBall z (fun u => dBall z (fun v =>
-    dBall u (fun x => dBall v (fun y =>
-      dImp (dIsSing u x) (dImp (dIsPair v x y) (dImp (dIsPair z u v) (body x y)))))))
-
-def dIsOpPair (z : Nat) : D0 := dWithOp z (fun _ _ => dTrue)
-
-def dIsVSucc (z x : Nat) : D0 :=
-  dAnd (dMem x z) (dAnd (dBall x (fun w => dMem w z)) (dBall z (fun w => dOr (dMem w x) (dEq w x))))
-
-def dIsNat : Nat → Nat → D0
-  | 0, z => dIsEmpty z
-  | k + 1, z => dBex z (fun x => dAnd (dIsNat k x) (dIsVSucc z x))
-
-lemma dEval_isEmpty (M : ZFModel) (vs : Nat → M.Carrier) {d z : Nat} (hz : z < d) :
-    dEval M.mem vs d (dIsEmpty z) ↔ vs z = M.empty := by
-  rw [dIsEmpty, dEval_ball M.mem vs hz]
-  simp only [dEval_bot]
+    exact ⟨Classical.byContradiction fun h1 => h fun h2 => absurd h2 h1,
+      Classical.byContradiction fun h1 => h fun _ => h1⟩
+  · intro h h'; exact h' h.1 h.2
+theorem ev_disj (φ ψ : Delta0Form) : evalDelta0 mem env (disj φ ψ) ↔
+    evalDelta0 mem env φ ∨ evalDelta0 mem env ψ := by
+  show (¬ _ → _) ↔ _
   constructor
-  · intro h; apply M.ext; intro w; exact ⟨fun hw => (h w hw).elim, fun hw => (M.empty_spec w hw).elim⟩
-  · intro h w hw; rw [h] at hw; exact M.empty_spec w hw
-
-lemma dEval_isPair (M : ZFModel) (vs : Nat → M.Carrier) {d z x y : Nat}
-    (hz : z < d) (hx : x < d) (hy : y < d) :
-    dEval M.mem vs d (dIsPair z x y) ↔ vs z = M.pair (vs x) (vs y) := by
-  rw [dIsPair, dEval_and, dEval_and, dEval_mem M.mem vs hx hz, dEval_mem M.mem vs hy hz,
-      dEval_ball M.mem vs hz]
-  have hbody : ∀ w : M.Carrier,
-      dEval M.mem (pushVar vs d w) (d + 1) (dOr (dEq d x) (dEq d y)) ↔ w = vs x ∨ w = vs y := by
-    intro w
-    rw [dEval_or, dEval_eq M.mem _ (by omega) (by omega), dEval_eq M.mem _ (by omega) (by omega),
-        pushVar_self, pushVar_lt vs w hx, pushVar_lt vs w hy]
-  simp only [hbody]
-  constructor
-  · rintro ⟨hxz, hyz, hall⟩
-    apply M.ext; intro w; rw [M.pair_spec]
-    exact ⟨hall w, fun hw => by rcases hw with rfl | rfl <;> assumption⟩
   · intro h
-    rw [h]
-    exact ⟨(M.pair_spec _ _ _).mpr (Or.inl rfl), (M.pair_spec _ _ _).mpr (Or.inr rfl),
-           fun w hw => (M.pair_spec _ _ _).mp hw⟩
-
-lemma dEval_isSing (M : ZFModel) (vs : Nat → M.Carrier) {d z x : Nat}
-    (hz : z < d) (hx : x < d) :
-    dEval M.mem vs d (dIsSing z x) ↔ vs z = M.pair (vs x) (vs x) :=
-  dEval_isPair M vs hz hx hx
-
-lemma dEval_isOp (M : ZFModel) (vs : Nat → M.Carrier) {d z x y : Nat}
-    (hz : z < d) (hx : x < d) (hy : y < d) :
-    dEval M.mem vs d (dIsOp z x y) ↔ vs z = op M (vs x) (vs y) := by
-  rw [dIsOp, dEval_bex M.mem vs hz]
-  constructor
-  · rintro ⟨u, _, h1⟩
-    rw [dEval_bex M.mem _ (by omega)] at h1
-    rcases h1 with ⟨v, _, h2⟩
-    rw [dEval_and, dEval_and,
-        dEval_isSing M _ (by omega) (by omega),
-        dEval_isPair M _ (by omega) (by omega) (by omega),
-        dEval_isPair M _ (by omega) (by omega) (by omega)] at h2
-    simp only [pushVar_self,
-               pushVar_lt _ _ (show d < d + 1 by omega),
-               pushVar_lt _ _ (show x < d + 1 by omega),
-               pushVar_lt _ _ (show y < d + 1 by omega),
-               pushVar_lt _ _ (show z < d + 1 by omega),
-               pushVar_lt _ _ hx, pushVar_lt _ _ hy, pushVar_lt _ _ hz] at h2
-    rw [h2.2.2, h2.1, h2.2.1]; rfl
-  · rintro h
-    refine ⟨M.pair (vs x) (vs x), by rw [h]; exact (M.pair_spec _ _ _).mpr (Or.inl rfl), ?_⟩
-    rw [dEval_bex M.mem _ (by omega)]
-    refine ⟨M.pair (vs x) (vs y), ?_, ?_⟩
-    · rw [pushVar_lt _ _ hz, h]; exact (M.pair_spec _ _ _).mpr (Or.inr rfl)
-    · rw [dEval_and, dEval_and,
-          dEval_isSing M _ (by omega) (by omega),
-          dEval_isPair M _ (by omega) (by omega) (by omega),
-          dEval_isPair M _ (by omega) (by omega) (by omega)]
-      simp only [pushVar_self,
-                 pushVar_lt _ _ (show d < d + 1 by omega),
-                 pushVar_lt _ _ (show x < d + 1 by omega),
-                 pushVar_lt _ _ (show y < d + 1 by omega),
-                 pushVar_lt _ _ (show z < d + 1 by omega),
-                 pushVar_lt _ _ hx, pushVar_lt _ _ hy, pushVar_lt _ _ hz]
-      exact ⟨trivial, trivial, h⟩
-
-lemma dEval_withOp (M : ZFModel) (vs : Nat → M.Carrier) {d z : Nat} (hz : z < d)
-    (body : Nat → Nat → D0) (P : M.Carrier → M.Carrier → Prop)
-    (hbody : ∀ (vs' : Nat → M.Carrier) (d' xi yi : Nat),
-      d ≤ d' → xi < d' → yi < d' →
-      (∀ i, i < d → vs' i = vs i) →
-      (dEval M.mem vs' d' (body xi yi) ↔ P (vs' xi) (vs' yi))) :
-    dEval M.mem vs d (dWithOp z body) ↔ ∃ x y : M.Carrier, vs z = op M x y ∧ P x y := by
-  rw [dWithOp, dEval_bex M.mem vs hz]
-  constructor
-  · rintro ⟨u, _, h1⟩
-    rw [dEval_bex M.mem _ (by omega)] at h1
-    rcases h1 with ⟨v, _, h2⟩
-    rw [dEval_bex M.mem _ (by omega)] at h2
-    rcases h2 with ⟨x, _, h3⟩
-    rw [dEval_bex M.mem _ (by omega)] at h3
-    rcases h3 with ⟨y, _, h4⟩
-    rw [dEval_and, dEval_and, dEval_and,
-        dEval_isSing M _ (by omega) (by omega),
-        dEval_isPair M _ (by omega) (by omega) (by omega),
-        dEval_isPair M _ (by omega) (by omega) (by omega)] at h4
-    have hpre : ∀ i, i < d →
-        pushVar (pushVar (pushVar (pushVar vs d u) (d + 1) v) (d + 2) x) (d + 3) y i = vs i := by
-      intro i hi
-      simp only [pushVar_lt _ _ (by omega : i < d + 3),
-                 pushVar_lt _ _ (by omega : i < d + 2),
-                 pushVar_lt _ _ (by omega : i < d + 1),
-                 pushVar_lt _ _ hi]
-    rw [hbody _ (d + 4) (d + 2) (d + 3) (by omega) (by omega) (by omega) hpre] at h4
-    simp only [pushVar_self,
-               pushVar_lt _ _ (show d + 2 < d + 3 by omega),
-               pushVar_lt _ _ (show d + 1 < d + 3 by omega),
-               pushVar_lt _ _ (show d + 1 < d + 2 by omega),
-               pushVar_lt _ _ (show d < d + 3 by omega),
-               pushVar_lt _ _ (show d < d + 2 by omega),
-               pushVar_lt _ _ (show d < d + 1 by omega),
-               pushVar_lt _ _ (show z < d + 3 by omega),
-               pushVar_lt _ _ (show z < d + 2 by omega),
-               pushVar_lt _ _ (show z < d + 1 by omega),
-               pushVar_lt _ _ hz] at h4
-    exact ⟨x, y, by rw [h4.2.2.1, h4.1, h4.2.1]; rfl, h4.2.2.2⟩
-  · rintro ⟨x, y, hop, hP⟩
-    refine ⟨M.pair x x, by rw [hop]; exact (M.pair_spec _ _ _).mpr (Or.inl rfl), ?_⟩
-    rw [dEval_bex M.mem _ (by omega)]
-    refine ⟨M.pair x y, by simp only [pushVar_lt _ _ hz, hop]; exact (M.pair_spec _ _ _).mpr (Or.inr rfl), ?_⟩
-    rw [dEval_bex M.mem _ (by omega)]
-    refine ⟨x, by simp only [pushVar_lt _ _ (show d < d + 1 by omega), pushVar_self]; exact (M.pair_spec _ _ _).mpr (Or.inl rfl), ?_⟩
-    rw [dEval_bex M.mem _ (by omega)]
-    refine ⟨y, by simp only [pushVar_lt _ _ (show d + 1 < d + 2 by omega), pushVar_self]; exact (M.pair_spec _ _ _).mpr (Or.inr rfl), ?_⟩
-    rw [dEval_and, dEval_and, dEval_and,
-        dEval_isSing M _ (by omega) (by omega),
-        dEval_isPair M _ (by omega) (by omega) (by omega),
-        dEval_isPair M _ (by omega) (by omega) (by omega)]
-    have hpre : ∀ i, i < d →
-        pushVar (pushVar (pushVar (pushVar vs d (M.pair x x)) (d + 1) (M.pair x y)) (d + 2) x) (d + 3) y i = vs i := by
-      intro i hi
-      simp only [pushVar_lt _ _ (by omega : i < d + 3),
-                 pushVar_lt _ _ (by omega : i < d + 2),
-                 pushVar_lt _ _ (by omega : i < d + 1),
-                 pushVar_lt _ _ hi]
-    rw [hbody _ (d + 4) (d + 2) (d + 3) (by omega) (by omega) (by omega) hpre]
-    simp only [pushVar_self,
-               pushVar_lt _ _ (show d + 2 < d + 3 by omega),
-               pushVar_lt _ _ (show d + 1 < d + 3 by omega),
-               pushVar_lt _ _ (show d + 1 < d + 2 by omega),
-               pushVar_lt _ _ (show d < d + 3 by omega),
-               pushVar_lt _ _ (show d < d + 2 by omega),
-               pushVar_lt _ _ (show d < d + 1 by omega),
-               pushVar_lt _ _ (show z < d + 3 by omega),
-               pushVar_lt _ _ (show z < d + 2 by omega),
-               pushVar_lt _ _ (show z < d + 1 by omega),
-               pushVar_lt _ _ hz]
-    exact ⟨trivial, trivial, hop, hP⟩
-
-lemma dEval_forOp (M : ZFModel) (vs : Nat → M.Carrier) {d z : Nat} (hz : z < d)
-    (body : Nat → Nat → D0) (P : M.Carrier → M.Carrier → Prop)
-    (hbody : ∀ (vs' : Nat → M.Carrier) (d' xi yi : Nat),
-      d ≤ d' → xi < d' → yi < d' →
-      (∀ i, i < d → vs' i = vs i) →
-      (dEval M.mem vs' d' (body xi yi) ↔ P (vs' xi) (vs' yi))) :
-    dEval M.mem vs d (dForOp z body) ↔ ∀ x y : M.Carrier, vs z = op M x y → P x y := by
-  rw [dForOp, dEval_ball M.mem vs hz]
-  constructor
-  · intro h x y hop
-    have h1 := h (M.pair x x) (by rw [hop]; exact (M.pair_spec _ _ _).mpr (Or.inl rfl))
-    rw [dEval_ball M.mem _ (by omega)] at h1
-    have h2 := h1 (M.pair x y) (by simp only [pushVar_lt _ _ hz, hop]; exact (M.pair_spec _ _ _).mpr (Or.inr rfl))
-    rw [dEval_ball M.mem _ (by omega)] at h2
-    have h3 := h2 x (by simp only [pushVar_lt _ _ (show d < d + 1 by omega), pushVar_self]; exact (M.pair_spec _ _ _).mpr (Or.inl rfl))
-    rw [dEval_ball M.mem _ (by omega)] at h3
-    have h4 := h3 y (by simp only [pushVar_lt _ _ (show d + 1 < d + 2 by omega), pushVar_self]; exact (M.pair_spec _ _ _).mpr (Or.inr rfl))
-    rw [dEval_imp, dEval_imp, dEval_imp,
-        dEval_isSing M _ (by omega) (by omega),
-        dEval_isPair M _ (by omega) (by omega) (by omega),
-        dEval_isPair M _ (by omega) (by omega) (by omega)] at h4
-    have hpre : ∀ i, i < d →
-        pushVar (pushVar (pushVar (pushVar vs d (M.pair x x)) (d + 1) (M.pair x y)) (d + 2) x) (d + 3) y i = vs i := by
-      intro i hi
-      simp only [pushVar_lt _ _ (by omega : i < d + 3),
-                 pushVar_lt _ _ (by omega : i < d + 2),
-                 pushVar_lt _ _ (by omega : i < d + 1),
-                 pushVar_lt _ _ hi]
-    rw [hbody _ (d + 4) (d + 2) (d + 3) (by omega) (by omega) (by omega) hpre] at h4
-    simp only [pushVar_self,
-               pushVar_lt _ _ (show d + 2 < d + 3 by omega),
-               pushVar_lt _ _ (show d + 1 < d + 3 by omega),
-               pushVar_lt _ _ (show d + 1 < d + 2 by omega),
-               pushVar_lt _ _ (show d < d + 3 by omega),
-               pushVar_lt _ _ (show d < d + 2 by omega),
-               pushVar_lt _ _ (show d < d + 1 by omega),
-               pushVar_lt _ _ (show z < d + 3 by omega),
-               pushVar_lt _ _ (show z < d + 2 by omega),
-               pushVar_lt _ _ (show z < d + 1 by omega),
-               pushVar_lt _ _ hz] at h4
-    exact h4 trivial trivial hop
-  · intro h u _
-    rw [dEval_ball M.mem _ (by omega)]; intro v _
-    rw [dEval_ball M.mem _ (by omega)]; intro x _
-    rw [dEval_ball M.mem _ (by omega)]; intro y _
-    rw [dEval_imp, dEval_imp, dEval_imp,
-        dEval_isSing M _ (by omega) (by omega),
-        dEval_isPair M _ (by omega) (by omega) (by omega),
-        dEval_isPair M _ (by omega) (by omega) (by omega)]
-    have hpre : ∀ i, i < d →
-        pushVar (pushVar (pushVar (pushVar vs d u) (d + 1) v) (d + 2) x) (d + 3) y i = vs i := by
-      intro i hi
-      simp only [pushVar_lt _ _ (by omega : i < d + 3),
-                 pushVar_lt _ _ (by omega : i < d + 2),
-                 pushVar_lt _ _ (by omega : i < d + 1),
-                 pushVar_lt _ _ hi]
-    rw [hbody _ (d + 4) (d + 2) (d + 3) (by omega) (by omega) (by omega) hpre]
-    simp only [pushVar_self,
-               pushVar_lt _ _ (show d + 2 < d + 3 by omega),
-               pushVar_lt _ _ (show d + 1 < d + 3 by omega),
-               pushVar_lt _ _ (show d + 1 < d + 2 by omega),
-               pushVar_lt _ _ (show d < d + 3 by omega),
-               pushVar_lt _ _ (show d < d + 2 by omega),
-               pushVar_lt _ _ (show d < d + 1 by omega),
-               pushVar_lt _ _ (show z < d + 3 by omega),
-               pushVar_lt _ _ (show z < d + 2 by omega),
-               pushVar_lt _ _ (show z < d + 1 by omega),
-               pushVar_lt _ _ hz]
-    intro hu hv hzop
-    exact h x y (by rw [hzop, hu, hv]; rfl)
-
-lemma dEval_isOpPair (M : ZFModel) (vs : Nat → M.Carrier) {d z : Nat} (hz : z < d) :
-    dEval M.mem vs d (dIsOpPair z) ↔ ∃ x y : M.Carrier, vs z = op M x y := by
-  unfold dIsOpPair
-  simpa using dEval_withOp M vs hz (fun _ _ => dTrue) (fun _ _ => True)
-    (fun _ _ _ _ _ _ _ _ => dEval_true M.mem _ _)
-
-lemma dEval_isVSucc (M : ZFModel) (vs : Nat → M.Carrier) {d z x : Nat}
-    (hz : z < d) (hx : x < d) :
-    dEval M.mem vs d (dIsVSucc z x) ↔ vs z = vSucc M (vs x) := by
-  rw [dIsVSucc, dEval_and, dEval_and, dEval_mem M.mem vs hx hz,
-      dEval_ball M.mem vs hx, dEval_ball M.mem vs hz]
-  have hsub : ∀ w : M.Carrier,
-      dEval M.mem (pushVar vs d w) (d + 1) (dMem d z) ↔ M.mem w (vs z) := fun w => by
-    rw [dEval_mem M.mem _ (by omega) (by omega), pushVar_self, pushVar_lt vs w hz]
-  have hsup : ∀ w : M.Carrier,
-      dEval M.mem (pushVar vs d w) (d + 1) (dOr (dMem d x) (dEq d x)) ↔ M.mem w (vs x) ∨ w = vs x := fun w => by
-    rw [dEval_or, dEval_mem M.mem _ (by omega) (by omega), dEval_eq M.mem _ (by omega) (by omega),
-        pushVar_self, pushVar_lt vs w hx]
-  simp only [hsub, hsup]
-  constructor
-  · rintro ⟨hxz, hsub', hsup'⟩
-    apply M.ext; intro w; rw [mem_vSucc_iff]
-    exact ⟨hsup' w, fun hw => hw.elim (hsub' w) (fun he => he ▸ hxz)⟩
-  · intro h
-    rw [h]
-    exact ⟨(mem_vSucc_iff M _ _).mpr (Or.inr rfl),
-           fun w hw => (mem_vSucc_iff M w _).mpr (Or.inl hw),
-           fun w hw => (mem_vSucc_iff M w _).mp hw⟩
-
-lemma dEval_isNat (M : ZFModel) :
-    ∀ (k : Nat) (vs : Nat → M.Carrier) {d z : Nat}, z < d →
-      (dEval M.mem vs d (dIsNat k z) ↔ vs z = natCode M k)
-  | 0, vs, _, z, hz => dEval_isEmpty M vs hz
-  | k + 1, vs, d, z, hz => by
-    rw [dIsNat, dEval_bex M.mem vs hz]
-    constructor
-    · rintro ⟨x, _, h⟩
-      rw [dEval_and, dEval_isNat M k _ (by omega), dEval_isVSucc M _ (by omega) (by omega)] at h
-      simp only [pushVar_self, pushVar_lt vs x hz] at h
-      rw [h.2, h.1]; rfl
-    · rintro h
-      refine ⟨natCode M k, by rw [h]; exact (mem_vSucc_iff M _ _).mpr (Or.inr rfl), ?_⟩
-      rw [dEval_and, dEval_isNat M k _ (by omega), dEval_isVSucc M _ (by omega) (by omega)]
-      simp only [pushVar_self, pushVar_lt vs _ hz]
-      exact ⟨trivial, h⟩
-
-/-! ## Section 5: Functions, Environments, Lookups, Shifts, Tables, Chains -/
-
-def IsFunc (M : ZFModel) (f : M.Carrier) : Prop :=
-  (∀ a, M.mem a f → ∃ k v, a = op M k v) ∧
-  (∀ k v1 v2, M.mem (op M k v1) f → M.mem (op M k v2) f → v1 = v2)
-
-def IsEnv (M : ZFModel) (e : M.Carrier) : Prop :=
-  ∃ f p, e = op M f p ∧ IsFunc M f
-
-def Lookup (M : ZFModel) (e i v : M.Carrier) : Prop :=
-  ∃ f p, e = op M f p ∧
-    (M.mem (op M i v) f ∨ ((∀ w, ¬ M.mem (op M i w) f) ∧ v = p))
-
-def IsShiftEnv (M : ZFModel) (e' x e : M.Carrier) : Prop :=
-  ∃ f' p' f p, e' = op M f' p' ∧ e = op M f p ∧
-    IsFunc M f' ∧ IsFunc M f ∧ p' = p ∧
-    M.mem (op M (natCode M 0) x) f' ∧
-    (∀ k v, M.mem (op M k v) f → M.mem (op M (vSucc M k) v) f') ∧
-    (∀ k' v', M.mem (op M k' v') f' →
-      (k' = natCode M 0 ∧ v' = x) ∨
-      (∃ k, M.mem k k' ∧ k' = vSucc M k ∧ M.mem (op M k v') f))
-
-def Represents (M : ZFModel) (e : M.Carrier) (env : Nat → M.Carrier) : Prop :=
-  ∃ f p, e = op M f p ∧ IsFunc M f ∧
-    (∀ k v, M.mem (op M k v) f → ∃ i : Nat, k = natCode M i) ∧
-    (∀ i : Nat, Lookup M e (natCode M i) (env i))
-
-def IsTableEntryRule (M : ZFModel) (S c e b : M.Carrier) : Prop :=
-  IsEnv M e ∧ (b = natCode M 0 ∨ b = natCode M 1) ∧
-  ( (∃ i j, c = op M (natCode M 0) (op M i j) ∧
-      (b = natCode M 1 ↔ ∃ vi vj, Lookup M e i vi ∧ Lookup M e j vj ∧ M.mem vi vj)) ∨
-    (∃ i j, c = op M (natCode M 1) (op M i j) ∧
-      (b = natCode M 1 ↔ ∃ vi vj, Lookup M e i vi ∧ Lookup M e j vj ∧ vi = vj)) ∨
-    (c = op M (natCode M 2) (natCode M 0) ∧ b = natCode M 0) ∨
-    (∃ c1 c2, c = op M (natCode M 3) (op M c1 c2) ∧
-      ∃ b1 b2, M.mem (op M (op M c1 e) b1) S ∧ M.mem (op M (op M c2 e) b2) S ∧
-        (b = natCode M 1 ↔ (b1 = natCode M 1 → b2 = natCode M 1))) ∨
-    (∃ i c1, c = op M (natCode M 4) (op M i c1) ∧
-      (b = natCode M 1 → ∃ v, Lookup M e i v ∧ ∃ x, M.mem x v ∧
-        ∃ e1, IsShiftEnv M e1 x e ∧ M.mem (op M (op M c1 e1) (natCode M 1)) S) ∧
-      (b = natCode M 0 → ∃ v, Lookup M e i v ∧ ∀ x, M.mem x v →
-        ∃ e1, IsShiftEnv M e1 x e ∧ M.mem (op M (op M c1 e1) (natCode M 0)) S)) )
-
-def IsDelta0Table (M : ZFModel) (S : M.Carrier) : Prop :=
-  ∀ t, M.mem t S → ∃ c e b, t = op M (op M c e) b ∧ IsTableEntryRule M S c e b
-
-def IsChain (M : ZFModel) (T k e eEnd : M.Carrier) : Prop :=
-  IsFunc M T ∧
-  M.mem (op M (natCode M 0) e) T ∧
-  M.mem (op M k eEnd) T ∧
-  (∀ j e', M.mem (op M j e') T →
-    (j = natCode M 0 ∧ e' = e) ∨
-    (∃ j0 e0 x, M.mem j0 j ∧ j = vSucc M j0 ∧ M.mem (op M j0 e0) T ∧ IsShiftEnv M e' x e0))
-
-/-! ### `D0` encodings of the predicates -/
-
-def dIsFunc (f : Nat) : D0 :=
-  dAnd (dBall f (fun a => dIsOpPair a))
-       (dBall f (fun a => dBall f (fun b =>
-         dWithOp a (fun k1 v1 => dWithOp b (fun k2 v2 => dImp (dEq k1 k2) (dEq v1 v2))))))
-
-def dIsEnv (e : Nat) : D0 := dWithOp e (fun f _ => dIsFunc f)
-
-def dIsPairEnv (pe x p : Nat) : D0 :=
-  dWithOp pe (fun s p' =>
-    dAnd (dEq p' p)
-      (dBex s (fun pr =>
-        dAnd (dIsSing s pr)
-          (dWithOp pr (fun k v => dAnd (dIsNat 0 k) (dEq v x))))))
-
-def dMemInFunc (f k v : Nat) : D0 := dBex f (fun a => dIsOp a k v)
-
-def dKeyInFunc (f k : Nat) : D0 := dBex f (fun a => dWithOp a (fun k' _ => dEq k' k))
-
-def dWithLookup (e i : Nat) (body : Nat → D0) : D0 :=
-  dWithOp e (fun f p =>
-    dOr (dBex f (fun a => dWithOp a (fun k v => dAnd (dEq k i) (body v))))
-        (dAnd (dNot (dKeyInFunc f i)) (body p)))
-
-def dIsShiftEnv (e' x e : Nat) : D0 :=
-  dWithOp e' (fun f' p' =>
-    dWithOp e (fun f p =>
-      dAnd (dIsFunc f') (dAnd (dIsFunc f) (dAnd (dEq p' p)
-        (dAnd (dBex f' (fun a => dWithOp a (fun k v => dAnd (dIsNat 0 k) (dEq v x))))
-          (dAnd
-            (dBall f (fun a => dForOp a (fun k v =>
-              dBex f' (fun a' => dWithOp a' (fun k' v' =>
-                dAnd (dIsVSucc k' k) (dEq v' v))))))
-            (dBall f' (fun a' => dForOp a' (fun k' v' =>
-              dOr (dAnd (dIsNat 0 k') (dEq v' x))
-                  (dBex k' (fun k => dAnd (dIsVSucc k' k) (dMemInFunc f k v'))))))))))))
-
-def dHasEntryNat (S c e : Nat) (k : Nat) : D0 :=
-  dBex S (fun t => dWithOp t (fun ce b => dAnd (dIsNat k b) (dIsOp ce c e)))
-
-def dIsTableEntryRule (S c e b : Nat) : D0 :=
-  dAnd (dIsEnv e) (dAnd (dOr (dIsNat 0 b) (dIsNat 1 b))
-    (dWithOp c (fun tag arg =>
-      dOr (dAnd (dIsNat 0 tag)
-            (dWithOp arg (fun i j =>
-              dIff (dIsNat 1 b) (dWithLookup e i (fun vi => dWithLookup e j (fun vj => dMem vi vj))))))
-      (dOr (dAnd (dIsNat 1 tag)
-            (dWithOp arg (fun i j =>
-              dIff (dIsNat 1 b) (dWithLookup e i (fun vi => dWithLookup e j (fun vj => dEq vi vj))))))
-      (dOr (dAnd (dIsNat 2 tag) (dAnd (dIsNat 0 arg) (dIsNat 0 b)))
-      (dOr (dAnd (dIsNat 3 tag)
-            (dWithOp arg (fun c1 c2 =>
-              dBex S (fun t1 => dWithOp t1 (fun ce1 b1 => dAnd (dIsOp ce1 c1 e)
-                (dBex S (fun t2 => dWithOp t2 (fun ce2 b2 => dAnd (dIsOp ce2 c2 e)
-                  (dIff (dIsNat 1 b) (dImp (dIsNat 1 b1) (dIsNat 1 b2)))))))))))
-           (dAnd (dIsNat 4 tag)
-            (dWithOp arg (fun i c1 =>
-              dAnd
-                (dImp (dIsNat 1 b) (dWithLookup e i (fun v => dBex v (fun x =>
-                  dBex S (fun t1 => dWithOp t1 (fun ce1 b1 =>
-                    dWithOp ce1 (fun c1' e1 =>
-                      dAnd (dEq c1' c1) (dAnd (dIsNat 1 b1) (dIsShiftEnv e1 x e)))))))))
-                (dImp (dIsNat 0 b) (dWithLookup e i (fun v => dBall v (fun x =>
-                  dBex S (fun t1 => dWithOp t1 (fun ce1 b1 =>
-                    dWithOp ce1 (fun c1' e1 =>
-                      dAnd (dEq c1' c1) (dAnd (dIsNat 0 b1) (dIsShiftEnv e1 x e))))))))))))))))))
-
-def dIsDelta0Table (S : Nat) : D0 :=
-  dBall S (fun t => dWithOp t (fun ce b => dWithOp ce (fun c e => dIsTableEntryRule S c e b)))
-
-def dIsChain (T k e eEnd : Nat) : D0 :=
-  dAnd (dIsFunc T)
-    (dAnd (dBex T (fun a => dWithOp a (fun j e' => dAnd (dIsNat 0 j) (dEq e' e))))
-      (dAnd (dMemInFunc T k eEnd)
-        (dBall T (fun a => dForOp a (fun j e' =>
-          dOr (dAnd (dIsNat 0 j) (dEq e' e))
-              (dBex j (fun j0 => dAnd (dIsVSucc j j0)
-                (dBex T (fun a0 => dWithOp a0 (fun j0' e0 =>
-                  dAnd (dEq j0' j0)
-                    (dWithOp e' (fun f' _ =>
-                      dBex f' (fun pr => dWithOp pr (fun k0 x =>
-                        dAnd (dIsNat 0 k0) (dIsShiftEnv e' x e0)))))))))))))))
-
-/-! ### Generic `bexOp` / `ballOp` helpers -/
-
-lemma dEval_bexOp (M : ZFModel) (vs : Nat → M.Carrier) {d s : Nat} (hs : s < d)
-    (body : Nat → Nat → D0) (P : M.Carrier → M.Carrier → Prop)
-    (hbody : ∀ (vs' : Nat → M.Carrier) (d' xi yi : Nat),
-      d ≤ d' → xi < d' → yi < d' →
-      (∀ i, i < d → vs' i = vs i) →
-      (dEval M.mem vs' d' (body xi yi) ↔ P (vs' xi) (vs' yi))) :
-    dEval M.mem vs d (dBex s (fun a => dWithOp a body)) ↔
-      ∃ x y : M.Carrier, M.mem (op M x y) (vs s) ∧ P x y := by
-  rw [dEval_bex M.mem vs hs]
-  constructor
-  · rintro ⟨a, ha, h⟩
-    rw [dEval_withOp M _ (by omega) _ P (fun vs' d' xi yi hd' hxi hyi hpre =>
-          hbody vs' d' xi yi (by omega) hxi hyi (fun i hi => (hpre i (by omega)).trans (pushVar_lt vs a hi)))] at h
-    rcases h with ⟨x, y, heq, hP⟩
-    rw [pushVar_self] at heq
-    exact ⟨x, y, heq ▸ ha, hP⟩
-  · rintro ⟨x, y, hm, hP⟩
-    refine ⟨op M x y, hm, ?_⟩
-    rw [dEval_withOp M _ (by omega) _ P (fun vs' d' xi yi hd' hxi hyi hpre =>
-          hbody vs' d' xi yi (by omega) hxi hyi (fun i hi => (hpre i (by omega)).trans (pushVar_lt vs _ hi)))]
-    exact ⟨x, y, by rw [pushVar_self], hP⟩
-
-lemma dEval_ballForOp (M : ZFModel) (vs : Nat → M.Carrier) {d s : Nat} (hs : s < d)
-    (body : Nat → Nat → D0) (P : M.Carrier → M.Carrier → Prop)
-    (hbody : ∀ (vs' : Nat → M.Carrier) (d' xi yi : Nat),
-      d ≤ d' → xi < d' → yi < d' →
-      (∀ i, i < d → vs' i = vs i) →
-      (dEval M.mem vs' d' (body xi yi) ↔ P (vs' xi) (vs' yi))) :
-    dEval M.mem vs d (dBall s (fun a => dForOp a body)) ↔
-      ∀ x y : M.Carrier, M.mem (op M x y) (vs s) → P x y := by
-  rw [dEval_ball M.mem vs hs]
-  constructor
-  · intro h x y hm
-    have ha := h (op M x y) hm
-    rw [dEval_forOp M _ (by omega) _ P (fun vs' d' xi yi hd' hxi hyi hpre =>
-          hbody vs' d' xi yi (by omega) hxi hyi (fun i hi => (hpre i (by omega)).trans (pushVar_lt vs _ hi)))] at ha
-    exact ha x y (by rw [pushVar_self])
-  · intro h a ha
-    rw [dEval_forOp M _ (by omega) _ P (fun vs' d' xi yi hd' hxi hyi hpre =>
-          hbody vs' d' xi yi (by omega) hxi hyi (fun i hi => (hpre i (by omega)).trans (pushVar_lt vs a hi)))]
-    intro x y heq
-    rw [pushVar_self] at heq
-    exact h x y (heq ▸ ha)
-
-/-! ### Correctness lemmas for Section 5 `D0` predicates -/
-
-lemma dEval_isFunc (M : ZFModel) (vs : Nat → M.Carrier) {d f : Nat} (hf : f < d) :
-    dEval M.mem vs d (dIsFunc f) ↔ IsFunc M (vs f) := by
-  rw [dIsFunc, dEval_and, dEval_ball M.mem vs hf, dEval_ball M.mem vs hf]
-  have h1 : (∀ a, M.mem a (vs f) → dEval M.mem (pushVar vs d a) (d + 1) (dIsOpPair d)) ↔
-      (∀ a, M.mem a (vs f) → ∃ k v, a = op M k v) := by
-    constructor <;> intro h a ha
-    · have := (dEval_isOpPair M (pushVar vs d a) (by omega)).mp (h a ha)
-      simpa only [pushVar_self] using this
-    · exact (dEval_isOpPair M (pushVar vs d a) (by omega)).mpr (by simpa only [pushVar_self] using h a ha)
-  rw [h1]
-  constructor
-  · rintro ⟨hp, huniq⟩
-    refine ⟨hp, fun k v1 v2 h1m h2m => ?_⟩
-    have ha := huniq (op M k v1) h1m
-    rw [dEval_ball M.mem _ (by omega)] at ha
-    have hb := ha (op M k v2) (by rwa [pushVar_lt vs _ hf])
-    rw [dEval_withOp M _ (by omega) _ (fun k1 v1' =>
-          ∃ k2 v2', op M k v2 = op M k2 v2' ∧ (k1 = k2 → v1' = v2'))] at hb
-    · rcases hb with ⟨k1, v1', heq1, k2, v2', heq2, himp⟩
-      have heq1' : op M k v1 = op M k1 v1' := by
-        simpa only [pushVar_lt _ _ (show d < d + 1 by omega), pushVar_self] using heq1
-      have ⟨hk1, hv1⟩ := op_inj M heq1'
-      have ⟨hk2, hv2⟩ := op_inj M heq2
-      rw [hv1, hv2]; exact himp (hk1.symm.trans hk2)
-    · intro vs' d' k1i v1i hd' hk1i hv1i hpre
-      rw [dEval_withOp M _ (by omega) _ (fun k2 v2' => vs' k1i = k2 → vs' v1i = v2')]
-      · have hslot : vs' (d + 1) = op M k v2 := by
-          rw [hpre (d + 1) (by omega), pushVar_self]
-        rw [hslot]
-      · intro vs'' d'' k2i v2i hd'' hk2i hv2i hpre'
-        rw [dEval_imp, dEval_eq M.mem _ (by omega) (by omega), dEval_eq M.mem _ (by omega) (by omega),
-            hpre' k1i (by omega), hpre' v1i (by omega)]
-  · rintro ⟨hp, huniq⟩
-    refine ⟨hp, fun a ha => ?_⟩
-    rw [dEval_ball M.mem _ (by omega)]
-    intro b hb
-    rw [pushVar_lt vs a hf] at hb
-    rcases hp a ha with ⟨k1, v1, rfl⟩
-    rcases hp b hb with ⟨k2, v2, rfl⟩
-    rw [dEval_withOp M _ (by omega) _ (fun k1' v1' =>
-          ∃ k2' v2', op M k2 v2 = op M k2' v2' ∧ (k1' = k2' → v1' = v2'))]
-    · refine ⟨k1, v1, by simp only [pushVar_lt _ _ (show d < d + 1 by omega), pushVar_self],
-              k2, v2, rfl, fun hkk => ?_⟩
-      subst hkk; exact huniq k1 v1 v2 ha hb
-    · intro vs' d' k1i v1i hd' hk1i hv1i hpre
-      rw [dEval_withOp M _ (by omega) _ (fun k2' v2' => vs' k1i = k2' → vs' v1i = v2')]
-      · have hslot : vs' (d + 1) = op M k2 v2 := by
-          rw [hpre (d + 1) (by omega), pushVar_self]
-        rw [hslot]
-      · intro vs'' d'' k2i v2i hd'' hk2i hv2i hpre'
-        rw [dEval_imp, dEval_eq M.mem _ (by omega) (by omega), dEval_eq M.mem _ (by omega) (by omega),
-            hpre' k1i (by omega), hpre' v1i (by omega)]
-
-lemma dEval_isEnv (M : ZFModel) (vs : Nat → M.Carrier) {d e : Nat} (he : e < d) :
-    dEval M.mem vs d (dIsEnv e) ↔ IsEnv M (vs e) := by
-  exact dEval_withOp M vs he (fun f _ => dIsFunc f) (fun f _ => IsFunc M f)
-    (fun vs' d' fi _ _ hfi _ _ => dEval_isFunc M vs' hfi)
-
-lemma dEval_isPairEnv (M : ZFModel) (vs : Nat → M.Carrier) {d pe x p : Nat}
-    (hpe : pe < d) (hx : x < d) (hp : p < d) :
-    dEval M.mem vs d (dIsPairEnv pe x p) ↔ vs pe = pairEnv M (vs x) (vs p) := by
-  rw [dIsPairEnv, dEval_withOp M vs hpe _ (fun s p' => p' = vs p ∧ s = sing M (op M (natCode M 0) (vs x)))]
-  · constructor
-    · rintro ⟨s, p', heq, rfl, rfl⟩; exact heq
-    · rintro h; exact ⟨sing M (op M (natCode M 0) (vs x)), vs p, h, rfl, rfl⟩
-  · intro vs' d' si pi hd' hsi hpi hpre
-    rw [dEval_and, dEval_eq M.mem _ hpi (by omega), hpre p hp, dEval_bex M.mem _ hsi]
-    constructor
-    · rintro ⟨hp', pr, _, h⟩
-      rw [dEval_and, dEval_isSing M _ (by omega) (by omega),
-          dEval_withOp M _ (by omega) _ (fun k v => k = natCode M 0 ∧ v = vs x)] at h
-      · rcases h with ⟨hsing, k, v, hpr, rfl, rfl⟩
-        rw [pushVar_self] at hpr
-        rw [pushVar_lt vs' pr hsi, pushVar_self, hpr] at hsing
-        exact ⟨hp', hsing⟩
-      · intro vs'' d'' ki vi hd'' hki hvi hpre'
-        rw [dEval_and, dEval_isNat M 0 vs'' hki, dEval_eq M.mem _ hvi (by omega),
-            (hpre' x (by omega)).trans ((pushVar_lt vs' _ (by omega)).trans (hpre x hx))]
-    · rintro ⟨hp', hs⟩
-      refine ⟨hp', op M (natCode M 0) (vs x), by rw [hs]; exact (mem_sing_iff M _ _).mpr rfl, ?_⟩
-      rw [dEval_and, dEval_isSing M _ (by omega) (by omega),
-          dEval_withOp M _ (by omega) _ (fun k v => k = natCode M 0 ∧ v = vs x)]
-      · refine ⟨by rw [pushVar_lt vs' _ hsi, pushVar_self]; exact hs,
-                natCode M 0, vs x, by rw [pushVar_self], rfl, rfl⟩
-      · intro vs'' d'' ki vi hd'' hki hvi hpre'
-        rw [dEval_and, dEval_isNat M 0 vs'' hki, dEval_eq M.mem _ hvi (by omega),
-            (hpre' x (by omega)).trans ((pushVar_lt vs' _ (by omega)).trans (hpre x hx))]
-
-lemma dEval_memInFunc (M : ZFModel) (vs : Nat → M.Carrier) {d f k v : Nat}
-    (hf : f < d) (hk : k < d) (hv : v < d) :
-    dEval M.mem vs d (dMemInFunc f k v) ↔ M.mem (op M (vs k) (vs v)) (vs f) := by
-  rw [dMemInFunc, dEval_bex M.mem vs hf]
-  constructor
-  · rintro ⟨a, ha, h⟩
-    rw [dEval_isOp M _ (by omega) (by omega) (by omega), pushVar_self,
-        pushVar_lt vs a hk, pushVar_lt vs a hv] at h
-    exact h ▸ ha
-  · intro h
-    refine ⟨op M (vs k) (vs v), h, ?_⟩
-    rw [dEval_isOp M _ (by omega) (by omega) (by omega), pushVar_self,
-        pushVar_lt vs _ hk, pushVar_lt vs _ hv]
-
-lemma dEval_keyInFunc (M : ZFModel) (vs : Nat → M.Carrier) {d f k : Nat}
-    (hf : f < d) (hk : k < d) :
-    dEval M.mem vs d (dKeyInFunc f k) ↔ ∃ v : M.Carrier, M.mem (op M (vs k) v) (vs f) := by
-  rw [dKeyInFunc, dEval_bex M.mem vs hf]
-  constructor
-  · rintro ⟨a, ha, h⟩
-    rw [dEval_withOp M _ (by omega) _ (fun k' _ => k' = vs k)] at h
-    · rcases h with ⟨k', v, heq, rfl⟩
-      rw [pushVar_self] at heq
-      exact ⟨v, heq ▸ ha⟩
-    · intro vs' d' k'i _ hd' hk'i _ hpre
-      rw [dEval_eq M.mem _ hk'i (by omega), hpre k (by omega), pushVar_lt vs a hk]
-  · rintro ⟨v, hv⟩
-    refine ⟨op M (vs k) v, hv, ?_⟩
-    rw [dEval_withOp M _ (by omega) _ (fun k' _ => k' = vs k)]
-    · exact ⟨vs k, v, by rw [pushVar_self], rfl⟩
-    · intro vs' d' k'i _ hd' hk'i _ hpre
-      rw [dEval_eq M.mem _ hk'i (by omega), hpre k (by omega), pushVar_lt vs _ hk]
-
-lemma dEval_withLookup (M : ZFModel) (vs : Nat → M.Carrier) {d e i : Nat}
-    (he : e < d) (hi : i < d) (body : Nat → D0) (P : M.Carrier → Prop)
-    (hbody : ∀ (vs' : Nat → M.Carrier) (d' vi : Nat),
-      d ≤ d' → vi < d' → (∀ j, j < d → vs' j = vs j) →
-      (dEval M.mem vs' d' (body vi) ↔ P (vs' vi))) :
-    dEval M.mem vs d (dWithLookup e i body) ↔ ∃ v : M.Carrier, Lookup M (vs e) (vs i) v ∧ P v := by
-  rw [dWithLookup, dEval_withOp M vs he _ (fun f p =>
-        (∃ v, M.mem (op M (vs i) v) f ∧ P v) ∨ ((∀ w, ¬ M.mem (op M (vs i) w) f) ∧ P p))]
-  · constructor
-    · rintro ⟨f, p, hop, h⟩
-      rcases h with ⟨v, hm, hP⟩ | ⟨hnone, hP⟩
-      · exact ⟨v, ⟨f, p, hop, Or.inl hm⟩, hP⟩
-      · exact ⟨p, ⟨f, p, hop, Or.inr ⟨hnone, rfl⟩⟩, hP⟩
-    · rintro ⟨v, ⟨f, p, hop, hm | ⟨hnone, rfl⟩⟩, hP⟩
-      · exact ⟨f, p, hop, Or.inl ⟨v, hm, hP⟩⟩
-      · exact ⟨f, v, hop, Or.inr ⟨hnone, hP⟩⟩
-  · intro vs' d' fi pi hd' hfi hpi hpre
-    rw [dEval_or, dEval_bex M.mem _ hfi, dEval_and, dEval_not, dEval_keyInFunc M _ hfi (by omega),
-        hpre i hi, hbody vs' d' pi hd' hpi hpre]
-    constructor
-    · rintro (⟨a, ha, h⟩ | ⟨hnone, hP⟩)
-      · rw [dEval_withOp M _ (by omega) _ (fun k v => k = vs i ∧ P v)] at h
-        · rcases h with ⟨k, v, heq, rfl, hP⟩
-          rw [pushVar_self] at heq
-          exact Or.inl ⟨v, heq ▸ ha, hP⟩
-        · intro vs'' d'' ki vi hd'' hki hvi hpre'
-          rw [dEval_and, dEval_eq M.mem _ hki (by omega),
-              (hpre' i (by omega)).trans ((pushVar_lt vs' _ (by omega)).trans (hpre i hi)),
-              hbody vs'' d'' vi (by omega) hvi (fun j hj => (hpre' j (by omega)).trans ((pushVar_lt vs' _ (by omega)).trans (hpre j hj)))]
-      · exact Or.inr ⟨fun w hw => hnone ⟨w, hw⟩, hP⟩
-    · rintro (⟨v, hv, hP⟩ | ⟨hnone, hP⟩)
-      · refine Or.inl ⟨op M (vs i) v, hv, ?_⟩
-        rw [dEval_withOp M _ (by omega) _ (fun k v' => k = vs i ∧ P v')]
-        · exact ⟨vs i, v, by rw [pushVar_self], rfl, hP⟩
-        · intro vs'' d'' ki vi hd'' hki hvi hpre'
-          rw [dEval_and, dEval_eq M.mem _ hki (by omega),
-              (hpre' i (by omega)).trans ((pushVar_lt vs' _ (by omega)).trans (hpre i hi)),
-              hbody vs'' d'' vi (by omega) hvi (fun j hj => (hpre' j (by omega)).trans ((pushVar_lt vs' _ (by omega)).trans (hpre j hj)))]
-      · exact Or.inr ⟨fun ⟨w, hw⟩ => hnone w hw, hP⟩
-
-lemma dEval_isShiftEnv (M : ZFModel) (vs : Nat → M.Carrier) {d e' x e : Nat}
-    (he' : e' < d) (hx : x < d) (he : e < d) :
-    dEval M.mem vs d (dIsShiftEnv e' x e) ↔ IsShiftEnv M (vs e') (vs x) (vs e) := by
-  rw [dIsShiftEnv, dEval_withOp M vs he' _ (fun f' p' =>
-        ∃ f p, vs e = op M f p ∧ IsFunc M f' ∧ IsFunc M f ∧ p' = p ∧
-          M.mem (op M (natCode M 0) (vs x)) f' ∧
-          (∀ k v, M.mem (op M k v) f → M.mem (op M (vSucc M k) v) f') ∧
-          (∀ k' v', M.mem (op M k' v') f' →
-            (k' = natCode M 0 ∧ v' = vs x) ∨
-            (∃ k, M.mem k k' ∧ k' = vSucc M k ∧ M.mem (op M k v') f)))]
-  · exact ⟨fun ⟨f', p', h1, f, p, h2, h3⟩ => ⟨f', p', f, p, h1, h2, h3⟩,
-           fun ⟨f', p', f, p, h1, h2, h3⟩ => ⟨f', p', h1, f, p, h2, h3⟩⟩
-  · intro vs1 d1 f'i p'i hd1 hf'i hp'i hpre1
-    rw [dEval_withOp M vs1 (by omega) _ (fun f p =>
-          IsFunc M (vs1 f'i) ∧ IsFunc M f ∧ vs1 p'i = p ∧
-          M.mem (op M (natCode M 0) (vs x)) (vs1 f'i) ∧
-          (∀ k v, M.mem (op M k v) f → M.mem (op M (vSucc M k) v) (vs1 f'i)) ∧
-          (∀ k' v', M.mem (op M k' v') (vs1 f'i) →
-            (k' = natCode M 0 ∧ v' = vs x) ∨
-            (∃ k, M.mem k k' ∧ k' = vSucc M k ∧ M.mem (op M k v') f)))]
-    · rw [hpre1 e he]
-    · intro vs2 d2 fi pi hd2 hfi hpi hpre2
-      have hxs : vs2 x = vs x := (hpre2 x (by omega)).trans (hpre1 x hx)
-      have hf's : vs2 f'i = vs1 f'i := hpre2 f'i (by omega)
-      have hp's : vs2 p'i = vs1 p'i := hpre2 p'i (by omega)
-      rw [dEval_and, dEval_and, dEval_and, dEval_and, dEval_and,
-          dEval_isFunc M vs2 (by omega), dEval_isFunc M vs2 hfi,
-          dEval_eq M.mem vs2 (by omega) hpi, hf's, hp's]
-      have hc4 : dEval M.mem vs2 d2 (dBex f'i (fun a => dWithOp a (fun k v => dAnd (dIsNat 0 k) (dEq v x)))) ↔
-          M.mem (op M (natCode M 0) (vs x)) (vs1 f'i) := by
-        rw [dEval_bexOp M vs2 (by omega) _ (fun k v => k = natCode M 0 ∧ v = vs x), hf's]
-        · constructor
-          · rintro ⟨_, _, hm, rfl, rfl⟩; exact hm
-          · intro hm; exact ⟨natCode M 0, vs x, hm, rfl, rfl⟩
-        · intro vs3 d3 ki vi hd3 hki hvi hpre3
-          rw [dEval_and, dEval_isNat M 0 vs3 hki, dEval_eq M.mem vs3 hvi (by omega),
-              hpre3 x (by omega), hxs]
-      have hc5 : dEval M.mem vs2 d2 (dBall fi (fun a => dForOp a (fun k v =>
-            dBex f'i (fun a' => dWithOp a' (fun k' v' => dAnd (dIsVSucc k' k) (dEq v' v)))))) ↔
-          (∀ k v, M.mem (op M k v) (vs2 fi) → M.mem (op M (vSucc M k) v) (vs1 f'i)) := by
-        rw [dEval_ballForOp M vs2 hfi _ (fun k v => M.mem (op M (vSucc M k) v) (vs1 f'i))]
-        intro vs3 d3 ki vi hd3 hki hvi hpre3
-        rw [dEval_bexOp M vs3 (by omega) _ (fun k' v' => k' = vSucc M (vs3 ki) ∧ v' = vs3 vi),
-            hpre3 f'i (by omega), hf's]
-        · constructor
-          · rintro ⟨_, _, hm, rfl, rfl⟩; exact hm
-          · intro hm; exact ⟨vSucc M (vs3 ki), vs3 vi, hm, rfl, rfl⟩
-        · intro vs4 d4 k'i v'i hd4 hk'i hv'i hpre4
-          rw [dEval_and, dEval_isVSucc M vs4 hk'i (by omega), dEval_eq M.mem vs4 hv'i (by omega),
-              hpre4 ki (by omega), hpre4 vi (by omega)]
-      have hc6 : dEval M.mem vs2 d2 (dBall f'i (fun a' => dForOp a' (fun k' v' =>
-            dOr (dAnd (dIsNat 0 k') (dEq v' x))
-                (dBex k' (fun k => dAnd (dIsVSucc k' k) (dMemInFunc fi k v')))))) ↔
-          (∀ k' v', M.mem (op M k' v') (vs1 f'i) →
-            (k' = natCode M 0 ∧ v' = vs x) ∨
-            (∃ k, M.mem k k' ∧ k' = vSucc M k ∧ M.mem (op M k v') (vs2 fi))) := by
-        rw [dEval_ballForOp M vs2 (by omega) _ (fun k' v' =>
-              (k' = natCode M 0 ∧ v' = vs x) ∨
-              (∃ k, M.mem k k' ∧ k' = vSucc M k ∧ M.mem (op M k v') (vs2 fi))), hf's]
-        intro vs3 d3 k'i v'i hd3 hk'i hv'i hpre3
-        rw [dEval_or, dEval_and, dEval_isNat M 0 vs3 hk'i, dEval_eq M.mem vs3 hv'i (by omega),
-            hpre3 x (by omega), hxs, dEval_bex M.mem vs3 hk'i]
-        refine or_congr Iff.rfl (exists_congr fun k => and_congr Iff.rfl ?_)
-        rw [dEval_and, dEval_isVSucc M _ (by omega) (by omega),
-            dEval_memInFunc M _ (by omega) (by omega) (by omega),
-            pushVar_self, pushVar_lt vs3 k hk'i, pushVar_lt vs3 k hv'i,
-            pushVar_lt vs3 k (by omega : fi < d3), hpre3 fi (by omega)]
-      rw [hc4, hc5, hc6]
-
-lemma dEval_hasEntryNat (M : ZFModel) (vs : Nat → M.Carrier) {d S c e : Nat} (k : Nat)
-    (hS : S < d) (hc : c < d) (he : e < d) :
-    dEval M.mem vs d (dHasEntryNat S c e k) ↔
-      M.mem (op M (op M (vs c) (vs e)) (natCode M k)) (vs S) := by
-  rw [dHasEntryNat, dEval_bexOp M vs hS _ (fun ce b => b = natCode M k ∧ ce = op M (vs c) (vs e))]
-  · constructor
-    · rintro ⟨_, _, hm, rfl, rfl⟩; exact hm
-    · intro hm; exact ⟨op M (vs c) (vs e), natCode M k, hm, rfl, rfl⟩
-  · intro vs' d' cei bi hd' hcei hbi hpre
-    rw [dEval_and, dEval_isNat M k vs' hbi, dEval_isOp M vs' hcei (by omega) (by omega),
-        hpre c (by omega), hpre e (by omega)]
-
-lemma dEval_isTableEntryRule (M : ZFModel) (vs : Nat → M.Carrier) {d S c e b : Nat}
-    (hS : S < d) (hc : c < d) (he : e < d) (hb : b < d) :
-    dEval M.mem vs d (dIsTableEntryRule S c e b) ↔
-      IsTableEntryRule M (vs S) (vs c) (vs e) (vs b) := by
-  rw [dIsTableEntryRule, dEval_and, dEval_and, dEval_isEnv M vs he, dEval_or,
-      dEval_isNat M 0 vs hb, dEval_isNat M 1 vs hb]
-  refine and_congr Iff.rfl (and_congr Iff.rfl ?_)
-  rw [dEval_withOp M vs hc _ (fun tag arg =>
-    (tag = natCode M 0 ∧ ∃ i j, arg = op M i j ∧
-      (vs b = natCode M 1 ↔ ∃ vi vj, Lookup M (vs e) i vi ∧ Lookup M (vs e) j vj ∧ M.mem vi vj)) ∨
-    (tag = natCode M 1 ∧ ∃ i j, arg = op M i j ∧
-      (vs b = natCode M 1 ↔ ∃ vi vj, Lookup M (vs e) i vi ∧ Lookup M (vs e) j vj ∧ vi = vj)) ∨
-    (tag = natCode M 2 ∧ arg = natCode M 0 ∧ vs b = natCode M 0) ∨
-    (tag = natCode M 3 ∧ ∃ c1 c2, arg = op M c1 c2 ∧
-      ∃ b1 b2, M.mem (op M (op M c1 (vs e)) b1) (vs S) ∧ M.mem (op M (op M c2 (vs e)) b2) (vs S) ∧
-        (vs b = natCode M 1 ↔ (b1 = natCode M 1 → b2 = natCode M 1))) ∨
-    (tag = natCode M 4 ∧ ∃ i c1, arg = op M i c1 ∧
-      (vs b = natCode M 1 → ∃ v, Lookup M (vs e) i v ∧ ∃ x, M.mem x v ∧
-        ∃ e1, IsShiftEnv M e1 x (vs e) ∧ M.mem (op M (op M c1 e1) (natCode M 1)) (vs S)) ∧
-      (vs b = natCode M 0 → ∃ v, Lookup M (vs e) i v ∧ ∀ x, M.mem x v →
-        ∃ e1, IsShiftEnv M e1 x (vs e) ∧ M.mem (op M (op M c1 e1) (natCode M 0)) (vs S))))]
-  · constructor
-    · rintro ⟨tag, arg, htag, h⟩
-      rcases h with ⟨rfl, i, j, rfl, h1⟩ | ⟨rfl, i, j, rfl, h1⟩ | ⟨rfl, rfl, h1⟩ |
-        ⟨rfl, c1, c2, rfl, h1⟩ | ⟨rfl, i, c1, rfl, h1⟩
-      · exact Or.inl ⟨i, j, htag, h1⟩
-      · exact Or.inr (Or.inl ⟨i, j, htag, h1⟩)
-      · exact Or.inr (Or.inr (Or.inl ⟨htag, h1⟩))
-      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, c2, htag, h1⟩)))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨i, c1, htag, h1⟩)))
-    · rintro (⟨i, j, htag, h1⟩ | ⟨i, j, htag, h1⟩ | ⟨htag, h1⟩ |
-        ⟨c1, c2, htag, h1⟩ | ⟨i, c1, htag, h1⟩)
-      · exact ⟨natCode M 0, op M i j, htag, Or.inl ⟨rfl, i, j, rfl, h1⟩⟩
-      · exact ⟨natCode M 1, op M i j, htag, Or.inr (Or.inl ⟨rfl, i, j, rfl, h1⟩)⟩
-      · exact ⟨natCode M 2, natCode M 0, htag, Or.inr (Or.inr (Or.inl ⟨rfl, rfl, h1⟩))⟩
-      · exact ⟨natCode M 3, op M c1 c2, htag, Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, c1, c2, rfl, h1⟩)))⟩
-      · exact ⟨natCode M 4, op M i c1, htag, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, i, c1, rfl, h1⟩)))⟩
-  · intro vs1 d1 tagi argi hd1 htagi hargi hpre1
-    rw [dEval_or, dEval_or, dEval_or, dEval_or]
-    refine or_congr ?_ (or_congr ?_ (or_congr ?_ (or_congr ?_ ?_)))
-    · -- tag 0: mem
-      rw [dEval_and, dEval_isNat M 0 vs1 htagi]
-      refine and_congr Iff.rfl (dEval_withOp M vs1 hargi _ (fun i j =>
-        vs b = natCode M 1 ↔ ∃ vi vj, Lookup M (vs e) i vi ∧ Lookup M (vs e) j vj ∧ M.mem vi vj) ?_)
-      intro vs2 d2 ii ji hd2 hii hji hpre2
-      rw [dEval_iff, dEval_isNat M 1 vs2 (by omega), (hpre2 b (by omega)).trans (hpre1 b hb)]
-      refine iff_congr Iff.rfl ?_
-      rw [dEval_withLookup M vs2 (by omega) hii _ (fun vi => ∃ vj, Lookup M (vs e) (vs2 ji) vj ∧ M.mem vi vj),
-          (hpre2 e (by omega)).trans (hpre1 e he)]
-      · exact ⟨fun ⟨vi, h1, vj, h2, h3⟩ => ⟨vi, vj, h1, h2, h3⟩,
-               fun ⟨vi, vj, h1, h2, h3⟩ => ⟨vi, h1, vj, h2, h3⟩⟩
-      · intro vs3 d3 vii hd3 hvii hpre3
-        rw [dEval_withLookup M vs3 (by omega) (by omega) _ (fun vj => M.mem (vs3 vii) vj),
-            (hpre3 e (by omega)).trans ((hpre2 e (by omega)).trans (hpre1 e he)),
-            hpre3 ji (by omega)]
-        intro vs4 d4 vji hd4 hvji hpre4
-        rw [dEval_mem M.mem vs4 (by omega) hvji, hpre4 vii (by omega)]
-    · -- tag 1: eq
-      rw [dEval_and, dEval_isNat M 1 vs1 htagi]
-      refine and_congr Iff.rfl (dEval_withOp M vs1 hargi _ (fun i j =>
-        vs b = natCode M 1 ↔ ∃ vi vj, Lookup M (vs e) i vi ∧ Lookup M (vs e) j vj ∧ vi = vj) ?_)
-      intro vs2 d2 ii ji hd2 hii hji hpre2
-      rw [dEval_iff, dEval_isNat M 1 vs2 (by omega), (hpre2 b (by omega)).trans (hpre1 b hb)]
-      refine iff_congr Iff.rfl ?_
-      rw [dEval_withLookup M vs2 (by omega) hii _ (fun vi => ∃ vj, Lookup M (vs e) (vs2 ji) vj ∧ vi = vj),
-          (hpre2 e (by omega)).trans (hpre1 e he)]
-      · exact ⟨fun ⟨vi, h1, vj, h2, h3⟩ => ⟨vi, vj, h1, h2, h3⟩,
-               fun ⟨vi, vj, h1, h2, h3⟩ => ⟨vi, h1, vj, h2, h3⟩⟩
-      · intro vs3 d3 vii hd3 hvii hpre3
-        rw [dEval_withLookup M vs3 (by omega) (by omega) _ (fun vj => vs3 vii = vj),
-            (hpre3 e (by omega)).trans ((hpre2 e (by omega)).trans (hpre1 e he)),
-            hpre3 ji (by omega)]
-        intro vs4 d4 vji hd4 hvji hpre4
-        rw [dEval_eq M.mem vs4 (by omega) hvji, hpre4 vii (by omega)]
-    · -- tag 2: bot
-      rw [dEval_and, dEval_and, dEval_isNat M 2 vs1 htagi, dEval_isNat M 0 vs1 hargi,
-          dEval_isNat M 0 vs1 (by omega), hpre1 b hb]
-    · -- tag 3: imp
-      rw [dEval_and, dEval_isNat M 3 vs1 htagi]
-      refine and_congr Iff.rfl (dEval_withOp M vs1 hargi _ (fun c1 c2 =>
-        ∃ b1 b2, M.mem (op M (op M c1 (vs e)) b1) (vs S) ∧ M.mem (op M (op M c2 (vs e)) b2) (vs S) ∧
-          (vs b = natCode M 1 ↔ (b1 = natCode M 1 → b2 = natCode M 1))) ?_)
-      intro vs2 d2 c1i c2i hd2 hc1i hc2i hpre2
-      rw [dEval_bexOp M vs2 (by omega) _ (fun ce1 b1 => ce1 = op M (vs2 c1i) (vs e) ∧
-            ∃ b2, M.mem (op M (op M (vs2 c2i) (vs e)) b2) (vs S) ∧
-              (vs b = natCode M 1 ↔ (b1 = natCode M 1 → b2 = natCode M 1))),
-          (hpre2 S (by omega)).trans (hpre1 S hS)]
-      · constructor
-        · rintro ⟨_, b1, hm1, rfl, b2, hm2, hiff⟩; exact ⟨b1, b2, hm1, hm2, hiff⟩
-        · rintro ⟨b1, b2, hm1, hm2, hiff⟩; exact ⟨op M (vs2 c1i) (vs e), b1, hm1, rfl, b2, hm2, hiff⟩
-      · intro vs3 d3 ce1i b1i hd3 hce1i hb1i hpre3
-        rw [dEval_and, dEval_isOp M vs3 hce1i (by omega) (by omega),
-            hpre3 c1i (by omega), (hpre3 e (by omega)).trans ((hpre2 e (by omega)).trans (hpre1 e he))]
-        refine and_congr Iff.rfl ?_
-        rw [dEval_bexOp M vs3 (by omega) _ (fun ce2 b2 => ce2 = op M (vs2 c2i) (vs e) ∧
-              (vs b = natCode M 1 ↔ (vs3 b1i = natCode M 1 → b2 = natCode M 1))),
-            (hpre3 S (by omega)).trans ((hpre2 S (by omega)).trans (hpre1 S hS))]
-        · constructor
-          · rintro ⟨_, b2, hm2, rfl, hiff⟩; exact ⟨b2, hm2, hiff⟩
-          · rintro ⟨b2, hm2, hiff⟩; exact ⟨op M (vs2 c2i) (vs e), b2, hm2, rfl, hiff⟩
-        · intro vs4 d4 ce2i b2i hd4 hce2i hb2i hpre4
-          rw [dEval_and, dEval_isOp M vs4 hce2i (by omega) (by omega),
-              (hpre4 c2i (by omega)).trans (hpre3 c2i (by omega)),
-              (hpre4 e (by omega)).trans ((hpre3 e (by omega)).trans ((hpre2 e (by omega)).trans (hpre1 e he))),
-              dEval_iff, dEval_isNat M 1 vs4 (by omega),
-              dEval_imp, dEval_isNat M 1 vs4 (by omega), dEval_isNat M 1 vs4 hb2i,
-              (hpre4 b (by omega)).trans ((hpre3 b (by omega)).trans ((hpre2 b (by omega)).trans (hpre1 b hb))),
-              hpre4 b1i (by omega)]
-    · -- tag 4: bex
-      rw [dEval_and, dEval_isNat M 4 vs1 htagi]
-      refine and_congr Iff.rfl (dEval_withOp M vs1 hargi _ (fun i c1 =>
-        (vs b = natCode M 1 → ∃ v, Lookup M (vs e) i v ∧ ∃ x, M.mem x v ∧
-          ∃ e1, IsShiftEnv M e1 x (vs e) ∧ M.mem (op M (op M c1 e1) (natCode M 1)) (vs S)) ∧
-        (vs b = natCode M 0 → ∃ v, Lookup M (vs e) i v ∧ ∀ x, M.mem x v →
-          ∃ e1, IsShiftEnv M e1 x (vs e) ∧ M.mem (op M (op M c1 e1) (natCode M 0)) (vs S))) ?_)
-      intro vs2 d2 ii c1i hd2 hii hc1i hpre2
-      rw [dEval_and, dEval_imp, dEval_imp,
-          dEval_isNat M 1 vs2 (by omega), dEval_isNat M 0 vs2 (by omega),
-          (hpre2 b (by omega)).trans (hpre1 b hb)]
-      have hsub : ∀ (k : Nat) (vs3 : Nat → M.Carrier) (d3 xi : Nat),
-          d2 ≤ d3 → xi < d3 → (∀ j, j < d2 → vs3 j = vs2 j) →
-          (dEval M.mem vs3 d3 (dBex S (fun t1 => dWithOp t1 (fun ce1 b1 =>
-            dWithOp ce1 (fun c1' e1 =>
-              dAnd (dEq c1' c1i) (dAnd (dIsNat k b1) (dIsShiftEnv e1 xi e)))))) ↔
-            ∃ e1, IsShiftEnv M e1 (vs3 xi) (vs e) ∧ M.mem (op M (op M (vs2 c1i) e1) (natCode M k)) (vs S)) := by
-        intro k vs3 d3 xi hd3 hxi hpre3
-        rw [dEval_bexOp M vs3 (by omega) _ (fun ce1 b1 =>
-              ∃ c1' e1, ce1 = op M c1' e1 ∧ c1' = vs2 c1i ∧ b1 = natCode M k ∧ IsShiftEnv M e1 (vs3 xi) (vs e)),
-            (hpre3 S (by omega)).trans ((hpre2 S (by omega)).trans (hpre1 S hS))]
-        · constructor
-          · rintro ⟨_, _, hm, c1', e1, rfl, rfl, rfl, hsh⟩; exact ⟨e1, hsh, hm⟩
-          · rintro ⟨e1, hsh, hm⟩; exact ⟨op M (vs2 c1i) e1, natCode M k, hm, vs2 c1i, e1, rfl, rfl, rfl, hsh⟩
-        · intro vs4 d4 ce1i b1i hd4 hce1i hb1i hpre4
-          exact dEval_withOp M vs4 hce1i _ (fun c1' e1 =>
-            c1' = vs2 c1i ∧ vs4 b1i = natCode M k ∧ IsShiftEnv M e1 (vs3 xi) (vs e)) (by
-              intro vs5 d5 c1'i e1i hd5 hc1'i he1i hpre5
-              rw [dEval_and, dEval_and, dEval_eq M.mem vs5 hc1'i (by omega),
-                  dEval_isNat M k vs5 (by omega), dEval_isShiftEnv M vs5 he1i (by omega) (by omega),
-                  (hpre5 c1i (by omega)).trans ((hpre4 c1i (by omega)).trans (hpre3 c1i (by omega))),
-                  hpre5 b1i (by omega),
-                  (hpre5 xi (by omega)).trans (hpre4 xi (by omega)),
-                  (hpre5 e (by omega)).trans ((hpre4 e (by omega)).trans ((hpre3 e (by omega)).trans ((hpre2 e (by omega)).trans (hpre1 e he))))])
-      refine and_congr (imp_congr Iff.rfl ?_) (imp_congr Iff.rfl ?_)
-      · rw [dEval_withLookup M vs2 (by omega) hii _ (fun v => ∃ x, M.mem x v ∧
-              ∃ e1, IsShiftEnv M e1 x (vs e) ∧ M.mem (op M (op M (vs2 c1i) e1) (natCode M 1)) (vs S)),
-            (hpre2 e (by omega)).trans (hpre1 e he)]
-        intro vs3 d3 vi hd3 hvi hpre3
-        rw [dEval_bex M.mem vs3 hvi]
-        refine exists_congr fun x => and_congr Iff.rfl ?_
-        simpa only [pushVar_self] using hsub 1 (pushVar vs3 d3 x) (d3 + 1) d3 (by omega) (by omega)
-          (fun j hj => (pushVar_lt vs3 x (by omega)).trans (hpre3 j (by omega)))
-      · rw [dEval_withLookup M vs2 (by omega) hii _ (fun v => ∀ x, M.mem x v →
-              ∃ e1, IsShiftEnv M e1 x (vs e) ∧ M.mem (op M (op M (vs2 c1i) e1) (natCode M 0)) (vs S)),
-            (hpre2 e (by omega)).trans (hpre1 e he)]
-        intro vs3 d3 vi hd3 hvi hpre3
-        rw [dEval_ball M.mem vs3 hvi]
-        refine forall_congr' fun x => imp_congr Iff.rfl ?_
-        simpa only [pushVar_self] using hsub 0 (pushVar vs3 d3 x) (d3 + 1) d3 (by omega) (by omega)
-          (fun j hj => (pushVar_lt vs3 x (by omega)).trans (hpre3 j (by omega)))
-
-lemma dEval_isDelta0Table (M : ZFModel) (vs : Nat → M.Carrier) {d S : Nat} (hS : S < d) :
-    dEval M.mem vs d (dIsDelta0Table S) ↔ IsDelta0Table M (vs S) := by
-  rw [dIsDelta0Table, dEval_ball M.mem vs hS]
-  constructor
-  · intro h t ht
-    have h1 := h t ht
-    rw [dEval_withOp M _ (by omega) _ (fun ce b =>
-          ∃ c e, ce = op M c e ∧ IsTableEntryRule M (vs S) c e b)] at h1
-    · rcases h1 with ⟨ce, b, hteq, c, e, rfl, hr⟩
-      rw [pushVar_self] at hteq
-      exact ⟨c, e, b, hteq, hr⟩
-    · intro vs1 d1 cei bi hd1 hcei hbi hpre1
-      refine dEval_withOp M vs1 hcei _ (fun c e => IsTableEntryRule M (vs S) c e (vs1 bi)) ?_
-      intro vs2 d2 ci ei hd2 hci hei hpre2
-      rw [dEval_isTableEntryRule M vs2 (by omega) hci hei (by omega),
-          (hpre2 S (by omega)).trans ((hpre1 S (by omega)).trans (pushVar_lt vs t hS)),
-          hpre2 bi (by omega)]
-  · intro h t ht
-    rcases h t ht with ⟨c, e, b, rfl, hr⟩
-    rw [dEval_withOp M _ (by omega) _ (fun ce b' =>
-          ∃ c' e', ce = op M c' e' ∧ IsTableEntryRule M (vs S) c' e' b')]
-    · exact ⟨op M c e, b, by rw [pushVar_self], c, e, rfl, hr⟩
-    · intro vs1 d1 cei bi hd1 hcei hbi hpre1
-      refine dEval_withOp M vs1 hcei _ (fun c' e' => IsTableEntryRule M (vs S) c' e' (vs1 bi)) ?_
-      intro vs2 d2 ci ei hd2 hci hei hpre2
-      rw [dEval_isTableEntryRule M vs2 (by omega) hci hei (by omega),
-          (hpre2 S (by omega)).trans ((hpre1 S (by omega)).trans (pushVar_lt vs _ hS)),
-          hpre2 bi (by omega)]
-
-lemma dEval_isChain (M : ZFModel) (vs : Nat → M.Carrier) {d T k e eEnd : Nat}
-    (hT : T < d) (hk : k < d) (he : e < d) (heEnd : eEnd < d) :
-    dEval M.mem vs d (dIsChain T k e eEnd) ↔ IsChain M (vs T) (vs k) (vs e) (vs eEnd) := by
-  rw [dIsChain, dEval_and, dEval_and, dEval_and,
-      dEval_isFunc M vs hT, dEval_memInFunc M vs hT hk heEnd]
-  have hc2 : dEval M.mem vs d (dBex T (fun a => dWithOp a (fun j e' => dAnd (dIsNat 0 j) (dEq e' e)))) ↔
-      M.mem (op M (natCode M 0) (vs e)) (vs T) := by
-    rw [dEval_bexOp M vs hT _ (fun j e' => j = natCode M 0 ∧ e' = vs e)]
-    · constructor
-      · rintro ⟨_, _, hm, rfl, rfl⟩; exact hm
-      · intro hm; exact ⟨natCode M 0, vs e, hm, rfl, rfl⟩
-    · intro vs1 d1 ji e'i hd1 hji he'i hpre1
-      rw [dEval_and, dEval_isNat M 0 vs1 hji, dEval_eq M.mem vs1 he'i (by omega), hpre1 e he]
-  have hc4 : dEval M.mem vs d (dBall T (fun a => dForOp a (fun j e' =>
-        dOr (dAnd (dIsNat 0 j) (dEq e' e))
-            (dBex j (fun j0 => dAnd (dIsVSucc j j0)
-              (dBex T (fun a0 => dWithOp a0 (fun j0' e0 =>
-                dAnd (dEq j0' j0)
-                  (dWithOp e' (fun f' _ =>
-                    dBex f' (fun pr => dWithOp pr (fun k0 x =>
-                      dAnd (dIsNat 0 k0) (dIsShiftEnv e' x e0))))))))))))) ↔
-      (∀ j e', M.mem (op M j e') (vs T) →
-        (j = natCode M 0 ∧ e' = vs e) ∨
-        (∃ j0 e0 x, M.mem j0 j ∧ j = vSucc M j0 ∧ M.mem (op M j0 e0) (vs T) ∧ IsShiftEnv M e' x e0)) := by
-    rw [dEval_ballForOp M vs hT _ (fun j e' =>
-          (j = natCode M 0 ∧ e' = vs e) ∨
-          (∃ j0 e0 x, M.mem j0 j ∧ j = vSucc M j0 ∧ M.mem (op M j0 e0) (vs T) ∧ IsShiftEnv M e' x e0))]
-    intro vs1 d1 ji e'i hd1 hji he'i hpre1
-    rw [dEval_or, dEval_and, dEval_isNat M 0 vs1 hji, dEval_eq M.mem vs1 he'i (by omega),
-        hpre1 e he, dEval_bex M.mem vs1 hji]
-    refine or_congr Iff.rfl ?_
-    constructor
-    · rintro ⟨j0, hj0, h⟩
-      rw [dEval_and, dEval_isVSucc M _ (by omega) (by omega), pushVar_self, pushVar_lt vs1 j0 hji] at h
-      rw [dEval_bexOp M _ (by omega) _ (fun j0' e0 => j0' = j0 ∧ ∃ x, IsShiftEnv M (vs1 e'i) x e0)] at h
-      · rcases h.2 with ⟨_, e0, hm, rfl, x, hsh⟩
-        rw [pushVar_lt vs1 _ (by omega : T < d1), hpre1 T hT] at hm
-        exact ⟨_, e0, x, hj0, h.1, hm, hsh⟩
-      · intro vs2 d2 j0'i e0i hd2 hj0'i he0i hpre2
-        rw [dEval_and, dEval_eq M.mem vs2 hj0'i (by omega),
-            hpre2 d1 (by omega), pushVar_self]
-        refine and_congr Iff.rfl ?_
-        rw [dEval_withOp M vs2 (by omega) _ (fun f' _ =>
-              ∃ x, M.mem (op M (natCode M 0) x) f' ∧ IsShiftEnv M (vs1 e'i) x (vs2 e0i)),
-            (hpre2 e'i (by omega)).trans (pushVar_lt vs1 j0 he'i)]
-        · constructor
-          · rintro ⟨_, _, _, x, _, hsh⟩; exact ⟨x, hsh⟩
-          · rintro ⟨x, hsh⟩
-            rcases hsh with ⟨f', p', f, p, heq', hf, hf'f, hff, hp, h0x, hs1, hs2⟩
-            exact ⟨f', p', heq', x, h0x, f', p', f, p, heq', hf, hf'f, hff, hp, h0x, hs1, hs2⟩
-        · intro vs3 d3 f'i _ hd3 hf'i _ hpre3
-          rw [dEval_bexOp M vs3 hf'i _ (fun k0 x => k0 = natCode M 0 ∧ IsShiftEnv M (vs1 e'i) x (vs2 e0i))]
-          · constructor
-            · rintro ⟨_, x, hm, rfl, hsh⟩; exact ⟨x, hm, hsh⟩
-            · rintro ⟨x, hm, hsh⟩; exact ⟨natCode M 0, x, hm, rfl, hsh⟩
-          · intro vs4 d4 k0i xi hd4 hk0i hxi hpre4
-            rw [dEval_and, dEval_isNat M 0 vs4 hk0i, dEval_isShiftEnv M vs4 (by omega) hxi (by omega),
-                (hpre4 e'i (by omega)).trans ((hpre3 e'i (by omega)).trans ((hpre2 e'i (by omega)).trans (pushVar_lt vs1 j0 he'i))),
-                (hpre4 e0i (by omega)).trans (hpre3 e0i (by omega))]
-    · rintro ⟨j0, e0, x, hj0, hjs, hm, hsh⟩
-      refine ⟨j0, hj0, ?_⟩
-      rw [dEval_and, dEval_isVSucc M _ (by omega) (by omega), pushVar_self, pushVar_lt vs1 j0 hji]
-      refine ⟨hjs, ?_⟩
-      rw [dEval_bexOp M _ (by omega) _ (fun j0' e0' => j0' = j0 ∧ ∃ x', IsShiftEnv M (vs1 e'i) x' e0')]
-      · refine ⟨j0, e0, by rw [pushVar_lt vs1 j0 (by omega : T < d1), hpre1 T hT]; exact hm, rfl, x, hsh⟩
-      · intro vs2 d2 j0'i e0i hd2 hj0'i he0i hpre2
-        rw [dEval_and, dEval_eq M.mem vs2 hj0'i (by omega),
-            hpre2 d1 (by omega), pushVar_self]
-        refine and_congr Iff.rfl ?_
-        rw [dEval_withOp M vs2 (by omega) _ (fun f' _ =>
-              ∃ x', M.mem (op M (natCode M 0) x') f' ∧ IsShiftEnv M (vs1 e'i) x' (vs2 e0i)),
-            (hpre2 e'i (by omega)).trans (pushVar_lt vs1 j0 he'i)]
-        · constructor
-          · rintro ⟨_, _, _, x', _, hsh'⟩; exact ⟨x', hsh'⟩
-          · rintro ⟨x', hsh'⟩
-            rcases hsh' with ⟨f', p', f, p, heq', hf, hf'f, hff, hp, h0x, hs1, hs2⟩
-            exact ⟨f', p', heq', x', h0x, f', p', f, p, heq', hf, hf'f, hff, hp, h0x, hs1, hs2⟩
-        · intro vs3 d3 f'i _ hd3 hf'i _ hpre3
-          rw [dEval_bexOp M vs3 hf'i _ (fun k0 x' => k0 = natCode M 0 ∧ IsShiftEnv M (vs1 e'i) x' (vs2 e0i))]
-          · constructor
-            · rintro ⟨_, x', hm', rfl, hsh'⟩; exact ⟨x', hm', hsh'⟩
-            · rintro ⟨x', hm', hsh'⟩; exact ⟨natCode M 0, x', hm', rfl, hsh'⟩
-          · intro vs4 d4 k0i xi hd4 hk0i hxi hpre4
-            rw [dEval_and, dEval_isNat M 0 vs4 hk0i, dEval_isShiftEnv M vs4 (by omega) hxi (by omega),
-                (hpre4 e'i (by omega)).trans ((hpre3 e'i (by omega)).trans ((hpre2 e'i (by omega)).trans (pushVar_lt vs1 j0 he'i))),
-                (hpre4 e0i (by omega)).trans (hpre3 e0i (by omega))]
-  rw [hc2, hc4]
-  exact ⟨fun ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, h3, h4⟩, fun ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, h3, h4⟩⟩
-
-/-! ## Section 6: Environment, Table, and Chain Theorems -/
-
-lemma isEnv_of_represents (M : ZFModel) {e : M.Carrier} {env : Nat → M.Carrier}
-    (h : Represents M e env) : IsEnv M e := by
-  rcases h with ⟨f, p, rfl, hf, _, _⟩
-  exact ⟨f, p, rfl, hf⟩
-
-lemma lookup_unique (M : ZFModel) {e i v1 v2 : M.Carrier}
-    (he : IsEnv M e) (h1 : Lookup M e i v1) (h2 : Lookup M e i v2) : v1 = v2 := by
-  rcases he with ⟨f, p, rfl, _, huniq⟩
-  rcases h1 with ⟨f1, p1, he1, hm1 | ⟨hn1, rfl⟩⟩ <;>
-  rcases h2 with ⟨f2, p2, he2, hm2 | ⟨hn2, rfl⟩⟩
-  · have ⟨rfl, rfl⟩ := op_inj M he1
-    have ⟨rfl, rfl⟩ := op_inj M he2
-    exact huniq i v1 v2 hm1 hm2
-  · have ⟨rfl, rfl⟩ := op_inj M he1
-    have ⟨rfl, rfl⟩ := op_inj M he2
-    exact absurd hm1 (hn2 v1)
-  · have ⟨rfl, rfl⟩ := op_inj M he1
-    have ⟨rfl, rfl⟩ := op_inj M he2
-    exact absurd hm2 (hn1 v2)
-  · have ⟨rfl, rfl⟩ := op_inj M he1
-    have ⟨rfl, rfl⟩ := op_inj M he2
-    rfl
-
-lemma lookup_eq_of_represents (M : ZFModel) {e : M.Carrier} {env : Nat → M.Carrier}
-    (h : Represents M e env) {i : Nat} {v : M.Carrier}
-    (hl : Lookup M e (natCode M i) v) : v = env i := by
-  rcases h with ⟨f, p, rfl, hf, _, hlk⟩
-  exact lookup_unique M ⟨f, p, rfl, hf⟩ hl (hlk i)
-
-lemma represents_pairEnv (M : ZFModel) (x p : M.Carrier) :
-    Represents M (pairEnv M x p) (consEnv x (fun _ => p)) := by
-  let f := sing M (op M (natCode M 0) x)
-  have hf : IsFunc M f := by
-    refine ⟨fun a ha => ⟨natCode M 0, x, (mem_sing_iff M a _).mp ha⟩, fun k v1 v2 h1 h2 => ?_⟩
-    have := (op_inj M ((mem_sing_iff M _ _).mp h1)).2
-    have := (op_inj M ((mem_sing_iff M _ _).mp h2)).2
-    exact (op_inj M ((mem_sing_iff M _ _).mp h1)).2.trans (op_inj M ((mem_sing_iff M _ _).mp h2)).2.symm
-  refine ⟨f, p, rfl, hf, ?_, ?_⟩
-  · intro k v hm
-    exact ⟨0, (op_inj M ((mem_sing_iff M _ _).mp hm)).1⟩
-  · intro i
-    refine ⟨f, p, rfl, ?_⟩
-    cases i with
-    | zero => exact Or.inl ((mem_sing_iff M _ _).mpr rfl)
-    | succ i =>
-      refine Or.inr ⟨fun w hw => ?_, rfl⟩
-      exact natCode_succ_ne_zero M i (op_inj M ((mem_sing_iff M _ _).mp hw)).1
-
-lemma represents_of_isShiftEnv (M : ZFModel) {e' x e : M.Carrier} {env : Nat → M.Carrier}
-    (hrep : Represents M e env) (hsh : IsShiftEnv M e' x e) :
-    Represents M e' (consEnv x env) := by
-  rcases hrep with ⟨f0, p0, rfl, _, hdom, hlk⟩
-  rcases hsh with ⟨f', p', f, p, rfl, heq, hf', hf, rfl, h0x, hfwd, hbwd⟩
-  have ⟨hf_eq, hp_eq⟩ := op_inj M heq
-  rw [hf_eq, hp_eq] at hlk
-  refine ⟨f', p', rfl, hf', ?_, ?_⟩
-  · intro k' v' hm
-    rcases hbwd k' v' hm with ⟨rfl, _⟩ | ⟨k, _, rfl, hmk⟩
-    · exact ⟨0, rfl⟩
-    · rcases hdom k v' (hf_eq ▸ hmk) with ⟨i, rfl⟩
-      exact ⟨i + 1, rfl⟩
-  · intro i
-    refine ⟨f', p', rfl, ?_⟩
-    cases i with
-    | zero => exact Or.inl h0x
-    | succ i =>
-      rcases hlk i with ⟨f1, p1, he1, hm | ⟨hnone, hv⟩⟩
-      · have ⟨rfl, rfl⟩ := op_inj M he1
-        exact Or.inl (hfwd (natCode M i) (env i) hm)
-      · have ⟨rfl, rfl⟩ := op_inj M he1
-        refine Or.inr ⟨fun w hw => ?_, hv⟩
-        rcases hbwd (natCode M (i + 1)) w hw with ⟨h0, _⟩ | ⟨k, hkm, hksucc, hmk⟩
-        · exact absurd h0 (natCode_succ_ne_zero M i)
-        · have hk := vSucc_inj_of_mem_natCode M hkm hksucc
-          rw [hk] at hmk
-          exact hnone w hmk
-
-lemma exists_isShiftEnv (M : ZFModel) {e : M.Carrier} {env : Nat → M.Carrier}
-    (hrep : Represents M e env) (x : M.Carrier) :
-    ∃ e' : M.Carrier, IsShiftEnv M e' x e := by
-  rcases hrep with ⟨f, p, rfl, hf, hdom, _⟩
-  let φ_pair : Delta0Form :=
-    renDelta0 (fun k => if k = 0 then 0 else 1)
-      (dWithOp 0 (fun k v => dWithOp 1 (fun k' v' => dAnd (dIsVSucc k' k) (dEq v' v))) 2)
-  have hpair_eval : ∀ (y a : M.Carrier) (e0 : Nat → M.Carrier),
-      evalDelta0 M.mem (consEnv y (consEnv a e0)) φ_pair ↔
-        ∃ k v, a = op M k v ∧ y = op M (vSucc M k) v := by
-    intro y a e0
-    rw [evalDelta0_ren]
-    have hst : consEnv y (consEnv a e0) ∘ (fun k => if k = 0 then 0 else 1) =
-        stackEnv (fun i => if i = 0 then a else y) 2 := by
-      funext n; cases n with
-      | zero => rfl
-      | succ n => simp [consEnv, stackEnv]
-    rw [hst]
-    change dEval M.mem (fun i => if i = 0 then a else y) 2
-      (dWithOp 0 (fun k v => dWithOp 1 (fun k' v' => dAnd (dIsVSucc k' k) (dEq v' v)))) ↔ _
-    rw [dEval_withOp M _ (by omega) _ (fun k v => y = op M (vSucc M k) v)]
-    · rfl
-    · intro vs1 d1 ki vi hd1 hki hvi hpre1
-      rw [dEval_withOp M vs1 (by omega) _ (fun k' v' => k' = vSucc M (vs1 ki) ∧ v' = vs1 vi)]
-      · constructor
-        · rintro ⟨_, _, heq, rfl, rfl⟩; rw [hpre1 1 (by omega)] at heq; exact heq
-        · intro heq; exact ⟨vSucc M (vs1 ki), vs1 vi, by rw [hpre1 1 (by omega)]; exact heq, rfl, rfl⟩
-      · intro vs2 d2 k'i v'i hd2 hk'i hv'i hpre2
-        rw [dEval_and, dEval_isVSucc M vs2 hk'i (by omega), dEval_eq M.mem vs2 hv'i (by omega),
-            hpre2 ki (by omega), hpre2 vi (by omega)]
-  have hcol := M.collection (SigmaForm.base φ_pair) (fun _ => p) f (by
-    intro a ha
-    rcases hf.1 a ha with ⟨k, v, rfl⟩
-    exact ⟨op M (vSucc M k) v, (hpair_eval _ _ _).mpr ⟨k, v, rfl, rfl⟩⟩)
-  rcases hcol with ⟨B, hB⟩
-  let φ_sep : Delta0Form :=
-    dBex 0 (fun a => dWithOp a (fun k v => dWithOp 1 (fun k' v' => dAnd (dIsVSucc k' k) (dEq v' v)))) 2
-  have hsep := M.sepDelta0 φ_sep (fun _ => f) B
-  rcases hsep with ⟨f1, hf1⟩
-  have hmem_f1 : ∀ y, M.mem y f1 ↔ ∃ k v, M.mem (op M k v) f ∧ y = op M (vSucc M k) v := by
-    intro y
-    rw [hf1]
-    have hev : evalDelta0 M.mem (consEnv y (fun _ => f)) φ_sep ↔
-        ∃ k v, M.mem (op M k v) f ∧ y = op M (vSucc M k) v := by
-      have hst : consEnv y (fun _ => f) = stackEnv (fun i => if i = 0 then f else y) 2 := by
-        funext n; cases n with | zero => rfl | succ n => simp [consEnv, stackEnv]
-      rw [hst]
-      change dEval M.mem (fun i => if i = 0 then f else y) 2
-        (dBex 0 (fun a => dWithOp a (fun k v => dWithOp 1 (fun k' v' => dAnd (dIsVSucc k' k) (dEq v' v))))) ↔ _
-      rw [dEval_bexOp M _ (by omega) _ (fun k v => y = op M (vSucc M k) v)]
-      · rfl
-      · intro vs1 d1 ki vi hd1 hki hvi hpre1
-        rw [dEval_withOp M vs1 (by omega) _ (fun k' v' => k' = vSucc M (vs1 ki) ∧ v' = vs1 vi)]
-        · constructor
-          · rintro ⟨_, _, heq, rfl, rfl⟩; rw [hpre1 1 (by omega)] at heq; exact heq
-          · intro heq; exact ⟨vSucc M (vs1 ki), vs1 vi, by rw [hpre1 1 (by omega)]; exact heq, rfl, rfl⟩
-        · intro vs2 d2 k'i v'i hd2 hk'i hv'i hpre2
-          rw [dEval_and, dEval_isVSucc M vs2 hk'i (by omega), dEval_eq M.mem vs2 hv'i (by omega),
-              hpre2 ki (by omega), hpre2 vi (by omega)]
-    rw [hev]
-    constructor
-    · rintro ⟨_, h⟩; exact h
-    · rintro ⟨k, v, hm, rfl⟩
-      rcases hB (op M k v) hm with ⟨y', hy'B, hy'eq⟩
-      rcases (hpair_eval y' (op M k v) _).mp hy'eq with ⟨k', v', hkeq, rfl⟩
-      have ⟨rfl, rfl⟩ := op_inj M hkeq
-      exact ⟨hy'B, k, v, hm, rfl⟩
-  let f' := bUnion M (sing M (op M (natCode M 0) x)) f1
-  have hf'_func : IsFunc M f' := by
-    refine ⟨fun a ha => ?_, fun k v1 v2 h1 h2 => ?_⟩
-    · rcases (mem_bUnion_iff M a _ _).mp ha with hs | h1
-      · exact ⟨natCode M 0, x, (mem_sing_iff M a _).mp hs⟩
-      · rcases (hmem_f1 a).mp h1 with ⟨k, v, _, rfl⟩
-        exact ⟨vSucc M k, v, rfl⟩
-    · rcases (mem_bUnion_iff M _ _ _).mp h1 with hs1 | hm1 <;>
-      rcases (mem_bUnion_iff M _ _ _).mp h2 with hs2 | hm2
-      · exact (op_inj M ((mem_sing_iff M _ _).mp hs1)).2.trans (op_inj M ((mem_sing_iff M _ _).mp hs2)).2.symm
-      · rcases (hmem_f1 _).mp hm2 with ⟨k2, v2', hm2', heq2⟩
-        rcases hdom k2 v2' hm2' with ⟨i2, rfl⟩
-        have h0 := (op_inj M ((mem_sing_iff M _ _).mp hs1)).1
-        have h2' := (op_inj M heq2).1
-        exact absurd (h0.symm.trans h2') (natCode_succ_ne_zero M i2).symm
-      · rcases (hmem_f1 _).mp hm1 with ⟨k1, v1', hm1', heq1⟩
-        rcases hdom k1 v1' hm1' with ⟨i1, rfl⟩
-        have h0 := (op_inj M ((mem_sing_iff M _ _).mp hs2)).1
-        have h1' := (op_inj M heq1).1
-        exact absurd (h0.symm.trans h1') (natCode_succ_ne_zero M i1).symm
-      · rcases (hmem_f1 _).mp hm1 with ⟨k1, v1', hm1', heq1⟩
-        rcases (hmem_f1 _).mp hm2 with ⟨k2, v2', hm2', heq2⟩
-        rcases hdom k1 v1' hm1' with ⟨i1, rfl⟩
-        rcases hdom k2 v2' hm2' with ⟨i2, rfl⟩
-        have ⟨hk1, hv1⟩ := op_inj M heq1
-        have ⟨hk2, hv2⟩ := op_inj M heq2
-        have hi : i1 = i2 := Nat.succ.inj (natCode_inj M (hk1.symm.trans hk2))
-        subst hi
-        rw [hv1, hv2]
-        exact hf.2 (natCode M i1) v1' v2' hm1' hm2'
-  refine ⟨op M f' p, f', p, f, p, rfl, rfl, hf'_func, hf, rfl, ?_, ?_, ?_⟩
-  · exact (mem_bUnion_iff M _ _ _).mpr (Or.inl ((mem_sing_iff M _ _).mpr rfl))
-  · intro k v hm
-    exact (mem_bUnion_iff M _ _ _).mpr (Or.inr ((hmem_f1 _).mpr ⟨k, v, hm, rfl⟩))
-  · intro k' v' hm
-    rcases (mem_bUnion_iff M _ _ _).mp hm with hs | h1
-    · exact Or.inl (op_inj M ((mem_sing_iff M _ _).mp hs))
-    · rcases (hmem_f1 _).mp h1 with ⟨k, v, hm', heq⟩
-      rcases op_inj M heq with ⟨hk', hv'⟩
-      rw [hk', hv']
-      exact Or.inr ⟨k, (mem_vSucc_iff M k k).mpr (Or.inr rfl), rfl, hm'⟩
-
-lemma isDelta0Table_sUnion (M : ZFModel) {B : M.Carrier}
-    (hB : ∀ S, M.mem S B → IsDelta0Table M S) :
-    IsDelta0Table M (M.union B) := by
-  intro t ht
-  rcases (M.union_spec t B).mp ht with ⟨S, hSB, htS⟩
-  rcases hB S hSB t htS with ⟨c, e, b, rfl, h1, h2, hr⟩
-  have hsub : ∀ x, M.mem x S → M.mem x (M.union B) := fun x hx => (M.union_spec x B).mpr ⟨S, hSB, hx⟩
-  refine ⟨c, e, b, rfl, h1, h2, ?_⟩
-  rcases hr with h | h | h | ⟨c1, c2, hceq, b1, b2, m1, m2, hi⟩ | ⟨i, c1, hceq, hp, hn⟩
-  · exact Or.inl h
-  · exact Or.inr (Or.inl h)
-  · exact Or.inr (Or.inr (Or.inl h))
-  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, c2, hceq, b1, b2, hsub _ m1, hsub _ m2, hi⟩)))
-  · refine Or.inr (Or.inr (Or.inr (Or.inr ⟨i, c1, hceq, fun hb1 => ?_, fun hb0 => ?_⟩)))
-    · rcases hp hb1 with ⟨v, hlv, x, hxv, e1, hsh, hm1⟩
-      exact ⟨v, hlv, x, hxv, e1, hsh, hsub _ hm1⟩
-    · rcases hn hb0 with ⟨v, hlv, hall⟩
-      exact ⟨v, hlv, fun x hxv => by
-        rcases hall x hxv with ⟨e1, hsh, hm0⟩
-        exact ⟨e1, hsh, hsub _ hm0⟩⟩
-
-lemma isDelta0Table_bUnion (M : ZFModel) {S1 S2 : M.Carrier}
-    (h1 : IsDelta0Table M S1) (h2 : IsDelta0Table M S2) :
-    IsDelta0Table M (bUnion M S1 S2) :=
-  isDelta0Table_sUnion M fun S hS => by
-    rcases (M.pair_spec S S1 S2).mp hS with rfl | rfl <;> assumption
-
-lemma isDelta0Table_extend (M : ZFModel) {S c e b : M.Carrier}
-    (hS : IsDelta0Table M S) (hr : IsTableEntryRule M S c e b) :
-    IsDelta0Table M (bUnion M S (sing M (op M (op M c e) b))) := by
-  have hsub : ∀ x, M.mem x S → M.mem x (bUnion M S (sing M (op M (op M c e) b))) :=
-    fun x hx => (mem_bUnion_iff M x _ _).mpr (Or.inl hx)
-  intro t ht
-  rcases (mem_bUnion_iff M t _ _).mp ht with htS | hts
-  · rcases hS t htS with ⟨c', e', b', rfl, h1, h2, hr'⟩
-    refine ⟨c', e', b', rfl, h1, h2, ?_⟩
-    rcases hr' with h | h | h | ⟨c1, c2, hceq, b1, b2, m1, m2, hi⟩ | ⟨i, c1, hceq, hp, hn⟩
-    · exact Or.inl h
-    · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr (Or.inl h))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, c2, hceq, b1, b2, hsub _ m1, hsub _ m2, hi⟩)))
-    · refine Or.inr (Or.inr (Or.inr (Or.inr ⟨i, c1, hceq, fun hb1 => ?_, fun hb0 => ?_⟩)))
-      · rcases hp hb1 with ⟨v, hlv, x, hxv, e1, hsh, hm1⟩
-        exact ⟨v, hlv, x, hxv, e1, hsh, hsub _ hm1⟩
-      · rcases hn hb0 with ⟨v, hlv, hall⟩
-        exact ⟨v, hlv, fun x hxv => by
-          rcases hall x hxv with ⟨e1, hsh, hm0⟩
-          exact ⟨e1, hsh, hsub _ hm0⟩⟩
-  · rw [(mem_sing_iff M t _).mp hts]
-    rcases hr with ⟨h1, h2, hr'⟩
-    refine ⟨c, e, b, rfl, h1, h2, ?_⟩
-    rcases hr' with h | h | h | ⟨c1, c2, hceq, b1, b2, m1, m2, hi⟩ | ⟨i, c1, hceq, hp, hn⟩
-    · exact Or.inl h
-    · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr (Or.inl h))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, c2, hceq, b1, b2, hsub _ m1, hsub _ m2, hi⟩)))
-    · refine Or.inr (Or.inr (Or.inr (Or.inr ⟨i, c1, hceq, fun hb1 => ?_, fun hb0 => ?_⟩)))
-      · rcases hp hb1 with ⟨v, hlv, x, hxv, e1, hsh, hm1⟩
-        exact ⟨v, hlv, x, hxv, e1, hsh, hsub _ hm1⟩
-      · rcases hn hb0 with ⟨v, hlv, hall⟩
-        exact ⟨v, hlv, fun x hxv => by
-          rcases hall x hxv with ⟨e1, hsh, hm0⟩
-          exact ⟨e1, hsh, hsub _ hm0⟩⟩
-
-lemma delta0Table_sound (M : ZFModel) (S : M.Carrier) (hS : IsDelta0Table M S) :
-    ∀ (φ : Delta0Form) (e : M.Carrier) (env : Nat → M.Carrier) (b : M.Carrier),
-      Represents M e env →
-      M.mem (op M (op M (codeDelta0 M φ) e) b) S →
-      (b = natCode M 1 ↔ evalDelta0 M.mem env φ) := by
-  intro φ
-  induction φ with
-  | mem i j =>
-    intro e env b hrep hm
-    rcases hS _ hm with ⟨c', e', b', heq, _, _, hr⟩
-    have ⟨hce, rfl⟩ := op_inj M heq
-    have ⟨rfl, rfl⟩ := op_inj M hce
-    rcases hr with ⟨i', j', hceq, hiff⟩ | ⟨_, _, hceq, _⟩ | ⟨hceq, _⟩ | ⟨_, _, hceq, _⟩ | ⟨_, _, hceq, _⟩
-    · have ⟨_, hij⟩ := op_inj M hceq
-      have ⟨rfl, rfl⟩ := op_inj M hij
-      rw [hiff]
-      constructor
-      · rintro ⟨vi, vj, hli, hlj, hmem⟩
-        rw [lookup_eq_of_represents M hrep hli, lookup_eq_of_represents M hrep hlj] at hmem
-        exact hmem
-      · intro hmem
-        rcases hrep with ⟨f, p, rfl, hf, hdom, hlk⟩
-        exact ⟨env i, env j, hlk i, hlk j, hmem⟩
-    all_goals exact absurd (natCode_inj M (op_inj M hceq).1) (by decide)
-  | eq i j =>
-    intro e env b hrep hm
-    rcases hS _ hm with ⟨c', e', b', heq, _, _, hr⟩
-    have ⟨hce, rfl⟩ := op_inj M heq
-    have ⟨rfl, rfl⟩ := op_inj M hce
-    rcases hr with ⟨_, _, hceq, _⟩ | ⟨i', j', hceq, hiff⟩ | ⟨hceq, _⟩ | ⟨_, _, hceq, _⟩ | ⟨_, _, hceq, _⟩
-    · exact absurd (natCode_inj M (op_inj M hceq).1) (by decide)
-    · have ⟨_, hij⟩ := op_inj M hceq
-      have ⟨rfl, rfl⟩ := op_inj M hij
-      rw [hiff]
-      constructor
-      · rintro ⟨vi, vj, hli, hlj, hveq⟩
-        rw [lookup_eq_of_represents M hrep hli, lookup_eq_of_represents M hrep hlj] at hveq
-        exact hveq
-      · intro hveq
-        rcases hrep with ⟨f, p, rfl, hf, hdom, hlk⟩
-        exact ⟨env i, env j, hlk i, hlk j, hveq⟩
-    all_goals exact absurd (natCode_inj M (op_inj M hceq).1) (by decide)
-  | bot =>
-    intro e env b _ hm
-    rcases hS _ hm with ⟨c', e', b', heq, _, _, hr⟩
-    have ⟨hce, rfl⟩ := op_inj M heq
-    have ⟨rfl, rfl⟩ := op_inj M hce
-    rcases hr with ⟨_, _, hceq, _⟩ | ⟨_, _, hceq, _⟩ | ⟨_, hb0⟩ | ⟨_, _, hceq, _⟩ | ⟨_, _, hceq, _⟩
-    · exact absurd (natCode_inj M (op_inj M hceq).1) (by decide)
-    · exact absurd (natCode_inj M (op_inj M hceq).1) (by decide)
-    · exact ⟨fun h1 => absurd (natCode_inj M (hb0.symm.trans h1)) (by decide), False.elim⟩
-    all_goals exact absurd (natCode_inj M (op_inj M hceq).1) (by decide)
-  | imp φ1 φ2 ih1 ih2 =>
-    intro e env b hrep hm
-    rcases hS _ hm with ⟨c', e', b', heq, _, _, hr⟩
-    have ⟨hce, rfl⟩ := op_inj M heq
-    have ⟨rfl, rfl⟩ := op_inj M hce
-    rcases hr with ⟨_, _, hceq, _⟩ | ⟨_, _, hceq, _⟩ | ⟨hceq, _⟩ |
-      ⟨c1, c2, hceq, b1, b2, m1, m2, hiff⟩ | ⟨_, _, hceq, _⟩
-    · exact absurd (natCode_inj M (op_inj M hceq).1) (by decide)
-    · exact absurd (natCode_inj M (op_inj M hceq).1) (by decide)
-    · exact absurd (natCode_inj M (op_inj M hceq).1) (by decide)
-    · have ⟨_, hcs⟩ := op_inj M hceq
-      have ⟨rfl, rfl⟩ := op_inj M hcs
-      rw [hiff, ih1 e env b1 hrep m1, ih2 e env b2 hrep m2]; rfl
-    · exact absurd (natCode_inj M (op_inj M hceq).1) (by decide)
-  | bex i φ1 ih =>
-    intro e env b hrep hm
-    rcases hS _ hm with ⟨c', e', b', heq, _, hb01, hr⟩
-    have ⟨hce, rfl⟩ := op_inj M heq
-    have ⟨rfl, rfl⟩ := op_inj M hce
-    rcases hr with ⟨_, _, hceq, _⟩ | ⟨_, _, hceq, _⟩ | ⟨hceq, _⟩ | ⟨_, _, hceq, _⟩ |
-      ⟨i', c1, hceq, hp, hn⟩
-    · exact absurd (natCode_inj M (op_inj M hceq).1) (by decide)
-    · exact absurd (natCode_inj M (op_inj M hceq).1) (by decide)
-    · exact absurd (natCode_inj M (op_inj M hceq).1) (by decide)
-    · exact absurd (natCode_inj M (op_inj M hceq).1) (by decide)
-    · have ⟨_, hic⟩ := op_inj M hceq
-      have ⟨rfl, rfl⟩ := op_inj M hic
-      constructor
-      · intro hb1
-        rcases hp hb1 with ⟨v, hlv, x, hxv, e1, hsh, hm1⟩
-        rw [lookup_eq_of_represents M hrep hlv] at hxv
-        exact ⟨x, hxv, (ih e1 (consEnv x env) (natCode M 1) (represents_of_isShiftEnv M hrep hsh) hm1).mp rfl⟩
-      · intro ⟨x, hxe, hsat⟩
-        rcases hb01 with hb0 | hb1
-        · rcases hn hb0 with ⟨v, hlv, hall⟩
-          rw [lookup_eq_of_represents M hrep hlv] at hall
-          rcases hall x hxe with ⟨e1, hsh, hm0⟩
-          have h01 := (ih e1 (consEnv x env) (natCode M 0) (represents_of_isShiftEnv M hrep hsh) hm0).mpr hsat
-          exact absurd (natCode_inj M h01) (by decide)
-        · exact hb1
-
-lemma delta0Table_complete (M : ZFModel) :
-    ∀ (φ : Delta0Form) (e : M.Carrier) (env : Nat → M.Carrier),
-      Represents M e env →
-      ∃ S : M.Carrier, IsDelta0Table M S ∧
-        ∃ b : M.Carrier, (b = natCode M 0 ∨ b = natCode M 1) ∧
-          M.mem (op M (op M (codeDelta0 M φ) e) b) S ∧
-          (b = natCode M 1 ↔ evalDelta0 M.mem env φ) := by
-  intro φ
-  induction φ with
-  | mem i j =>
-    intro e env hrep
-    by_cases h : M.mem (env i) (env j)
-    · let S := sing M (op M (op M (codeDelta0 M (.mem i j)) e) (natCode M 1))
-      have hS : IsDelta0Table M S := by
-        intro t ht; rw [(mem_sing_iff M t _).mp ht]
-        refine ⟨_, e, natCode M 1, rfl, isEnv_of_represents M hrep, Or.inr rfl, Or.inl ⟨natCode M i, natCode M j, rfl, ?_⟩⟩
-        rcases hrep with ⟨f, p, rfl, hf, hdom, hlk⟩
-        exact ⟨fun _ => ⟨env i, env j, hlk i, hlk j, h⟩, fun _ => rfl⟩
-      exact ⟨S, hS, natCode M 1, Or.inr rfl, (mem_sing_iff M _ _).mpr rfl, ⟨fun _ => h, fun _ => rfl⟩⟩
-    · let S := sing M (op M (op M (codeDelta0 M (.mem i j)) e) (natCode M 0))
-      have hS : IsDelta0Table M S := by
-        intro t ht; rw [(mem_sing_iff M t _).mp ht]
-        refine ⟨_, e, natCode M 0, rfl, isEnv_of_represents M hrep, Or.inl rfl, Or.inl ⟨natCode M i, natCode M j, rfl, ?_⟩⟩
-        exact ⟨fun h01 => absurd (natCode_inj M h01) (by decide), fun ⟨vi, vj, hli, hlj, hm⟩ => by
-          rw [lookup_eq_of_represents M hrep hli, lookup_eq_of_represents M hrep hlj] at hm
-          exact absurd hm h⟩
-      exact ⟨S, hS, natCode M 0, Or.inl rfl, (mem_sing_iff M _ _).mpr rfl,
-             ⟨fun h01 => absurd (natCode_inj M h01) (by decide), fun hm => absurd hm h⟩⟩
-  | eq i j =>
-    intro e env hrep
-    by_cases h : env i = env j
-    · let S := sing M (op M (op M (codeDelta0 M (.eq i j)) e) (natCode M 1))
-      have hS : IsDelta0Table M S := by
-        intro t ht; rw [(mem_sing_iff M t _).mp ht]
-        refine ⟨_, e, natCode M 1, rfl, isEnv_of_represents M hrep, Or.inr rfl, Or.inr (Or.inl ⟨natCode M i, natCode M j, rfl, ?_⟩)⟩
-        rcases hrep with ⟨f, p, rfl, hf, hdom, hlk⟩
-        exact ⟨fun _ => ⟨env i, env j, hlk i, hlk j, h⟩, fun _ => rfl⟩
-      exact ⟨S, hS, natCode M 1, Or.inr rfl, (mem_sing_iff M _ _).mpr rfl, ⟨fun _ => h, fun _ => rfl⟩⟩
-    · let S := sing M (op M (op M (codeDelta0 M (.eq i j)) e) (natCode M 0))
-      have hS : IsDelta0Table M S := by
-        intro t ht; rw [(mem_sing_iff M t _).mp ht]
-        refine ⟨_, e, natCode M 0, rfl, isEnv_of_represents M hrep, Or.inl rfl, Or.inr (Or.inl ⟨natCode M i, natCode M j, rfl, ?_⟩)⟩
-        exact ⟨fun h01 => absurd (natCode_inj M h01) (by decide), fun ⟨vi, vj, hli, hlj, heq⟩ => by
-          rw [lookup_eq_of_represents M hrep hli, lookup_eq_of_represents M hrep hlj] at heq
-          exact absurd heq h⟩
-      exact ⟨S, hS, natCode M 0, Or.inl rfl, (mem_sing_iff M _ _).mpr rfl,
-             ⟨fun h01 => absurd (natCode_inj M h01) (by decide), fun heq => absurd heq h⟩⟩
-  | bot =>
-    intro e env hrep
-    let S := sing M (op M (op M (codeDelta0 M .bot) e) (natCode M 0))
-    have hS : IsDelta0Table M S := by
-      intro t ht; rw [(mem_sing_iff M t _).mp ht]
-      exact ⟨_, e, natCode M 0, rfl, isEnv_of_represents M hrep, Or.inl rfl, Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
-    exact ⟨S, hS, natCode M 0, Or.inl rfl, (mem_sing_iff M _ _).mpr rfl,
-           ⟨fun h01 => absurd (natCode_inj M h01) (by decide), False.elim⟩⟩
-  | imp φ1 φ2 ih1 ih2 =>
-    intro e env hrep
-    rcases ih1 e env hrep with ⟨S1, hS1, b1, _, hm1, hiff1⟩
-    rcases ih2 e env hrep with ⟨S2, hS2, b2, _, hm2, hiff2⟩
-    let S12 := bUnion M S1 S2
-    have hS12 : IsDelta0Table M S12 := isDelta0Table_bUnion M hS1 hS2
-    have hm1' : M.mem (op M (op M (codeDelta0 M φ1) e) b1) S12 := (mem_bUnion_iff M _ _ _).mpr (Or.inl hm1)
-    have hm2' : M.mem (op M (op M (codeDelta0 M φ2) e) b2) S12 := (mem_bUnion_iff M _ _ _).mpr (Or.inr hm2)
-    by_cases h : evalDelta0 M.mem env (.imp φ1 φ2)
-    · have hrule : IsTableEntryRule M S12 (codeDelta0 M (.imp φ1 φ2)) e (natCode M 1) :=
-        ⟨isEnv_of_represents M hrep, Or.inr rfl, Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨codeDelta0 M φ1, codeDelta0 M φ2, rfl, b1, b2, hm1', hm2',
-           ⟨fun _ hb1 => (hiff2.mpr (h (hiff1.mp hb1))), fun _ => rfl⟩⟩)))⟩
-      exact ⟨bUnion M S12 (sing M _), isDelta0Table_extend M hS12 hrule, natCode M 1, Or.inr rfl,
-             (mem_bUnion_iff M _ _ _).mpr (Or.inr ((mem_sing_iff M _ _).mpr rfl)),
-             ⟨fun _ => h, fun _ => rfl⟩⟩
-    · have hrule : IsTableEntryRule M S12 (codeDelta0 M (.imp φ1 φ2)) e (natCode M 0) :=
-        ⟨isEnv_of_represents M hrep, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨codeDelta0 M φ1, codeDelta0 M φ2, rfl, b1, b2, hm1', hm2',
-           ⟨fun h01 => absurd (natCode_inj M h01) (by decide),
-            fun himp => absurd (fun hp => hiff2.mp (himp (hiff1.mpr hp))) h⟩⟩)))⟩
-      exact ⟨bUnion M S12 (sing M _), isDelta0Table_extend M hS12 hrule, natCode M 0, Or.inl rfl,
-             (mem_bUnion_iff M _ _ _).mpr (Or.inr ((mem_sing_iff M _ _).mpr rfl)),
-             ⟨fun h01 => absurd (natCode_inj M h01) (by decide), fun h' => absurd h' h⟩⟩
-  | bex i φ1 ih =>
-    intro e env hrep
-    let p_col := op M (codeDelta0 M φ1) e
-    let dColl : D0 :=
-      dAnd (dIsDelta0Table 2)
-        (dWithOp 0 (fun c1 e0 =>
-          dBex 2 (fun t => dWithOp t (fun ce b =>
-            dWithOp ce (fun c1' e1 =>
-              dAnd (dEq c1' c1) (dAnd (dOr (dIsNat 0 b) (dIsNat 1 b)) (dIsShiftEnv e1 1 e0)))))))
-    have hcoll_eval : ∀ (S x : M.Carrier),
-        evalDelta0 M.mem (consEnv S (consEnv x (fun _ => p_col))) (dColl 3) ↔
-          IsDelta0Table M S ∧ ∃ e1 b1, (b1 = natCode M 0 ∨ b1 = natCode M 1) ∧
-            IsShiftEnv M e1 x e ∧ M.mem (op M (op M (codeDelta0 M φ1) e1) b1) S := by
-      intro S x
-      have hst : consEnv S (consEnv x (fun _ => p_col)) =
-          stackEnv (fun j => if j = 0 then p_col else if j = 1 then x else S) 3 := by
-        funext k; cases k with
-        | zero => rfl
-        | succ k => cases k with
-          | zero => rfl
-          | succ k => simp [consEnv, stackEnv]
-      rw [hst]
-      change dEval M.mem _ 3 (dAnd (dIsDelta0Table 2)
-        (dWithOp 0 (fun c1 e0 =>
-          dBex 2 (fun t => dWithOp t (fun ce b =>
-            dWithOp ce (fun c1' e1 =>
-              dAnd (dEq c1' c1) (dAnd (dOr (dIsNat 0 b) (dIsNat 1 b)) (dIsShiftEnv e1 1 e0)))))))) ↔ _
-      rw [dEval_and, dEval_isDelta0Table M _ (by omega)]
-      refine and_congr Iff.rfl ?_
-      rw [dEval_withOp M _ (by omega) _ (fun c1 e0 =>
-            ∃ e1 b1, (b1 = natCode M 0 ∨ b1 = natCode M 1) ∧
-              IsShiftEnv M e1 x e0 ∧ M.mem (op M (op M c1 e1) b1) S)]
-      · constructor
-        · rintro ⟨c1, e0, hp, hr⟩
-          have ⟨rfl, rfl⟩ := op_inj M hp
-          exact hr
-        · intro hr; exact ⟨codeDelta0 M φ1, e, rfl, hr⟩
-      · intro vs1 d1 c1i e0i hd1 hc1i he0i hpre1
-        rw [dEval_bexOp M vs1 (by omega) _ (fun ce b1 =>
-              ∃ c1' e1, ce = op M c1' e1 ∧ c1' = vs1 c1i ∧
-                (b1 = natCode M 0 ∨ b1 = natCode M 1) ∧ IsShiftEnv M e1 x (vs1 e0i)),
-            hpre1 2 (by omega)]
-        · constructor
-          · rintro ⟨_, b1, hm, c1', e1, rfl, rfl, hb, hsh⟩; exact ⟨e1, b1, hb, hsh, hm⟩
-          · rintro ⟨e1, b1, hb, hsh, hm⟩; exact ⟨op M (vs1 c1i) e1, b1, hm, vs1 c1i, e1, rfl, rfl, hb, hsh⟩
-        · intro vs2 d2 cei bi hd2 hcei hbi hpre2
-          refine dEval_withOp M vs2 hcei _ (fun c1' e1 =>
-            c1' = vs1 c1i ∧ (vs2 bi = natCode M 0 ∨ vs2 bi = natCode M 1) ∧ IsShiftEnv M e1 x (vs1 e0i)) ?_
-          intro vs3 d3 c1'i e1i hd3 hc1'i he1i hpre3
-          rw [dEval_and, dEval_and, dEval_eq M.mem vs3 hc1'i (by omega),
-              dEval_or, dEval_isNat M 0 vs3 (by omega), dEval_isNat M 1 vs3 (by omega),
-              dEval_isShiftEnv M vs3 he1i (by omega) (by omega),
-              (hpre3 c1i (by omega)).trans (hpre2 c1i (by omega)),
-              hpre3 bi (by omega),
-              (hpre3 1 (by omega)).trans ((hpre2 1 (by omega)).trans (hpre1 1 (by omega))),
-              (hpre3 e0i (by omega)).trans (hpre2 e0i (by omega))]
-          simp
-    have hcol := M.collection (SigmaForm.base (dColl 3)) (fun _ => p_col) (env i) (by
-      intro x _
-      rcases exists_isShiftEnv M hrep x with ⟨e1, hsh⟩
-      rcases ih e1 (consEnv x env) (represents_of_isShiftEnv M hrep hsh) with ⟨Sx, hSx, bx, hbx, hmx, _⟩
-      exact ⟨Sx, (hcoll_eval Sx x).mpr ⟨hSx, e1, bx, hbx, hsh, hmx⟩⟩)
-    rcases hcol with ⟨B, hB⟩
-    have hsep := M.sepDelta0 (renDelta0 (fun _ => 0) (dIsDelta0Table 0 1)) (fun _ => p_col) B
-    rcases hsep with ⟨Bgood, hBgood⟩
-    have hgood_tab : ∀ S, M.mem S Bgood → IsDelta0Table M S := by
-      intro S hS
-      have h1 := ((hBgood S).mp hS).2
-      rw [evalDelta0_ren] at h1
-      exact (dEval_isDelta0Table M (fun _ => S) (by omega)).mp h1
-    let Ssub := M.union Bgood
-    have hSsub : IsDelta0Table M Ssub := isDelta0Table_sUnion M hgood_tab
-    have hmem_Ssub : ∀ x, M.mem x (env i) →
-        ∃ e1 b1, (b1 = natCode M 0 ∨ b1 = natCode M 1) ∧
-          IsShiftEnv M e1 x e ∧ M.mem (op M (op M (codeDelta0 M φ1) e1) b1) Ssub := by
-      intro x hx
-      rcases hB x hx with ⟨Sx, hSxB, hSxe⟩
-      rcases (hcoll_eval Sx x).mp hSxe with ⟨hSxT, e1, b1, hb1, hsh, hm⟩
-      have hSxG : M.mem Sx Bgood := (hBgood Sx).mpr ⟨hSxB, by
-        rw [evalDelta0_ren]
-        exact (dEval_isDelta0Table M (fun _ => Sx) (by omega)).mpr hSxT⟩
-      exact ⟨e1, b1, hb1, hsh, (M.union_spec _ Bgood).mpr ⟨Sx, hSxG, hm⟩⟩
-    rcases hrep with ⟨f, p, rfl, hf, hdom, hlk⟩
-    have hrep' : Represents M (op M f p) env := ⟨f, p, rfl, hf, hdom, hlk⟩
-    by_cases h : evalDelta0 M.mem env (.bex i φ1)
-    · rcases h with ⟨x, hxe, hsat⟩
-      rcases hmem_Ssub x hxe with ⟨e1, b1, _, hsh, hm1⟩
-      have hb1 : b1 = natCode M 1 := (delta0Table_sound M Ssub hSsub φ1 e1 (consEnv x env) b1
-        (represents_of_isShiftEnv M hrep' hsh) hm1).mpr hsat
-      subst hb1
-      have hrule : IsTableEntryRule M Ssub (codeDelta0 M (.bex i φ1)) (op M f p) (natCode M 1) :=
-        ⟨⟨f, p, rfl, hf⟩, Or.inr rfl, Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨natCode M i, codeDelta0 M φ1, rfl,
-           fun _ => ⟨env i, hlk i, x, hxe, e1, hsh, hm1⟩,
-           fun h01 => absurd (natCode_inj M h01) (by decide)⟩)))⟩
-      exact ⟨bUnion M Ssub (sing M _), isDelta0Table_extend M hSsub hrule, natCode M 1, Or.inr rfl,
-             (mem_bUnion_iff M _ _ _).mpr (Or.inr ((mem_sing_iff M _ _).mpr rfl)),
-             ⟨fun _ => ⟨x, hxe, hsat⟩, fun _ => rfl⟩⟩
-    · have hall0 : ∀ x, M.mem x (env i) →
-          ∃ e1, IsShiftEnv M e1 x (op M f p) ∧ M.mem (op M (op M (codeDelta0 M φ1) e1) (natCode M 0)) Ssub := by
-        intro x hxe
-        rcases hmem_Ssub x hxe with ⟨e1, b1, hb01, hsh, hm⟩
-        rcases hb01 with rfl | rfl
-        · exact ⟨e1, hsh, hm⟩
-        · have hsat := (delta0Table_sound M Ssub hSsub φ1 e1 (consEnv x env) (natCode M 1)
-            (represents_of_isShiftEnv M hrep' hsh) hm).mp rfl
-          exact absurd ⟨x, hxe, hsat⟩ h
-      have hrule : IsTableEntryRule M Ssub (codeDelta0 M (.bex i φ1)) (op M f p) (natCode M 0) :=
-        ⟨⟨f, p, rfl, hf⟩, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr
-          ⟨natCode M i, codeDelta0 M φ1, rfl,
-           fun h01 => absurd (natCode_inj M h01) (by decide),
-           fun _ => ⟨env i, hlk i, hall0⟩⟩)))⟩
-      exact ⟨bUnion M Ssub (sing M _), isDelta0Table_extend M hSsub hrule, natCode M 0, Or.inl rfl,
-             (mem_bUnion_iff M _ _ _).mpr (Or.inr ((mem_sing_iff M _ _).mpr rfl)),
-             ⟨fun h01 => absurd (natCode_inj M h01) (by decide), fun h' => absurd h' h⟩⟩
-
-/-! ### Prefix chains -/
-
-inductive ExtendsBy {M : Type} : Nat → (Nat → M) → (Nat → M) → Prop where
-  | zero (env : Nat → M) : ExtendsBy 0 env env
-  | succ {k : Nat} {env env' : Nat → M} (x : M) :
-      ExtendsBy k env env' → ExtendsBy (k + 1) env (consEnv x env')
-
-lemma extendsBy_cons {M : Type} {k : Nat} {e1 e2 : Nat → M} (x : M)
-    (h : ExtendsBy k (consEnv x e1) e2) : ExtendsBy (k + 1) e1 e2 := by
-  induction k generalizing e2 with
-  | zero => cases h; exact ExtendsBy.succ x (ExtendsBy.zero e1)
-  | succ k ih =>
+    by_cases h1 : evalDelta0 mem env φ
+    · exact Or.inl h1
+    · exact Or.inr (h h1)
+  · intro h h1
     cases h with
-    | succ y h' => exact ExtendsBy.succ y (ih h')
+    | inl h => exact absurd h h1
+    | inr h => exact h
+theorem ev_biff (φ ψ : Delta0Form) : evalDelta0 mem env (biff φ ψ) ↔
+    (evalDelta0 mem env φ ↔ evalDelta0 mem env ψ) := by
+  rw [biff, ev_conj, ev_imp, ev_imp]
+  exact ⟨fun h => ⟨h.1, h.2⟩, fun h => ⟨h.1, h.2⟩⟩
+theorem ev_ball (b : Nat) (φ : Delta0Form) : evalDelta0 mem env (ball b φ) ↔
+    ∀ x, mem x (env b) → evalDelta0 mem (consEnv x env) φ := by
+  show ¬ (∃ x, mem x (env b) ∧ ¬ _) ↔ _
+  constructor
+  · intro h x hx
+    exact Classical.byContradiction fun h1 => h ⟨x, hx, h1⟩
+  · intro h ⟨x, hx, h1⟩
+    exact h1 (h x hx)
+end
 
-lemma evalSigma_prefix {M : Type} (mem : M → M → Prop) :
-    ∀ {n : Nat} (φ : SigmaForm (n + 1)) (env : Nat → M),
-      evalSigma mem env φ ↔
-        ∃ env' : Nat → M, ExtendsBy (numEx φ) env env' ∧ evalPi mem env' (matrixSigma φ)
-  | _, .ofPi ψ, env => by
-    simp only [numEx, matrixSigma, evalSigma]
-    constructor
-    · intro h; exact ⟨env, ExtendsBy.zero env, h⟩
-    · rintro ⟨env', he, h⟩; cases he; exact h
-  | n, .ex φ, env => by
-    simp only [numEx, matrixSigma, evalSigma]
-    constructor
-    · rintro ⟨x, hx⟩
-      rcases (evalSigma_prefix mem φ (consEnv x env)).mp hx with ⟨env', he, hp⟩
-      exact ⟨env', extendsBy_cons x he, hp⟩
-    · rintro ⟨env', he, hp⟩
-      have aux : ∀ {k : Nat} {e1 e2 : Nat → M}, ExtendsBy (k + 1) e1 e2 →
-          ∃ x : M, ExtendsBy k (consEnv x e1) e2 := by
-        intro k e1 e2 h
-        induction k generalizing e1 e2 with
-        | zero =>
-          cases h with
-          | succ x h0 => cases h0; exact ⟨x, ExtendsBy.zero _⟩
-        | succ k ih =>
-          cases h with
-          | succ y hk =>
-            rcases ih hk with ⟨x, hx⟩
-            exact ⟨x, ExtendsBy.succ y hx⟩
-      rcases aux he with ⟨x, hx⟩
-      exact ⟨x, (evalSigma_prefix mem φ (consEnv x env)).mpr ⟨env', hx, hp⟩⟩
+theorem ev_sh {M : Type} (mem : M → M → Prop) (φ : Delta0Form) (x : M) (env : Nat → M) :
+    evalDelta0 mem (consEnv x env) (ren Nat.succ φ) ↔ evalDelta0 mem env φ := by
+  rw [ev_ren]; exact Iff.rfl
 
-lemma evalPi_prefix {M : Type} (mem : M → M → Prop) :
-    ∀ {n : Nat} (ψ : PiForm (n + 1)) (env : Nat → M),
-      evalPi mem env ψ ↔
-        ∀ env' : Nat → M, ExtendsBy (numAll ψ) env env' → evalSigma mem env' (matrixPi ψ)
-  | _, .ofSigma φ, env => by
-    simp only [numAll, matrixPi, evalPi]
-    constructor
-    · intro h env' he; cases he; exact h
-    · intro h; exact h env (ExtendsBy.zero env)
-  | n, .all ψ, env => by
-    simp only [numAll, matrixPi, evalPi]
-    constructor
-    · intro h env' he
-      have aux : ∀ {k : Nat} {e1 e2 : Nat → M}, ExtendsBy (k + 1) e1 e2 →
-          ∃ x : M, ExtendsBy k (consEnv x e1) e2 := by
-        intro k e1 e2 h'
-        induction k generalizing e1 e2 with
-        | zero =>
-          cases h' with
-          | succ x h0 => cases h0; exact ⟨x, ExtendsBy.zero _⟩
-        | succ k ih =>
-          cases h' with
-          | succ y hk =>
-            rcases ih hk with ⟨x, hx⟩
-            exact ⟨x, ExtendsBy.succ y hx⟩
-      rcases aux he with ⟨x, hx⟩
-      exact (evalPi_prefix mem ψ (consEnv x env)).mp (h x) env' hx
-    · intro h x
-      exact (evalPi_prefix mem ψ (consEnv x env)).mpr fun env' he => h env' (extendsBy_cons x he)
+/-! ## Set theory in a model -/
 
-lemma chain_sound (M : ZFModel) {T k e eEnd : M.Carrier} {env : Nat → M.Carrier}
-    (hrep : Represents M e env) (hc : IsChain M T k e eEnd) :
-    ∀ (m : Nat) (em : M.Carrier), M.mem (op M (natCode M m) em) T →
-      ∃ env' : Nat → M.Carrier, ExtendsBy m env env' ∧ Represents M em env' := by
-  rcases hc with ⟨hT, h0, _, hstep⟩
+section
+variable (M : ZFModel)
+
+theorem mem_pair {z x y : M.Carrier} : M.mem z (M.pair x y) ↔ z = x ∨ z = y := M.pair_spec z x y
+
+theorem pair_eq {a b c d : M.Carrier} (h : M.pair a b = M.pair c d) :
+    (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
+  have ha : a = c ∨ a = d := (mem_pair M).mp (h ▸ (mem_pair M).mpr (Or.inl rfl))
+  have hb : b = c ∨ b = d := (mem_pair M).mp (h ▸ (mem_pair M).mpr (Or.inr rfl))
+  have hc : c = a ∨ c = b := (mem_pair M).mp (h.symm ▸ (mem_pair M).mpr (Or.inl rfl))
+  have hd : d = a ∨ d = b := (mem_pair M).mp (h.symm ▸ (mem_pair M).mpr (Or.inr rfl))
+  rcases ha with ha | ha <;> rcases hb with hb | hb
+  · subst ha; subst hb
+    rcases hd with hd | hd
+    · exact Or.inl ⟨rfl, hd.symm⟩
+    · exact Or.inl ⟨rfl, hd.symm⟩
+  · exact Or.inl ⟨ha, hb⟩
+  · exact Or.inr ⟨ha, hb⟩
+  · subst ha; subst hb
+    rcases hc with hc | hc
+    · exact Or.inl ⟨hc.symm, rfl⟩
+    · exact Or.inl ⟨hc.symm, rfl⟩
+
+theorem op_inj {a b c d : M.Carrier} (h : op M a b = op M c d) : a = c ∧ b = d := by
+  rcases pair_eq M h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · have hac : a = c := by rcases pair_eq M h1 with ⟨e, _⟩ | ⟨e, _⟩ <;> exact e
+    subst hac
+    rcases pair_eq M h2 with ⟨_, e⟩ | ⟨e1, e2⟩
+    · exact ⟨rfl, e⟩
+    · exact ⟨rfl, e2.trans e1⟩
+  · have h3 : a = c ∧ a = d := by
+      rcases pair_eq M h1 with ⟨e1, e2⟩ | ⟨e1, e2⟩
+      · exact ⟨e1, e2⟩
+      · exact ⟨e2, e1⟩
+    have h4 : a = c ∧ b = c := by
+      rcases pair_eq M h2 with ⟨e1, e2⟩ | ⟨e1, e2⟩ <;> exact ⟨e1, e2⟩
+    exact ⟨h3.1, h4.2.trans (h3.1.symm.trans h3.2)⟩
+
+theorem mem_union {z x : M.Carrier} : M.mem z (M.union x) ↔ ∃ y, M.mem y x ∧ M.mem z y :=
+  M.union_spec z x
+
+theorem mem_vSucc {z x : M.Carrier} : M.mem z (vSucc M x) ↔ M.mem z x ∨ z = x := by
+  show M.mem z (M.union (M.pair x (M.pair x x))) ↔ _
+  rw [mem_union]
+  constructor
+  · rintro ⟨y, hy, hz⟩
+    rcases (mem_pair M).mp hy with rfl | rfl
+    · exact Or.inl hz
+    · rcases (mem_pair M).mp hz with h | h <;> exact Or.inr h
+  · rintro (h | h)
+    · exact ⟨x, (mem_pair M).mpr (Or.inl rfl), h⟩
+    · exact ⟨M.pair x x, (mem_pair M).mpr (Or.inr rfl), (mem_pair M).mpr (Or.inl h)⟩
+
+theorem mem_natCode {t : M.Carrier} : ∀ {k : Nat}, M.mem t (natCode M k) ↔ ∃ i, i < k ∧ t = natCode M i
+  | 0 => by
+    show M.mem t M.empty ↔ _
+    exact ⟨fun h => absurd h (M.empty_spec t), fun ⟨i, hi, _⟩ => absurd hi (Nat.not_lt_zero i)⟩
+  | k + 1 => by
+    show M.mem t (vSucc M (natCode M k)) ↔ _
+    rw [mem_vSucc, mem_natCode]
+    constructor
+    · rintro (⟨i, hi, rfl⟩ | rfl)
+      · exact ⟨i, Nat.lt_succ_of_lt hi, rfl⟩
+      · exact ⟨k, Nat.lt_succ_self k, rfl⟩
+    · rintro ⟨i, hi, rfl⟩
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h | h
+      · exact Or.inl ⟨i, h, rfl⟩
+      · exact Or.inr (by rw [h])
+
+theorem natCode_irrefl : ∀ k : Nat, ¬ M.mem (natCode M k) (natCode M k) := by
+  intro k
+  induction k using Nat.strongRecOn with
+  | ind k ih =>
+    intro h
+    obtain ⟨i, hi, e⟩ := (mem_natCode M).mp h
+    have h2 := h
+    rw [e] at h2
+    exact ih i hi (by rw [e] at h; rw [← e]; exact (e ▸ h2))
+
+theorem natCode_inj {i j : Nat} (h : natCode M i = natCode M j) : i = j := by
+  rcases Nat.lt_trichotomy i j with hij | hij | hij
+  · have h1 : M.mem (natCode M i) (natCode M j) := (mem_natCode M).mpr ⟨i, hij, rfl⟩
+    rw [← h] at h1
+    exact absurd h1 (natCode_irrefl M i)
+  · exact hij
+  · have h1 : M.mem (natCode M j) (natCode M i) := (mem_natCode M).mpr ⟨j, hij, rfl⟩
+    rw [h] at h1
+    exact absurd h1 (natCode_irrefl M j)
+
+theorem natCode_succ (k : Nat) : natCode M (k + 1) = vSucc M (natCode M k) := rfl
+
+theorem natCode_ne_empty (k : Nat) : natCode M (k + 1) ≠ M.empty := by
+  intro h
+  have h1 : M.mem (natCode M k) (natCode M (k + 1)) := (mem_natCode M).mpr ⟨k, Nat.lt_succ_self k, rfl⟩
+  rw [h] at h1
+  exact M.empty_spec _ h1
+
+theorem empty_eq_natCode : M.empty = natCode M 0 := rfl
+
+theorem pred_natCode {k : Nat} {j0 : M.Carrier} (h1 : M.mem j0 (natCode M (k + 1)))
+    (h2 : natCode M (k + 1) = vSucc M j0) : j0 = natCode M k := by
+  obtain ⟨i, _, rfl⟩ := (mem_natCode M).mp h1
+  have : i + 1 = k + 1 := natCode_inj M (by rw [natCode_succ]; exact h2.symm)
+  rw [show i = k by omega]
+
+theorem ext_iff {x y : M.Carrier} : x = y ↔ ∀ z, M.mem z x ↔ M.mem z y :=
+  ⟨fun h z => h ▸ Iff.rfl, M.ext x y⟩
+
+end
+
+end OMA.mo_403024_proof
+
+namespace OMA.mo_403024_proof
+open OMA.S_mo_403024
+open Classical
+
+section
+variable (M : ZFModel)
+
+
+def fEmpty (u : Nat) : Delta0Form := ball u .bot
+def fPair (u a b : Nat) : Delta0Form :=
+  conj (ball u (disj (.eq 0 (a + 1)) (.eq 0 (b + 1)))) (conj (.mem a u) (.mem b u))
+def fOp (u a b : Nat) : Delta0Form :=
+  .bex u (.bex (u + 1) (conj (fPair 1 (a + 2) (a + 2)) (conj (fPair 0 (a + 2) (b + 2)) (fPair (u + 2) 1 0))))
+def rOp : Nat → Nat
+  | 0 => 0
+  | 1 => 2
+  | k + 2 => k + 4
+def exOp (u : Nat) (body : Delta0Form) : Delta0Form :=
+  .bex u (.bex 0 (.bex (u + 2) (.bex 0 (conj (fOp (u + 4) 2 0) (ren rOp body)))))
+def allOp (u : Nat) (body : Delta0Form) : Delta0Form := neg (exOp u (neg body))
+def fSucc (u a : Nat) : Delta0Form :=
+  conj (ball u (disj (.mem 0 (a + 1)) (.eq 0 (a + 1)))) (conj (.mem a u) (ball a (.mem 0 (u + 1))))
+def fNat : Nat → Nat → Delta0Form
+  | 0, u => fEmpty u
+  | k + 1, u => .bex u (conj (fNat k 0) (fSucc (u + 1) 0))
+
+variable {M}
+
+theorem ev_fEmpty (env : Nat → M.Carrier) (u : Nat) : evalDelta0 M.mem env (fEmpty u) ↔ env u = M.empty := by
+  rw [fEmpty, ev_ball, ext_iff]
+  constructor
+  · intro h z; exact ⟨fun hz => (h z hz).elim, fun hz => absurd hz (M.empty_spec z)⟩
+  · intro h z hz; exact M.empty_spec z ((h z).mp hz)
+
+theorem ev_fPair (env : Nat → M.Carrier) (u a b : Nat) :
+    evalDelta0 M.mem env (fPair u a b) ↔ env u = M.pair (env a) (env b) := by
+  simp only [fPair, ev_conj, ev_ball, ev_disj, ev_eq, ev_mem, cz, cs]
+  rw [ext_iff]
+  constructor
+  · rintro ⟨h1, h2, h3⟩ z
+    rw [mem_pair]
+    constructor
+    · exact h1 z
+    · rintro (rfl | rfl)
+      · exact h2
+      · exact h3
+  · intro h
+    refine ⟨fun z hz => (mem_pair M).mp ((h z).mp hz), (h _).mpr ((mem_pair M).mpr (Or.inl rfl)),
+      (h _).mpr ((mem_pair M).mpr (Or.inr rfl))⟩
+
+theorem ev_fOp (env : Nat → M.Carrier) (u a b : Nat) :
+    evalDelta0 M.mem env (fOp u a b) ↔ env u = op M (env a) (env b) := by
+  simp only [fOp, ev_bex, ev_conj, ev_fPair, cz, cs]
+  constructor
+  · rintro ⟨s, -, t, -, hs, ht, hu⟩
+    rw [hu, hs, ht]; rfl
+  · intro h
+    refine ⟨M.pair (env a) (env a), ?_, M.pair (env a) (env b), ?_, rfl, rfl, ?_⟩
+    · rw [h]; exact (mem_pair M).mpr (Or.inl rfl)
+    · rw [h]; exact (mem_pair M).mpr (Or.inr rfl)
+    · exact h
+
+theorem ev_exOp (env : Nat → M.Carrier) (u : Nat) (body : Delta0Form) :
+    evalDelta0 M.mem env (exOp u body) ↔ ∃ a b, env u = op M a b ∧ evalDelta0 M.mem (consEnv b (consEnv a env)) body := by
+  simp only [exOp, ev_bex, ev_conj, ev_fOp, ev_ren, cz, cs]
+  have e : ∀ (a b x y : M.Carrier), (fun k => consEnv b (consEnv x (consEnv a (consEnv y env))) (rOp k))
+      = consEnv b (consEnv a env) := by
+    intro a b x y; funext k
+    match k with
+    | 0 => rfl
+    | 1 => rfl
+    | k + 2 => rfl
+  constructor
+  · rintro ⟨s, -, a, -, t, -, b, -, hu, hb⟩
+    exact ⟨a, b, hu, by rw [e] at hb; exact hb⟩
+  · rintro ⟨a, b, hu, hb⟩
+    refine ⟨M.pair a a, ?_, a, (mem_pair M).mpr (Or.inl rfl), M.pair a b, ?_, b,
+      (mem_pair M).mpr (Or.inr rfl), hu, by rw [e]; exact hb⟩
+    · rw [hu]; exact (mem_pair M).mpr (Or.inl rfl)
+    · rw [hu]; exact (mem_pair M).mpr (Or.inr rfl)
+
+theorem ev_allOp (env : Nat → M.Carrier) (u : Nat) (body : Delta0Form) :
+    evalDelta0 M.mem env (allOp u body) ↔ ∀ a b, env u = op M a b → evalDelta0 M.mem (consEnv b (consEnv a env)) body := by
+  rw [allOp, ev_neg, ev_exOp]
+  constructor
+  · intro h a b hu
+    exact Classical.byContradiction fun h1 => h ⟨a, b, hu, h1⟩
+  · rintro h ⟨a, b, hu, h1⟩
+    exact h1 (h a b hu)
+
+theorem ev_fSucc (env : Nat → M.Carrier) (u a : Nat) :
+    evalDelta0 M.mem env (fSucc u a) ↔ env u = vSucc M (env a) := by
+  simp only [fSucc, ev_conj, ev_ball, ev_disj, ev_eq, ev_mem, cz, cs]
+  rw [ext_iff]
+  constructor
+  · rintro ⟨h1, h2, h3⟩ z
+    rw [mem_vSucc]
+    constructor
+    · exact h1 z
+    · rintro (h | rfl)
+      · exact h3 z h
+      · exact h2
+  · intro h
+    refine ⟨fun z hz => (mem_vSucc M).mp ((h z).mp hz), (h _).mpr ((mem_vSucc M).mpr (Or.inr rfl)),
+      fun z hz => (h z).mpr ((mem_vSucc M).mpr (Or.inl hz))⟩
+
+theorem ev_fNat (k : Nat) : ∀ (env : Nat → M.Carrier) (u : Nat),
+    evalDelta0 M.mem env (fNat k u) ↔ env u = natCode M k := by
+  induction k with
+  | zero => intro env u; exact ev_fEmpty env u
+  | succ k ih =>
+    intro env u
+    simp only [fNat, ev_bex, ev_conj, ih, ev_fSucc, cz, cs]
+    constructor
+    · rintro ⟨x, -, rfl, h⟩; exact h
+    · intro h
+      exact ⟨natCode M k, by rw [h]; exact (mem_natCode M).mpr ⟨k, Nat.lt_succ_self k, rfl⟩, rfl, h⟩
+
+/-! ### Environments -/
+
+/-- Lookup with default. -/
+def LookV (fin p i : M.Carrier) (B : M.Carrier → Prop) : Prop :=
+  (∃ v, M.mem (op M i v) fin ∧ B v) ∨ ((¬ ∃ v, M.mem (op M i v) fin) ∧ B p)
+
+def r1 : Nat → Nat
+  | 0 => 0
+  | k + 1 => k + 3
+def r2 (p : Nat) : Nat → Nat
+  | 0 => p
+  | k + 1 => k
+
+def fLook (fin p i : Nat) (body : Delta0Form) : Delta0Form :=
+  disj (.bex fin (exOp 0 (conj (.eq 1 (i + 3)) (ren r1 body))))
+    (conj (neg (.bex fin (exOp 0 (.eq 1 (i + 3))))) (ren (r2 p) body))
+
+theorem ev_fLook (env : Nat → M.Carrier) (fin p i : Nat) (body : Delta0Form) :
+    evalDelta0 M.mem env (fLook fin p i body) ↔
+      LookV (env fin) (env p) (env i) (fun u => evalDelta0 M.mem (consEnv u env) body) := by
+  simp only [fLook, ev_disj, ev_conj, ev_neg, ev_bex, ev_exOp, ev_eq, ev_ren, cz, cs]
+  have e1 : ∀ (q a b : M.Carrier), (fun k => consEnv b (consEnv a (consEnv q env)) (r1 k)) =
+      consEnv b env := by
+    intro q a b; funext k; cases k <;> rfl
+  have e2 : (fun k => env (r2 p k)) = consEnv (env p) env := by
+    funext k; cases k <;> rfl
+  simp only [e1, e2, LookV]
+  constructor
+  · rintro (⟨q, hq, a, b, rfl, rfl, h⟩ | ⟨h1, h2⟩)
+    · exact Or.inl ⟨b, hq, h⟩
+    · refine Or.inr ⟨?_, h2⟩
+      rintro ⟨v, hv⟩
+      exact h1 ⟨_, hv, env i, v, rfl, rfl⟩
+  · rintro (⟨v, hv, h⟩ | ⟨h1, h2⟩)
+    · exact Or.inl ⟨_, hv, env i, v, rfl, rfl, h⟩
+    · refine Or.inr ⟨?_, h2⟩
+      rintro ⟨q, hq, a, b, rfl, h⟩
+      exact h1 ⟨b, h ▸ hq⟩
+
+end
+end OMA.mo_403024_proof
+
+namespace OMA.mo_403024_proof
+open OMA.S_mo_403024
+open Classical
+
+section
+variable {M : ZFModel}
+
+theorem mem_up {z x y : M.Carrier} : M.mem z (M.union (M.pair x y)) ↔ M.mem z x ∨ M.mem z y := by
+  rw [mem_union]
+  constructor
+  · rintro ⟨w, hw, hz⟩
+    rcases (mem_pair M).mp hw with rfl | rfl
+    · exact Or.inl hz
+    · exact Or.inr hz
+  · rintro (h | h)
+    · exact ⟨x, (mem_pair M).mpr (Or.inl rfl), h⟩
+    · exact ⟨y, (mem_pair M).mpr (Or.inr rfl), h⟩
+
+theorem mem_single {z x : M.Carrier} : M.mem z (M.pair x x) ↔ z = x := by
+  rw [mem_pair]; exact ⟨fun h => h.elim id id, Or.inl⟩
+
+/-- An internal environment: a finite part with natural number keys, and a default. -/
+def Rep (E : M.Carrier) (e : Nat → M.Carrier) : Prop :=
+  ∃ fin p, E = op M fin p ∧ (∀ q, M.mem q fin → ∃ i, q = op M (natCode M i) (e i)) ∧
+    ∀ i, (∃ v, M.mem (op M (natCode M i) v) fin) ∨ e i = p
+
+theorem Rep_look {E : M.Carrier} {e : Nat → M.Carrier} (h : Rep E e) {fin p : M.Carrier}
+    (hE : E = op M fin p) (i : Nat) (B : M.Carrier → Prop) :
+    LookV fin p (natCode M i) B ↔ B (e i) := by
+  obtain ⟨fin0, p0, hE0, h1, h2⟩ := h
+  obtain ⟨rfl, rfl⟩ := op_inj M (hE0.symm.trans hE)
+  have key : ∀ v, M.mem (op M (natCode M i) v) fin0 → v = e i := by
+    intro v hv
+    obtain ⟨j, hj⟩ := h1 _ hv
+    obtain ⟨h3, h4⟩ := op_inj M hj
+    rw [natCode_inj M h3]
+    exact h4
+  unfold LookV
+  constructor
+  · rintro (⟨v, hv, hB⟩ | ⟨hn, hB⟩)
+    · rw [← key v hv]; exact hB
+    · rcases h2 i with ⟨v, hv⟩ | hp
+      · exact absurd ⟨v, hv⟩ hn
+      · rw [hp]; exact hB
+  · intro hB
+    by_cases hv : ∃ v, M.mem (op M (natCode M i) v) fin0
+    · obtain ⟨v, hv⟩ := hv
+      exact Or.inl ⟨v, hv, by rw [key v hv]; exact hB⟩
+    · refine Or.inr ⟨hv, ?_⟩
+      rcases h2 i with h | hp
+      · exact absurd h hv
+      · rw [← hp]; exact hB
+
+/-- The environment obtained by putting `y` in front. -/
+def ConsM (E' y E : M.Carrier) : Prop :=
+  ∃ fin p, E = op M fin p ∧ ∃ fin' p', E' = op M fin' p' ∧ p' = p ∧
+    (∃ q', M.mem q' fin' ∧ ∃ e0 y', q' = op M e0 y' ∧ e0 = M.empty ∧ y' = y) ∧
+    (∀ q, M.mem q fin → ∀ i v, q = op M i v →
+      ∃ q', M.mem q' fin' ∧ ∃ s v', q' = op M s v' ∧ s = vSucc M i ∧ v' = v) ∧
+    (∀ q', M.mem q' fin' → (∃ e0 y', q' = op M e0 y' ∧ e0 = M.empty ∧ y' = y) ∨
+      (∃ q, M.mem q fin ∧ ∃ i v, q = op M i v ∧ ∃ s v', q' = op M s v' ∧ s = vSucc M i ∧ v' = v))
+
+def fCons (E' y E : Nat) : Delta0Form :=
+  exOp E (exOp (E' + 2) (conj (.eq 0 2) (conj
+    (.bex 1 (exOp 0 (conj (fEmpty 1) (.eq 0 (y + 7)))))
+    (conj (ball 3 (allOp 0 (.bex 4 (exOp 0 (conj (fSucc 1 4) (.eq 0 3))))))
+      (ball 1 (disj (exOp 0 (conj (fEmpty 1) (.eq 0 (y + 7))))
+        (.bex 4 (exOp 0 (exOp 3 (conj (fSucc 1 3) (.eq 0 2)))))))))))
+
+theorem ev_fCons (env : Nat → M.Carrier) (E' y E : Nat) :
+    evalDelta0 M.mem env (fCons E' y E) ↔ ConsM (env E') (env y) (env E) := by
+  simp only [fCons, ev_exOp, ev_conj, ev_bex, ev_ball, ev_allOp, ev_disj, ev_eq, ev_fEmpty,
+    ev_fSucc, cz, cs]
+  rfl
+
+theorem Rep_cons {E E' y : M.Carrier} {e : Nat → M.Carrier} (h : Rep E e) (hc : ConsM E' y E) :
+    Rep E' (consEnv y e) := by
+  obtain ⟨fin0, p0, hE0, h1, h2⟩ := h
+  obtain ⟨fin, p, hE, fin', p', rfl, rfl, hA, hB, hC⟩ := hc
+  obtain ⟨rfl, rfl⟩ := op_inj M (hE0.symm.trans hE)
+  refine ⟨fin', p0, rfl, ?_, ?_⟩
+  · intro q' hq'
+    rcases hC q' hq' with ⟨e0, y', rfl, rfl, rfl⟩ | ⟨q, hq, i, v, rfl, s, v', rfl, rfl, rfl⟩
+    · exact ⟨0, rfl⟩
+    · obtain ⟨j, hj⟩ := h1 _ hq
+      obtain ⟨rfl, rfl⟩ := op_inj M hj
+      exact ⟨j + 1, rfl⟩
+  · intro i
+    cases i with
+    | zero =>
+      obtain ⟨q', hq', e0, y', rfl, rfl, rfl⟩ := hA
+      exact Or.inl ⟨y', hq'⟩
+    | succ j =>
+      rcases h2 j with ⟨v, hv⟩ | hp
+      · obtain ⟨q', hq', s, v', rfl, rfl, rfl⟩ := hB _ hv _ _ rfl
+        exact Or.inl ⟨v', hq'⟩
+      · exact Or.inr hp
+
+theorem Cons_unique {E1 E2 y E : M.Carrier} (h1 : ConsM E1 y E) (h2 : ConsM E2 y E) : E1 = E2 := by
+  obtain ⟨fin, p, hE, f1, p1, rfl, rfl, hA1, hB1, hC1⟩ := h1
+  obtain ⟨fin2, p2, hE2, f2, p3, rfl, rfl, hA2, hB2, hC2⟩ := h2
+  obtain ⟨rfl, rfl⟩ := op_inj M (hE.symm.trans hE2)
+  have sub : ∀ (fa fb : M.Carrier),
+      (∃ q', M.mem q' fb ∧ ∃ e0 y', q' = op M e0 y' ∧ e0 = M.empty ∧ y' = y) →
+      (∀ q, M.mem q fin → ∀ i v, q = op M i v →
+        ∃ q', M.mem q' fb ∧ ∃ s v', q' = op M s v' ∧ s = vSucc M i ∧ v' = v) →
+      (∀ q', M.mem q' fa → (∃ e0 y', q' = op M e0 y' ∧ e0 = M.empty ∧ y' = y) ∨
+        (∃ q, M.mem q fin ∧ ∃ i v, q = op M i v ∧ ∃ s v', q' = op M s v' ∧ s = vSucc M i ∧ v' = v)) →
+      ∀ z, M.mem z fa → M.mem z fb := by
+    intro fa fb hA hB hC z hz
+    rcases hC z hz with ⟨e0, y', rfl, rfl, rfl⟩ | ⟨q, hq, i, v, rfl, s, v', rfl, rfl, rfl⟩
+    · obtain ⟨q', hq', e0, y'', rfl, rfl, rfl⟩ := hA
+      exact hq'
+    · obtain ⟨q', hq', s, v'', rfl, rfl, rfl⟩ := hB _ hq _ _ rfl
+      exact hq'
+  have : f1 = f2 := (ext_iff M).mpr fun z =>
+    ⟨sub f1 f2 hA2 hB2 hC1 z, sub f2 f1 hA1 hB1 hC2 z⟩
+  rw [this]
+
+theorem Cons_exists {E : M.Carrier} (y : M.Carrier) (hE : ∃ fin p, E = op M fin p) :
+    ∃ E', ConsM E' y E := by
+  obtain ⟨fin, p, rfl⟩ := hE
+  -- collect the shifted entries
+  let φ : Delta0Form := allOp 1 (exOp 2 (conj (fSucc 1 3) (.eq 0 2)))
+  have hφ : ∀ (env : Nat → M.Carrier) (out x : M.Carrier),
+      evalDelta0 M.mem (consEnv out (consEnv x env)) φ ↔
+        ∀ i v, x = op M i v → ∃ s v', out = op M s v' ∧ s = vSucc M i ∧ v' = v := by
+    intro env out x
+    simp only [φ, ev_allOp, ev_exOp, ev_conj, ev_fSucc, ev_eq, cz, cs]
+  have htot : ∀ x, M.mem x fin → ∃ out,
+      evalSigma M.mem (consEnv out (consEnv x (fun _ => fin))) (SigmaForm.base φ) := by
+    intro x _
+    show ∃ out, evalDelta0 M.mem _ φ
+    by_cases hx : ∃ i v, x = op M i v
+    · obtain ⟨i, v, rfl⟩ := hx
+      refine ⟨op M (vSucc M i) v, (hφ _ _ _).mpr fun i' v' h => ?_⟩
+      obtain ⟨rfl, rfl⟩ := op_inj M h
+      exact ⟨_, _, rfl, rfl, rfl⟩
+    · refine ⟨x, (hφ _ _ _).mpr fun i v h => absurd ⟨i, v, h⟩ hx⟩
+  obtain ⟨B, hB⟩ := M.collection (SigmaForm.base φ) (fun _ => fin) fin htot
+  let ψ : Delta0Form := .bex 1 (exOp 0 (exOp 3 (conj (fSucc 1 3) (.eq 0 2))))
+  obtain ⟨Sh, hSh⟩ := M.sepDelta0 ψ (fun _ => fin) B
+  have hψ : ∀ x, evalDelta0 M.mem (consEnv x (fun _ => fin)) ψ ↔
+      ∃ q, M.mem q fin ∧ ∃ i v, q = op M i v ∧ ∃ s v', x = op M s v' ∧ s = vSucc M i ∧ v' = v := by
+    intro x
+    simp only [ψ, ev_bex, ev_exOp, ev_conj, ev_fSucc, ev_eq, cz, cs]
+  let q0 := op M M.empty y
+  refine ⟨op M (M.union (M.pair (M.pair q0 q0) Sh)) p, fin, p, rfl, _, p, rfl, rfl,
+    ⟨q0, mem_up.mpr (Or.inl (mem_single.mpr rfl)), _, _, rfl, rfl, rfl⟩, ?_, ?_⟩
+  · intro q hq i v hqe
+    obtain ⟨out, hout, hφo⟩ := hB q hq
+    obtain ⟨s, v', rfl, hs, hv⟩ := (hφ _ _ _).mp hφo i v hqe
+    refine ⟨_, mem_up.mpr (Or.inr ((hSh _).mpr ⟨hout, (hψ _).mpr ⟨q, hq, i, v, hqe, s, v', rfl, hs, hv⟩⟩)),
+      s, v', rfl, hs, hv⟩
+  · intro q' hq'
+    rcases mem_up.mp hq' with h | h
+    · exact Or.inl ⟨_, _, mem_single.mp h, rfl, rfl⟩
+    · exact Or.inr ((hψ _).mp ((hSh _).mp h).2)
+
+end
+end OMA.mo_403024_proof
+
+namespace OMA.mo_403024_proof
+open OMA.S_mo_403024
+open Classical
+
+section
+variable {M : ZFModel}
+
+/-! ### Satisfaction tables for bounded formulas -/
+
+def ClauseM (T c A S : M.Carrier) : Prop :=
+  (∀ a, M.mem a S → M.mem a A) ∧
+  ∀ t r, c = op M t r →
+    (t = natCode M 0 → ∀ i j, r = op M i j → ∀ a, M.mem a A →
+        (M.mem a S ↔ ∀ fin p, a = op M fin p →
+          LookV fin p i (fun u => LookV fin p j (fun w => M.mem u w)))) ∧
+    (t = natCode M 1 → ∀ i j, r = op M i j → ∀ a, M.mem a A →
+        (M.mem a S ↔ ∀ fin p, a = op M fin p →
+          LookV fin p i (fun u => LookV fin p j (fun w => u = w)))) ∧
+    (t = natCode M 2 → ∀ a, M.mem a S → False) ∧
+    (t = natCode M 3 → ∀ c1 c2, r = op M c1 c2 →
+        ∃ q1, M.mem q1 T ∧ ∃ c1' r1, q1 = op M c1' r1 ∧ c1' = c1 ∧ ∃ A1 S1, r1 = op M A1 S1 ∧ A1 = A ∧
+        ∃ q2, M.mem q2 T ∧ ∃ c2' r2, q2 = op M c2' r2 ∧ c2' = c2 ∧ ∃ A2 S2, r2 = op M A2 S2 ∧ A2 = A ∧
+        ∀ a, M.mem a A → (M.mem a S ↔ (M.mem a S1 → M.mem a S2))) ∧
+    (t = natCode M 4 → ∀ b c', r = op M b c' →
+        ∃ q', M.mem q' T ∧ ∃ c'' r', q' = op M c'' r' ∧ c'' = c' ∧ ∃ A' S', r' = op M A' S' ∧
+        (∀ a, M.mem a A → ∀ fin p, a = op M fin p →
+          LookV fin p b (fun u => ∀ y, M.mem y u → ∃ a', M.mem a' A' ∧ ConsM a' y a)) ∧
+        ∀ a, M.mem a A → (M.mem a S ↔ ∀ fin p, a = op M fin p →
+          LookV fin p b (fun u => ∃ y, M.mem y u ∧ ∃ a', M.mem a' S' ∧ ConsM a' y a)))
+
+def cK0 (A S : Nat) : Delta0Form :=
+  .imp (fNat 0 1) (allOp 0 (ball (A + 4) (biff (.mem 0 (S + 5))
+      (allOp 0 (fLook 1 0 4 (fLook 2 1 4 (.mem 1 0)))))))
+def cK1 (A S : Nat) : Delta0Form :=
+  .imp (fNat 1 1) (allOp 0 (ball (A + 4) (biff (.mem 0 (S + 5))
+      (allOp 0 (fLook 1 0 4 (fLook 2 1 4 (.eq 1 0)))))))
+def cK2 (S : Nat) : Delta0Form := .imp (fNat 2 1) (ball (S + 2) .bot)
+def cK3in (A S : Nat) : Delta0Form :=
+  exOp 0 (conj (.eq 1 (A + 14)) (ball (A + 14) (biff (.mem 0 (S + 15)) (.imp (.mem 0 6) (.mem 0 1)))))
+def cK3 (T A S : Nat) : Delta0Form :=
+  .imp (fNat 3 1) (allOp 0 (.bex (T + 4) (exOp 0 (conj (.eq 1 4) (exOp 0 (conj (.eq 1 (A + 9))
+      (.bex (T + 9) (exOp 0 (conj (.eq 1 8) (cK3in A S))))))))))
+def cK4in (A S : Nat) : Delta0Form :=
+  conj (ball (A + 9) (allOp 0 (fLook 1 0 9 (ball 0 (.bex 6 (fCons 0 1 5))))))
+      (ball (A + 9) (biff (.mem 0 (S + 10)) (allOp 0 (fLook 1 0 9 (.bex 0 (.bex 5 (fCons 0 1 5)))))))
+def cK4 (T A S : Nat) : Delta0Form :=
+  .imp (fNat 4 1) (allOp 0 (.bex (T + 4) (exOp 0 (conj (.eq 1 3) (exOp 0 (cK4in A S))))))
+def fClause (T c A S : Nat) : Delta0Form :=
+  conj (ball S (.mem 0 (A + 1)))
+   (allOp c (conj (cK0 A S) (conj (cK1 A S) (conj (cK2 S) (conj (cK3 T A S) (cK4 T A S))))))
+
+theorem ev_fClause (env : Nat → M.Carrier) (T c A S : Nat) :
+    evalDelta0 M.mem env (fClause T c A S) ↔ ClauseM (env T) (env c) (env A) (env S) := by
+  simp only [fClause, cK0, cK1, cK2, cK3, cK3in, cK4, cK4in, ev_ball, ev_allOp, ev_conj, ev_imp, ev_fNat, ev_bex, ev_exOp, ev_eq, ev_mem,
+    ev_biff, ev_fLook, ev_fCons, ev_bot, cz, cs]
+  rfl
+
+def Valid (T : M.Carrier) : Prop :=
+  ∀ q, M.mem q T → ∀ c r, q = op M c r → ∀ A S, r = op M A S → ClauseM T c A S
+
+def fValid (T : Nat) : Delta0Form := ball T (allOp 0 (allOp 0 (fClause (T + 5) 3 1 0)))
+
+theorem ev_fValid (env : Nat → M.Carrier) (T : Nat) :
+    evalDelta0 M.mem env (fValid T) ↔ Valid (env T) := by
+  simp only [fValid, ev_ball, ev_allOp, ev_fClause, cz, cs]
+  rfl
+
+end
+end OMA.mo_403024_proof
+
+namespace OMA.mo_403024_proof
+open OMA.S_mo_403024
+open Classical
+
+section
+variable {M : ZFModel}
+
+theorem Rep_all {a : M.Carrier} {e : Nat → M.Carrier} (h : Rep a e) (i : Nat) (B : M.Carrier → Prop) :
+    (∀ fin p, a = op M fin p → LookV fin p (natCode M i) B) ↔ B (e i) := by
+  obtain ⟨fin0, p0, ha, h1⟩ := h
+  constructor
+  · intro H
+    exact (Rep_look ⟨fin0, p0, ha, h1⟩ ha i B).mp (H fin0 p0 ha)
+  · intro hB fin p hp
+    exact (Rep_look ⟨fin0, p0, ha, h1⟩ hp i B).mpr hB
+
+theorem Rep_all2 {a : M.Carrier} {e : Nat → M.Carrier} (h : Rep a e) (i j : Nat)
+    (B : M.Carrier → M.Carrier → Prop) :
+    (∀ fin p, a = op M fin p → LookV fin p (natCode M i) (fun u => LookV fin p (natCode M j) (B u)))
+      ↔ B (e i) (e j) := by
+  obtain ⟨fin0, p0, ha, h1⟩ := h
+  have hr : Rep a e := ⟨fin0, p0, ha, h1⟩
+  constructor
+  · intro H
+    have h2 := (Rep_look hr ha i _).mp (H fin0 p0 ha)
+    exact (Rep_look hr ha j _).mp h2
+  · intro hB fin p hp
+    exact (Rep_look hr hp i _).mpr ((Rep_look hr hp j _).mpr hB)
+
+theorem nc_ne {k k' : Nat} (h : k ≠ k') : natCode M k ≠ natCode M k' := fun e => h (natCode_inj M e)
+
+theorem sound (φ : Delta0Form) : ∀ (T : M.Carrier), Valid T → ∀ (A S : M.Carrier),
+    M.mem (op M (codeDelta0 M φ) (op M A S)) T → ∀ a, M.mem a A → ∀ e, Rep a e →
+      (M.mem a S ↔ evalDelta0 M.mem e φ) := by
+  induction φ with
+  | mem i j =>
+    intro T hT A S hq a ha e hr
+    have hc := (hT _ hq _ _ rfl A S rfl).2 _ _ rfl
+    rw [(hc.1 rfl _ _ rfl a ha), Rep_all2 hr i j (fun u w => M.mem u w)]
+    exact Iff.rfl
+  | eq i j =>
+    intro T hT A S hq a ha e hr
+    have hc := (hT _ hq _ _ rfl A S rfl).2 _ _ rfl
+    rw [(hc.2.1 rfl _ _ rfl a ha), Rep_all2 hr i j (fun u w => u = w)]
+    exact Iff.rfl
+  | bot =>
+    intro T hT A S hq a ha e hr
+    have hc := (hT _ hq _ _ rfl A S rfl).2 _ _ rfl
+    exact ⟨fun h => hc.2.2.1 rfl a h, fun h => h.elim⟩
+  | imp φ ψ ih1 ih2 =>
+    intro T hT A S hq a ha e hr
+    have hc := (hT _ hq _ _ rfl A S rfl).2 _ _ rfl
+    obtain ⟨q1, hq1, c1', r1, rfl, rfl, A1, S1, rfl, rfl, q2, hq2, c2', r2, rfl, rfl, A2, S2, rfl, rfl,
+      hS⟩ := hc.2.2.2.1 rfl _ _ rfl
+    rw [hS a ha, ih1 T hT _ S1 hq1 a ha e hr, ih2 T hT _ S2 hq2 a ha e hr]
+    exact Iff.rfl
+  | bex b φ ih =>
+    intro T hT A S hq a ha e hr
+    have hc := (hT _ hq _ _ rfl A S rfl).2 _ _ rfl
+    obtain ⟨q', hq', c'', r', rfl, rfl, A', S', rfl, hCL, hMS⟩ := hc.2.2.2.2 rfl _ _ rfl
+    have hsub : ∀ x, M.mem x S' → M.mem x A' := (hT _ hq' _ _ rfl A' S' rfl).1
+    rw [hMS a ha, Rep_all hr]
+    have hCL' := (Rep_all hr b _).mp (hCL a ha)
+    show _ ↔ ∃ x, M.mem x (e b) ∧ evalDelta0 M.mem (consEnv x e) φ
+    constructor
+    · rintro ⟨y, hy, a', ha', hcons⟩
+      have hr' := Rep_cons hr hcons
+      exact ⟨y, hy, (ih T hT A' S' hq' a' (hsub a' ha') _ hr').mp ha'⟩
+    · rintro ⟨y, hy, hev⟩
+      obtain ⟨a', ha', hcons⟩ := hCL' y hy
+      have hr' := Rep_cons hr hcons
+      exact ⟨y, hy, a', (ih T hT A' S' hq' a' ha' _ hr').mpr hev, hcons⟩
+
+end
+end OMA.mo_403024_proof
+
+namespace OMA.mo_403024_proof
+open OMA.S_mo_403024
+open Classical
+
+section
+variable {M : ZFModel}
+
+theorem ClauseM_mono {T T' c A S : M.Carrier} (h : ClauseM T c A S)
+    (hT : ∀ q, M.mem q T → M.mem q T') : ClauseM T' c A S := by
+  obtain ⟨h0, h1⟩ := h
+  refine ⟨h0, fun t r hc => ?_⟩
+  obtain ⟨k0, k1, k2, k3, k4⟩ := h1 t r hc
+  refine ⟨k0, k1, k2, fun ht c1 c2 hr => ?_, fun ht b c' hr => ?_⟩
+  · obtain ⟨q1, hq1, c1', r1, e1, e2, A1, S1, e3, e4, q2, hq2, rest2⟩ := k3 ht c1 c2 hr
+    exact ⟨q1, hT _ hq1, c1', r1, e1, e2, A1, S1, e3, e4, q2, hT _ hq2, rest2⟩
+  · obtain ⟨q', hq', rest⟩ := k4 ht b c' hr
+    exact ⟨q', hT _ hq', rest⟩
+
+def Tadd (T x : M.Carrier) : M.Carrier := M.union (M.pair T (M.pair x x))
+
+theorem mem_Tadd {q T x : M.Carrier} : M.mem q (Tadd T x) ↔ M.mem q T ∨ q = x := by
+  rw [Tadd, mem_up, mem_single]
+
+theorem Valid_empty : Valid (M := M) M.empty := fun q hq => absurd hq (M.empty_spec q)
+
+theorem Valid_union {T1 T2 : M.Carrier} (h1 : Valid T1) (h2 : Valid T2) :
+    Valid (M.union (M.pair T1 T2)) := by
+  intro q hq c r hqe A S hr
+  rcases mem_up.mp hq with h | h
+  · exact ClauseM_mono (h1 q h c r hqe A S hr) (fun z hz => mem_up.mpr (Or.inl hz))
+  · exact ClauseM_mono (h2 q h c r hqe A S hr) (fun z hz => mem_up.mpr (Or.inr hz))
+
+theorem Valid_add {T c A S : M.Carrier} (h : Valid T)
+    (hc : ClauseM (Tadd T (op M c (op M A S))) c A S) : Valid (Tadd T (op M c (op M A S))) := by
+  intro q hq c' r hqe A' S' hr
+  rcases mem_Tadd.mp hq with h' | rfl
+  · exact ClauseM_mono (h q h' c' r hqe A' S' hr) (fun z hz => mem_Tadd.mpr (Or.inl hz))
+  · obtain ⟨rfl, rfl⟩ := op_inj M hqe
+    obtain ⟨rfl, rfl⟩ := op_inj M hr
+    exact hc
+
+theorem LookV_mono {fin p i : M.Carrier} {B1 B2 : M.Carrier → Prop} (h : LookV fin p i B1)
+    (hB : ∀ u, B1 u → B2 u) : LookV fin p i B2 := by
+  rcases h with ⟨v, hv, h⟩ | ⟨hn, h⟩
+  · exact Or.inl ⟨v, hv, hB v h⟩
+  · exact Or.inr ⟨hn, hB p h⟩
+
+theorem collect_cons (a u0 : M.Carrier) (ha : ∃ fin p, a = op M fin p) :
+    ∃ C, ∀ y, M.mem y u0 → ∃ a', M.mem a' C ∧ ConsM a' y a := by
+  have htot : ∀ y, M.mem y u0 → ∃ out,
+      evalSigma M.mem (consEnv out (consEnv y (fun _ => a))) (SigmaForm.base (fCons 0 1 2)) := by
+    intro y _
+    obtain ⟨out, hout⟩ := Cons_exists y ha
+    exact ⟨out, (ev_fCons _ 0 1 2).mpr hout⟩
+  obtain ⟨C, hC⟩ := M.collection (SigmaForm.base (fCons 0 1 2)) (fun _ => a) u0 htot
+  refine ⟨C, fun y hy => ?_⟩
+  obtain ⟨out, hout, h⟩ := hC y hy
+  exact ⟨out, hout, (ev_fCons _ 0 1 2).mp h⟩
+
+theorem exists_table (φ : Delta0Form) : ∀ A : M.Carrier, ∃ T, Valid T ∧
+    ∃ S, M.mem (op M (codeDelta0 M φ) (op M A S)) T := by
+  induction φ with
+  | mem i j =>
+    intro A
+    let ψm : Delta0Form := allOp 0 (fLook 1 0 3 (fLook 2 1 5 (.mem 1 0)))
+    let env0 : Nat → M.Carrier := consEnv (natCode M i) (fun _ => natCode M j)
+    obtain ⟨S, hS⟩ := M.sepDelta0 ψm env0 A
+    have hψ : ∀ a, evalDelta0 M.mem (consEnv a env0) ψm ↔ ∀ fin p, a = op M fin p →
+        LookV fin p (natCode M i) (fun u => LookV fin p (natCode M j) (fun w => M.mem u w)) := by
+      intro a; simp only [ψm, env0, ev_allOp, ev_fLook, ev_mem, cz, cs]
+    refine ⟨Tadd M.empty (op M (codeDelta0 M (.mem i j)) (op M A S)), Valid_add Valid_empty ?_, S,
+      mem_Tadd.mpr (Or.inr rfl)⟩
+    refine ⟨fun a ha => ((hS a).mp ha).1, fun t r hc => ?_⟩
+    obtain ⟨rfl, rfl⟩ := op_inj M hc
+    refine ⟨fun _ i' j' hij a ha => ?_, fun h => absurd h (nc_ne (by decide)),
+      fun h => absurd h (nc_ne (by decide)), fun h => absurd h (nc_ne (by decide)),
+      fun h => absurd h (nc_ne (by decide))⟩
+    obtain ⟨rfl, rfl⟩ := op_inj M hij
+    rw [hS a, hψ a]
+    exact ⟨fun h => h.2, fun h => ⟨ha, h⟩⟩
+  | eq i j =>
+    intro A
+    let ψm : Delta0Form := allOp 0 (fLook 1 0 3 (fLook 2 1 5 (.eq 1 0)))
+    let env0 : Nat → M.Carrier := consEnv (natCode M i) (fun _ => natCode M j)
+    obtain ⟨S, hS⟩ := M.sepDelta0 ψm env0 A
+    have hψ : ∀ a, evalDelta0 M.mem (consEnv a env0) ψm ↔ ∀ fin p, a = op M fin p →
+        LookV fin p (natCode M i) (fun u => LookV fin p (natCode M j) (fun w => u = w)) := by
+      intro a; simp only [ψm, env0, ev_allOp, ev_fLook, ev_eq, cz, cs]
+    refine ⟨Tadd M.empty (op M (codeDelta0 M (.eq i j)) (op M A S)), Valid_add Valid_empty ?_, S,
+      mem_Tadd.mpr (Or.inr rfl)⟩
+    refine ⟨fun a ha => ((hS a).mp ha).1, fun t r hc => ?_⟩
+    obtain ⟨rfl, rfl⟩ := op_inj M hc
+    refine ⟨fun h => absurd h (nc_ne (by decide)), fun _ i' j' hij a ha => ?_,
+      fun h => absurd h (nc_ne (by decide)), fun h => absurd h (nc_ne (by decide)),
+      fun h => absurd h (nc_ne (by decide))⟩
+    obtain ⟨rfl, rfl⟩ := op_inj M hij
+    rw [hS a, hψ a]
+    exact ⟨fun h => h.2, fun h => ⟨ha, h⟩⟩
+  | bot =>
+    intro A
+    refine ⟨Tadd M.empty (op M (codeDelta0 M .bot) (op M A M.empty)), Valid_add Valid_empty ?_,
+      M.empty, mem_Tadd.mpr (Or.inr rfl)⟩
+    refine ⟨fun a ha => absurd ha (M.empty_spec a), fun t r hc => ?_⟩
+    obtain ⟨rfl, rfl⟩ := op_inj M hc
+    exact ⟨fun h => absurd h (nc_ne (by decide)), fun h => absurd h (nc_ne (by decide)),
+      fun _ a ha => M.empty_spec a ha, fun h => absurd h (nc_ne (by decide)),
+      fun h => absurd h (nc_ne (by decide))⟩
+  | imp φ ψ ih1 ih2 =>
+    intro A
+    obtain ⟨T1, hT1, S1, hq1⟩ := ih1 A
+    obtain ⟨T2, hT2, S2, hq2⟩ := ih2 A
+    let env0 : Nat → M.Carrier := consEnv S1 (fun _ => S2)
+    obtain ⟨S, hS⟩ := M.sepDelta0 (.imp (.mem 0 1) (.mem 0 2)) env0 A
+    let T0 := M.union (M.pair T1 T2)
+    refine ⟨Tadd T0 (op M (codeDelta0 M (.imp φ ψ)) (op M A S)), Valid_add (Valid_union hT1 hT2) ?_,
+      S, mem_Tadd.mpr (Or.inr rfl)⟩
+    refine ⟨fun a ha => ((hS a).mp ha).1, fun t r hc => ?_⟩
+    obtain ⟨rfl, rfl⟩ := op_inj M hc
+    refine ⟨fun h => absurd h (nc_ne (by decide)), fun h => absurd h (nc_ne (by decide)),
+      fun h => absurd h (nc_ne (by decide)), fun _ c1 c2 hcc => ?_,
+      fun h => absurd h (nc_ne (by decide))⟩
+    obtain ⟨rfl, rfl⟩ := op_inj M hcc
+    refine ⟨_, mem_Tadd.mpr (Or.inl (mem_up.mpr (Or.inl hq1))), _, _, rfl, rfl, A, S1, rfl, rfl,
+      _, mem_Tadd.mpr (Or.inl (mem_up.mpr (Or.inr hq2))), _, _, rfl, rfl, A, S2, rfl, rfl,
+      fun a ha => ?_⟩
+    rw [hS a]
+    exact ⟨fun h => h.2, fun h => ⟨ha, h⟩⟩
+  | bex b φ ih =>
+    intro A
+    let φ2 : Delta0Form := allOp 1 (fLook 1 0 4 (ball 0 (.bex 4 (fCons 0 1 6))))
+    let env1 : Nat → M.Carrier := fun _ => natCode M b
+    have hφ2 : ∀ C a, evalDelta0 M.mem (consEnv C (consEnv a env1)) φ2 ↔ ∀ fin p, a = op M fin p →
+        LookV fin p (natCode M b) (fun u => ∀ y, M.mem y u → ∃ a', M.mem a' C ∧ ConsM a' y a) := by
+      intro C a; simp only [φ2, env1, ev_allOp, ev_fLook, ev_ball, ev_bex, ev_fCons, cz, cs]
+    have htot : ∀ a, M.mem a A → ∃ C, evalSigma M.mem (consEnv C (consEnv a env1)) (SigmaForm.base φ2) := by
+      intro a _
+      show ∃ C, evalDelta0 M.mem _ φ2
+      by_cases hp : ∃ fin p, a = op M fin p
+      · obtain ⟨fin, p, hap⟩ := hp
+        by_cases hv : ∃ v, M.mem (op M (natCode M b) v) fin
+        · obtain ⟨v, hv⟩ := hv
+          obtain ⟨C, hC⟩ := collect_cons a v ⟨fin, p, hap⟩
+          refine ⟨C, (hφ2 C a).mpr fun fin' p' h' => ?_⟩
+          obtain ⟨rfl, rfl⟩ := op_inj M (hap.symm.trans h')
+          exact Or.inl ⟨v, hv, hC⟩
+        · obtain ⟨C, hC⟩ := collect_cons a p ⟨fin, p, hap⟩
+          refine ⟨C, (hφ2 C a).mpr fun fin' p' h' => ?_⟩
+          obtain ⟨rfl, rfl⟩ := op_inj M (hap.symm.trans h')
+          exact Or.inr ⟨hv, hC⟩
+      · exact ⟨a, (hφ2 a a).mpr fun fin p h => absurd ⟨fin, p, h⟩ hp⟩
+    obtain ⟨B, hB⟩ := M.collection (SigmaForm.base φ2) env1 A htot
+    let A' := M.union B
+    obtain ⟨T', hT', S', hq'⟩ := ih A'
+    let ψb : Delta0Form := allOp 0 (fLook 1 0 4 (.bex 0 (.bex 5 (fCons 0 1 5))))
+    let env2 : Nat → M.Carrier := consEnv S' (fun _ => natCode M b)
+    have hψb : ∀ a, evalDelta0 M.mem (consEnv a env2) ψb ↔ ∀ fin p, a = op M fin p →
+        LookV fin p (natCode M b) (fun u => ∃ y, M.mem y u ∧ ∃ a', M.mem a' S' ∧ ConsM a' y a) := by
+      intro a; simp only [ψb, env2, ev_allOp, ev_fLook, ev_bex, ev_fCons, cz, cs]
+    obtain ⟨S, hS⟩ := M.sepDelta0 ψb env2 A
+    refine ⟨Tadd T' (op M (codeDelta0 M (.bex b φ)) (op M A S)), Valid_add hT' ?_,
+      S, mem_Tadd.mpr (Or.inr rfl)⟩
+    refine ⟨fun a ha => ((hS a).mp ha).1, fun t r hc => ?_⟩
+    obtain ⟨rfl, rfl⟩ := op_inj M hc
+    refine ⟨fun h => absurd h (nc_ne (by decide)), fun h => absurd h (nc_ne (by decide)),
+      fun h => absurd h (nc_ne (by decide)), fun h => absurd h (nc_ne (by decide)),
+      fun _ b' c' hbc => ?_⟩
+    obtain ⟨rfl, rfl⟩ := op_inj M hbc
+    refine ⟨_, mem_Tadd.mpr (Or.inl hq'), _, _, rfl, rfl, A', S', rfl, fun a ha fin p hap => ?_,
+      fun a ha => ?_⟩
+    · obtain ⟨C, hCB, hC⟩ := hB a ha
+      refine LookV_mono ((hφ2 C a).mp hC fin p hap) fun u hu y hy => ?_
+      obtain ⟨a', ha', hcons⟩ := hu y hy
+      exact ⟨a', (mem_union M).mpr ⟨C, hCB, ha'⟩, hcons⟩
+    · rw [hS a, hψb a]
+      exact ⟨fun h => h.2, fun h => ⟨ha, h⟩⟩
+
+theorem d0S (φ : Delta0Form) {E : M.Carrier} {e : Nat → M.Carrier} (hr : Rep E e) :
+    (∃ T, Valid T ∧ ∃ A S, M.mem (op M (codeDelta0 M φ) (op M A S)) T ∧ M.mem E A ∧ M.mem E S) ↔
+      evalDelta0 M.mem e φ := by
+  constructor
+  · rintro ⟨T, hT, A, S, hq, hA, hS⟩
+    exact (sound φ T hT A S hq E hA e hr).mp hS
+  · intro h
+    obtain ⟨T, hT, S, hq⟩ := exists_table φ (M.pair E E)
+    have hA : M.mem E (M.pair E E) := mem_single.mpr rfl
+    exact ⟨T, hT, _, S, hq, hA, (sound φ T hT _ S hq E hA e hr).mpr h⟩
+
+theorem d0P (φ : Delta0Form) {E : M.Carrier} {e : Nat → M.Carrier} (hr : Rep E e) :
+    (∀ T, Valid T → ∀ A S, M.mem (op M (codeDelta0 M φ) (op M A S)) T → M.mem E A → M.mem E S) ↔
+      evalDelta0 M.mem e φ := by
+  constructor
+  · intro h
+    obtain ⟨T, hT, S, hq⟩ := exists_table φ (M.pair E E)
+    have hA : M.mem E (M.pair E E) := mem_single.mpr rfl
+    exact (sound φ T hT _ S hq E hA e hr).mp (h T hT _ S hq hA)
+  · intro h T hT A S hq hA
+    exact (sound φ T hT A S hq E hA e hr).mpr h
+
+end
+end OMA.mo_403024_proof
+
+namespace OMA.mo_403024_proof
+open OMA.S_mo_403024
+open Classical
+
+/-! ## Operations on Lévy formulas -/
+
+mutual
+def renS : ∀ {n : Nat}, (Nat → Nat) → SigmaForm n → SigmaForm n
+  | _, ρ, .base φ => .base (ren ρ φ)
+  | _, ρ, .ofPi ψ => .ofPi (renP ρ ψ)
+  | _, ρ, .ex φ => .ex (renS (lift ρ) φ)
+def renP : ∀ {n : Nat}, (Nat → Nat) → PiForm n → PiForm n
+  | _, ρ, .base φ => .base (ren ρ φ)
+  | _, ρ, .ofSigma φ => .ofSigma (renS ρ φ)
+  | _, ρ, .all ψ => .all (renP (lift ρ) ψ)
+end
+
+mutual
+def conjS : ∀ {n : Nat}, Delta0Form → SigmaForm n → SigmaForm n
+  | _, δ, .base φ => .base (conj δ φ)
+  | _, δ, .ofPi ψ => .ofPi (conjP δ ψ)
+  | _, δ, .ex φ => .ex (conjS (ren Nat.succ δ) φ)
+def conjP : ∀ {n : Nat}, Delta0Form → PiForm n → PiForm n
+  | _, δ, .base φ => .base (conj δ φ)
+  | _, δ, .ofSigma φ => .ofSigma (conjS δ φ)
+  | _, δ, .all ψ => .all (conjP (ren Nat.succ δ) ψ)
+end
+
+mutual
+def implS : ∀ {n : Nat}, Delta0Form → SigmaForm n → SigmaForm n
+  | _, δ, .base φ => .base (.imp δ φ)
+  | _, δ, .ofPi ψ => .ofPi (implP δ ψ)
+  | _, δ, .ex φ => .ex (implS (ren Nat.succ δ) φ)
+def implP : ∀ {n : Nat}, Delta0Form → PiForm n → PiForm n
+  | _, δ, .base φ => .base (.imp δ φ)
+  | _, δ, .ofSigma φ => .ofSigma (implS δ φ)
+  | _, δ, .all ψ => .all (implP (ren Nat.succ δ) ψ)
+end
+
+mutual
+def negS : ∀ {n : Nat}, SigmaForm n → PiForm n
+  | _, .base φ => .base (neg φ)
+  | _, .ofPi ψ => .ofSigma (negP ψ)
+  | _, .ex φ => .all (negS φ)
+def negP : ∀ {n : Nat}, PiForm n → SigmaForm n
+  | _, .base φ => .base (neg φ)
+  | _, .ofSigma φ => .ofPi (negS φ)
+  | _, .all ψ => .ex (negP ψ)
+end
+
+mutual
+def liftS : ∀ {n : Nat}, SigmaForm n → SigmaForm (n + 1)
+  | _, .base φ => .ofPi (.base φ)
+  | _, .ofPi ψ => .ofPi (liftP ψ)
+  | _, .ex φ => .ex (liftS φ)
+def liftP : ∀ {n : Nat}, PiForm n → PiForm (n + 1)
+  | _, .base φ => .ofSigma (.base φ)
+  | _, .ofSigma φ => .ofSigma (liftS φ)
+  | _, .all ψ => .all (liftP ψ)
+end
+
+section
+variable {M : Type} (mem : M → M → Prop)
+
+mutual
+theorem ev_renS : ∀ {n : Nat} (φ : SigmaForm n) (ρ : Nat → Nat) (env : Nat → M),
+    evalSigma mem env (renS ρ φ) ↔ evalSigma mem (fun k => env (ρ k)) φ
+  | _, .base φ, ρ, env => ev_ren mem φ ρ env
+  | _, .ofPi ψ, ρ, env => ev_renP ψ ρ env
+  | _, .ex φ, ρ, env => by
+    show (∃ x, evalSigma mem (consEnv x env) (renS (lift ρ) φ)) ↔
+      ∃ x, evalSigma mem (consEnv x (fun k => env (ρ k))) φ
+    simp only [ev_renS φ (lift ρ), cons_lift]
+theorem ev_renP : ∀ {n : Nat} (ψ : PiForm n) (ρ : Nat → Nat) (env : Nat → M),
+    evalPi mem env (renP ρ ψ) ↔ evalPi mem (fun k => env (ρ k)) ψ
+  | _, .base φ, ρ, env => ev_ren mem φ ρ env
+  | _, .ofSigma φ, ρ, env => ev_renS φ ρ env
+  | _, .all ψ, ρ, env => by
+    show (∀ x, evalPi mem (consEnv x env) (renP (lift ρ) ψ)) ↔
+      ∀ x, evalPi mem (consEnv x (fun k => env (ρ k))) ψ
+    simp only [ev_renP ψ (lift ρ), cons_lift]
+end
+
+variable (hne : Nonempty M)
+include hne
+
+mutual
+theorem ev_conjS : ∀ {n : Nat} (φ : SigmaForm n) (δ : Delta0Form) (env : Nat → M),
+    evalSigma mem env (conjS δ φ) ↔ evalDelta0 mem env δ ∧ evalSigma mem env φ
+  | _, .base φ, δ, env => ev_conj mem env δ φ
+  | _, .ofPi ψ, δ, env => ev_conjP ψ δ env
+  | _, .ex φ, δ, env => by
+    show (∃ x, evalSigma mem (consEnv x env) (conjS (ren Nat.succ δ) φ)) ↔
+      evalDelta0 mem env δ ∧ ∃ x, evalSigma mem (consEnv x env) φ
+    simp only [ev_conjS φ, ev_sh]
+    exact ⟨fun ⟨x, h1, h2⟩ => ⟨h1, x, h2⟩, fun ⟨h1, x, h2⟩ => ⟨x, h1, h2⟩⟩
+theorem ev_conjP : ∀ {n : Nat} (ψ : PiForm n) (δ : Delta0Form) (env : Nat → M),
+    evalPi mem env (conjP δ ψ) ↔ evalDelta0 mem env δ ∧ evalPi mem env ψ
+  | _, .base φ, δ, env => ev_conj mem env δ φ
+  | _, .ofSigma φ, δ, env => ev_conjS φ δ env
+  | _, .all ψ, δ, env => by
+    show (∀ x, evalPi mem (consEnv x env) (conjP (ren Nat.succ δ) ψ)) ↔
+      evalDelta0 mem env δ ∧ ∀ x, evalPi mem (consEnv x env) ψ
+    simp only [ev_conjP ψ, ev_sh]
+    obtain ⟨x0⟩ := hne
+    exact ⟨fun h => ⟨(h x0).1, fun x => (h x).2⟩, fun h x => ⟨h.1, h.2 x⟩⟩
+end
+
+mutual
+theorem ev_implS : ∀ {n : Nat} (φ : SigmaForm n) (δ : Delta0Form) (env : Nat → M),
+    evalSigma mem env (implS δ φ) ↔ (evalDelta0 mem env δ → evalSigma mem env φ)
+  | _, .base φ, δ, env => Iff.rfl
+  | _, .ofPi ψ, δ, env => ev_implP ψ δ env
+  | _, .ex φ, δ, env => by
+    show (∃ x, evalSigma mem (consEnv x env) (implS (ren Nat.succ δ) φ)) ↔
+      (evalDelta0 mem env δ → ∃ x, evalSigma mem (consEnv x env) φ)
+    simp only [ev_implS φ, ev_sh]
+    obtain ⟨x0⟩ := hne
+    constructor
+    · rintro ⟨x, h⟩ h1; exact ⟨x, h h1⟩
+    · intro h
+      by_cases h1 : evalDelta0 mem env δ
+      · obtain ⟨x, hx⟩ := h h1; exact ⟨x, fun _ => hx⟩
+      · exact ⟨x0, fun h2 => absurd h2 h1⟩
+theorem ev_implP : ∀ {n : Nat} (ψ : PiForm n) (δ : Delta0Form) (env : Nat → M),
+    evalPi mem env (implP δ ψ) ↔ (evalDelta0 mem env δ → evalPi mem env ψ)
+  | _, .base φ, δ, env => Iff.rfl
+  | _, .ofSigma φ, δ, env => ev_implS φ δ env
+  | _, .all ψ, δ, env => by
+    show (∀ x, evalPi mem (consEnv x env) (implP (ren Nat.succ δ) ψ)) ↔
+      (evalDelta0 mem env δ → ∀ x, evalPi mem (consEnv x env) ψ)
+    simp only [ev_implP ψ, ev_sh]
+    exact ⟨fun h h1 x => h x h1, fun h x h1 => h h1 x⟩
+end
+
+end
+
+section
+variable {M : Type} (mem : M → M → Prop)
+
+mutual
+theorem ev_negS : ∀ {n : Nat} (φ : SigmaForm n) (env : Nat → M),
+    evalPi mem env (negS φ) ↔ ¬ evalSigma mem env φ
+  | _, .base φ, env => Iff.rfl
+  | _, .ofPi ψ, env => ev_negP ψ env
+  | _, .ex φ, env => by
+    show (∀ x, evalPi mem (consEnv x env) (negS φ)) ↔ ¬ ∃ x, evalSigma mem (consEnv x env) φ
+    simp only [ev_negS φ]
+    exact ⟨fun h ⟨x, hx⟩ => h x hx, fun h x hx => h ⟨x, hx⟩⟩
+theorem ev_negP : ∀ {n : Nat} (ψ : PiForm n) (env : Nat → M),
+    evalSigma mem env (negP ψ) ↔ ¬ evalPi mem env ψ
+  | _, .base φ, env => Iff.rfl
+  | _, .ofSigma φ, env => ev_negS φ env
+  | _, .all ψ, env => by
+    show (∃ x, evalSigma mem (consEnv x env) (negP ψ)) ↔ ¬ ∀ x, evalPi mem (consEnv x env) ψ
+    simp only [ev_negP ψ]
+    exact ⟨fun ⟨x, hx⟩ h => hx (h x), fun h => Classical.byContradiction fun h1 =>
+      h fun x => Classical.byContradiction fun h2 => h1 ⟨x, h2⟩⟩
+end
+
+mutual
+theorem ev_liftS : ∀ {n : Nat} (φ : SigmaForm n) (env : Nat → M),
+    evalSigma mem env (liftS φ) ↔ evalSigma mem env φ
+  | _, .base φ, env => Iff.rfl
+  | _, .ofPi ψ, env => ev_liftP ψ env
+  | _, .ex φ, env => by
+    show (∃ x, evalSigma mem (consEnv x env) (liftS φ)) ↔ ∃ x, evalSigma mem (consEnv x env) φ
+    simp only [ev_liftS φ]
+theorem ev_liftP : ∀ {n : Nat} (ψ : PiForm n) (env : Nat → M),
+    evalPi mem env (liftP ψ) ↔ evalPi mem env ψ
+  | _, .base φ, env => Iff.rfl
+  | _, .ofSigma φ, env => ev_liftS φ env
+  | _, .all ψ, env => by
+    show (∀ x, evalPi mem (consEnv x env) (liftP ψ)) ↔ ∀ x, evalPi mem (consEnv x env) ψ
+    simp only [ev_liftP ψ]
+end
+
+end
+
+end OMA.mo_403024_proof
+
+namespace OMA.mo_403024_proof
+open OMA.S_mo_403024
+open Classical
+
+section
+variable {M : ZFModel}
+
+/-! ### Chains of environment extensions -/
+
+def ChainM (s E k E' : M.Carrier) : Prop :=
+  (∃ q, M.mem q s ∧ ∃ k' r, q = op M k' r ∧ k' = k ∧ ∃ E'' y'', r = op M E'' y'' ∧ E'' = E') ∧
+  ∀ q, M.mem q s → ∀ j r, q = op M j r → ∀ Ej yj, r = op M Ej yj →
+    ((j = M.empty → Ej = E) ∧ (¬ j = M.empty → ∃ j0, M.mem j0 j ∧ j = vSucc M j0 ∧
+      ∃ q0, M.mem q0 s ∧ ∃ j0' r0, q0 = op M j0' r0 ∧ j0' = j0 ∧ ∃ E0 y0, r0 = op M E0 y0 ∧
+        ConsM Ej yj E0))
+
+def fChain (s E k E' : Nat) : Delta0Form :=
+  conj (.bex s (exOp 0 (conj (.eq 1 (k + 3)) (exOp 0 (.eq 1 (E' + 5))))))
+    (ball s (allOp 0 (allOp 0 (conj (.imp (fEmpty 3) (.eq 1 (E + 5)))
+      (.imp (neg (fEmpty 3)) (.bex 3 (conj (fSucc 4 0) (.bex (s + 6) (exOp 0 (conj (.eq 1 3)
+        (exOp 0 (fCons 7 6 1))))))))))))
+
+theorem ev_fChain (env : Nat → M.Carrier) (s E k E' : Nat) :
+    evalDelta0 M.mem env (fChain s E k E') ↔ ChainM (env s) (env E) (env k) (env E') := by
+  simp only [fChain, ev_conj, ev_bex, ev_exOp, ev_eq, ev_ball, ev_allOp, ev_imp, ev_fEmpty, ev_neg,
+    ev_fSucc, ev_fCons, cz, cs]
+  rfl
+
+def ExtM : Nat → (Nat → M.Carrier) → (Nat → M.Carrier) → Prop
+  | 0, e, e' => e' = e
+  | k + 1, e, e' => ∃ x, ExtM k (consEnv x e) e'
+
+theorem ExtM_succ' : ∀ (k : Nat) (e e' : Nat → M.Carrier),
+    ExtM (k + 1) e e' ↔ ∃ e'' y, ExtM k e e'' ∧ e' = consEnv y e''
+  | 0, e, e' => by
+    show (∃ x, e' = consEnv x e) ↔ ∃ e'' y, e'' = e ∧ e' = consEnv y e''
+    exact ⟨fun ⟨x, h⟩ => ⟨e, x, rfl, h⟩, fun ⟨_, y, rfl, h⟩ => ⟨y, h⟩⟩
+  | k + 1, e, e' => by
+    show (∃ x, ExtM (k + 1) (consEnv x e) e') ↔ ∃ e'' y, (∃ x, ExtM k (consEnv x e) e'') ∧ e' = consEnv y e''
+    simp only [ExtM_succ' k]
+    exact ⟨fun ⟨x, e'', y, h1, h2⟩ => ⟨e'', y, ⟨x, h1⟩, h2⟩, fun ⟨e'', y, ⟨x, h1⟩, h2⟩ => ⟨x, e'', y, h1, h2⟩⟩
+
+theorem chain_sound {s E E' : M.Carrier} {e : Nat → M.Carrier} (m : Nat) (h : ChainM s E (natCode M m) E')
+    (hr : Rep E e) : ∃ e', ExtM m e e' ∧ Rep E' e' := by
+  have key : ∀ m Ej yj, M.mem (op M (natCode M m) (op M Ej yj)) s → ∃ e', ExtM m e e' ∧ Rep Ej e' := by
+    intro m
+    induction m with
+    | zero =>
+      intro Ej yj hq
+      have := (h.2 _ hq _ _ rfl Ej yj rfl).1 rfl
+      subst this
+      exact ⟨e, rfl, hr⟩
+    | succ m ih =>
+      intro Ej yj hq
+      obtain ⟨j0, hj0, hjs, q0, hq0, j0', r0, rfl, rfl, E0, y0, rfl, hcons⟩ :=
+        (h.2 _ hq _ _ rfl Ej yj rfl).2 (natCode_ne_empty M m)
+      have := pred_natCode M hj0 hjs
+      subst this
+      obtain ⟨e'', h1, h2⟩ := ih E0 y0 hq0
+      exact ⟨consEnv yj e'', (ExtM_succ' m e _).mpr ⟨e'', yj, h1, rfl⟩, Rep_cons h2 hcons⟩
+  obtain ⟨q, hq, k', r, rfl, rfl, E'', y'', rfl, rfl⟩ := h.1
+  exact key m E'' y'' hq
+
+theorem chain_complete {E : M.Carrier} {e : Nat → M.Carrier} (hr : Rep E e) : ∀ (m : Nat) (e' : Nat → M.Carrier),
+    ExtM m e e' → ∃ s E', ChainM s E (natCode M m) E' ∧ Rep E' e' := by
   intro m
   induction m with
   | zero =>
-    intro em hm
-    have heq : em = e := hT.2 (natCode M 0) em e hm h0
-    subst heq
-    exact ⟨env, ExtendsBy.zero env, hrep⟩
+    intro e' he
+    have : e' = e := he
+    subst this
+    refine ⟨M.pair (op M M.empty (op M E E)) (op M M.empty (op M E E)), E, ⟨⟨_, mem_single.mpr rfl, _, _,
+      rfl, rfl, E, E, rfl, rfl⟩, ?_⟩, hr⟩
+    intro q hq j r hqe Ej yj hr'
+    rw [mem_single.mp hq] at hqe
+    obtain ⟨rfl, rfl⟩ := op_inj M hqe
+    obtain ⟨rfl, rfl⟩ := op_inj M hr'
+    exact ⟨fun _ => rfl, fun h => absurd rfl h⟩
   | succ m ih =>
-    intro em hm
-    rcases hstep (natCode M (m + 1)) em hm with ⟨h0', _⟩ | ⟨j0, e0, x, hjm, hjs, hm0, hsh⟩
-    · exact absurd h0' (natCode_succ_ne_zero M m)
-    · have hj0 := vSucc_inj_of_mem_natCode M hjm hjs
-      rw [hj0] at hm0
-      rcases ih e0 hm0 with ⟨env0, he0, hrep0⟩
-      exact ⟨consEnv x env0, ExtendsBy.succ x he0, represents_of_isShiftEnv M hrep0 hsh⟩
+    intro e' he
+    obtain ⟨e'', y, h1, rfl⟩ := (ExtM_succ' m e e').mp he
+    obtain ⟨s0, E0, hc0, hr0⟩ := ih e'' h1
+    have hp : ∃ fin p, E0 = op M fin p := by
+      obtain ⟨fin, p, h, -⟩ := hr0
+      exact ⟨fin, p, h⟩
+    obtain ⟨E1, hcons⟩ := Cons_exists y hp
+    obtain ⟨qf, hqf, k', rf, rfl, rfl, E'', y'', rfl, rfl⟩ := hc0.1
+    refine ⟨Tadd s0 (op M (natCode M (m + 1)) (op M E1 y)), E1,
+      ⟨⟨_, mem_Tadd.mpr (Or.inr rfl), _, _, rfl, rfl, E1, y, rfl, rfl⟩, ?_⟩, Rep_cons hr0 hcons⟩
+    intro q hq j r hqe Ej yj hr'
+    rcases mem_Tadd.mp hq with hq | rfl
+    · obtain ⟨c1, c2⟩ := hc0.2 q hq j r hqe Ej yj hr'
+      refine ⟨c1, fun hj => ?_⟩
+      obtain ⟨j0, hj0, hjs, q0, hq0, rest⟩ := c2 hj
+      exact ⟨j0, hj0, hjs, q0, mem_Tadd.mpr (Or.inl hq0), rest⟩
+    · obtain ⟨rfl, rfl⟩ := op_inj M hqe
+      obtain ⟨rfl, rfl⟩ := op_inj M hr'
+      refine ⟨fun h => absurd h (natCode_ne_empty M m), fun _ => ⟨natCode M m,
+        (mem_natCode M).mpr ⟨m, Nat.lt_succ_self m, rfl⟩, rfl, _, mem_Tadd.mpr (Or.inl hqf), _, _, rfl, rfl,
+        _, _, rfl, hcons⟩⟩
 
-lemma chain_complete (M : ZFModel) :
-    ∀ (k : Nat) {e : M.Carrier} {env env' : Nat → M.Carrier},
-      Represents M e env → ExtendsBy k env env' →
-      ∃ T eEnd : M.Carrier,
-        IsChain M T (natCode M k) e eEnd ∧ Represents M eEnd env' ∧
-        (∀ j e', M.mem (op M j e') T → ∃ i : Nat, i ≤ k ∧ j = natCode M i) := by
-  intro k
-  induction k with
-  | zero =>
-    intro e env env' hrep he
-    cases he
-    let T := sing M (op M (natCode M 0) e)
-    have hT : IsFunc M T :=
-      ⟨fun a ha => ⟨natCode M 0, e, (mem_sing_iff M a _).mp ha⟩,
-       fun _ v1 v2 h1 h2 => (op_inj M ((mem_sing_iff M _ _).mp h1)).2.trans
-         (op_inj M ((mem_sing_iff M _ _).mp h2)).2.symm⟩
-    refine ⟨T, e, ⟨hT, (mem_sing_iff M _ _).mpr rfl, (mem_sing_iff M _ _).mpr rfl, ?_⟩, hrep, ?_⟩
-    · intro j e' hm
-      exact Or.inl (op_inj M ((mem_sing_iff M _ _).mp hm))
-    · intro j e' hm
-      exact ⟨0, Nat.le_refl 0, (op_inj M ((mem_sing_iff M _ _).mp hm)).1⟩
-  | succ k ih =>
-    intro e env env' hrep he
-    cases he with
-    | succ x hk =>
-      rcases ih hrep hk with ⟨Tk, ek, hck, hrepk, hdomk⟩
-      rcases exists_isShiftEnv M hrepk x with ⟨e1, hsh⟩
-      let T1 := bUnion M Tk (sing M (op M (natCode M (k + 1)) e1))
-      have hT1 : IsFunc M T1 := by
-        refine ⟨fun a ha => ?_, fun j v1 v2 h1 h2 => ?_⟩
-        · rcases (mem_bUnion_iff M a _ _).mp ha with ha1 | ha2
-          · exact hck.1.1 a ha1
-          · exact ⟨natCode M (k + 1), e1, (mem_sing_iff M a _).mp ha2⟩
-        · rcases (mem_bUnion_iff M _ _ _).mp h1 with h1a | h1b <;>
-          rcases (mem_bUnion_iff M _ _ _).mp h2 with h2a | h2b
-          · exact hck.1.2 j v1 v2 h1a h2a
-          · rcases hdomk j v1 h1a with ⟨i, hi, rfl⟩
-            have := natCode_inj M (op_inj M ((mem_sing_iff M _ _).mp h2b)).1
-            omega
-          · rcases hdomk j v2 h2a with ⟨i, hi, rfl⟩
-            have := natCode_inj M (op_inj M ((mem_sing_iff M _ _).mp h1b)).1
-            omega
-          · exact (op_inj M ((mem_sing_iff M _ _).mp h1b)).2.trans
-              (op_inj M ((mem_sing_iff M _ _).mp h2b)).2.symm
-      refine ⟨T1, e1, ⟨hT1, (mem_bUnion_iff M _ _ _).mpr (Or.inl hck.2.1),
-        (mem_bUnion_iff M _ _ _).mpr (Or.inr ((mem_sing_iff M _ _).mpr rfl)), ?_⟩,
-        represents_of_isShiftEnv M hrepk hsh, ?_⟩
-      · intro j e' hm
-        rcases (mem_bUnion_iff M _ _ _).mp hm with h1 | h2
-        · rcases hck.2.2.2 j e' h1 with h0 | ⟨j0, e0, y, hjm, hjs, hm0, hsh0⟩
-          · exact Or.inl h0
-          · exact Or.inr ⟨j0, e0, y, hjm, hjs, (mem_bUnion_iff M _ _ _).mpr (Or.inl hm0), hsh0⟩
-        · rcases op_inj M ((mem_sing_iff M _ _).mp h2) with ⟨hj, he'⟩
-          rw [hj, he']
-          exact Or.inr ⟨natCode M k, ek, x,
-            (mem_vSucc_iff M _ _).mpr (Or.inr rfl), rfl,
-            (mem_bUnion_iff M _ _ _).mpr (Or.inl hck.2.2.1), hsh⟩
-      · intro j e' hm
-        rcases (mem_bUnion_iff M _ _ _).mp hm with h1 | h2
-        · rcases hdomk j e' h1 with ⟨i, hi, rfl⟩
-          exact ⟨i, Nat.le_succ_of_le hi, rfl⟩
-        · exact ⟨k + 1, Nat.le_refl _, (op_inj M ((mem_sing_iff M _ _).mp h2)).1⟩
+end
+end OMA.mo_403024_proof
 
-/-! ## Section 7: Universal Truth Formulas -/
+namespace OMA.mo_403024_proof
+open OMA.S_mo_403024
+open Classical
 
-def dSat0SBody : D0 :=
-  dWithOp 0 (fun c e => dAnd (dIsDelta0Table 1) (dHasEntryNat 1 c e 1))
+section
+variable {M : ZFModel}
 
-def dSat0PBody : D0 :=
-  dForOp 0 (fun c e => dImp (dIsDelta0Table 1) (dNot (dHasEntryNat 1 c e 0)))
+theorem evS_ext : ∀ {n : Nat} (φ : SigmaForm (n + 1)) (e : Nat → M.Carrier),
+    evalSigma M.mem e φ ↔ ∃ e', ExtM (numEx φ) e e' ∧ evalPi M.mem e' (matrixSigma φ)
+  | _, .ofPi ψ, e => by
+    simp only [numEx, matrixSigma, evalSigma, ExtM]
+    show evalPi M.mem e ψ ↔ ∃ e', e' = e ∧ evalPi M.mem e' ψ
+    exact ⟨fun h => ⟨e, rfl, h⟩, fun ⟨_, rfl, h⟩ => h⟩
+  | _, .ex φ, e => by
+    simp only [numEx, matrixSigma, evalSigma, ExtM]
+    show (∃ x, evalSigma M.mem (consEnv x e) φ) ↔
+      ∃ e', (∃ x, ExtM (numEx φ) (consEnv x e) e') ∧ evalPi M.mem e' (matrixSigma φ)
+    simp only [evS_ext φ]
+    exact ⟨fun ⟨x, e', h1, h2⟩ => ⟨e', ⟨x, h1⟩, h2⟩, fun ⟨e', ⟨x, h1⟩, h2⟩ => ⟨x, e', h1, h2⟩⟩
 
-def sat0S : SigmaForm 1 := .ex (.ofPi (.base (dSat0SBody 2)))
-def sat0P : PiForm 1 := .all (.ofSigma (.base (dSat0PBody 2)))
+theorem evP_ext : ∀ {n : Nat} (ψ : PiForm (n + 1)) (e : Nat → M.Carrier),
+    evalPi M.mem e ψ ↔ ∀ e', ExtM (numAll ψ) e e' → evalSigma M.mem e' (matrixPi ψ)
+  | _, .ofSigma φ, e => by
+    simp only [numAll, matrixPi, evalPi, ExtM]
+    show evalSigma M.mem e φ ↔ ∀ e', e' = e → evalSigma M.mem e' φ
+    exact ⟨fun h _ h1 => h1 ▸ h, fun h => h e rfl⟩
+  | _, .all ψ, e => by
+    simp only [numAll, matrixPi, evalPi, ExtM]
+    show (∀ x, evalPi M.mem (consEnv x e) ψ) ↔
+      ∀ e', (∃ x, ExtM (numAll ψ) (consEnv x e) e') → evalSigma M.mem e' (matrixPi ψ)
+    simp only [evP_ext ψ]
+    exact ⟨fun h e' ⟨x, h1⟩ => h x e' h1, fun h x e' h1 => h e' ⟨x, h1⟩⟩
 
-lemma sat0S_spec (M : ZFModel) (φ : Delta0Form) (e : M.Carrier) (env : Nat → M.Carrier)
-    (hrep : Represents M e env) :
-    evalSigma M.mem (fun _ => op M (codeDelta0 M φ) e) sat0S ↔ evalDelta0 M.mem env φ := by
-  have hev : ∀ S : M.Carrier,
-      evalDelta0 M.mem (consEnv S (fun _ => op M (codeDelta0 M φ) e)) (dSat0SBody 2) ↔
-        IsDelta0Table M S ∧ M.mem (op M (op M (codeDelta0 M φ) e) (natCode M 1)) S := by
-    intro S
-    have hst : consEnv S (fun _ => op M (codeDelta0 M φ) e) =
-        stackEnv (fun i => if i = 0 then op M (codeDelta0 M φ) e else S) 2 := by
-      funext k; cases k with | zero => rfl | succ k => simp [consEnv, stackEnv]
-    rw [hst]
-    change dEval M.mem _ 2 dSat0SBody ↔ _
-    rw [dSat0SBody, dEval_withOp M _ (by omega) _ (fun c e' =>
-          IsDelta0Table M S ∧ M.mem (op M (op M c e') (natCode M 1)) S)]
-    · constructor
-      · rintro ⟨c, e', hop, h⟩; have ⟨rfl, rfl⟩ := op_inj M hop; exact h
-      · intro h; exact ⟨codeDelta0 M φ, e, rfl, h⟩
-    · intro vs1 d1 ci ei hd1 hci hei hpre1
-      rw [dEval_and, dEval_isDelta0Table M vs1 (by omega), dEval_hasEntryNat M vs1 1 (by omega) hci hei,
-          hpre1 1 (by omega)]
-      simp
-  simp only [sat0S, evalSigma, evalPi, hev]
+theorem codeS_eq {n : Nat} (φ : SigmaForm (n + 1)) :
+    codeSigma M φ = op M (natCode M (numEx φ)) (codePi M (matrixSigma φ)) := by
+  cases φ <;> rfl
+
+theorem codeP_eq {n : Nat} (ψ : PiForm (n + 1)) :
+    codePi M ψ = op M (natCode M (numAll ψ)) (codeSigma M (matrixPi ψ)) := by
+  cases ψ <;> rfl
+
+/-! ### The satisfaction predicates -/
+
+def D1 (z s E' T : M.Carrier) : Prop :=
+  ∃ x E, z = op M x E ∧ ∃ k c0, x = op M k c0 ∧ ChainM s E k E' ∧ Valid T ∧
+    ∃ q, M.mem q T ∧ ∃ c' r, q = op M c' r ∧ c' = c0 ∧ ∃ A S, r = op M A S ∧ M.mem E' A ∧ M.mem E' S
+
+def P1 (z s E' T : M.Carrier) : Prop :=
+  ∀ x E, z = op M x E → ∀ k c0, x = op M k c0 → ChainM s E k E' → Valid T →
+    ∀ q, M.mem q T → ∀ c' r, q = op M c' r → c' = c0 → ∀ A S, r = op M A S → M.mem E' A → M.mem E' S
+
+def D2 (z s E' w : M.Carrier) : Prop :=
+  ∃ x E, z = op M x E ∧ ∃ k cP, x = op M k cP ∧ ChainM s E k E' ∧ w = op M cP E'
+
+variable (M) in
+def sat : Nat → (M.Carrier → Prop) × (M.Carrier → Prop)
+  | 0 => (fun z => ∃ s E' T, D1 z s E' T, fun z => ∀ s E' T, P1 z s E' T)
+  | n + 1 => (fun z => ∃ s E' w, D2 z s E' w ∧ (sat n).2 w,
+              fun z => ∀ s E' w, D2 z s E' w → (sat n).1 w)
+
+end
+
+def δ1 : Delta0Form :=
+  exOp 3 (exOp 1 (conj (fChain 6 2 1 5) (conj (fValid 4) (.bex 4 (exOp 0 (conj (.eq 1 3)
+    (exOp 0 (conj (.mem 10 1) (.mem 10 0)))))))))
+def δP1 : Delta0Form :=
+  allOp 3 (allOp 1 (.imp (fChain 6 2 1 5) (.imp (fValid 4) (ball 4 (allOp 0 (.imp (.eq 1 3)
+    (allOp 0 (.imp (.mem 10 1) (.mem 10 0)))))))))
+def δ2 : Delta0Form := exOp 3 (exOp 1 (conj (fChain 6 2 1 5) (fOp 4 0 5)))
+
+structure Lv (n : Nat) where
+  s : SigmaForm (n + 1)
+  p : PiForm (n + 1)
+
+def lv : (n : Nat) → Lv n
+  | 0 => ⟨.ex (.ex (.ex (.ofPi (.base δ1)))), .all (.all (.all (.ofSigma (.base δP1))))⟩
+  | n + 1 => ⟨.ex (.ex (.ex (.ofPi (conjP δ2 (renP (fun _ => 0) (lv n).p))))),
+              .all (.all (.all (.ofSigma (implS δ2 (renS (fun _ => 0) (lv n).s)))))⟩
+
+section
+variable {M : ZFModel}
+
+theorem ev_δ1 (env : Nat → M.Carrier) :
+    evalDelta0 M.mem env δ1 ↔ D1 (env 3) (env 2) (env 1) (env 0) := by
+  simp only [δ1, ev_exOp, ev_conj, ev_fChain, ev_fValid, ev_bex, ev_eq, ev_mem, cz, cs]
+  rfl
+
+theorem ev_δP1 (env : Nat → M.Carrier) :
+    evalDelta0 M.mem env δP1 ↔ P1 (env 3) (env 2) (env 1) (env 0) := by
+  simp only [δP1, ev_allOp, ev_imp, ev_fChain, ev_fValid, ev_ball, ev_eq, ev_mem, cz, cs]
+  rfl
+
+theorem ev_δ2 (env : Nat → M.Carrier) :
+    evalDelta0 M.mem env δ2 ↔ D2 (env 3) (env 2) (env 1) (env 0) := by
+  simp only [δ2, ev_exOp, ev_conj, ev_fChain, ev_fOp, cz, cs]
+  rfl
+
+theorem ev_lv : ∀ (n : Nat) (env : Nat → M.Carrier),
+    (evalSigma M.mem env (lv n).s ↔ (sat M n).1 (env 0)) ∧
+    (evalPi M.mem env (lv n).p ↔ (sat M n).2 (env 0))
+  | 0, env => by
+    constructor
+    · show (∃ s E' T, evalDelta0 M.mem (consEnv T (consEnv E' (consEnv s env))) δ1) ↔ _
+      simp only [ev_δ1, cz, cs]
+      rfl
+    · show (∀ s E' T, evalDelta0 M.mem (consEnv T (consEnv E' (consEnv s env))) δP1) ↔ _
+      simp only [ev_δP1, cz, cs]
+      rfl
+  | n + 1, env => by
+    have hne : Nonempty M.Carrier := ⟨M.empty⟩
+    constructor
+    · show (∃ s E' w, evalPi M.mem (consEnv w (consEnv E' (consEnv s env)))
+          (conjP δ2 (renP (fun _ => 0) (lv n).p))) ↔ _
+      simp only [ev_conjP M.mem hne, ev_renP, ev_δ2, (ev_lv n _).2, cz, cs]
+      rfl
+    · show (∀ s E' w, evalSigma M.mem (consEnv w (consEnv E' (consEnv s env)))
+          (implS δ2 (renS (fun _ => 0) (lv n).s))) ↔ _
+      simp only [ev_implS M.mem hne, ev_renS, ev_δ2, (ev_lv n _).1, cz, cs]
+      rfl
+
+theorem corr : ∀ n : Nat,
+    (∀ (φ : SigmaForm (n + 1)) (E : M.Carrier) (e : Nat → M.Carrier), Rep E e →
+      ((sat M n).1 (op M (codeSigma M φ) E) ↔ evalSigma M.mem e φ)) ∧
+    (∀ (ψ : PiForm (n + 1)) (E : M.Carrier) (e : Nat → M.Carrier), Rep E e →
+      ((sat M n).2 (op M (codePi M ψ) E) ↔ evalPi M.mem e ψ))
+  | 0 => by
+    constructor
+    · intro φ E e hr
+      rw [evS_ext, codeS_eq]
+      generalize numEx φ = m
+      generalize matrixSigma φ = ψ0
+      cases ψ0 with
+      | base δ =>
+        show (∃ s E' T, D1 _ s E' T) ↔ ∃ e', ExtM m e e' ∧ evalDelta0 M.mem e' δ
+        constructor
+        · rintro ⟨s, E', T, x, E0, hz, k, c0, rfl, hch, hT, q, hq, c', r, rfl, rfl, A, S, rfl, hA, hS⟩
+          obtain ⟨h1, rfl⟩ := op_inj M hz
+          obtain ⟨rfl, rfl⟩ := op_inj M h1
+          obtain ⟨e', hext, hr'⟩ := chain_sound m hch hr
+          exact ⟨e', hext, (sound δ T hT A S hq E' hA e' hr').mp hS⟩
+        · rintro ⟨e', hext, hev⟩
+          obtain ⟨s, E', hch, hr'⟩ := chain_complete hr m e' hext
+          obtain ⟨T, hT, S, hq⟩ := exists_table δ (M.pair E' E')
+          have hA : M.mem E' (M.pair E' E') := mem_single.mpr rfl
+          exact ⟨s, E', T, _, E, rfl, _, _, rfl, hch, hT, _, hq, _, _, rfl, rfl, _, S, rfl, hA,
+            (sound δ T hT _ S hq E' hA e' hr').mpr hev⟩
+    · intro ψ E e hr
+      rw [evP_ext, codeP_eq]
+      generalize numAll ψ = m
+      generalize matrixPi ψ = φ0
+      cases φ0 with
+      | base δ =>
+        show (∀ s E' T, P1 _ s E' T) ↔ ∀ e', ExtM m e e' → evalDelta0 M.mem e' δ
+        constructor
+        · intro h e' hext
+          obtain ⟨s, E', hch, hr'⟩ := chain_complete hr m e' hext
+          obtain ⟨T, hT, S, hq⟩ := exists_table δ (M.pair E' E')
+          have hA : M.mem E' (M.pair E' E') := mem_single.mpr rfl
+          exact (sound δ T hT _ S hq E' hA e' hr').mp
+            (h s E' T _ E rfl _ _ rfl hch hT _ hq _ _ rfl rfl _ S rfl hA)
+        · intro h s E' T x E0 hz k c0 hx hch hT q hq c' r hqr hc A S hr2 hA
+          subst hqr; subst hc; subst hr2; subst hx
+          obtain ⟨h1, rfl⟩ := op_inj M hz
+          obtain ⟨rfl, rfl⟩ := op_inj M h1
+          obtain ⟨e', hext, hr'⟩ := chain_sound m hch hr
+          exact (sound δ T hT A S hq E' hA e' hr').mpr (h e' hext)
+  | n + 1 => by
+    obtain ⟨ihS, ihP⟩ := corr n
+    constructor
+    · intro φ E e hr
+      rw [evS_ext, codeS_eq]
+      generalize numEx φ = m
+      generalize matrixSigma φ = ψ
+      show (∃ s E' w, D2 _ s E' w ∧ (sat M n).2 w) ↔ _
+      constructor
+      · rintro ⟨s, E', w, ⟨x, E0, hz, k, cP, rfl, hch, rfl⟩, hw⟩
+        obtain ⟨h1, rfl⟩ := op_inj M hz
+        obtain ⟨rfl, rfl⟩ := op_inj M h1
+        obtain ⟨e', hext, hr'⟩ := chain_sound m hch hr
+        exact ⟨e', hext, (ihP ψ E' e' hr').mp hw⟩
+      · rintro ⟨e', hext, hev⟩
+        obtain ⟨s, E', hch, hr'⟩ := chain_complete hr m e' hext
+        exact ⟨s, E', _, ⟨_, E, rfl, _, _, rfl, hch, rfl⟩, (ihP ψ E' e' hr').mpr hev⟩
+    · intro ψ E e hr
+      rw [evP_ext, codeP_eq]
+      generalize numAll ψ = m
+      generalize matrixPi ψ = φ
+      show (∀ s E' w, D2 _ s E' w → (sat M n).1 w) ↔ _
+      constructor
+      · intro h e' hext
+        obtain ⟨s, E', hch, hr'⟩ := chain_complete hr m e' hext
+        exact (ihS φ E' e' hr').mp (h s E' _ ⟨_, E, rfl, _, _, rfl, hch, rfl⟩)
+      · rintro h s E' w ⟨x, E0, hz, k, cS, rfl, hch, rfl⟩
+        obtain ⟨h1, rfl⟩ := op_inj M hz
+        obtain ⟨rfl, rfl⟩ := op_inj M h1
+        obtain ⟨e', hext, hr'⟩ := chain_sound m hch hr
+        exact (ihS φ E' e' hr').mpr (h e' hext)
+
+end
+end OMA.mo_403024_proof
+
+namespace OMA.mo_403024_proof
+open OMA.S_mo_403024
+open Classical
+
+def fPairEnv (E x p : Nat) : Delta0Form :=
+  exOp E (conj (.eq 0 (p + 2)) (.bex 1 (conj (fPair 2 0 0) (exOp 0 (conj (fEmpty 1) (.eq 0 (x + 5)))))))
+
+def rG : Nat → Nat
+  | 0 => 2
+  | 1 => 3
+  | _ + 2 => 1
+def rS : Nat → Nat
+  | 0 => 2
+  | _ + 1 => 0
+def rD : Nat → Nat
+  | 0 => 0
+  | k + 1 => k + 2
+def rU : Nat → Nat
+  | 0 => 0
+  | 1 => 0
+  | k + 2 => k + 1
+
+/-- `y` is `op (codeOf x) (pairEnv x (paramOf x))` for `x = op code param`. -/
+def δd : Delta0Form := exOp 1 (exOp 2 (conj (.eq 1 3) (fPairEnv 0 5 2)))
+/-- The reduction graph with parameter `op c p`. -/
+def δG : Delta0Form := exOp 2 (exOp 2 (conj (.eq 1 3) (fPairEnv 0 5 2)))
+
+def sat0S : SigmaForm 1 :=
+  .ex (.ofPi (.base (exOp 1 (conj (fValid 2) (.bex 2 (exOp 0 (conj (.eq 1 4)
+    (exOp 0 (conj (.mem 5 1) (.mem 5 0))))))))))
+def sat0P : PiForm 1 :=
+  .all (.ofSigma (.base (allOp 1 (.imp (fValid 2) (ball 2 (allOp 0 (.imp (.eq 1 4)
+    (allOp 0 (.imp (.mem 5 1) (.mem 5 0))))))))))
+
+section
+variable {M : ZFModel}
+
+theorem ev_fPairEnv (env : Nat → M.Carrier) (E x p : Nat) :
+    evalDelta0 M.mem env (fPairEnv E x p) ↔ env E = pairEnv M (env x) (env p) := by
+  simp only [fPairEnv, ev_exOp, ev_conj, ev_eq, ev_bex, ev_fPair, ev_fEmpty, cz, cs]
   constructor
-  · rintro ⟨S, hS, hm⟩
-    exact (delta0Table_sound M S hS φ e env (natCode M 1) hrep hm).mp rfl
+  · rintro ⟨f, p', hE, rfl, q, -, rfl, e0, x', rfl, rfl, rfl⟩
+    exact hE
   · intro h
-    rcases delta0Table_complete M φ e env hrep with ⟨S, hS, b, _, hm, hiff⟩
-    have hb1 : b = natCode M 1 := hiff.mpr h
-    subst hb1
-    exact ⟨S, hS, hm⟩
+    exact ⟨_, _, h, rfl, _, mem_single.mpr rfl, rfl, _, _, rfl, rfl, rfl⟩
 
-lemma sat0P_spec (M : ZFModel) (φ : Delta0Form) (e : M.Carrier) (env : Nat → M.Carrier)
-    (hrep : Represents M e env) :
-    evalPi M.mem (fun _ => op M (codeDelta0 M φ) e) sat0P ↔ evalDelta0 M.mem env φ := by
-  have hev : ∀ S : M.Carrier,
-      evalDelta0 M.mem (consEnv S (fun _ => op M (codeDelta0 M φ) e)) (dSat0PBody 2) ↔
-        (IsDelta0Table M S → ¬ M.mem (op M (op M (codeDelta0 M φ) e) (natCode M 0)) S) := by
-    intro S
-    have hst : consEnv S (fun _ => op M (codeDelta0 M φ) e) =
-        stackEnv (fun i => if i = 0 then op M (codeDelta0 M φ) e else S) 2 := by
-      funext k; cases k with | zero => rfl | succ k => simp [consEnv, stackEnv]
-    rw [hst]
-    change dEval M.mem _ 2 dSat0PBody ↔ _
-    rw [dSat0PBody, dEval_forOp M _ (by omega) _ (fun c e' =>
-          IsDelta0Table M S → ¬ M.mem (op M (op M c e') (natCode M 0)) S)]
-    · constructor
-      · intro h; exact h (codeDelta0 M φ) e rfl
-      · intro h c e' hop; have ⟨rfl, rfl⟩ := op_inj M hop; exact h
-    · intro vs1 d1 ci ei hd1 hci hei hpre1
-      rw [dEval_imp, dEval_not, dEval_isDelta0Table M vs1 (by omega),
-          dEval_hasEntryNat M vs1 0 (by omega) hci hei, hpre1 1 (by omega)]
-      simp
-  simp only [sat0P, evalPi, evalSigma, hev]
+theorem Rep_pairEnv (x p : M.Carrier) : Rep (pairEnv M x p) (consEnv x (fun _ => p)) := by
+  refine ⟨_, p, rfl, fun q hq => ⟨0, mem_single.mp hq⟩, fun i => ?_⟩
+  cases i with
+  | zero => exact Or.inl ⟨x, mem_single.mpr rfl⟩
+  | succ i => exact Or.inr rfl
+
+theorem ev_δd (y x : M.Carrier) (env : Nat → M.Carrier) :
+    evalDelta0 M.mem (consEnv y (consEnv x env)) δd ↔
+      ∃ a b, x = op M a b ∧ y = op M a (pairEnv M x b) := by
+  simp only [δd, ev_exOp, ev_conj, ev_eq, ev_fPairEnv, cz, cs]
   constructor
-  · intro h
-    rcases delta0Table_complete M φ e env hrep with ⟨S, hS, b, hb01, hm, hiff⟩
-    rcases hb01 with rfl | rfl
-    · exact absurd hm (h S hS)
-    · exact hiff.mp rfl
-  · intro h S hS hm
-    have h01 := (delta0Table_sound M S hS φ e env (natCode M 0) hrep hm).mpr h
-    exact absurd (natCode_inj M h01) (by decide)
+  · rintro ⟨a, b, hx, a', E, hy, h1, rfl⟩
+    subst h1
+    exact ⟨_, b, hx, hy⟩
+  · rintro ⟨a, b, hx, hy⟩
+    exact ⟨a, b, hx, a, _, hy, rfl, rfl⟩
 
-def dSatS0Body : D0 :=
-  dWithOp 0 (fun kc e => dWithOp kc (fun k c =>
-    dAnd (dIsChain 1 k e 2) (dAnd (dIsDelta0Table 3) (dHasEntryNat 3 c 2 1))))
+theorem ev_δG (y x P : M.Carrier) :
+    evalDelta0 M.mem (consEnv y (consEnv x (fun _ => P))) δG ↔
+      ∃ c p, P = op M c p ∧ y = op M c (pairEnv M x p) := by
+  simp only [δG, ev_exOp, ev_conj, ev_eq, ev_fPairEnv, cz, cs]
+  constructor
+  · rintro ⟨c, p, hP, c', E, hy, h1, rfl⟩
+    subst h1
+    exact ⟨_, p, hP, hy⟩
+  · rintro ⟨c, p, hP, hy⟩
+    exact ⟨c, p, hP, c, _, hy, rfl, rfl⟩
 
-def dSatP0Body : D0 :=
-  dForOp 0 (fun kc e => dForOp kc (fun k c =>
-    dImp (dIsChain 1 k e 2) (dImp (dIsDelta0Table 3) (dNot (dHasEntryNat 3 c 2 0)))))
+theorem satS_def (n : Nat) : IsSigmaDef M (n + 1) (sat M n).1 :=
+  ⟨(lv n).s, M.empty, fun x => ((ev_lv (M := M) n (consEnv x (fun _ => M.empty))).1).symm⟩
 
-def dSatStepBody : D0 :=
-  dWithOp 0 (fun kc e => dWithOp kc (fun k c =>
-    dAnd (dIsChain 1 k e 2) (dIsOp 3 c 2)))
+theorem satP_def (n : Nat) : IsPiDef M (n + 1) (sat M n).2 :=
+  ⟨(lv n).p, M.empty, fun x => ((ev_lv (M := M) n (consEnv x (fun _ => M.empty))).2).symm⟩
 
-def dSatStepBodyFor : D0 :=
-  dForOp 0 (fun kc e => dForOp kc (fun k c =>
-    dImp (dIsChain 1 k e 2) (dIsOp 3 c 2)))
+theorem red_graph (c p : M.Carrier) (x y : M.Carrier) :
+    evalDelta0 M.mem (consEnv y (consEnv x (fun _ => op M c p))) δG ↔ y = op M c (pairEnv M x p) := by
+  rw [ev_δG]
+  constructor
+  · rintro ⟨c', p', hP, rfl⟩
+    obtain ⟨rfl, rfl⟩ := op_inj M hP
+    rfl
+  · intro h; exact ⟨c, p, rfl, h⟩
 
-def satPair : (n : Nat) → SigmaForm (n + 1) × PiForm (n + 1)
-  | 0 =>
-    (.ex (.ex (.ex (.ofPi (.base (dSatS0Body 4))))),
-     .all (.all (.all (.ofSigma (.base (dSatP0Body 4))))))
-  | n + 1 =>
-    let sp := satPair n
-    (.ex (.ex (.ex (.ofPi (piAndD0 (dSatStepBody 4) (renPi (fun _ => 0) sp.2))))),
-     .all (.all (.all (.ofSigma (sigmaImpD0 (dSatStepBody 4) (renSigma (fun _ => 0) sp.1))))))
+theorem satS_red (n : Nat) (A : M.Carrier → Prop) (hA : IsSigmaDef M (n + 1) A) :
+    Delta0ManyOneReduces M A (sat M n).1 := by
+  obtain ⟨φ, p, h⟩ := hA
+  refine ⟨fun x => op M (codeSigma M φ) (pairEnv M x p), δG, op M (codeSigma M φ) p,
+    fun x y => red_graph _ _ x y, fun x => ?_⟩
+  rw [h x, ((corr n).1 φ _ _ (Rep_pairEnv x p))]
 
-def satS (n : Nat) : SigmaForm (n + 1) := (satPair n).1
-def satP (n : Nat) : PiForm (n + 1) := (satPair n).2
+theorem satP_red (n : Nat) (A : M.Carrier → Prop) (hA : IsPiDef M (n + 1) A) :
+    Delta0ManyOneReduces M A (sat M n).2 := by
+  obtain ⟨ψ, p, h⟩ := hA
+  refine ⟨fun x => op M (codePi M ψ) (pairEnv M x p), δG, op M (codePi M ψ) p,
+    fun x y => red_graph _ _ x y, fun x => ?_⟩
+  rw [h x, ((corr n).2 ψ _ _ (Rep_pairEnv x p))]
 
-lemma satS_zero : satS 0 = .ex (.ex (.ex (.ofPi (.base (dSatS0Body 4))))) := rfl
-lemma satP_zero : satP 0 = .all (.all (.all (.ofSigma (.base (dSatP0Body 4))))) := rfl
-lemma satS_succ (n : Nat) :
-    satS (n + 1) = .ex (.ex (.ex (.ofPi (piAndD0 (dSatStepBody 4) (renPi (fun _ => 0) (satP n)))))) := rfl
-lemma satP_succ (n : Nat) :
-    satP (n + 1) = .all (.all (.all (.ofSigma (sigmaImpD0 (dSatStepBody 4) (renSigma (fun _ => 0) (satS n)))))) := rfl
-
-lemma stackEnv4 {M : Type} (z T eEnd w : M) :
-    consEnv w (consEnv eEnd (consEnv T (fun _ => z))) =
-      stackEnv (fun i => if i = 0 then z else if i = 1 then T else if i = 2 then eEnd else w) 4 := by
+theorem envG (b a y x P : M.Carrier) :
+    (fun k => consEnv b (consEnv a (consEnv y (consEnv x (fun _ => P)))) (rG k)) =
+      consEnv y (consEnv x (fun _ => a)) := by
   funext k
-  cases k with
-  | zero => rfl
-  | succ k => cases k with
-    | zero => rfl
-    | succ k => cases k with
-      | zero => rfl
-      | succ k => simp [consEnv, stackEnv]
+  match k with
+  | 0 => rfl
+  | 1 => rfl
+  | k + 2 => rfl
 
-lemma dEval_satS0Body (M : ZFModel) (k c e T eEnd S : M.Carrier) :
-    evalDelta0 M.mem (consEnv S (consEnv eEnd (consEnv T (fun _ => op M (op M k c) e)))) (dSatS0Body 4) ↔
-      IsChain M T k e eEnd ∧ IsDelta0Table M S ∧ M.mem (op M (op M c eEnd) (natCode M 1)) S := by
-  rw [stackEnv4]
-  change dEval M.mem _ 4 dSatS0Body ↔ _
-  rw [dSatS0Body, dEval_withOp M _ (by omega) _ (fun kc e0 =>
-        ∃ k0 c0, kc = op M k0 c0 ∧
-          IsChain M T k0 e0 eEnd ∧ IsDelta0Table M S ∧ M.mem (op M (op M c0 eEnd) (natCode M 1)) S)]
-  · constructor
-    · rintro ⟨_, _, h1, _, _, h2, hr⟩
-      have ⟨rfl, rfl⟩ := op_inj M h1
-      have ⟨rfl, rfl⟩ := op_inj M h2
-      exact hr
-    · intro hr; exact ⟨op M k c, e, rfl, k, c, rfl, hr⟩
-  · intro vs1 d1 kci e0i hd1 hkci he0i hpre1
-    refine dEval_withOp M vs1 hkci _ (fun k0 c0 =>
-      IsChain M T k0 (vs1 e0i) eEnd ∧ IsDelta0Table M S ∧ M.mem (op M (op M c0 eEnd) (natCode M 1)) S) ?_
-    intro vs2 d2 k0i c0i hd2 hk0i hc0i hpre2
-    rw [dEval_and, dEval_and,
-        dEval_isChain M vs2 (by omega) hk0i (by omega) (by omega),
-        dEval_isDelta0Table M vs2 (by omega),
-        dEval_hasEntryNat M vs2 1 (by omega) hc0i (by omega),
-        (hpre2 1 (by omega)).trans (hpre1 1 (by omega)),
-        hpre2 e0i (by omega),
-        (hpre2 2 (by omega)).trans (hpre1 2 (by omega)),
-        (hpre2 3 (by omega)).trans (hpre1 3 (by omega))]
-    simp
+theorem envS (b a y x P : M.Carrier) :
+    (fun k => consEnv b (consEnv a (consEnv y (consEnv x (fun _ => P)))) (rS k)) =
+      consEnv y (fun _ => b) := by
+  funext k; cases k <;> rfl
 
-lemma dEval_satP0Body (M : ZFModel) (k c e T eEnd S : M.Carrier) :
-    evalDelta0 M.mem (consEnv S (consEnv eEnd (consEnv T (fun _ => op M (op M k c) e)))) (dSatP0Body 4) ↔
-      (IsChain M T k e eEnd → IsDelta0Table M S → ¬ M.mem (op M (op M c eEnd) (natCode M 0)) S) := by
-  rw [stackEnv4]
-  change dEval M.mem _ 4 dSatP0Body ↔ _
-  rw [dSatP0Body, dEval_forOp M _ (by omega) _ (fun kc e0 =>
-        ∀ k0 c0, kc = op M k0 c0 →
-          IsChain M T k0 e0 eEnd → IsDelta0Table M S → ¬ M.mem (op M (op M c0 eEnd) (natCode M 0)) S)]
-  · constructor
-    · intro h; exact h (op M k c) e rfl k c rfl
-    · intro h kc e0 h1 k0 c0 h2
-      have ⟨rfl, rfl⟩ := op_inj M h1
-      have ⟨rfl, rfl⟩ := op_inj M h2
-      exact h
-  · intro vs1 d1 kci e0i hd1 hkci he0i hpre1
-    refine dEval_forOp M vs1 hkci _ (fun k0 c0 =>
-      IsChain M T k0 (vs1 e0i) eEnd → IsDelta0Table M S → ¬ M.mem (op M (op M c0 eEnd) (natCode M 0)) S) ?_
-    intro vs2 d2 k0i c0i hd2 hk0i hc0i hpre2
-    rw [dEval_imp, dEval_imp, dEval_not,
-        dEval_isChain M vs2 (by omega) hk0i (by omega) (by omega),
-        dEval_isDelta0Table M vs2 (by omega),
-        dEval_hasEntryNat M vs2 0 (by omega) hc0i (by omega),
-        (hpre2 1 (by omega)).trans (hpre1 1 (by omega)),
-        hpre2 e0i (by omega),
-        (hpre2 2 (by omega)).trans (hpre1 2 (by omega)),
-        (hpre2 3 (by omega)).trans (hpre1 3 (by omega))]
-    simp
+theorem envD (y x q : M.Carrier) :
+    (fun k => consEnv y (consEnv x (fun _ => q)) (rD k)) = consEnv y (fun _ => q) := by
+  funext k; cases k <;> rfl
 
-lemma dEval_satStepBody (M : ZFModel) (k c e T eEnd z' : M.Carrier) :
-    evalDelta0 M.mem (consEnv z' (consEnv eEnd (consEnv T (fun _ => op M (op M k c) e)))) (dSatStepBody 4) ↔
-      IsChain M T k e eEnd ∧ z' = op M c eEnd := by
-  rw [stackEnv4]
-  change dEval M.mem _ 4 dSatStepBody ↔ _
-  rw [dSatStepBody, dEval_withOp M _ (by omega) _ (fun kc e0 =>
-        ∃ k0 c0, kc = op M k0 c0 ∧ IsChain M T k0 e0 eEnd ∧ z' = op M c0 eEnd)]
-  · constructor
-    · rintro ⟨_, _, h1, _, _, h2, hr⟩
-      have ⟨rfl, rfl⟩ := op_inj M h1
-      have ⟨rfl, rfl⟩ := op_inj M h2
-      exact hr
-    · intro hr; exact ⟨op M k c, e, rfl, k, c, rfl, hr⟩
-  · intro vs1 d1 kci e0i hd1 hkci he0i hpre1
-    refine dEval_withOp M vs1 hkci _ (fun k0 c0 =>
-      IsChain M T k0 (vs1 e0i) eEnd ∧ z' = op M c0 eEnd) ?_
-    intro vs2 d2 k0i c0i hd2 hk0i hc0i hpre2
-    rw [dEval_and,
-        dEval_isChain M vs2 (by omega) hk0i (by omega) (by omega),
-        dEval_isOp M vs2 (by omega) hc0i (by omega),
-        (hpre2 1 (by omega)).trans (hpre1 1 (by omega)),
-        hpre2 e0i (by omega),
-        (hpre2 2 (by omega)).trans (hpre1 2 (by omega)),
-        (hpre2 3 (by omega)).trans (hpre1 3 (by omega))]
-    simp
-
-lemma satPair_spec (M : ZFModel) (n : Nat) :
-    (∀ (φ : SigmaForm (n + 1)) (e : M.Carrier) (env : Nat → M.Carrier),
-      Represents M e env →
-      (evalSigma M.mem (fun _ => op M (codeSigma M φ) e) (satS n) ↔ evalSigma M.mem env φ)) ∧
-    (∀ (ψ : PiForm (n + 1)) (e : M.Carrier) (env : Nat → M.Carrier),
-      Represents M e env →
-      (evalPi M.mem (fun _ => op M (codePi M ψ) e) (satP n) ↔ evalPi M.mem env ψ)) := by
-  induction n with
-  | zero =>
-    constructor
-    · intro φ e env hrep
-      rw [evalSigma_prefix M.mem φ env]
-      cases hmat : matrixSigma φ with
-      | base ψ =>
-        rw [satS_zero, codeSigma, hmat, codePi]
-        change (∃ T eEnd S, evalDelta0 M.mem (consEnv S (consEnv eEnd (consEnv T (fun _ => op M (op M (natCode M (numEx φ)) (codeDelta0 M ψ)) e)))) (dSatS0Body 4)) ↔ _
-        simp only [dEval_satS0Body]
-        constructor
-        · rintro ⟨T, eEnd, S, hc, hS, hm⟩
-          rcases chain_sound M hrep hc (numEx φ) eEnd hc.2.2.1 with ⟨env', he, hrep'⟩
-          exact ⟨env', he, (delta0Table_sound M S hS ψ eEnd env' (natCode M 1) hrep' hm).mp rfl⟩
-        · rintro ⟨env', he, hsat⟩
-          rcases chain_complete M (numEx φ) hrep he with ⟨T, eEnd, hc, hrep', _⟩
-          rcases delta0Table_complete M ψ eEnd env' hrep' with ⟨S, hS, b, _, hm, hiff⟩
-          have hb1 : b = natCode M 1 := hiff.mpr hsat
-          subst hb1
-          exact ⟨T, eEnd, S, hc, hS, hm⟩
-    · intro ψ e env hrep
-      rw [evalPi_prefix M.mem ψ env]
-      cases hmat : matrixPi ψ with
-      | base φ =>
-        rw [satP_zero, codePi, hmat, codeSigma]
-        change (∀ T eEnd S, evalDelta0 M.mem (consEnv S (consEnv eEnd (consEnv T (fun _ => op M (op M (natCode M (numAll ψ)) (codeDelta0 M φ)) e)))) (dSatP0Body 4)) ↔ _
-        simp only [dEval_satP0Body]
-        constructor
-        · intro h env' he
-          rcases chain_complete M (numAll ψ) hrep he with ⟨T, eEnd, hc, hrep', _⟩
-          rcases delta0Table_complete M φ eEnd env' hrep' with ⟨S, hS, b, hb01, hm, hiff⟩
-          rcases hb01 with rfl | rfl
-          · exact absurd hm (h T eEnd S hc hS)
-          · exact hiff.mp rfl
-        · intro h T eEnd S hc hS hm
-          rcases chain_sound M hrep hc (numAll ψ) eEnd hc.2.2.1 with ⟨env', he, hrep'⟩
-          have h01 := (delta0Table_sound M S hS φ eEnd env' (natCode M 0) hrep' hm).mpr (h env' he)
-          exact absurd (natCode_inj M h01) (by decide)
-  | succ n ih =>
-    constructor
-    · intro φ e env hrep
-      rw [evalSigma_prefix M.mem φ env, satS_succ, codeSigma]
-      change (∃ T eEnd z', evalPi M.mem (consEnv z' (consEnv eEnd (consEnv T (fun _ => op M (op M (natCode M (numEx φ)) (codePi M (matrixSigma φ))) e))))
-        (piAndD0 (dSatStepBody 4) (renPi (fun _ => 0) (satP n)))) ↔ _
-      simp only [evalPi_piAndD0 M.empty M.mem, dEval_satStepBody, evalPi_ren]
-      constructor
-      · rintro ⟨T, eEnd, z', ⟨hc, rfl⟩, hsat⟩
-        rcases chain_sound M hrep hc (numEx φ) eEnd hc.2.2.1 with ⟨env', he, hrep'⟩
-        have hcomp : consEnv (op M (codePi M (matrixSigma φ)) eEnd) (consEnv eEnd (consEnv T (fun _ => op M (op M (natCode M (numEx φ)) (codePi M (matrixSigma φ))) e))) ∘ (fun _ : Nat => 0) =
-            (fun _ : Nat => op M (codePi M (matrixSigma φ)) eEnd) := rfl
-        rw [hcomp] at hsat
-        exact ⟨env', he, (ih.2 (matrixSigma φ) eEnd env' hrep').mp hsat⟩
-      · rintro ⟨env', he, hsat⟩
-        rcases chain_complete M (numEx φ) hrep he with ⟨T, eEnd, hc, hrep', _⟩
-        refine ⟨T, eEnd, op M (codePi M (matrixSigma φ)) eEnd, ⟨hc, rfl⟩, ?_⟩
-        have hcomp : consEnv (op M (codePi M (matrixSigma φ)) eEnd) (consEnv eEnd (consEnv T (fun _ => op M (op M (natCode M (numEx φ)) (codePi M (matrixSigma φ))) e))) ∘ (fun _ : Nat => 0) =
-            (fun _ : Nat => op M (codePi M (matrixSigma φ)) eEnd) := rfl
-        rw [hcomp]
-        exact (ih.2 (matrixSigma φ) eEnd env' hrep').mpr hsat
-    · intro ψ e env hrep
-      rw [evalPi_prefix M.mem ψ env, satP_succ, codePi]
-      change (∀ T eEnd z', evalSigma M.mem (consEnv z' (consEnv eEnd (consEnv T (fun _ => op M (op M (natCode M (numAll ψ)) (codeSigma M (matrixPi ψ))) e))))
-        (sigmaImpD0 (dSatStepBody 4) (renSigma (fun _ => 0) (satS n)))) ↔ _
-      simp only [evalSigma_sigmaImpD0 M.empty M.mem, dEval_satStepBody, evalSigma_ren]
-      constructor
-      · intro h env' he
-        rcases chain_complete M (numAll ψ) hrep he with ⟨T, eEnd, hc, hrep', _⟩
-        have h1 := h T eEnd (op M (codeSigma M (matrixPi ψ)) eEnd) ⟨hc, rfl⟩
-        have hcomp : consEnv (op M (codeSigma M (matrixPi ψ)) eEnd) (consEnv eEnd (consEnv T (fun _ => op M (op M (natCode M (numAll ψ)) (codeSigma M (matrixPi ψ))) e))) ∘ (fun _ : Nat => 0) =
-            (fun _ : Nat => op M (codeSigma M (matrixPi ψ)) eEnd) := rfl
-        rw [hcomp] at h1
-        exact (ih.1 (matrixPi ψ) eEnd env' hrep').mp h1
-      · intro h T eEnd z' ⟨hc, hz'⟩
-        subst hz'
-        rcases chain_sound M hrep hc (numAll ψ) eEnd hc.2.2.1 with ⟨env', he, hrep'⟩
-        have hcomp : consEnv (op M (codeSigma M (matrixPi ψ)) eEnd) (consEnv eEnd (consEnv T (fun _ => op M (op M (natCode M (numAll ψ)) (codeSigma M (matrixPi ψ))) e))) ∘ (fun _ : Nat => 0) =
-            (fun _ : Nat => op M (codeSigma M (matrixPi ψ)) eEnd) := rfl
-        rw [hcomp]
-        exact (ih.1 (matrixPi ψ) eEnd env' hrep').mpr (h env' he)
-
-lemma satS_spec (M : ZFModel) (n : Nat) (φ : SigmaForm (n + 1)) (e : M.Carrier) (env : Nat → M.Carrier)
-    (hrep : Represents M e env) :
-    evalSigma M.mem (fun _ => op M (codeSigma M φ) e) (satS n) ↔ evalSigma M.mem env φ :=
-  (satPair_spec M n).1 φ e env hrep
-
-lemma satP_spec (M : ZFModel) (n : Nat) (ψ : PiForm (n + 1)) (e : M.Carrier) (env : Nat → M.Carrier)
-    (hrep : Represents M e env) :
-    evalPi M.mem (fun _ => op M (codePi M ψ) e) (satP n) ↔ evalPi M.mem env ψ :=
-  (satPair_spec M n).2 ψ e env hrep
-
-/-! ## Section 8: Completeness, Hierarchy, Obstructions, and Main Theorem -/
-
-lemma delta0_reduces_pair (M : ZFModel) (c p : M.Carrier) (A B : M.Carrier → Prop)
-    (h : ∀ x : M.Carrier, A x ↔ B (op M c (pairEnv M x p))) :
-    Delta0ManyOneReduces M A B := by
-  let f : M.Carrier → M.Carrier := fun x => op M c (pairEnv M x p)
-  let q := op M c p
-  let G : Delta0Form :=
-    dWithOp 0 (fun c0 p0 => dWithOp 2 (fun c1 pe => dAnd (dEq c1 c0) (dIsPairEnv pe 1 p0))) 3
-  refine ⟨f, G, q, ?_, h⟩
-  intro x y
-  have hst : consEnv y (consEnv x (fun _ => q)) =
-      stackEnv (fun i => if i = 0 then q else if i = 1 then x else y) 3 := by
-    funext k; cases k with
-    | zero => rfl
-    | succ k => cases k with
-      | zero => rfl
-      | succ k => simp [consEnv, stackEnv]
-  rw [hst]
-  change dEval M.mem _ 3
-    (dWithOp 0 (fun c0 p0 => dWithOp 2 (fun c1 pe => dAnd (dEq c1 c0) (dIsPairEnv pe 1 p0)))) ↔ _
-  rw [dEval_withOp M _ (by omega) _ (fun c0 p0 => y = op M c0 (pairEnv M x p0))]
-  · constructor
-    · rintro ⟨c0, p0, hq, hy⟩; have ⟨rfl, rfl⟩ := op_inj M hq; exact hy
-    · intro hy; exact ⟨c, p, rfl, hy⟩
-  · intro vs1 d1 c0i p0i hd1 hc0i hp0i hpre1
-    rw [dEval_withOp M vs1 (by omega) _ (fun c1 pe => c1 = vs1 c0i ∧ pe = pairEnv M x (vs1 p0i)),
-        hpre1 2 (by omega)]
-    · constructor
-      · rintro ⟨_, _, hy, rfl, rfl⟩; exact hy
-      · intro hy; exact ⟨vs1 c0i, pairEnv M x (vs1 p0i), hy, rfl, rfl⟩
-    · intro vs2 d2 c1i pei hd2 hc1i hpei hpre2
-      rw [dEval_and, dEval_eq M.mem vs2 hc1i (by omega),
-          dEval_isPairEnv M vs2 hpei (by omega) (by omega),
-          hpre2 c0i (by omega),
-          (hpre2 1 (by omega)).trans (hpre1 1 (by omega)),
-          hpre2 p0i (by omega)]
-      simp
-
-lemma piDef_of_reduces (M : ZFModel) {m : Nat} {A B : M.Carrier → Prop}
-    (hred : Delta0ManyOneReduces M A B) (hB : IsPiDef M (m + 1) B) : IsPiDef M (m + 1) A := by
-  rcases hred with ⟨f, G, q, hG, hAB⟩
-  rcases hB with ⟨ψ, p, hψ⟩
-  let r := op M q p
-  let σG : Nat → Nat := fun k => match k with | 0 => 2 | 1 => 3 | _ => 1
-  let σψ : Nat → Nat := fun k => match k with | 0 => 2 | _ => 0
-  refine ⟨.all (.all (.all (piImpD0 (.imp (.imp (dIsOp 0 3 4 5) (.imp (renDelta0 σG G) .bot)) .bot) (renPi σψ ψ)))), r, ?_⟩
-  intro x
-  rw [hAB x]
-  simp only [evalPi, evalPi_piImpD0 M.empty M.mem, evalPi_ren, evalDelta0]
-  have hst : ∀ y q0 p0 : M.Carrier,
-      consEnv p0 (consEnv q0 (consEnv y (consEnv x (fun _ => r)))) =
-        stackEnv (fun i => if i = 0 then r else if i = 1 then x else if i = 2 then y else if i = 3 then q0 else p0) 5 := by
-    intro y q0 p0; funext k
-    cases k with
-    | zero => rfl
-    | succ k => cases k with
-      | zero => rfl
-      | succ k => cases k with
-        | zero => rfl
-        | succ k => cases k with
-          | zero => rfl
-          | succ k => simp [consEnv, stackEnv]
-  have hG_comp : ∀ y q0 p0 : M.Carrier,
-      consEnv p0 (consEnv q0 (consEnv y (consEnv x (fun _ => r)))) ∘ σG =
-        consEnv y (consEnv x (fun _ => q0)) := by
-    intro y q0 p0; funext k; cases k with | zero => rfl | succ k => cases k <;> rfl
-  have hψ_comp : ∀ y q0 p0 : M.Carrier,
-      consEnv p0 (consEnv q0 (consEnv y (consEnv x (fun _ => r)))) ∘ σψ =
-        consEnv y (fun _ => p0) := by
-    intro y q0 p0; funext k; cases k <;> rfl
+theorem composeS {n : Nat} {U A : M.Carrier → Prop} (hU : IsSigmaDef M (n + 1) U)
+    (hr : Delta0ManyOneReduces M A U) : IsSigmaDef M (n + 1) A := by
+  have hne : Nonempty M.Carrier := ⟨M.empty⟩
+  obtain ⟨σ, q, hσ⟩ := hU
+  obtain ⟨f, G, pf, hG, hA⟩ := hr
+  refine ⟨.ex (.ex (.ex (conjS (conj (fOp 4 1 0) (ren rG G)) (renS rS σ)))), op M pf q, fun x => ?_⟩
+  show A x ↔ ∃ y a b, evalSigma M.mem (consEnv b (consEnv a (consEnv y (consEnv x (fun _ => op M pf q)))))
+    (conjS (conj (fOp 4 1 0) (ren rG G)) (renS rS σ))
+  simp only [ev_conjS M.mem hne, ev_conj, ev_fOp, ev_ren, ev_renS, envG, envS, cz, cs]
   constructor
-  · intro hBfx y q0 p0 hcond
-    have hpair : r = op M q0 p0 := by
-      have h1 : evalDelta0 M.mem (consEnv p0 (consEnv q0 (consEnv y (consEnv x (fun _ => r))))) (dIsOp 0 3 4 5) :=
-        Classical.byContradiction fun hn => hcond fun h' => absurd h' hn
-      rw [hst] at h1
-      exact (dEval_isOp M _ (by omega) (by omega) (by omega)).mp h1
-    have hGy : evalDelta0 M.mem (consEnv y (consEnv x (fun _ => q0))) G := by
-      rw [← hG_comp y q0 p0, ← evalDelta0_ren]
-      exact Classical.byContradiction fun hn => hcond fun _ h' => absurd h' hn
-    have ⟨rfl, rfl⟩ := op_inj M hpair
-    have hyeq : y = f x := (hG x y).mp hGy
-    rw [hψ_comp y q p, hyeq]
-    exact (hψ (f x)).mp hBfx
-  · intro hall
-    have h := hall (f x) q p (fun hnot => hnot
-      (by rw [hst]; exact (dEval_isOp M _ (by omega) (by omega) (by omega)).mpr rfl)
-      (by rw [evalDelta0_ren, hG_comp]; exact (hG x (f x)).mpr rfl))
-    rw [hψ_comp] at h
-    exact (hψ (f x)).mpr h
+  · intro hx
+    exact ⟨f x, pf, q, ⟨rfl, (hG x (f x)).mpr rfl⟩, (hσ (f x)).mp ((hA x).mp hx)⟩
+  · rintro ⟨y, a, b, ⟨hP, hg⟩, h⟩
+    obtain ⟨rfl, rfl⟩ := op_inj M hP
+    have := (hG x y).mp hg
+    subst this
+    exact (hA x).mpr ((hσ _).mpr h)
 
-lemma sigmaDef_of_reduces_succ (M : ZFModel) {n : Nat} {A B : M.Carrier → Prop}
-    (hred : Delta0ManyOneReduces M A B) (hB : IsSigmaDef M (n + 1) B) : IsSigmaDef M (n + 1) A := by
-  rcases hred with ⟨f, G, q, hG, hAB⟩
-  rcases hB with ⟨φ, p, hφ⟩
-  let r := op M q p
-  let σG : Nat → Nat := fun k => match k with | 0 => 2 | 1 => 3 | _ => 1
-  let σφ : Nat → Nat := fun k => match k with | 0 => 2 | _ => 0
-  let dHead : Delta0Form := .imp (.imp (dIsOp 0 3 4 5) (.imp (renDelta0 σG G) .bot)) .bot
-  refine ⟨.ex (.ex (.ex (sigmaAndD0 dHead (renSigma σφ φ)))), r, ?_⟩
-  intro x
-  rw [hAB x]
-  simp only [evalSigma, evalSigma_sigmaAndD0 M.empty M.mem, evalSigma_ren]
-  have hst : ∀ y q0 p0 : M.Carrier,
-      consEnv p0 (consEnv q0 (consEnv y (consEnv x (fun _ => r)))) =
-        stackEnv (fun i => if i = 0 then r else if i = 1 then x else if i = 2 then y else if i = 3 then q0 else p0) 5 := by
-    intro y q0 p0; funext k
-    cases k with
-    | zero => rfl
-    | succ k => cases k with
-      | zero => rfl
-      | succ k => cases k with
-        | zero => rfl
-        | succ k => cases k with
-          | zero => rfl
-          | succ k => simp [consEnv, stackEnv]
-  have hG_comp : ∀ y q0 p0 : M.Carrier,
-      consEnv p0 (consEnv q0 (consEnv y (consEnv x (fun _ => r)))) ∘ σG =
-        consEnv y (consEnv x (fun _ => q0)) := by
-    intro y q0 p0; funext k; cases k with | zero => rfl | succ k => cases k <;> rfl
-  have hφ_comp : ∀ y q0 p0 : M.Carrier,
-      consEnv p0 (consEnv q0 (consEnv y (consEnv x (fun _ => r)))) ∘ σφ =
-        consEnv y (fun _ => p0) := by
-    intro y q0 p0; funext k; cases k <;> rfl
+theorem composeP {n : Nat} {U A : M.Carrier → Prop} (hU : IsPiDef M (n + 1) U)
+    (hr : Delta0ManyOneReduces M A U) : IsPiDef M (n + 1) A := by
+  obtain ⟨ψ, q, hψ⟩ := hU
+  obtain ⟨f, G, pf, hG, hA⟩ := hr
+  refine ⟨.all (.all (.all (implP (conj (fOp 4 1 0) (ren rG G)) (renP rS ψ)))), op M pf q, fun x => ?_⟩
+  show A x ↔ ∀ y a b, evalPi M.mem (consEnv b (consEnv a (consEnv y (consEnv x (fun _ => op M pf q)))))
+    (implP (conj (fOp 4 1 0) (ren rG G)) (renP rS ψ))
+  simp only [ev_implP M.mem ⟨M.empty⟩, ev_conj, ev_fOp, ev_ren, ev_renP, envG, envS, cz, cs]
   constructor
-  · intro hBfx
-    refine ⟨f x, q, p, fun hnot => hnot
-      (by rw [hst]; exact (dEval_isOp M _ (by omega) (by omega) (by omega)).mpr rfl)
-      (by rw [evalDelta0_ren, hG_comp]; exact (hG x (f x)).mpr rfl), ?_⟩
-    rw [hφ_comp]
-    exact (hφ (f x)).mp hBfx
-  · rintro ⟨y, q0, p0, hcond, hsat⟩
-    have hpair : r = op M q0 p0 := by
-      have h1 : evalDelta0 M.mem (consEnv p0 (consEnv q0 (consEnv y (consEnv x (fun _ => r))))) (dIsOp 0 3 4 5) :=
-        Classical.byContradiction fun hn => hcond fun h' => absurd h' hn
-      rw [hst] at h1
-      exact (dEval_isOp M _ (by omega) (by omega) (by omega)).mp h1
-    have hGy : evalDelta0 M.mem (consEnv y (consEnv x (fun _ => q0))) G := by
-      rw [← hG_comp y q0 p0, ← evalDelta0_ren]
-      exact Classical.byContradiction fun hn => hcond fun _ h' => absurd h' hn
-    have ⟨rfl, rfl⟩ := op_inj M hpair
-    have hyeq : y = f x := (hG x y).mp hGy
-    rw [hφ_comp y q p, hyeq] at hsat
-    exact (hφ (f x)).mpr hsat
+  · rintro hx y a b ⟨hP, hg⟩
+    obtain ⟨rfl, rfl⟩ := op_inj M hP
+    have := (hG x y).mp hg
+    subst this
+    exact (hψ _).mp ((hA x).mp hx)
+  · intro h
+    exact (hA x).mpr ((hψ _).mpr (h (f x) pf q ⟨rfl, (hG x (f x)).mpr rfl⟩))
 
-lemma not_isPiDef_satS (M : ZFModel) (n : Nat) :
-    ¬ IsPiDef M (n + 1) (fun z => evalSigma M.mem (fun _ => z) (satS n)) := by
-  rintro ⟨θ, p, hθ⟩
-  let dDiag : D0 :=
-    dWithOp 1 (fun c q => dWithOp 2 (fun c' pe => dAnd (dEq c' c) (dIsPairEnv pe 1 q)))
-  let D : M.Carrier → Prop := fun z =>
-    ∃ w, (∃ c q, z = op M c q ∧ w = op M c (pairEnv M z q)) ∧
-      evalSigma M.mem (consEnv w (fun _ => p)) (negPi θ)
-  have hD_def : IsSigmaDef M (n + 1) D := by
-    refine ⟨.ex (sigmaAndD0 (dDiag 3) (renSigma (fun k => match k with | 0 => 0 | _ => k + 1) (negPi θ))), p, ?_⟩
-    intro z
-    simp only [D, evalSigma, evalSigma_sigmaAndD0 M.empty M.mem, evalSigma_ren]
-    refine exists_congr fun w => and_congr ?_ ?_
-    · have hst : consEnv w (consEnv z (fun _ => p)) =
-          stackEnv (fun i => if i = 0 then p else if i = 1 then z else w) 3 := by
-        funext k; cases k with | zero => rfl | succ k => cases k with | zero => rfl | succ k => simp [consEnv, stackEnv]
-      rw [hst]
-      change _ ↔ dEval M.mem _ 3 (dWithOp 1 (fun c q => dWithOp 2 (fun c' pe => dAnd (dEq c' c) (dIsPairEnv pe 1 q))))
-      rw [dEval_withOp M _ (by omega) _ (fun c q => w = op M c (pairEnv M z q))]
-      · rfl
-      · intro vs1 d1 ci qi hd1 hci hqi hpre1
-        rw [dEval_withOp M vs1 (by omega) _ (fun c' pe => c' = vs1 ci ∧ pe = pairEnv M z (vs1 qi)),
-            hpre1 2 (by omega)]
-        · constructor
-          · rintro ⟨_, _, hw, rfl, rfl⟩; exact hw
-          · intro hw; exact ⟨vs1 ci, pairEnv M z (vs1 qi), hw, rfl, rfl⟩
-        · intro vs2 d2 c'i pei hd2 hc'i hpei hpre2
-          rw [dEval_and, dEval_eq M.mem vs2 hc'i (by omega),
-              dEval_isPairEnv M vs2 hpei (by omega) (by omega),
-              hpre2 ci (by omega), (hpre2 1 (by omega)).trans (hpre1 1 (by omega)), hpre2 qi (by omega)]
-          simp
-    · have hcomp : consEnv w (consEnv z (fun _ => p)) ∘ (fun k => match k with | 0 => 0 | _ => k + 1) =
-          consEnv w (fun _ => p) := by
-        funext k; cases k <;> rfl
-      rw [hcomp]
-  rcases hD_def with ⟨φ, q, hφ⟩
-  let z0 := op M (codeSigma M φ) q
-  have h1 : D z0 ↔ evalSigma M.mem (consEnv z0 (fun _ => q)) φ := hφ z0
-  have h2 : evalSigma M.mem (fun _ => op M (codeSigma M φ) (pairEnv M z0 q)) (satS n) ↔
-      evalSigma M.mem (consEnv z0 (fun _ => q)) φ :=
-    satS_spec M n φ (pairEnv M z0 q) (consEnv z0 (fun _ => q)) (represents_pairEnv M z0 q)
-  have h3 : D z0 ↔ ¬ evalSigma M.mem (fun _ => op M (codeSigma M φ) (pairEnv M z0 q)) (satS n) := by
-    simp only [D, evalSigma_negPi]
+theorem diagS (n : Nat) : ¬ IsPiDef M (n + 1) (sat M n).1 := by
+  have hne : Nonempty M.Carrier := ⟨M.empty⟩
+  rintro ⟨ψ, q, h⟩
+  let θ : SigmaForm (n + 1) := .ex (conjS δd (renS rD (negP ψ)))
+  let x0 := op M (codeSigma M θ) q
+  have h1 := (corr n).1 θ _ _ (Rep_pairEnv x0 q)
+  have h2 : evalSigma M.mem (consEnv x0 (fun _ => q)) θ ↔
+      ∃ y, evalDelta0 M.mem (consEnv y (consEnv x0 (fun _ => q))) δd ∧
+        evalSigma M.mem (fun k => consEnv y (consEnv x0 (fun _ => q)) (rD k)) (negP ψ) := by
+    show (∃ y, evalSigma M.mem (consEnv y (consEnv x0 (fun _ => q))) (conjS δd (renS rD (negP ψ)))) ↔ _
+    simp only [ev_conjS M.mem hne, ev_renS]
+  rw [h2] at h1
+  simp only [ev_δd, envD, ev_negP] at h1
+  have h3 : (∃ y, (∃ a b, x0 = op M a b ∧ y = op M a (pairEnv M x0 b)) ∧
+      ¬ evalPi M.mem (consEnv y (fun _ => q)) ψ) ↔
+      ¬ evalPi M.mem (consEnv (op M (codeSigma M θ) (pairEnv M x0 q)) (fun _ => q)) ψ := by
     constructor
-    · rintro ⟨w, ⟨c, q', hz, hw⟩, hnθ⟩
-      have ⟨rfl, rfl⟩ := op_inj M hz
-      subst hw
-      intro hs
-      exact hnθ ((hθ _).mp hs)
-    · intro hns
-      exact ⟨op M (codeSigma M φ) (pairEnv M z0 q), ⟨codeSigma M φ, q, rfl, rfl⟩,
-             fun hp => hns ((hθ _).mpr hp)⟩
-  by_cases hd : D z0
-  · exact (h3.mp hd) (h2.mpr (h1.mp hd))
-  · exact hd (h3.mpr fun hs => hd (h1.mpr (h2.mp hs)))
+    · rintro ⟨y, ⟨a, b, hx, rfl⟩, hy⟩
+      obtain ⟨rfl, rfl⟩ := op_inj M hx
+      exact hy
+    · intro hy; exact ⟨_, ⟨_, _, rfl, rfl⟩, hy⟩
+  rw [h3, ← h] at h1
+  exact (iff_not_self h1).elim
 
-lemma not_isSigmaDef_satP (M : ZFModel) (n : Nat) :
-    ¬ IsSigmaDef M (n + 1) (fun z => evalPi M.mem (fun _ => z) (satP n)) := by
-  rintro ⟨φ, p, hφ⟩
-  let dDiag : D0 :=
-    dWithOp 1 (fun c q => dWithOp 2 (fun c' pe => dAnd (dEq c' c) (dIsPairEnv pe 1 q)))
-  let D : M.Carrier → Prop := fun z =>
-    ∀ w, (∃ c q, z = op M c q ∧ w = op M c (pairEnv M z q)) →
-      evalPi M.mem (consEnv w (fun _ => p)) (negSigma φ)
-  have hD_def : IsPiDef M (n + 1) D := by
-    refine ⟨.all (piImpD0 (dDiag 3) (renPi (fun k => match k with | 0 => 0 | _ => k + 1) (negSigma φ))), p, ?_⟩
-    intro z
-    simp only [D, evalPi, evalPi_piImpD0 M.empty M.mem, evalPi_ren]
-    refine forall_congr' fun w => imp_congr ?_ ?_
-    · have hst : consEnv w (consEnv z (fun _ => p)) =
-          stackEnv (fun i => if i = 0 then p else if i = 1 then z else w) 3 := by
-        funext k; cases k with | zero => rfl | succ k => cases k with | zero => rfl | succ k => simp [consEnv, stackEnv]
-      rw [hst]
-      change _ ↔ dEval M.mem _ 3 (dWithOp 1 (fun c q => dWithOp 2 (fun c' pe => dAnd (dEq c' c) (dIsPairEnv pe 1 q))))
-      rw [dEval_withOp M _ (by omega) _ (fun c q => w = op M c (pairEnv M z q))]
-      · rfl
-      · intro vs1 d1 ci qi hd1 hci hqi hpre1
-        rw [dEval_withOp M vs1 (by omega) _ (fun c' pe => c' = vs1 ci ∧ pe = pairEnv M z (vs1 qi)),
-            hpre1 2 (by omega)]
-        · constructor
-          · rintro ⟨_, _, hw, rfl, rfl⟩; exact hw
-          · intro hw; exact ⟨vs1 ci, pairEnv M z (vs1 qi), hw, rfl, rfl⟩
-        · intro vs2 d2 c'i pei hd2 hc'i hpei hpre2
-          rw [dEval_and, dEval_eq M.mem vs2 hc'i (by omega),
-              dEval_isPairEnv M vs2 hpei (by omega) (by omega),
-              hpre2 ci (by omega), (hpre2 1 (by omega)).trans (hpre1 1 (by omega)), hpre2 qi (by omega)]
-          simp
-    · have hcomp : consEnv w (consEnv z (fun _ => p)) ∘ (fun k => match k with | 0 => 0 | _ => k + 1) =
-          consEnv w (fun _ => p) := by
-        funext k; cases k <;> rfl
-      rw [hcomp]
-  rcases hD_def with ⟨ψ, q, hψ⟩
-  let z0 := op M (codePi M ψ) q
-  have h1 : D z0 ↔ evalPi M.mem (consEnv z0 (fun _ => q)) ψ := hψ z0
-  have h2 : evalPi M.mem (fun _ => op M (codePi M ψ) (pairEnv M z0 q)) (satP n) ↔
-      evalPi M.mem (consEnv z0 (fun _ => q)) ψ :=
-    satP_spec M n ψ (pairEnv M z0 q) (consEnv z0 (fun _ => q)) (represents_pairEnv M z0 q)
-  have h3 : D z0 ↔ ¬ evalPi M.mem (fun _ => op M (codePi M ψ) (pairEnv M z0 q)) (satP n) := by
-    simp only [D, evalPi_negSigma]
+theorem diagP (n : Nat) : ¬ IsSigmaDef M (n + 1) (sat M n).2 := by
+  rintro ⟨σ, q, h⟩
+  let θ : PiForm (n + 1) := .all (implP δd (renP rD (negS σ)))
+  let x0 := op M (codePi M θ) q
+  have h1 := (corr n).2 θ _ _ (Rep_pairEnv x0 q)
+  have h2 : evalPi M.mem (consEnv x0 (fun _ => q)) θ ↔
+      ∀ y, evalDelta0 M.mem (consEnv y (consEnv x0 (fun _ => q))) δd →
+        evalPi M.mem (fun k => consEnv y (consEnv x0 (fun _ => q)) (rD k)) (negS σ) := by
+    show (∀ y, evalPi M.mem (consEnv y (consEnv x0 (fun _ => q))) (implP δd (renP rD (negS σ)))) ↔ _
+    simp only [ev_implP M.mem ⟨M.empty⟩, ev_renP]
+  rw [h2] at h1
+  simp only [ev_δd, envD, ev_negS] at h1
+  have h3 : (∀ y, (∃ a b, x0 = op M a b ∧ y = op M a (pairEnv M x0 b)) →
+      ¬ evalSigma M.mem (consEnv y (fun _ => q)) σ) ↔
+      ¬ evalSigma M.mem (consEnv (op M (codePi M θ) (pairEnv M x0 q)) (fun _ => q)) σ := by
     constructor
-    · intro hd hp
-      exact hd (op M (codePi M ψ) (pairEnv M z0 q)) ⟨codePi M ψ, q, rfl, rfl⟩ ((hφ _).mp hp)
-    · intro hnp w ⟨c, q', hz, hw⟩ hs
-      have ⟨rfl, rfl⟩ := op_inj M hz
-      subst hw
-      exact hnp ((hφ _).mpr hs)
-  by_cases hd : D z0
-  · exact (h3.mp hd) (h2.mpr (h1.mp hd))
-  · exact hd (h3.mpr fun hs => hd (h1.mpr (h2.mp hs)))
+    · intro hy; exact hy _ ⟨_, _, rfl, rfl⟩
+    · rintro hy y ⟨a, b, hx, rfl⟩
+      obtain ⟨rfl, rfl⟩ := op_inj M hx
+      exact hy
+  rw [h3, ← h] at h1
+  exact (iff_not_self h1).elim
 
-lemma satS_complete (M : ZFModel) (n : Nat) :
-    IsSigmaComplete M (n + 1) (fun z => evalSigma M.mem (fun _ => z) (satS n)) := by
-  refine ⟨⟨renSigma (fun _ => 0) (satS n), M.empty, fun z => ?_⟩, fun A hA => ?_⟩
-  · rw [evalSigma_ren]; rfl
-  · rcases hA with ⟨φ, p, hφ⟩
-    exact delta0_reduces_pair M (codeSigma M φ) p A _ fun x =>
-      (hφ x).trans (satS_spec M n φ (pairEnv M x p) (consEnv x (fun _ => p))
-        (represents_pairEnv M x p)).symm
+theorem part2S (φ : Delta0Form) (x p : M.Carrier) :
+    evalSigma M.mem (fun _ => op M (codeDelta0 M φ) (pairEnv M x p)) sat0S ↔
+      evalDelta0 M.mem (consEnv x (fun _ => p)) φ := by
+  rw [← d0S φ (Rep_pairEnv x p)]
+  show (∃ T, evalDelta0 M.mem (consEnv T (fun _ => op M (codeDelta0 M φ) (pairEnv M x p))) _) ↔ _
+  simp only [ev_exOp, ev_conj, ev_fValid, ev_bex, ev_eq, ev_mem, cz, cs]
+  constructor
+  · rintro ⟨T, c, E, hz, hT, q, hq, c', r, rfl, rfl, A, S, rfl, hA, hS⟩
+    obtain ⟨rfl, rfl⟩ := op_inj M hz
+    exact ⟨T, hT, A, S, hq, hA, hS⟩
+  · rintro ⟨T, hT, A, S, hq, hA, hS⟩
+    exact ⟨T, _, _, rfl, hT, _, hq, _, _, rfl, rfl, A, S, rfl, hA, hS⟩
 
-lemma satP_complete (M : ZFModel) (n : Nat) :
-    IsPiComplete M (n + 1) (fun z => evalPi M.mem (fun _ => z) (satP n)) := by
-  refine ⟨⟨renPi (fun _ => 0) (satP n), M.empty, fun z => ?_⟩, fun A hA => ?_⟩
-  · rw [evalPi_ren]; rfl
-  · rcases hA with ⟨ψ, p, hψ⟩
-    exact delta0_reduces_pair M (codePi M ψ) p A _ fun x =>
-      (hψ x).trans (satP_spec M n ψ (pairEnv M x p) (consEnv x (fun _ => p))
-        (represents_pairEnv M x p)).symm
+theorem part2P (φ : Delta0Form) (x p : M.Carrier) :
+    evalPi M.mem (fun _ => op M (codeDelta0 M φ) (pairEnv M x p)) sat0P ↔
+      evalDelta0 M.mem (consEnv x (fun _ => p)) φ := by
+  rw [← d0P φ (Rep_pairEnv x p)]
+  show (∀ T, evalDelta0 M.mem (consEnv T (fun _ => op M (codeDelta0 M φ) (pairEnv M x p))) _) ↔ _
+  simp only [ev_allOp, ev_imp, ev_fValid, ev_ball, ev_eq, ev_mem, cz, cs]
+  constructor
+  · intro h T hT A S hq hA
+    exact h T _ _ rfl hT _ hq _ _ rfl rfl A S rfl hA
+  · intro h T c E hz hT q hq c' r hqr hc A S hr hA
+    subst hqr; subst hc; subst hr
+    obtain ⟨rfl, rfl⟩ := op_inj M hz
+    exact h T hT A S hq hA
 
-mutual
-  def liftSigma : ∀ {n : Nat}, SigmaForm n → SigmaForm (n + 1)
-    | 0, .base φ => .ofPi (.base φ)
-    | _ + 1, .ofPi ψ => .ofPi (liftPi ψ)
-    | _ + 1, .ex φ => .ex (liftSigma φ)
+theorem no_univ (U : M.Carrier → M.Carrier → Prop) : ¬ IsDelta0Universal M U := by
+  rintro ⟨⟨φ, p, hφ⟩, hall⟩
+  have hD : IsDelta0Def M (fun x => ¬ U x x) := by
+    refine ⟨neg (ren rU φ), p, fun x => ?_⟩
+    show ¬ U x x ↔ _
+    rw [ev_neg, ev_ren, hφ]
+    have : (fun k => consEnv x (fun _ => p) (rU k)) = consEnv x (consEnv x (fun _ => p)) := by
+      funext k
+      match k with
+      | 0 => rfl
+      | 1 => rfl
+      | k + 2 => rfl
+    rw [this]
+  obtain ⟨c, hc⟩ := hall _ hD
+  exact (iff_not_self (hc c).symm).elim
 
-  def liftPi : ∀ {n : Nat}, PiForm n → PiForm (n + 1)
-    | 0, .base φ => .ofSigma (.base φ)
-    | _ + 1, .ofSigma φ => .ofSigma (liftSigma φ)
-    | _ + 1, .all ψ => .all (liftPi ψ)
 end
+end OMA.mo_403024_proof
 
-mutual
-  lemma evalSigma_liftSigma {M : Type} (mem : M → M → Prop) :
-      ∀ {n : Nat} (env : Nat → M) (φ : SigmaForm n),
-        evalSigma mem env (liftSigma φ) ↔ evalSigma mem env φ
-    | 0, _, .base _ => Iff.rfl
-    | _ + 1, env, .ofPi ψ => evalPi_liftPi mem env ψ
-    | _ + 1, env, .ex φ => exists_congr fun x => evalSigma_liftSigma mem (consEnv x env) φ
+namespace OMA.mo_403024_proof
+open OMA.S_mo_403024
+open Classical
 
-  lemma evalPi_liftPi {M : Type} (mem : M → M → Prop) :
-      ∀ {n : Nat} (env : Nat → M) (ψ : PiForm n),
-        evalPi mem env (liftPi ψ) ↔ evalPi mem env ψ
-    | 0, _, .base _ => Iff.rfl
-    | _ + 1, env, .ofSigma φ => evalSigma_liftSigma mem env φ
-    | _ + 1, env, .all ψ => forall_congr' fun x => evalPi_liftPi mem (consEnv x env) ψ
-end
+theorem U_eq (M : ZFModel) (n : Nat) :
+    (fun z => evalSigma M.mem (fun _ => z) (lv n).s) = (sat M n).1 :=
+  funext fun z => propext (ev_lv n (fun _ => z)).1
 
-lemma isSigmaDef_mono (M : ZFModel) {n : Nat} {A : M.Carrier → Prop}
-    (h : IsSigmaDef M n A) : IsSigmaDef M (n + 1) A := by
-  rcases h with ⟨φ, p, hφ⟩
-  exact ⟨liftSigma φ, p, fun x => (hφ x).trans (evalSigma_liftSigma M.mem _ φ).symm⟩
+theorem UP_eq (M : ZFModel) (n : Nat) :
+    (fun z => evalPi M.mem (fun _ => z) (lv n).p) = (sat M n).2 :=
+  funext fun z => propext (ev_lv n (fun _ => z)).2
 
-lemma isPiDef_to_sigma_succ (M : ZFModel) {n : Nat} {A : M.Carrier → Prop}
-    (h : IsPiDef M n A) : IsSigmaDef M (n + 1) A := by
-  rcases h with ⟨ψ, p, hψ⟩
-  exact ⟨.ofPi ψ, p, hψ⟩
+theorem solve : type_of% @OMA.S_mo_403024.main := by
+  refine ⟨fun n => ⟨(lv n).s, (lv n).p, fun M => ?_⟩, ⟨sat0S, sat0P, fun M φ x p =>
+    ⟨part2S φ x p, part2P φ x p⟩⟩, fun M n => ?_, fun M U => no_univ U, fun M U hU m => ?_⟩
+  · show (∀ (φ : SigmaForm (n + 1)) (x p : M.Carrier),
+        (fun z => evalSigma M.mem (fun _ => z) (lv n).s) (op M (codeSigma M φ) (pairEnv M x p)) ↔
+          evalSigma M.mem (consEnv x (fun _ => p)) φ) ∧
+      IsSigmaComplete M (n + 1) (fun z => evalSigma M.mem (fun _ => z) (lv n).s) ∧
+      (∀ (ψ : PiForm (n + 1)) (x p : M.Carrier),
+        (fun z => evalPi M.mem (fun _ => z) (lv n).p) (op M (codePi M ψ) (pairEnv M x p)) ↔
+          evalPi M.mem (consEnv x (fun _ => p)) ψ) ∧
+      IsPiComplete M (n + 1) (fun z => evalPi M.mem (fun _ => z) (lv n).p)
+    rw [U_eq, UP_eq]
+    exact ⟨fun φ x p => (corr n).1 φ _ _ (Rep_pairEnv x p), ⟨satS_def n, satS_red n⟩,
+      fun ψ x p => (corr n).2 ψ _ _ (Rep_pairEnv x p), ⟨satP_def n, satP_red n⟩⟩
+  · refine ⟨fun U hU hP => diagS n (composeP hP (hU.2 _ (satS_def n))),
+      fun U hU hS => diagP n (composeS hS (hU.2 _ (satP_def n))),
+      fun A ⟨φ, p, h⟩ => ⟨liftS φ, p, fun x => (h x).trans (ev_liftS M.mem φ _).symm⟩,
+      fun A ⟨ψ, p, h⟩ => ⟨.ofPi ψ, p, fun x => (h x).trans (by simp only [evalSigma])⟩,
+      ⟨(sat M n).1, satS_def n, diagS n⟩⟩
+  · constructor
+    · rintro ⟨σ, p, h⟩
+      have hU1 : IsSigmaDef M (m + 1) U := ⟨liftS σ, p, fun x => (h x).trans (ev_liftS M.mem σ _).symm⟩
+      have h2 : IsSigmaDef M (m + 1) (sat M (m + 1)).1 := composeS hU1 (hU (m + 1) _ (satS_def (m + 1)))
+      obtain ⟨θ, q, hθ⟩ := h2
+      exact diagS (m + 1) ⟨.ofSigma θ, q, fun x => (hθ x).trans (by simp only [evalPi])⟩
+    · rintro ⟨ψ, p, h⟩
+      have hU1 : IsPiDef M (m + 1) U := ⟨liftP ψ, p, fun x => (h x).trans (ev_liftP M.mem ψ _).symm⟩
+      have h2 : IsPiDef M (m + 1) (sat M (m + 1)).1 := composeP hU1 (hU (m + 1) _ (satS_def (m + 1)))
+      obtain ⟨θ, q, hθ⟩ := h2
+      exact diagS (m + 1) ⟨liftP θ, q, fun x => (hθ x).trans (ev_liftP M.mem θ _).symm⟩
 
-lemma isSigmaDef_to_pi_succ (M : ZFModel) {n : Nat} {A : M.Carrier → Prop}
-    (h : IsSigmaDef M n A) : IsPiDef M (n + 1) A := by
-  rcases h with ⟨φ, p, hφ⟩
-  exact ⟨.ofSigma φ, p, hφ⟩
+end OMA.mo_403024_proof
 
-lemma isPiDef_mono (M : ZFModel) {n : Nat} {A : M.Carrier → Prop}
-    (h : IsPiDef M n A) : IsPiDef M (n + 1) A := by
-  rcases h with ⟨ψ, p, hψ⟩
-  exact ⟨liftPi ψ, p, fun x => (hψ x).trans (evalPi_liftPi M.mem _ ψ).symm⟩
-
-end OMA.P_mo_403024
-
-theorem OMA.solution : type_of% @OMA.S_mo_403024.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · -- (1) Uniform model-independent Σ_{n+1}- and Π_{n+1}-complete truth predicates
-    intro n
-    refine ⟨OMA.P_mo_403024.satS n, OMA.P_mo_403024.satP n, fun M => ?_⟩
-    refine ⟨fun φ x p => OMA.P_mo_403024.satS_spec M n φ (pairEnv M x p) (consEnv x (fun _ => p))
-              (OMA.P_mo_403024.represents_pairEnv M x p),
-            OMA.P_mo_403024.satS_complete M n,
-            fun ψ x p => OMA.P_mo_403024.satP_spec M n ψ (pairEnv M x p) (consEnv x (fun _ => p))
-              (OMA.P_mo_403024.represents_pairEnv M x p),
-            OMA.P_mo_403024.satP_complete M n⟩
-  · -- (2) Δ₀-truth is uniformly Δ₁
-    exact ⟨OMA.P_mo_403024.sat0S, OMA.P_mo_403024.sat0P, fun M φ x p =>
-      ⟨OMA.P_mo_403024.sat0S_spec M φ (pairEnv M x p) (consEnv x (fun _ => p))
-          (OMA.P_mo_403024.represents_pairEnv M x p),
-       OMA.P_mo_403024.sat0P_spec M φ (pairEnv M x p) (consEnv x (fun _ => p))
-          (OMA.P_mo_403024.represents_pairEnv M x p)⟩⟩
-  · -- (3) Strict Lévy hierarchy and non-collapse
-    intro M n
-    refine ⟨?_, ?_, fun _ => OMA.P_mo_403024.isSigmaDef_mono M, fun _ => OMA.P_mo_403024.isPiDef_to_sigma_succ M, ?_⟩
-    · intro U hUc hUp
-      have hsat_pi : IsPiDef M (n + 1) (fun z => evalSigma M.mem (fun _ => z) (OMA.P_mo_403024.satS n)) :=
-        OMA.P_mo_403024.piDef_of_reduces M (hUc.2 _ (OMA.P_mo_403024.satS_complete M n).1) hUp
-      exact OMA.P_mo_403024.not_isPiDef_satS M n hsat_pi
-    · intro U hUc hUs
-      have hsat_si : IsSigmaDef M (n + 1) (fun z => evalPi M.mem (fun _ => z) (OMA.P_mo_403024.satP n)) :=
-        OMA.P_mo_403024.sigmaDef_of_reduces_succ M (hUc.2 _ (OMA.P_mo_403024.satP_complete M n).1) hUs
-      exact OMA.P_mo_403024.not_isSigmaDef_satP M n hsat_si
-    · exact ⟨fun z => evalSigma M.mem (fun _ => z) (OMA.P_mo_403024.satS n),
-             (OMA.P_mo_403024.satS_complete M n).1,
-             OMA.P_mo_403024.not_isPiDef_satS M n⟩
-  · -- (4) No Δ₀-universal class at level 0
-    intro M U ⟨⟨φ, p, hφ⟩, huniv⟩
-    let A : M.Carrier → Prop := fun x => ¬ U x x
-    have hA : IsDelta0Def M A := by
-      refine ⟨.imp (OMA.P_mo_403024.renDelta0 (fun k => match k with | 0 => 0 | 1 => 0 | _ => 1) φ) .bot, p, fun x => ?_⟩
-      simp only [A, evalDelta0, OMA.P_mo_403024.evalDelta0_ren, hφ]
-      have hc : consEnv x (fun _ => p) ∘ (fun k => match k with | 0 => 0 | 1 => 0 | _ => 1) =
-          consEnv x (consEnv x (fun _ => p)) := by
-        funext k; cases k with | zero => rfl | succ k => cases k <;> rfl
-      rw [hc]
-    rcases huniv A hA with ⟨c, hc⟩
-    have hcc : ¬ U c c ↔ U c c := hc c
-    by_cases h : U c c
-    · exact (hcc.mpr h) h
-    · exact h (hcc.mp h)
-  · -- (5) Tarski–Lévy / non-standard ω obstruction
-    intro M U hhard m
-    constructor
-    · intro hms
-      have hmp : IsPiDef M (m + 1) U := OMA.P_mo_403024.isSigmaDef_to_pi_succ M hms
-      have hred := hhard m _ (OMA.P_mo_403024.satS_complete M m).1
-      exact OMA.P_mo_403024.not_isPiDef_satS M m (OMA.P_mo_403024.piDef_of_reduces M hred hmp)
-    · intro hmp
-      have hmp1 : IsPiDef M (m + 1) U := OMA.P_mo_403024.isPiDef_mono M hmp
-      have hred := hhard m _ (OMA.P_mo_403024.satS_complete M m).1
-      exact OMA.P_mo_403024.not_isPiDef_satS M m (OMA.P_mo_403024.piDef_of_reduces M hred hmp1)
-
+theorem OMA.solution : type_of% @OMA.S_mo_403024.main := OMA.mo_403024_proof.solve
