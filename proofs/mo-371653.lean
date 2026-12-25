@@ -1,984 +1,939 @@
 import OMAStatements.S_mo_371653
 
-namespace OMA.S_mo_371653
-
+open OMA.S_mo_371653
 open scoped Classical
 
-/-! ### 1. Basic properties of `GAction`, `transfer`, and `FixedCosets` -/
+/-! ### Part 1: `K`-fixed cosets and normalizer characterization -/
 
-private theorem smul_zero_of_action {G M : Type} [Group G] [AddCommGroup M]
+private lemma smul_coset_eq_iff {G : Type} [Group G] (H : Subgroup G) (g k : G) :
+    k • (g : G ⧸ H) = (g : G ⧸ H) ↔ g⁻¹ * k⁻¹ * g ∈ H := by
+  change ((k * g : G) : G ⧸ H) = (g : G ⧸ H) ↔ _
+  rw [QuotientGroup.eq]
+  have heq : (k * g)⁻¹ * g = g⁻¹ * k⁻¹ * g := by group
+  rw [heq]
+
+private lemma fixed_coset_iff {G : Type} [Group G] (H K : Subgroup G) (g : G) :
+    (∀ k : K, k.val • (g : G ⧸ H) = (g : G ⧸ H)) ↔ ∀ k : K, g⁻¹ * k.val * g ∈ H := by
+  constructor
+  · intro h k
+    have h1 := (smul_coset_eq_iff H g k⁻¹.val).mp (h k⁻¹)
+    simpa [mul_assoc] using h1
+  · intro h k
+    rw [smul_coset_eq_iff]
+    exact h k⁻¹
+
+private lemma fixed_coset_self_iff_normalizer {G : Type} [Group G] [Fintype G]
+    (H : Subgroup G) (g : G) :
+    (∀ h : H, h.val • (g : G ⧸ H) = (g : G ⧸ H)) ↔ g ∈ Subgroup.normalizer (H : Set G) := by
+  rw [fixed_coset_iff]
+  constructor
+  · intro h
+    -- The map x ↦ g⁻¹ * x * g is an injective map H → H, hence surjective since H is finite!
+    let : Fintype H := Fintype.ofFinite H
+    let φ : H → H := fun x => ⟨g⁻¹ * x.val * g, h x⟩
+    have hφ_inj : Function.Injective φ := by
+      intro x y hxy
+      have h1 : g⁻¹ * x.val * g = g⁻¹ * y.val * g := congrArg Subtype.val hxy
+      exact Subtype.ext (by
+        have h2 := congrArg (fun z => g * z * g⁻¹) h1
+        simpa [mul_assoc] using h2)
+    have hφ_surj : Function.Surjective φ := Finite.injective_iff_surjective.mp hφ_inj
+    intro x
+    change x ∈ H ↔ g * x * g⁻¹ ∈ H
+    constructor
+    · intro hx
+      rcases hφ_surj ⟨x, hx⟩ with ⟨y, hy⟩
+      have h1 : g⁻¹ * y.val * g = x := congrArg Subtype.val hy
+      have h2 : g * x * g⁻¹ = y.val := by rw [← h1]; group
+      rw [h2]
+      exact y.2
+    · intro hgx
+      have h1 := h ⟨g * x * g⁻¹, hgx⟩
+      have h2 : g⁻¹ * (g * x * g⁻¹) * g = x := by group
+      rwa [h2] at h1
+  · intro hnorm x
+    have h1 := (hnorm (g⁻¹ * x.val * g)).mpr
+    have h2 : g * (g⁻¹ * x.val * g) * g⁻¹ = x.val := by group
+    exact h1 (by rw [h2]; exact x.2)
+
+/-! ### Part 2: Exact geometric fixed-points splitting formula -/
+
+private lemma gAction_smul_zero {G M : Type} [Group G] [AddCommGroup M]
     (act : GAction G M) (g : G) : act.smul g 0 = 0 := by
   have h := act.smul_add g 0 0
   rw [add_zero] at h
   exact add_left_cancel (h.symm.trans (add_zero _).symm)
 
-private theorem smul_sum_of_action {G M ι : Type} [Group G] [AddCommGroup M]
-    (act : GAction G M) (g : G) (s : Finset ι) (f : ι → M) :
-    act.smul g (∑ i ∈ s, f i) = ∑ i ∈ s, act.smul g (f i) := by
-  induction s using Finset.cons_induction with
-  | empty => simp [smul_zero_of_action]
-  | cons a s ha ih =>
-    rw [Finset.sum_cons, Finset.sum_cons, act.smul_add, ih]
+private lemma gAction_smul_neg {G M : Type} [Group G] [AddCommGroup M]
+    (act : GAction G M) (g : G) (m : M) : act.smul g (-m) = -act.smul g m := by
+  have h := act.smul_add g m (-m)
+  rw [add_neg_cancel, gAction_smul_zero] at h
+  exact eq_neg_of_add_eq_zero_right h.symm
 
-private theorem fixed_coset_iff {G : Type} [Group G] (H K : Subgroup G) (g : G) :
-    (∀ k : K, k.val • (g : G ⧸ H) = (g : G ⧸ H)) ↔ ∀ k : K, g⁻¹ * k.val * g ∈ H := by
-  constructor
-  · intro h k
-    have hk := h k
-    change ((k.val * g : G) : G ⧸ H) = (g : G ⧸ H) at hk
-    have hmem : (k.val * g)⁻¹ * g ∈ H := QuotientGroup.eq.mp hk
-    have hinv : ((k.val * g)⁻¹ * g)⁻¹ ∈ H := H.inv_mem hmem
-    have heq : ((k.val * g)⁻¹ * g)⁻¹ = g⁻¹ * k.val * g := by group
-    exact heq ▸ hinv
-  · intro h k
-    change ((k.val * g : G) : G ⧸ H) = (g : G ⧸ H)
-    apply QuotientGroup.eq.mpr
-    have hinv : (g⁻¹ * k.val * g)⁻¹ ∈ H := H.inv_mem (h k)
-    have heq : (g⁻¹ * k.val * g)⁻¹ = (k.val * g)⁻¹ * g := by group
-    exact heq ▸ hinv
+private lemma gAction_smul_sub {G M : Type} [Group G] [AddCommGroup M]
+    (act : GAction G M) (g : G) (m₁ m₂ : M) : act.smul g (m₁ - m₂) = act.smul g m₁ - act.smul g m₂ := by
+  rw [sub_eq_add_neg, act.smul_add, gAction_smul_neg, ← sub_eq_add_neg]
 
-private theorem fixed_coset_normalizer_iff {G : Type} [Group G] [Fintype G]
-    (H : Subgroup G) (g : G) :
-    (∀ h : H, h.val • (g : G ⧸ H) = (g : G ⧸ H)) ↔ g ∈ Subgroup.normalizer (H : Set G) := by
-  rw [fixed_coset_iff]
-  constructor
-  · intro hsub
-    have hconj_mem : ∀ x : G, x ∈ H → g⁻¹ * x * g ∈ H := fun x hx => hsub ⟨x, hx⟩
-    let φ : H → H := fun x => ⟨g⁻¹ * x.val * g, hconj_mem x.val x.property⟩
-    have hinj : Function.Injective φ := fun a b hab => by
-      have hval : g⁻¹ * a.val * g = g⁻¹ * b.val * g := congrArg Subtype.val hab
-      exact Subtype.ext (mul_left_cancel (mul_right_cancel hval))
-    have hsurj : Function.Surjective φ := Finite.surjective_of_injective hinj
-    rw [Subgroup.mem_normalizer_iff]
-    intro x
-    constructor
-    · intro hx
-      obtain ⟨y, hy⟩ := hsurj ⟨x, hx⟩
-      have hyval : g⁻¹ * y.val * g = x := congrArg Subtype.val hy
-      have heq : g * x * g⁻¹ = y.val := by rw [← hyval]; group
-      exact heq ▸ y.property
-    · intro hgx
-      have h1 := hconj_mem (g * x * g⁻¹) hgx
-      have heq : g⁻¹ * (g * x * g⁻¹) * g = x := by group
-      exact heq ▸ h1
-  · intro hnorm h
-    rw [Subgroup.mem_normalizer_iff] at hnorm
-    have h1 : g * (g⁻¹ * h.val * g) * g⁻¹ = h.val := by group
-    exact (hnorm (g⁻¹ * h.val * g)).mpr (h1.symm ▸ h.property)
-
-/-! ### 2. Conjugation isomorphism and Mackey geometric fixed-points splitting -/
-
-private theorem fixedCoset_conj_mem {G : Type} [Group G] {H K : Subgroup G}
-    (q : FixedCosets G H K) (k : K) :
-    (Quotient.out q.val)⁻¹ * k.val * (Quotient.out q.val) ∈ H := by
-  let g : G := Quotient.out q.val
-  have hq : (g : G ⧸ H) = q.val := Quotient.out_eq q.val
-  have hfix : ∀ k' : K, k'.val • (g : G ⧸ H) = (g : G ⧸ H) := by
-    intro k'
-    rw [hq]
-    exact q.property k'
-  exact (fixed_coset_iff H K g).mp hfix k
+private lemma transfer_mem_fixed {K M : Type} [Group K] [Fintype K] [AddCommGroup M]
+    (act : GAction K M) (L : Subgroup K) (m : M) (hm : ∀ l : L, act.smul l.val m = m) :
+    transfer act L m hm ∈ fixedSubgroup act := by
+  intro k
+  unfold transfer
+  let : Fintype (K ⧸ L) := Fintype.ofFinite (K ⧸ L)
+  have hsum : ∀ (s : Finset (K ⧸ L)) (f : K ⧸ L → M),
+      act.smul k (∑ q ∈ s, f q) = ∑ q ∈ s, act.smul k (f q) := by
+    intro s f
+    induction s using Finset.induction_on with
+    | empty => simp [gAction_smul_zero]
+    | insert a s ha ih => simp [Finset.sum_insert ha, act.smul_add, ih]
+  rw [hsum]
+  let e : (K ⧸ L) ≃ (K ⧸ L) :=
+    { toFun := fun q => k • q
+      invFun := fun q => k⁻¹ • q
+      left_inv := fun q => by simp
+      right_inv := fun q => by simp }
+  refine Fintype.sum_equiv e _ _ (fun q => ?_)
+  induction q using Quotient.inductionOn' with
+  | h g =>
+    change act.smul k (act.smul g m) = act.smul (k * g) m
+    exact (act.mul_smul k g m).symm
 
 private noncomputable def conjEquiv {G : Type} [Group G] {H K : Subgroup G}
     (q : FixedCosets G H K) : K ≃* conjSubgroupInH q where
   toFun := fun k =>
-    ⟨⟨(Quotient.out q.val)⁻¹ * k.val * (Quotient.out q.val), fixedCoset_conj_mem q k⟩, by
+    ⟨⟨(Quotient.out q.val)⁻¹ * k.val * (Quotient.out q.val),
+      (fixed_coset_iff H K (Quotient.out q.val)).mp (by
+        intro k'
+        have hq : ((Quotient.out q.val : G) : G ⧸ H) = q.val := Quotient.out_eq q.val
+        rw [hq]
+        exact q.2 k') k⟩,
+     by
       change (Quotient.out q.val) * ((Quotient.out q.val)⁻¹ * k.val * (Quotient.out q.val)) *
-          (Quotient.out q.val)⁻¹ ∈ K
+        (Quotient.out q.val)⁻¹ ∈ K
       have heq : (Quotient.out q.val) * ((Quotient.out q.val)⁻¹ * k.val * (Quotient.out q.val)) *
           (Quotient.out q.val)⁻¹ = k.val := by group
-      rw [heq]
-      exact k.property⟩
+      rw [heq]; exact k.2⟩
   invFun := fun h =>
-    ⟨(Quotient.out q.val) * h.val.val * (Quotient.out q.val)⁻¹, h.property⟩
-  left_inv := fun k => by
-    apply Subtype.ext
-    change (Quotient.out q.val) * ((Quotient.out q.val)⁻¹ * k.val * (Quotient.out q.val)) *
-        (Quotient.out q.val)⁻¹ = k.val
-    group
-  right_inv := fun h => by
-    apply Subtype.ext
-    apply Subtype.ext
-    change (Quotient.out q.val)⁻¹ * ((Quotient.out q.val) * h.val.val * (Quotient.out q.val)⁻¹) *
-        (Quotient.out q.val) = h.val.val
-    group
-  map_mul' := fun k₁ k₂ => by
-    apply Subtype.ext
-    apply Subtype.ext
-    change (Quotient.out q.val)⁻¹ * (k₁.val * k₂.val) * (Quotient.out q.val) =
-      ((Quotient.out q.val)⁻¹ * k₁.val * (Quotient.out q.val)) *
-      ((Quotient.out q.val)⁻¹ * k₂.val * (Quotient.out q.val))
-    group
+    ⟨(Quotient.out q.val) * h.val.val * (Quotient.out q.val)⁻¹, h.2⟩
+  left_inv := fun k => Subtype.ext (by dsimp only; group)
+  right_inv := fun h => Subtype.ext (Subtype.ext (by dsimp only; group))
+  map_mul' := fun k₁ k₂ => Subtype.ext (Subtype.ext (by
+    change (Quotient.out q.val)⁻¹ * (k₁.val * k₂.val) * Quotient.out q.val =
+      ((Quotient.out q.val)⁻¹ * k₁.val * Quotient.out q.val) *
+      ((Quotient.out q.val)⁻¹ * k₂.val * Quotient.out q.val)
+    group))
 
-/-- Evaluation at `g = Quotient.out q.val` from `(Res^G_K Ind^G_H M)^K` to `M^{g⁻¹ K g}`. -/
-private noncomputable def evalAtFixed {G M : Type} [Group G] [AddCommGroup M]
+private noncomputable def evalAtCoset {G M : Type} [Group G] [AddCommGroup M]
     {H K : Subgroup G} (act : GAction H M) (q : FixedCosets G H K) :
     fixedSubgroup (resAction K (indAction H act)) →+ fixedSubgroup (conjAction act q) where
   toFun := fun f =>
     ⟨f.val.val (Quotient.out q.val), fun h => by
-      let k : K := (conjEquiv q).symm h
-      have hfix := congrFun (congrArg Subtype.val (f.property k)) (Quotient.out q.val)
-      change f.val.val (k.val⁻¹ * Quotient.out q.val) = f.val.val (Quotient.out q.val) at hfix
-      have hmul : k.val⁻¹ * Quotient.out q.val = Quotient.out q.val * h.val⁻¹.val := by
-        change ((Quotient.out q.val) * h.val.val * (Quotient.out q.val)⁻¹)⁻¹ * Quotient.out q.val =
-          Quotient.out q.val * h.val.val⁻¹
+      let g := Quotient.out q.val
+      let k : K := ⟨g * h.val.val * g⁻¹, h.2⟩
+      have hkf : f.val.val (k.val⁻¹ * g) = f.val.val g :=
+        congrFun (congrArg Subtype.val (f.2 k)) g
+      have hkf' : f.val.val (k.val * g) = f.val.val g := by
+        have h0 := congrFun (congrArg Subtype.val (f.2 k⁻¹)) g
+        change f.val.val ((k.val⁻¹)⁻¹ * g) = f.val.val g at h0
+        rwa [inv_inv] at h0
+      have hmul : g * h.val.val = k.val * g := by
+        change g * h.val.val = (g * h.val.val * g⁻¹) * g
         group
-      rw [hmul, f.val.property (Quotient.out q.val) h.val⁻¹] at hfix
-      rw [inv_inv] at hfix
-      exact hfix⟩
+      have h1 : act.smul h.val⁻¹ (f.val.val g) = f.val.val g := by
+        rw [← f.val.2 g h.val, hmul, hkf']
+      have h2 := congrArg (act.smul h.val) h1
+      rw [← act.mul_smul, mul_inv_cancel, act.one_smul] at h2
+      exact h2.symm⟩
   map_zero' := rfl
   map_add' := fun _ _ => rfl
 
-private theorem evalAtFixed_transfer {G M : Type} [Group G] [Fintype G] [AddCommGroup M]
-    {H K : Subgroup G} (act : GAction H M) (q : FixedCosets G H K)
-    [Fintype K] [Fintype (conjSubgroupInH q)]
-    (L : Subgroup K) (f : indSubgroup H act)
-    (hf : ∀ l : L, (resAction K (indAction H act)).smul l.val f = f) :
-    let L' : Subgroup (conjSubgroupInH q) := L.map (conjEquiv q).toMonoidHom
-    ∃ (hm : ∀ l' : L', (conjAction act q).smul l'.val (f.val (Quotient.out q.val)) =
-          f.val (Quotient.out q.val)),
-      (transfer (resAction K (indAction H act)) L f hf).val (Quotient.out q.val) =
-        transfer (conjAction act q) L' (f.val (Quotient.out q.val)) hm := by
-  intro L'
-  have hm : ∀ l' : L', (conjAction act q).smul l'.val (f.val (Quotient.out q.val)) =
-      f.val (Quotient.out q.val) := by
-    rintro ⟨h, ⟨l, hl, rfl⟩⟩
-    have hfl := congrFun (congrArg Subtype.val (hf ⟨l, hl⟩)) (Quotient.out q.val)
-    change f.val (l.val⁻¹ * Quotient.out q.val) = f.val (Quotient.out q.val) at hfl
-    have hmul : l.val⁻¹ * Quotient.out q.val =
-        Quotient.out q.val * ((conjEquiv q l).val⁻¹).val := by
-      change l.val⁻¹ * Quotient.out q.val =
-        Quotient.out q.val * ((Quotient.out q.val)⁻¹ * l.val * (Quotient.out q.val))⁻¹
-      group
-    rw [hmul, f.property (Quotient.out q.val) (conjEquiv q l).val⁻¹] at hfl
-    simpa [conjAction, resAction] using hfl
-  refine ⟨hm, ?_⟩
-  let g := Quotient.out q.val
-  let eQ : (K ⧸ L) ≃ (conjSubgroupInH q ⧸ L') :=
-    { toFun := Quotient.lift (fun k : K => (conjEquiv q k : conjSubgroupInH q ⧸ L'))
-        (fun k₁ k₂ hk => by
-          apply QuotientGroup.eq.mpr
-          have hmem : k₁⁻¹ * k₂ ∈ L := QuotientGroup.leftRel_apply.mp hk
-          exact ⟨k₁⁻¹ * k₂, hmem, by simp [map_mul, map_inv]⟩)
-      invFun := Quotient.lift (fun h : conjSubgroupInH q => ((conjEquiv q).symm h : K ⧸ L))
-        (fun h₁ h₂ hh => by
-          apply QuotientGroup.eq.mpr
-          have hmem : h₁⁻¹ * h₂ ∈ L' := QuotientGroup.leftRel_apply.mp hh
-          rcases hmem with ⟨l, hl, hleq⟩
-          have hsym : (conjEquiv q).symm h₁⁻¹ * (conjEquiv q).symm h₂ = l := by
-            rw [← map_mul, ← hleq]
-            exact (conjEquiv q).symm_apply_apply l
-          rw [map_inv] at hsym
-          exact hsym ▸ hl)
-      left_inv := fun c => Quotient.inductionOn' c fun k => by
-        change ((conjEquiv q).symm (conjEquiv q k) : K ⧸ L) = (k : K ⧸ L)
-        rw [(conjEquiv q).symm_apply_apply]
-      right_inv := fun c => Quotient.inductionOn' c fun h => by
-        change (conjEquiv q ((conjEquiv q).symm h) : conjSubgroupInH q ⧸ L') =
-          (h : conjSubgroupInH q ⧸ L')
-        rw [(conjEquiv q).apply_symm_apply] }
-  unfold transfer
-  have hval_sum : ∀ (s : Finset (K ⧸ L)) (F : (K ⧸ L) → indSubgroup H act),
-      (∑ c ∈ s, F c).val g = ∑ c ∈ s, (F c).val g := by
-    intro s F
-    induction s using Finset.cons_induction with
-    | empty => rfl
-    | cons a s ha ih =>
-      rw [Finset.sum_cons, Finset.sum_cons]
-      exact congrArg (fun t => (F a).val g + t) ih
-  rw [hval_sum]
-  convert Fintype.sum_equiv eQ _ _ fun c => ?_
-  refine Quotient.inductionOn' c fun k => ?_
-  change f.val (k.val⁻¹ * g) = (conjAction act q).smul (conjEquiv q k) (f.val g)
-  have hmul : k.val⁻¹ * g = g * ((conjEquiv q k).val⁻¹).val := by
-    change k.val⁻¹ * g = g * (g⁻¹ * k.val * g)⁻¹
-    group
-  rw [hmul, f.property g (conjEquiv q k).val⁻¹]
-  simp [conjAction, resAction]
-
-private theorem evalAtFixed_maps_proper {G M : Type} [Group G] [Fintype G] [AddCommGroup M]
-    {H K : Subgroup G} (act : GAction H M) (q : FixedCosets G H K)
-    [Fintype K] [Fintype (conjSubgroupInH q)] :
-    properTransfers (resAction K (indAction H act)) ≤
-      (properTransfers (conjAction act q)).comap (evalAtFixed act q) := by
-  unfold properTransfers
-  rw [AddSubgroup.closure_le]
-  rintro x ⟨L, hL, f, hf, hx⟩
-  let L' : Subgroup (conjSubgroupInH q) := L.map (conjEquiv q).toMonoidHom
-  have hL' : L' ≠ ⊤ := by
-    intro htop
-    apply hL
-    ext k
-    simp only [Subgroup.mem_top, iff_true]
-    have hmem : conjEquiv q k ∈ L' := htop.symm ▸ Subgroup.mem_top _
-    rcases hmem with ⟨l, hl, hleq⟩
-    exact ((conjEquiv q).injective hleq) ▸ hl
-  obtain ⟨hm, heq⟩ := evalAtFixed_transfer act q L f hf
-  refine AddSubgroup.subset_closure ⟨L', hL', f.val (Quotient.out q.val), hm, ?_⟩
-  change x.val.val (Quotient.out q.val) = _
-  rw [hx, heq]
-
-/-- Indicator function in `Ind^G_H(M)` supported on a single coset `gH`. -/
-private noncomputable def cosetIndRaw {G M : Type} [Group G] [AddCommGroup M]
-    {H : Subgroup G} (act : GAction H M) (g : G) (m : M) : indSubgroup H act :=
-  ⟨fun x =>
-    if hx : g⁻¹ * x ∈ H then act.smul ⟨g⁻¹ * x, hx⟩⁻¹ m else 0,
-   fun x h => by
+private noncomputable def singleCosetInd {G M : Type} [Group G] [AddCommGroup M]
+    (H : Subgroup G) (act : GAction H M) (c : G ⧸ H) (m : M) :
+    indSubgroup H act :=
+  ⟨fun g =>
+    if h : (g : G ⧸ H) = c then
+      let hg : H := ⟨(Quotient.out c)⁻¹ * g, QuotientGroup.leftRel_apply.mp (Quotient.exact'
+        ((Quotient.out_eq c).trans h.symm))⟩
+      act.smul hg⁻¹ m
+    else 0,
+   fun g h => by
     dsimp only
-    by_cases hx : g⁻¹ * x ∈ H
-    · have hxh : g⁻¹ * (x * h.val) ∈ H := by
-        have : g⁻¹ * (x * h.val) = (g⁻¹ * x) * h.val := by group
-        rw [this]
-        exact H.mul_mem hx h.property
-      rw [dif_pos hxh, dif_pos hx]
-      have heq : (⟨g⁻¹ * (x * h.val), hxh⟩ : H)⁻¹ = h⁻¹ * (⟨g⁻¹ * x, hx⟩ : H)⁻¹ := by
-        apply Subtype.ext
-        change (g⁻¹ * (x * h.val))⁻¹ = h.val⁻¹ * (g⁻¹ * x)⁻¹
-        group
-      rw [heq, act.mul_smul]
-    · have hxh : g⁻¹ * (x * h.val) ∉ H := by
-        intro hmem
-        apply hx
-        have : g⁻¹ * x = (g⁻¹ * (x * h.val)) * h.val⁻¹ := by group
-        rw [this]
-        exact H.mul_mem hmem (H.inv_mem h.property)
-      rw [dif_neg hxh, dif_neg hx, smul_zero_of_action]⟩
-
-private theorem cosetIndRaw_apply_self {G M : Type} [Group G] [AddCommGroup M]
-    {H : Subgroup G} (act : GAction H M) (g : G) (m : M) :
-    (cosetIndRaw act g m).val g = m := by
-  change (if hx : g⁻¹ * g ∈ H then act.smul ⟨g⁻¹ * g, hx⟩⁻¹ m else 0) = m
-  have h1 : g⁻¹ * g ∈ H := by simp
-  rw [dif_pos h1]
-  have heq : (⟨g⁻¹ * g, h1⟩ : H)⁻¹ = 1 := by apply Subtype.ext; simp
-  rw [heq, act.one_smul]
-
-private theorem cosetIndRaw_apply_ne {G M : Type} [Group G] [AddCommGroup M]
-    {H : Subgroup G} (act : GAction H M) {g x : G} (hneq : (x : G ⧸ H) ≠ (g : G ⧸ H)) (m : M) :
-    (cosetIndRaw act g m).val x = 0 := by
-  have hnot : g⁻¹ * x ∉ H := fun hmem => hneq (QuotientGroup.eq.mpr hmem).symm
-  change (if hx : g⁻¹ * x ∈ H then _ else 0) = 0
-  rw [dif_neg hnot]
-
-private theorem cosetIndRaw_smul_fixed {G M : Type} [Group G] [AddCommGroup M]
-    {H : Subgroup G} (act : GAction H M) (g k : G) (m : M)
-    (hkH : g⁻¹ * k * g ∈ H) (hm : act.smul ⟨g⁻¹ * k * g, hkH⟩ m = m) :
-    (indAction H act).smul k (cosetIndRaw act g m) = cosetIndRaw act g m := by
-  apply Subtype.ext
-  funext x
-  change (if hx : g⁻¹ * (k⁻¹ * x) ∈ H then act.smul ⟨g⁻¹ * (k⁻¹ * x), hx⟩⁻¹ m else 0) =
-    if hx : g⁻¹ * x ∈ H then act.smul ⟨g⁻¹ * x, hx⟩⁻¹ m else 0
-  have hiff : g⁻¹ * (k⁻¹ * x) ∈ H ↔ g⁻¹ * x ∈ H := by
-    have hmul : g⁻¹ * (k⁻¹ * x) = (g⁻¹ * k * g)⁻¹ * (g⁻¹ * x) := by group
-    rw [hmul]
-    exact H.mul_mem_cancel_left (H.inv_mem hkH)
-  by_cases hx : g⁻¹ * x ∈ H
-  · have hkx : g⁻¹ * (k⁻¹ * x) ∈ H := hiff.mpr hx
-    rw [dif_pos hkx, dif_pos hx]
-    have heq : (⟨g⁻¹ * (k⁻¹ * x), hkx⟩ : H)⁻¹ =
-        (⟨g⁻¹ * x, hx⟩ : H)⁻¹ * ⟨g⁻¹ * k * g, hkH⟩ := by
+    have hcos : ((g * h.val : G) : G ⧸ H) = (g : G ⧸ H) := by
+      rw [QuotientGroup.eq]
+      have : (g * h.val)⁻¹ * g = h.val⁻¹ := by group
+      rw [this]; exact H.inv_mem h.2
+    by_cases hc : (g : G ⧸ H) = c
+    · rw [dif_pos (hcos.trans hc), dif_pos hc]
+      rw [← act.mul_smul]
+      congr 1
       apply Subtype.ext
-      change (g⁻¹ * (k⁻¹ * x))⁻¹ = (g⁻¹ * x)⁻¹ * (g⁻¹ * k * g)
+      change ((Quotient.out c)⁻¹ * (g * h.val))⁻¹ = h.val⁻¹ * ((Quotient.out c)⁻¹ * g)⁻¹
       group
-    rw [heq, act.mul_smul, hm]
-  · rw [dif_neg (mt hiff.mp hx), dif_neg hx]
+    · rw [dif_neg (by rwa [hcos]), dif_neg hc, gAction_smul_zero]⟩
 
-/-- Indicator homomorphism `M^{g⁻¹ K g} → (Res^G_K Ind^G_H M)^K` supported on `q = gH`. -/
-private noncomputable def cosetInd {G M : Type} [Group G] [AddCommGroup M]
-    {H K : Subgroup G} (act : GAction H M) (q : FixedCosets G H K) :
-    fixedSubgroup (conjAction act q) →+ fixedSubgroup (resAction K (indAction H act)) where
-  toFun := fun m =>
-    ⟨cosetIndRaw act (Quotient.out q.val) m.val, fun k =>
-      cosetIndRaw_smul_fixed act (Quotient.out q.val) k.val m.val
-        (fixedCoset_conj_mem q k) (m.property (conjEquiv q k))⟩
-  map_zero' := by
-    apply Subtype.ext; apply Subtype.ext; funext x
-    change (if hx : _ then act.smul _ 0 else 0) = 0
-    split_ifs
-    · exact smul_zero_of_action act _
-    · rfl
-  map_add' := fun m₁ m₂ => by
-    apply Subtype.ext; apply Subtype.ext; funext x
-    change (if hx : _ then act.smul _ (m₁.val + m₂.val) else 0) =
-      (if hx : _ then act.smul _ m₁.val else 0) + (if hx : _ then act.smul _ m₂.val else 0)
-    split_ifs
-    · exact act.smul_add _ _ _
-    · simp
+private lemma singleCosetInd_out {G M : Type} [Group G] [AddCommGroup M]
+    (H : Subgroup G) (act : GAction H M) (c : G ⧸ H) (m : M) :
+    (singleCosetInd H act c m).val (Quotient.out c) = m := by
+  dsimp only [singleCosetInd]
+  rw [dif_pos (Quotient.out_eq c)]
+  have h1 : ∀ h : H, h.val = 1 → act.smul h⁻¹ m = m := by
+    intro h hh
+    have : h = 1 := Subtype.ext hh
+    rw [this, inv_one, act.one_smul]
+  exact h1 _ (inv_mul_cancel _)
 
-private theorem cosetInd_maps_proper {G M : Type} [Group G] [Fintype G] [AddCommGroup M]
-    {H K : Subgroup G} (act : GAction H M) (q : FixedCosets G H K)
-    [Fintype K] [Fintype (conjSubgroupInH q)] :
-    properTransfers (conjAction act q) ≤
-      (properTransfers (resAction K (indAction H act))).comap (cosetInd act q) := by
-  unfold properTransfers
-  rw [AddSubgroup.closure_le]
-  rintro y ⟨L', hL', v, hv, hy⟩
-  let L : Subgroup K := L'.comap (conjEquiv q).toMonoidHom
-  have hL : L ≠ ⊤ := by
-    intro htop
-    apply hL'
-    ext h
-    simp only [Subgroup.mem_top, iff_true]
-    have hmem : (conjEquiv q).symm h ∈ L := htop.symm ▸ Subgroup.mem_top _
-    change conjEquiv q ((conjEquiv q).symm h) ∈ L' at hmem
-    rwa [(conjEquiv q).apply_symm_apply] at hmem
-  let g := Quotient.out q.val
-  let f₀ : indSubgroup H act := cosetIndRaw act g v
-  have hf₀ : ∀ l : L, (resAction K (indAction H act)).smul l.val f₀ = f₀ := by
-    intro l
-    exact cosetIndRaw_smul_fixed act g l.val.val v (fixedCoset_conj_mem q l.val)
-      (hv ⟨conjEquiv q l.val, l.property⟩)
-  refine AddSubgroup.subset_closure ⟨L, hL, f₀, hf₀, ?_⟩
-  apply Subtype.ext
-  funext x
-  have hval_sum : ∀ (s : Finset (K ⧸ L)) (F : (K ⧸ L) → indSubgroup H act),
-      (∑ c ∈ s, F c).val x = ∑ c ∈ s, (F c).val x := by
-    intro s F
-    induction s using Finset.cons_induction with
-    | empty => rfl
-    | cons a s ha ih =>
-      rw [Finset.sum_cons, Finset.sum_cons]
-      exact congrArg (fun t => (F a).val x + t) ih
-  change (cosetIndRaw act g y.val).val x = (transfer (resAction K (indAction H act)) L f₀ hf₀).val x
-  unfold transfer
-  rw [hval_sum]
-  by_cases hx : g⁻¹ * x ∈ H
-  · let eQ : (conjSubgroupInH q ⧸ L') ≃ (K ⧸ L) :=
-      { toFun := Quotient.lift (fun h : conjSubgroupInH q => ((conjEquiv q).symm h : K ⧸ L))
-          (fun h₁ h₂ hh => by
-            apply QuotientGroup.eq.mpr
-            have hmem : h₁⁻¹ * h₂ ∈ L' := QuotientGroup.leftRel_apply.mp hh
-            change conjEquiv q (((conjEquiv q).symm h₁)⁻¹ * (conjEquiv q).symm h₂) ∈ L'
-            simp [map_mul, map_inv, hmem])
-        invFun := Quotient.lift (fun k : K => (conjEquiv q k : conjSubgroupInH q ⧸ L'))
-          (fun k₁ k₂ hk => by
-            apply QuotientGroup.eq.mpr
-            have hmem : k₁⁻¹ * k₂ ∈ L := QuotientGroup.leftRel_apply.mp hk
-            change (conjEquiv q k₁)⁻¹ * conjEquiv q k₂ ∈ L'
-            rw [← map_inv, ← map_mul]
-            exact hmem)
-        left_inv := fun c => Quotient.inductionOn' c fun h => by
-          change (conjEquiv q ((conjEquiv q).symm h) : conjSubgroupInH q ⧸ L') = _
-          rw [(conjEquiv q).apply_symm_apply]
-        right_inv := fun c => Quotient.inductionOn' c fun k => by
-          change ((conjEquiv q).symm (conjEquiv q k) : K ⧸ L) = _
-          rw [(conjEquiv q).symm_apply_apply] }
-    change (if hx' : g⁻¹ * x ∈ H then act.smul ⟨g⁻¹ * x, hx'⟩⁻¹ y.val else 0) = _
-    rw [dif_pos hx, hy]
-    unfold transfer
-    rw [smul_sum_of_action]
-    convert Fintype.sum_equiv eQ _ _ fun c => ?_
-    refine Quotient.inductionOn' c fun h => ?_
-    let k := (conjEquiv q).symm h
-    have hkx : g⁻¹ * (k.val⁻¹ * x) ∈ H := by
-      have : g⁻¹ * (k.val⁻¹ * x) = h.val.val⁻¹ * (g⁻¹ * x) := by
-        change g⁻¹ * ((g * h.val.val * g⁻¹)⁻¹ * x) = h.val.val⁻¹ * (g⁻¹ * x)
-        group
-      rw [this]
-      exact H.mul_mem (H.inv_mem h.val.property) hx
-    change act.smul ⟨g⁻¹ * x, hx⟩⁻¹ (act.smul h.val v) =
-      if hmem : g⁻¹ * (k.val⁻¹ * x) ∈ H then act.smul ⟨g⁻¹ * (k.val⁻¹ * x), hmem⟩⁻¹ v else 0
-    rw [dif_pos hkx, ← act.mul_smul]
+private lemma singleCosetInd_ne {G M : Type} [Group G] [AddCommGroup M]
+    (H : Subgroup G) (act : GAction H M) (c : G ⧸ H) (m : M) {g : G} (hg : (g : G ⧸ H) ≠ c) :
+    (singleCosetInd H act c m).val g = 0 := by
+  dsimp only [singleCosetInd]
+  rw [dif_neg hg]
+
+private lemma singleCosetInd_smul_of_fixed {G M : Type} [Group G] [AddCommGroup M]
+    {H K : Subgroup G} (act : GAction H M) (q : FixedCosets G H K) (m : M)
+    (k : K) :
+    (resAction K (indAction H act)).smul k (singleCosetInd H act q.val m) =
+      singleCosetInd H act q.val (act.smul (conjEquiv q k).val m) := by
+  ext g
+  dsimp only [resAction, indAction, singleCosetInd]
+  have hk_fix : k.val⁻¹ • q.val = q.val := by
+    have := q.2 k⁻¹
+    exact this
+  have hiff : ((k.val⁻¹ * g : G) : G ⧸ H) = q.val ↔ (g : G ⧸ H) = q.val := by
+    constructor
+    · intro h
+      have h1 : k.val • ((k.val⁻¹ * g : G) : G ⧸ H) = k.val • q.val := congrArg (k.val • ·) h
+      rw [q.2 k] at h1
+      simpa [← mul_assoc] using h1
+    · intro h
+      have h1 : k.val⁻¹ • (g : G ⧸ H) = k.val⁻¹ • q.val := congrArg (k.val⁻¹ • ·) h
+      rw [hk_fix] at h1
+      simpa using h1
+  by_cases hg : (g : G ⧸ H) = q.val
+  · rw [dif_pos (hiff.mpr hg), dif_pos hg, ← act.mul_smul]
     congr 1
     apply Subtype.ext
-    change (g⁻¹ * x)⁻¹ * h.val.val = (g⁻¹ * ((g * h.val.val * g⁻¹)⁻¹ * x))⁻¹
+    change ((Quotient.out q.val)⁻¹ * (k.val⁻¹ * g))⁻¹ =
+      ((Quotient.out q.val)⁻¹ * g)⁻¹ * ((Quotient.out q.val)⁻¹ * k.val * Quotient.out q.val)
     group
-  · change (if hmem : g⁻¹ * x ∈ H then _ else 0) = _
-    rw [dif_neg hx]
-    symm
-    refine Finset.sum_eq_zero fun c _ => ?_
-    refine Quotient.inductionOn' c fun k => ?_
-    have hkx : g⁻¹ * (k.val⁻¹ * x) ∉ H := by
-      intro hmem
-      apply hx
-      have hconj := fixedCoset_conj_mem q k
-      have : g⁻¹ * x = (g⁻¹ * k.val * g) * (g⁻¹ * (k.val⁻¹ * x)) := by group
-      rw [this]
-      exact H.mul_mem hconj hmem
-    change (if hmem : g⁻¹ * (k.val⁻¹ * x) ∈ H then _ else 0) = 0
-    rw [dif_neg hkx]
+  · rw [dif_neg (fun h => hg (hiff.mp h)), dif_neg hg]
 
-/-- `K`-orbit equivalence relation on `G ⧸ H`. -/
-private def kOrbitSetoid (G : Type) [Group G] (H K : Subgroup G) : Setoid (G ⧸ H) where
-  r q₁ q₂ := ∃ k : K, k.val • q₁ = q₂
-  iseqv :=
-    { refl := fun q => ⟨1, one_smul G q⟩
-      symm := fun ⟨k, hk⟩ => ⟨k⁻¹, by rw [← hk, Subgroup.coe_inv, inv_smul_smul]⟩
-      trans := fun ⟨k₁, h₁⟩ ⟨k₂, h₂⟩ => ⟨k₂ * k₁, by rw [← h₂, ← h₁, Subgroup.coe_mul, mul_smul]⟩ }
-
-private theorem vanish_on_fixed_mem_properTransfers {G M : Type} [Group G] [Fintype G]
-    [AddCommGroup M] {H K : Subgroup G} (act : GAction H M) [Fintype K]
-    (r : fixedSubgroup (resAction K (indAction H act)))
-    (hvan : ∀ x : G, (∀ k : K, k.val • (x : G ⧸ H) = (x : G ⧸ H)) → r.val.val x = 0) :
-    r ∈ properTransfers (resAction K (indAction H act)) := by
-  let Orb := Quotient (kOrbitSetoid G H K)
-  let _ : Fintype Orb := Fintype.ofFinite Orb
-  let piece : Orb → fixedSubgroup (resAction K (indAction H act)) := fun o =>
-    ⟨⟨fun x => if Quotient.mk (kOrbitSetoid G H K) (x : G ⧸ H) = o then r.val.val x else 0,
-      fun x h => by
-        dsimp only
-        have hcos : ((x * h.val : G) : G ⧸ H) = (x : G ⧸ H) :=
-          QuotientGroup.eq.mpr (by simp [H.inv_mem h.property])
-        rw [hcos]
-        split_ifs
-        · exact r.val.property x h
-        · exact (smul_zero_of_action act h⁻¹).symm⟩,
-     fun k => by
-      apply Subtype.ext; funext x
-      have horb : Quotient.mk (kOrbitSetoid G H K) ((k.val⁻¹ * x : G) : G ⧸ H) =
-          Quotient.mk (kOrbitSetoid G H K) (x : G ⧸ H) := by
-        apply Quotient.sound
-        refine ⟨k, ?_⟩
-        change ((k.val * (k.val⁻¹ * x) : G) : G ⧸ H) = (x : G ⧸ H)
-        simp
-      change (if Quotient.mk (kOrbitSetoid G H K) ((k.val⁻¹ * x : G) : G ⧸ H) = o
-        then r.val.val (k.val⁻¹ * x) else 0) =
-        if Quotient.mk (kOrbitSetoid G H K) (x : G ⧸ H) = o then r.val.val x else 0
-      rw [horb]
-      split_ifs
-      · exact congrFun (congrArg Subtype.val (r.property k)) x
-      · rfl⟩
-  have hr_sum : r = ∑ o : Orb, piece o := by
-    apply Subtype.ext; apply Subtype.ext; funext x
-    have hval_sum : ∀ (s : Finset Orb) (F : Orb → fixedSubgroup (resAction K (indAction H act))),
-        (∑ o ∈ s, F o).val.val x = ∑ o ∈ s, (F o).val.val x := by
-      intro s F
-      induction s using Finset.cons_induction with
-      | empty => rfl
-      | cons a s ha ih =>
-        rw [Finset.sum_cons, Finset.sum_cons]
-        exact congrArg (fun t => (F a).val.val x + t) ih
-    rw [hval_sum]
-    rw [Finset.sum_eq_single (Quotient.mk (kOrbitSetoid G H K) (x : G ⧸ H))]
-    · change r.val.val x = if _ then r.val.val x else 0
-      rw [if_pos rfl]
-    · intro o _ hne
-      change (if _ then r.val.val x else 0) = 0
-      rw [if_neg hne.symm]
-    · intro h; exact absurd (Finset.mem_univ _) h
-  rw [hr_sum]
-  refine AddSubgroup.sum_mem _ fun o _ => ?_
-  let q₀ : G ⧸ H := Quotient.out o
-  let g : G := Quotient.out q₀
-  have hg_q : (g : G ⧸ H) = q₀ := Quotient.out_eq q₀
-  have hq_o : Quotient.mk (kOrbitSetoid G H K) (g : G ⧸ H) = o := by
-    rw [hg_q]; exact Quotient.out_eq o
-  by_cases hfix : ∀ k : K, k.val • (g : G ⧸ H) = (g : G ⧸ H)
-  · have hzero : piece o = 0 := by
-      apply Subtype.ext; apply Subtype.ext; funext x
-      change (if Quotient.mk (kOrbitSetoid G H K) (x : G ⧸ H) = o then r.val.val x else 0) = 0
-      split_ifs with hx
-      · have hrel : (kOrbitSetoid G H K).r (g : G ⧸ H) (x : G ⧸ H) :=
-          Quotient.exact (hq_o.trans hx.symm)
-        obtain ⟨k, hk⟩ := hrel
-        have hxg : (x : G ⧸ H) = (g : G ⧸ H) := hk.symm.trans (hfix k)
-        exact hvan x (fun k' => by rw [hxg]; exact hfix k')
-      · rfl
-    rw [hzero]
-    exact AddSubgroup.zero_mem _
-  · let L : Subgroup K :=
-      { carrier := { k : K | k.val • (g : G ⧸ H) = (g : G ⧸ H) }
-        mul_mem' := fun {a b} ha hb => by
-          change (a.val * b.val) • (g : G ⧸ H) = (g : G ⧸ H)
-          rw [mul_smul, hb, ha]
-        one_mem' := one_smul G (g : G ⧸ H)
-        inv_mem' := fun {a} ha => by
-          change a.val⁻¹ • (g : G ⧸ H) = (g : G ⧸ H)
-          exact inv_smul_eq_iff.mpr ha.symm }
-    have hL : L ≠ ⊤ := by
-      intro htop
-      apply hfix
-      intro k
-      have hk : k ∈ L := htop.symm ▸ Subgroup.mem_top k
-      exact hk
-    let f₀ : indSubgroup H act := cosetIndRaw act g (r.val.val g)
-    have hf₀ : ∀ l : L, (resAction K (indAction H act)).smul l.val f₀ = f₀ := by
-      intro l
-      have hl_mem : g⁻¹ * l.val.val * g ∈ H := by
-        have hlfix : l.val.val • (g : G ⧸ H) = (g : G ⧸ H) := l.property
-        change ((l.val.val * g : G) : G ⧸ H) = (g : G ⧸ H) at hlfix
-        have hm := H.inv_mem (QuotientGroup.eq.mp hlfix)
-        have heq : ((l.val.val * g)⁻¹ * g)⁻¹ = g⁻¹ * l.val.val * g := by group
-        exact heq ▸ hm
-      have hrm : act.smul ⟨g⁻¹ * l.val.val * g, hl_mem⟩ (r.val.val g) = r.val.val g := by
-        have hrl := congrFun (congrArg Subtype.val (r.property l.val)) g
-        change r.val.val (l.val.val⁻¹ * g) = r.val.val g at hrl
-        have hmul : l.val.val⁻¹ * g = g * (⟨g⁻¹ * l.val.val * g, hl_mem⟩ : H)⁻¹.val := by
-          change l.val.val⁻¹ * g = g * (g⁻¹ * l.val.val * g)⁻¹
-          group
-        rw [hmul, r.val.property g ⟨g⁻¹ * l.val.val * g, hl_mem⟩⁻¹] at hrl
-        simpa using hrl
-      exact cosetIndRaw_smul_fixed act g l.val.val (r.val.val g) hl_mem hrm
-    refine AddSubgroup.subset_closure ⟨L, hL, f₀, hf₀, ?_⟩
-    apply Subtype.ext; funext x
-    have hval_sum : ∀ (s : Finset (K ⧸ L)) (F : (K ⧸ L) → indSubgroup H act),
-        (∑ c ∈ s, F c).val x = ∑ c ∈ s, (F c).val x := by
-      intro s F
-      induction s using Finset.cons_induction with
-      | empty => rfl
-      | cons a s ha ih =>
-        rw [Finset.sum_cons, Finset.sum_cons]
-        exact congrArg (fun t => (F a).val x + t) ih
-    change (if Quotient.mk (kOrbitSetoid G H K) (x : G ⧸ H) = o then r.val.val x else 0) =
-      (transfer (resAction K (indAction H act)) L f₀ hf₀).val x
-    unfold transfer
-    rw [hval_sum]
-    by_cases hx : Quotient.mk (kOrbitSetoid G H K) (x : G ⧸ H) = o
-    · rw [if_pos hx]
-      obtain ⟨k₀, hk₀⟩ := Quotient.exact (hq_o.trans hx.symm)
-      symm
-      rw [Finset.sum_eq_single (k₀ : K ⧸ L)]
-      · change (cosetIndRaw act g (r.val.val g)).val (k₀.val⁻¹ * x) = r.val.val x
-        have hmem : g⁻¹ * (k₀.val⁻¹ * x) ∈ H := by
-          have hk₀' : ((k₀.val * g : G) : G ⧸ H) = (x : G ⧸ H) := hk₀
-          have hm := QuotientGroup.eq.mp hk₀'
-          have heq : (k₀.val * g)⁻¹ * x = g⁻¹ * (k₀.val⁻¹ * x) := by group
-          exact heq ▸ hm
-        change (if hmem' : g⁻¹ * (k₀.val⁻¹ * x) ∈ H then act.smul ⟨g⁻¹ * (k₀.val⁻¹ * x), hmem'⟩⁻¹ (r.val.val g) else 0) = r.val.val x
-        rw [dif_pos hmem]
-        have hmul : k₀.val⁻¹ * x = g * (⟨g⁻¹ * (k₀.val⁻¹ * x), hmem⟩ : H).val := by group
-        have h1 := r.val.property g ⟨g⁻¹ * (k₀.val⁻¹ * x), hmem⟩
-        rw [← hmul] at h1
-        rw [← h1]
-        exact congrFun (congrArg Subtype.val (r.property k₀)) x
-      · intro c _ hne
-        refine Quotient.inductionOn' c (fun k hne => ?_) hne
-        change (cosetIndRaw act g (r.val.val g)).val (k.val⁻¹ * x) = 0
-        apply cosetIndRaw_apply_ne
-        intro heq
-        apply hne
-        apply QuotientGroup.eq.mpr
-        change (k.val⁻¹ * k₀.val) • (g : G ⧸ H) = (g : G ⧸ H)
-        have hkx : k.val • (g : G ⧸ H) = (x : G ⧸ H) := by
-          have h1 : ((k.val⁻¹ * x : G) : G ⧸ H) = (g : G ⧸ H) := heq
-          calc k.val • (g : G ⧸ H) = k.val • ((k.val⁻¹ * x : G) : G ⧸ H) := by rw [h1]
-            _ = (x : G ⧸ H) := by
-              change ((k.val * (k.val⁻¹ * x) : G) : G ⧸ H) = (x : G ⧸ H)
-              simp
-        calc (k.val⁻¹ * k₀.val) • (g : G ⧸ H)
-            = k.val⁻¹ • (k₀.val • (g : G ⧸ H)) := mul_smul k.val⁻¹ k₀.val (g : G ⧸ H)
-          _ = k.val⁻¹ • (x : G ⧸ H) := by rw [hk₀]
-          _ = k.val⁻¹ • (k.val • (g : G ⧸ H)) := by rw [← hkx]
-          _ = (g : G ⧸ H) := inv_smul_smul k.val (g : G ⧸ H)
-      · simp
-    · rw [if_neg hx]
-      symm
-      refine Finset.sum_eq_zero fun c _ => ?_
-      refine Quotient.inductionOn' c fun k => ?_
-      change (cosetIndRaw act g (r.val.val g)).val (k.val⁻¹ * x) = 0
-      apply cosetIndRaw_apply_ne
-      intro heq
-      apply hx
-      rw [← hq_o]
-      symm
-      apply Quotient.sound
-      refine ⟨k, ?_⟩
-      calc k.val • (g : G ⧸ H) = k.val • ((k.val⁻¹ * x : G) : G ⧸ H) := by rw [heq]
-        _ = (x : G ⧸ H) := by
-          change ((k.val * (k.val⁻¹ * x) : G) : G ⧸ H) = (x : G ⧸ H)
-          simp
-
-private theorem part2_geomFixed_splitting
-    (G M : Type) [Group G] [Fintype G] [AddCommGroup M]
+private lemma geomFixed_splitting (G M : Type) [Group G] [Fintype G] [AddCommGroup M]
     (H K : Subgroup G) (act : GAction H M) :
-    letI : Fintype K := Fintype.ofFinite K
+    let : Fintype K := Fintype.ofFinite K
     letI : ∀ q : FixedCosets G H K, Fintype (conjSubgroupInH q) :=
       fun _ => Fintype.ofFinite _
     Nonempty (GeomFixed (resAction K (indAction H act)) ≃+
       ∀ q : FixedCosets G H K, GeomFixed (conjAction act q)) := by
-  let _ : Fintype K := Fintype.ofFinite K
-  let _ : ∀ q : FixedCosets G H K, Fintype (conjSubgroupInH q) :=
+  let : Fintype K := Fintype.ofFinite K
+  letI : ∀ q : FixedCosets G H K, Fintype (conjSubgroupInH q) :=
     fun _ => Fintype.ofFinite _
-  let _ : Fintype (FixedCosets G H K) := Fintype.ofFinite _
-  let resInd := resAction K (indAction H act)
-  let fwdCoord : ∀ q : FixedCosets G H K,
-      GeomFixed resInd →+ GeomFixed (conjAction act q) := fun q =>
-    QuotientAddGroup.lift (properTransfers resInd)
-      ((QuotientAddGroup.mk' (properTransfers (conjAction act q))).comp (evalAtFixed act q))
-      (fun x hx => by
-        change QuotientAddGroup.mk (evalAtFixed act q x) = 0
-        rw [QuotientAddGroup.eq_zero_iff]
-        exact evalAtFixed_maps_proper act q hx)
-  let fwd : GeomFixed resInd →+ (∀ q : FixedCosets G H K, GeomFixed (conjAction act q)) :=
-    { toFun := fun z q => fwdCoord q z
-      map_zero' := by funext q; exact (fwdCoord q).map_zero
-      map_add' := fun z₁ z₂ => by funext q; exact (fwdCoord q).map_add z₁ z₂ }
-  let bwdCoord : ∀ q : FixedCosets G H K,
-      GeomFixed (conjAction act q) →+ GeomFixed resInd := fun q =>
-    QuotientAddGroup.lift (properTransfers (conjAction act q))
-      ((QuotientAddGroup.mk' (properTransfers resInd)).comp (cosetInd act q))
-      (fun y hy => by
-        change QuotientAddGroup.mk (cosetInd act q y) = 0
-        rw [QuotientAddGroup.eq_zero_iff]
-        exact cosetInd_maps_proper act q hy)
-  let bwd : (∀ q : FixedCosets G H K, GeomFixed (conjAction act q)) →+ GeomFixed resInd :=
-    { toFun := fun v => ∑ q : FixedCosets G H K, bwdCoord q (v q)
-      map_zero' := by simp
-      map_add' := fun v₁ v₂ => by
-        change (∑ q : FixedCosets G H K, bwdCoord q (v₁ q + v₂ q)) = _
-        simp_rw [map_add, Finset.sum_add_distrib] }
-  have hright : ∀ v, fwd (bwd v) = v := fun v => by
-    funext q
-    change fwdCoord q (∑ q' : FixedCosets G H K, bwdCoord q' (v q')) = v q
-    rw [map_sum, Finset.sum_eq_single q]
-    · refine Quotient.inductionOn' (v q) fun m => ?_
-      change QuotientAddGroup.mk (evalAtFixed act q (cosetInd act q m)) = QuotientAddGroup.mk m
-      congr 1
-      apply Subtype.ext
-      exact cosetIndRaw_apply_self act (Quotient.out q.val) m.val
-    · intro q' _ hne
-      refine Quotient.inductionOn' (v q') fun m => ?_
-      change QuotientAddGroup.mk (evalAtFixed act q (cosetInd act q' m)) = 0
-      have hzero : evalAtFixed act q (cosetInd act q' m) = 0 := by
-        apply Subtype.ext
-        apply cosetIndRaw_apply_ne
-        intro heq
-        apply hne
-        apply Subtype.ext
-        rw [← Quotient.out_eq q.val, ← Quotient.out_eq q'.val]
-        exact heq.symm
-      rw [hzero]
-      rfl
-    · intro h; exact absurd (Finset.mem_univ _) h
-  have hleft : ∀ z, bwd (fwd z) = z := fun z => by
-    refine Quotient.inductionOn' z fun f => ?_
-    change (∑ q : FixedCosets G H K,
-      QuotientAddGroup.mk' (properTransfers resInd) (cosetInd act q (evalAtFixed act q f))) =
-      QuotientAddGroup.mk' (properTransfers resInd) f
-    rw [← map_sum]
-    change QuotientAddGroup.mk (∑ q : FixedCosets G H K, cosetInd act q (evalAtFixed act q f)) =
-      QuotientAddGroup.mk f
-    rw [QuotientAddGroup.eq]
-    have hdiff : -(∑ q : FixedCosets G H K, cosetInd act q (evalAtFixed act q f)) + f =
-        f - ∑ q : FixedCosets G H K, cosetInd act q (evalAtFixed act q f) := by
-      rw [add_comm, ← sub_eq_add_neg]
-    rw [hdiff]
-    refine vanish_on_fixed_mem_properTransfers act _ fun x hx => ?_
-    have hval_sum : ∀ (s : Finset (FixedCosets G H K))
-        (F : FixedCosets G H K → fixedSubgroup resInd),
-        (∑ q ∈ s, F q).val.val x = ∑ q ∈ s, (F q).val.val x := by
+  let : Fintype (G ⧸ H) := Fintype.ofFinite (G ⧸ H)
+  let : Fintype (FixedCosets G H K) := Fintype.ofFinite (FixedCosets G H K)
+  let indAct := resAction K (indAction H act)
+  -- Homomorphism from fixedSubgroup indAct to ∏ q, GeomFixed (conjAction act q)
+  let toProd : fixedSubgroup indAct →+ ∀ q : FixedCosets G H K, GeomFixed (conjAction act q) :=
+    Pi.addMonoidHom fun q =>
+      (QuotientAddGroup.mk' (properTransfers (conjAction act q))).comp (evalAtCoset act q)
+  -- Show properTransfers indAct ≤ ker toProd
+  have hker_le : properTransfers indAct ≤ toProd.ker := by
+    rw [properTransfers, AddSubgroup.closure_le]
+    rintro x ⟨L, hLne, f₀, hf₀, hx⟩
+    change toProd x = 0
+    ext q
+    change QuotientAddGroup.mk (evalAtCoset act q x) = 0
+    rw [QuotientAddGroup.eq_zero_iff]
+    let L' : Subgroup (conjSubgroupInH q) := L.map (conjEquiv q).toMonoidHom
+    have hL'ne : L' ≠ ⊤ := by
+      intro htop
+      apply hLne
+      rw [eq_top_iff]
+      intro k _
+      have hmem : conjEquiv q k ∈ L' := by rw [htop]; trivial
+      rcases hmem with ⟨k', hk', heq⟩
+      have : k' = k := (conjEquiv q).injective heq
+      rwa [← this]
+    let m₀ : M := f₀.val (Quotient.out q.val)
+    have hm₀ : ∀ l' : L', (conjAction act q).smul l'.val m₀ = m₀ := by
+      rintro ⟨h', ⟨k, hk, rfl⟩⟩
+      simp only [MulEquiv.coe_toMonoidHom]
+      have h2 : Quotient.out q.val * (conjEquiv q k).val.val = k.val * Quotient.out q.val := by
+        change Quotient.out q.val * ((Quotient.out q.val)⁻¹ * k.val * Quotient.out q.val) = _
+        group
+      have h3 : f₀.val (k.val * Quotient.out q.val) = f₀.val (Quotient.out q.val) := by
+        have hk' := congrFun (congrArg Subtype.val (hf₀ ⟨k⁻¹, L.inv_mem hk⟩)) (Quotient.out q.val)
+        change f₀.val ((k.val⁻¹)⁻¹ * Quotient.out q.val) = f₀.val (Quotient.out q.val) at hk'
+        rwa [inv_inv] at hk'
+      have h4 : act.smul (conjEquiv q k).val⁻¹ m₀ = m₀ := by
+        dsimp only [m₀]
+        rw [← f₀.2 (Quotient.out q.val) (conjEquiv q k).val, h2, h3]
+      have h5 := congrArg (act.smul (conjEquiv q k).val) h4
+      rw [← act.mul_smul, mul_inv_cancel, act.one_smul] at h5
+      exact h5.symm
+    apply AddSubgroup.subset_closure
+    refine ⟨L', hL'ne, m₀, hm₀, ?_⟩
+    show (evalAtCoset act q x).val = transfer (conjAction act q) L' m₀ hm₀
+    change x.val.val (Quotient.out q.val) = _
+    rw [hx]
+    unfold transfer
+    let : Fintype (K ⧸ L) := Fintype.ofFinite (K ⧸ L)
+    let : Fintype (conjSubgroupInH q ⧸ L') := Fintype.ofFinite (conjSubgroupInH q ⧸ L')
+    have heval_sum : ∀ (s : Finset (K ⧸ L)) (F : K ⧸ L → indSubgroup H act),
+        (∑ c ∈ s, F c).val (Quotient.out q.val) = ∑ c ∈ s, (F c).val (Quotient.out q.val) := by
       intro s F
-      induction s using Finset.cons_induction with
-      | empty => rfl
-      | cons a s ha ih =>
-        rw [Finset.sum_cons, Finset.sum_cons]
-        exact congrArg (fun t => (F a).val.val x + t) ih
-    change f.val.val x - (∑ q : FixedCosets G H K, cosetInd act q (evalAtFixed act q f)).val.val x = 0
-    rw [hval_sum]
-    let qx : FixedCosets G H K := ⟨(x : G ⧸ H), hx⟩
-    rw [Finset.sum_eq_single qx]
-    · let g := Quotient.out qx.val
-      have hgx : g⁻¹ * x ∈ H := QuotientGroup.eq.mp (Quotient.out_eq qx.val)
-      have hmul : x = g * (⟨g⁻¹ * x, hgx⟩ : H).val := by group
-      have hfx : (cosetIndRaw act g (f.val.val g)).val x = f.val.val x := by
-        change (if hmem : g⁻¹ * x ∈ H then act.smul ⟨g⁻¹ * x, hmem⟩⁻¹ (f.val.val g) else 0) = f.val.val x
-        rw [dif_pos hgx]
-        have h1 := f.val.property g ⟨g⁻¹ * x, hgx⟩
-        rw [← hmul] at h1
-        exact h1.symm
-      change f.val.val x - (cosetIndRaw act g (f.val.val g)).val x = 0
-      rw [hfx, sub_self]
+      induction s using Finset.induction_on with
+      | empty => simp
+      | insert a s ha ih => simp [Finset.sum_insert ha]
+    rw [heval_sum]
+    let e : (K ⧸ L) ≃ (conjSubgroupInH q ⧸ L') :=
+      { toFun := Quotient.lift (fun k => (conjEquiv q k : conjSubgroupInH q ⧸ L')) (fun k₁ k₂ h => by
+          apply Quotient.sound'
+          change (QuotientGroup.leftRel L) k₁ k₂ at h
+          rw [QuotientGroup.leftRel_apply] at h ⊢
+          refine ⟨k₁⁻¹ * k₂, h, ?_⟩
+          simp [map_mul, map_inv])
+        invFun := Quotient.lift (fun h => ((conjEquiv q).symm h : K ⧸ L)) (fun h₁ h₂ h => by
+          apply Quotient.sound'
+          change (QuotientGroup.leftRel L') h₁ h₂ at h
+          rw [QuotientGroup.leftRel_apply] at h ⊢
+          rcases h with ⟨k, hk, heq⟩
+          have : ((conjEquiv q).symm h₁)⁻¹ * (conjEquiv q).symm h₂ = k := by
+            apply (conjEquiv q).injective
+            simp only [map_mul, map_inv, MulEquiv.apply_symm_apply]
+            exact heq.symm
+          rwa [this])
+        left_inv := fun c => by induction c using Quotient.inductionOn' with | h k => simp
+        right_inv := fun c => by induction c using Quotient.inductionOn' with | h h => simp }
+    refine Fintype.sum_equiv e _ _ (fun c => ?_)
+    induction c using Quotient.inductionOn' with
+    | h k =>
+      change f₀.val (k.val⁻¹ * Quotient.out q.val) = act.smul (conjEquiv q k).val m₀
+      have hmul : Quotient.out q.val * ((conjEquiv q k).val)⁻¹.val = k.val⁻¹ * Quotient.out q.val := by
+        change Quotient.out q.val * ((Quotient.out q.val)⁻¹ * k.val * Quotient.out q.val)⁻¹ = _
+        group
+      rw [← hmul, f₀.2 (Quotient.out q.val) (conjEquiv q k).val⁻¹, inv_inv]
+  -- Induced homomorphism Φ on GeomFixed
+  let Φ : GeomFixed indAct →+ ∀ q : FixedCosets G H K, GeomFixed (conjAction act q) :=
+    QuotientAddGroup.lift (properTransfers indAct) toProd hker_le
+  -- Prove Φ is surjective
+  have hΦ_surj : Function.Surjective Φ := by
+    intro y
+    have hex : ∀ q : FixedCosets G H K, ∃ m : fixedSubgroup (conjAction act q),
+        QuotientAddGroup.mk m = y q := fun q => QuotientAddGroup.mk_surjective (y q)
+    choose m hm using hex
+    let f : indSubgroup H act := ∑ q : FixedCosets G H K, singleCosetInd H act q.val (m q).val
+    have hf_fix : f ∈ fixedSubgroup indAct := by
+      intro k
+      have hsum_smul : ∀ (s : Finset (FixedCosets G H K)) (F : FixedCosets G H K → indSubgroup H act),
+          indAct.smul k (∑ q ∈ s, F q) = ∑ q ∈ s, indAct.smul k (F q) := by
+        intro s F
+        induction s using Finset.induction_on with
+        | empty => simp [gAction_smul_zero]
+        | insert a s ha ih => simp [Finset.sum_insert ha, indAct.smul_add, ih]
+      change indAct.smul k (∑ q : FixedCosets G H K, singleCosetInd H act q.val (m q).val) = _
+      rw [hsum_smul]
+      refine Finset.sum_congr rfl (fun q _ => ?_)
+      rw [singleCosetInd_smul_of_fixed]
+      congr 1
+      exact (m q).2 (conjEquiv q k)
+    refine ⟨QuotientAddGroup.mk ⟨f, hf_fix⟩, ?_⟩
+    ext q
+    change QuotientAddGroup.mk (evalAtCoset act q ⟨f, hf_fix⟩) = y q
+    rw [← hm q]
+    congr 1
+    apply Subtype.ext
+    change f.val (Quotient.out q.val) = (m q).val
+    have heval_sum : ∀ (s : Finset (FixedCosets G H K)) (F : FixedCosets G H K → indSubgroup H act),
+        (∑ q' ∈ s, F q').val (Quotient.out q.val) = ∑ q' ∈ s, (F q').val (Quotient.out q.val) := by
+      intro s F
+      induction s using Finset.induction_on with
+      | empty => simp
+      | insert a s ha ih => simp [Finset.sum_insert ha]
+    change (∑ q' : FixedCosets G H K, singleCosetInd H act q'.val (m q').val).val (Quotient.out q.val) = _
+    rw [heval_sum, Finset.sum_eq_single q]
+    · exact singleCosetInd_out H act q.val (m q).val
     · intro q' _ hne
-      apply cosetIndRaw_apply_ne
+      apply singleCosetInd_ne
       intro heq
-      apply hne
-      apply Subtype.ext
-      change q'.val = (x : G ⧸ H)
-      rw [← Quotient.out_eq q'.val]
-      exact heq.symm
-    · intro h; exact absurd (Finset.mem_univ _) h
-  exact ⟨{ toFun := fwd, invFun := bwd, left_inv := hleft, right_inv := hright, map_add' := fwd.map_add }⟩
+      exact hne (Subtype.ext (((Quotient.out_eq q.val).symm.trans heq).symm))
+    · intro hnot; exact (hnot (Finset.mem_univ q)).elim
+  -- Prove Φ is injective
+  have hΦ_inj : Function.Injective Φ := by
+    rw [injective_iff_map_eq_zero]
+    intro z hz
+    induction z using QuotientAddGroup.induction_on with
+    | H f =>
+      change QuotientAddGroup.mk f = 0
+      rw [QuotientAddGroup.eq_zero_iff]
+      -- Step 1: Decompose f as f_fix + f_nonfix
+      let f_q : FixedCosets G H K → fixedSubgroup indAct := fun q =>
+        ⟨singleCosetInd H act q.val (f.val.val (Quotient.out q.val)), fun k => by
+          rw [singleCosetInd_smul_of_fixed]
+          congr 1
+          exact (evalAtCoset act q f).2 (conjEquiv q k)⟩
+      have hf_q_mem : ∀ q : FixedCosets G H K, f_q q ∈ properTransfers indAct := by
+        intro q
+        have hzq : QuotientAddGroup.mk (evalAtCoset act q f) = 0 := congrFun hz q
+        rw [QuotientAddGroup.eq_zero_iff] at hzq
+        -- Induct on AddSubgroup.closure membership of evalAtCoset act q f!
+        let liftQ : fixedSubgroup (conjAction act q) →+ fixedSubgroup indAct :=
+          { toFun := fun m => ⟨singleCosetInd H act q.val m.val, fun k => by
+              rw [singleCosetInd_smul_of_fixed]
+              congr 1
+              exact m.2 (conjEquiv q k)⟩
+            map_zero' := by
+              apply Subtype.ext; ext g
+              dsimp only [singleCosetInd]
+              split
+              · exact gAction_smul_zero _ _
+              · rfl
+            map_add' := fun m₁ m₂ => by
+              apply Subtype.ext; ext g
+              change (singleCosetInd H act q.val (m₁.val + m₂.val)).val g =
+                (singleCosetInd H act q.val m₁.val).val g + (singleCosetInd H act q.val m₂.val).val g
+              dsimp only [singleCosetInd]
+              by_cases hg : (g : G ⧸ H) = q.val
+              · simp [hg, act.smul_add]
+              · simp [hg] }
+        change liftQ (evalAtCoset act q f) ∈ properTransfers indAct
+        have hle : properTransfers (conjAction act q) ≤ (properTransfers indAct).comap liftQ := by
+          rw [properTransfers, AddSubgroup.closure_le]
+          rintro m ⟨L', hL'ne, m₀, hm₀, hm⟩
+          let L : Subgroup K := L'.map (conjEquiv q).symm.toMonoidHom
+          have hLne : L ≠ ⊤ := by
+            intro htop
+            apply hL'ne
+            rw [eq_top_iff]
+            intro h' _
+            have hmem : (conjEquiv q).symm h' ∈ L := by rw [htop]; trivial
+            rcases hmem with ⟨h'', hh'', heq⟩
+            have : h'' = h' := (conjEquiv q).symm.injective heq
+            rwa [← this]
+          let f₀ : indSubgroup H act := singleCosetInd H act q.val m₀
+          have hf₀ : ∀ l : L, indAct.smul l.val f₀ = f₀ := by
+            rintro ⟨k, ⟨h', hh', rfl⟩⟩
+            dsimp only [f₀]
+            rw [singleCosetInd_smul_of_fixed]
+            simp only [MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
+            congr 1
+            exact hm₀ ⟨h', hh'⟩
+          apply AddSubgroup.subset_closure
+          refine ⟨L, hLne, f₀, hf₀, ?_⟩
+          -- Show liftQ m = transfer indAct L f₀ hf₀
+          ext g
+          change (singleCosetInd H act q.val m.val).val g = (transfer indAct L f₀ hf₀).val g
+          rw [hm]
+          unfold transfer
+          let : Fintype (K ⧸ L) := Fintype.ofFinite (K ⧸ L)
+          let : Fintype (conjSubgroupInH q ⧸ L') := Fintype.ofFinite (conjSubgroupInH q ⧸ L')
+          have heval_sum : ∀ (s : Finset (K ⧸ L)) (F : K ⧸ L → indSubgroup H act),
+              (∑ c ∈ s, F c).val g = ∑ c ∈ s, (F c).val g := by
+            intro s F
+            induction s using Finset.induction_on with
+            | empty => simp
+            | insert a s ha ih => simp [Finset.sum_insert ha]
+          rw [heval_sum]
+          by_cases hg : (g : G ⧸ H) = q.val
+          · -- On coset q.val, both sides are sums over the quotient
+            dsimp only [singleCosetInd]
+            rw [dif_pos hg]
+            let hg' : H := ⟨(Quotient.out q.val)⁻¹ * g, QuotientGroup.leftRel_apply.mp (Quotient.exact'
+              ((Quotient.out_eq q.val).trans hg.symm))⟩
+            have hsum_smul : ∀ (s : Finset (conjSubgroupInH q ⧸ L')) (F : conjSubgroupInH q ⧸ L' → M),
+                act.smul hg'⁻¹ (∑ c ∈ s, F c) = ∑ c ∈ s, act.smul hg'⁻¹ (F c) := by
+              intro s F
+              induction s using Finset.induction_on with
+              | empty => simp [gAction_smul_zero]
+              | insert a s ha ih => simp [Finset.sum_insert ha, act.smul_add, ih]
+            rw [hsum_smul]
+            let e : (conjSubgroupInH q ⧸ L') ≃ (K ⧸ L) :=
+              { toFun := Quotient.lift (fun h' => ((conjEquiv q).symm h' : K ⧸ L)) (fun h₁ h₂ h => by
+                  apply Quotient.sound'
+                  change (QuotientGroup.leftRel L') h₁ h₂ at h
+                  rw [QuotientGroup.leftRel_apply] at h ⊢
+                  refine ⟨h₁⁻¹ * h₂, h, ?_⟩
+                  simp [map_mul, map_inv])
+                invFun := Quotient.lift (fun k => (conjEquiv q k : conjSubgroupInH q ⧸ L')) (fun k₁ k₂ h => by
+                  apply Quotient.sound'
+                  change (QuotientGroup.leftRel L) k₁ k₂ at h
+                  rw [QuotientGroup.leftRel_apply] at h ⊢
+                  rcases h with ⟨h', hh', heq⟩
+                  have : (conjEquiv q k₁)⁻¹ * conjEquiv q k₂ = h' := by
+                    apply (conjEquiv q).symm.injective
+                    simp only [map_mul, map_inv, MulEquiv.symm_apply_apply]
+                    exact heq.symm
+                  rwa [this])
+                left_inv := fun c => by induction c using Quotient.inductionOn' with | h h' => simp
+                right_inv := fun c => by induction c using Quotient.inductionOn' with | h k => simp }
+            refine Fintype.sum_equiv e _ _ (fun c => ?_)
+            induction c using Quotient.inductionOn' with
+            | h h' =>
+              change act.smul hg'⁻¹ (act.smul h'.val m₀) =
+                (indAct.smul ((conjEquiv q).symm h') (singleCosetInd H act q.val m₀)).val g
+              rw [singleCosetInd_smul_of_fixed]
+              simp only [MulEquiv.apply_symm_apply, singleCosetInd, dif_pos hg]
+              rfl
+          · -- Off coset q.val, both sides are 0!
+            rw [singleCosetInd_ne H act q.val _ hg]
+            symm
+            refine Finset.sum_eq_zero (fun c _ => ?_)
+            induction c using Quotient.inductionOn' with
+            | h k =>
+              change (indAct.smul k (singleCosetInd H act q.val m₀)).val g = 0
+              rw [singleCosetInd_smul_of_fixed]
+              exact singleCosetInd_ne H act q.val _ hg
+        exact hle hzq
+      let f_fix : fixedSubgroup indAct := ∑ q : FixedCosets G H K, f_q q
+      have hf_fix_mem : f_fix ∈ properTransfers indAct :=
+        AddSubgroup.sum_mem _ (fun q _ => hf_q_mem q)
+      -- Step 2: f - f_fix is supported on non-K-fixed cosets, hence a sum of proper transfers!
+      let r : fixedSubgroup indAct := f - f_fix
+      have hr_zero_on_fixed : ∀ g : G, (∀ k : K, k.val • (g : G ⧸ H) = (g : G ⧸ H)) →
+          r.val.val g = 0 := by
+        intro g hfix
+        let q : FixedCosets G H K := ⟨(g : G ⧸ H), hfix⟩
+        change f.val.val g - f_fix.val.val g = 0
+        have heval_sum : ∀ (s : Finset (FixedCosets G H K)) (F : FixedCosets G H K → fixedSubgroup indAct),
+            (∑ q' ∈ s, F q').val.val g = ∑ q' ∈ s, (F q').val.val g := by
+          intro s F
+          induction s using Finset.induction_on with
+          | empty => simp
+          | insert a s ha ih => simp [Finset.sum_insert ha]
+        have hffix_g : f_fix.val.val g = f.val.val g := by
+          dsimp only [f_fix]
+          rw [heval_sum, Finset.sum_eq_single q]
+          · dsimp only [f_q, singleCosetInd]
+            rw [dif_pos rfl]
+            let hg : H := ⟨(Quotient.out q.val)⁻¹ * g, QuotientGroup.leftRel_apply.mp (Quotient.exact' (by
+              change ((Quotient.out q.val : G) : G ⧸ H) = (g : G ⧸ H)
+              exact Quotient.out_eq q.val))⟩
+            have hmul : Quotient.out q.val * hg.val = g := by simp [hg]
+            rw [← f.val.2 (Quotient.out q.val) hg, hmul]
+          · intro q' _ hne
+            apply singleCosetInd_ne
+            exact fun heq => hne (Subtype.ext heq.symm)
+          · intro hnot; exact (hnot (Finset.mem_univ q)).elim
+        rw [hffix_g, sub_self]
+      -- Decompose r over K-orbits of G ⧸ H
+      let orbRel : Setoid (G ⧸ H) :=
+        { r := fun c₁ c₂ => ∃ k : K, k.val • c₁ = c₂
+          iseqv :=
+            { refl := fun c => ⟨1, one_smul _ _⟩
+              symm := fun ⟨k, hk⟩ => ⟨k⁻¹, by rw [← hk]; simp⟩
+              trans := fun ⟨k₁, h₁⟩ ⟨k₂, h₂⟩ => ⟨k₂ * k₁, by rw [← h₂, ← h₁]; exact mul_smul _ _ _⟩ } }
+      let : Fintype (Quotient orbRel) := Fintype.ofFinite (Quotient orbRel)
+      let r_orb : Quotient orbRel → fixedSubgroup indAct := fun o =>
+        ⟨⟨fun g => if Quotient.mk orbRel (g : G ⧸ H) = o then r.val.val g else 0,
+          fun g h => by
+            dsimp only
+            have hcos : ((g * h.val : G) : G ⧸ H) = (g : G ⧸ H) := by
+              rw [QuotientGroup.eq]
+              have : (g * h.val)⁻¹ * g = h.val⁻¹ := by group
+              rw [this]; exact H.inv_mem h.2
+            rw [hcos]
+            split
+            · exact r.val.2 g h
+            · exact (gAction_smul_zero _ _).symm⟩,
+         fun k => by
+          ext g
+          dsimp only [indAct, resAction, indAction]
+          have horb : Quotient.mk orbRel ((k.val⁻¹ * g : G) : G ⧸ H) = Quotient.mk orbRel (g : G ⧸ H) :=
+            Quotient.sound ⟨k, by change k.val • ((k.val⁻¹ * g : G) : G ⧸ H) = (g : G ⧸ H); simpa [← mul_assoc]⟩
+          rw [horb]
+          split
+          · exact congrFun (congrArg Subtype.val (r.2 k)) g
+          · rfl⟩
+      have hr_eq_sum : r = ∑ o : Quotient orbRel, r_orb o := by
+        apply Subtype.ext; ext g
+        have heval_sum : ∀ (s : Finset (Quotient orbRel)) (F : Quotient orbRel → fixedSubgroup indAct),
+            (∑ o ∈ s, F o).val.val g = ∑ o ∈ s, (F o).val.val g := by
+          intro s F
+          induction s using Finset.induction_on with
+          | empty => simp
+          | insert a s ha ih => simp [Finset.sum_insert ha]
+        rw [heval_sum, Finset.sum_eq_single (Quotient.mk orbRel (g : G ⧸ H))]
+        · dsimp only [r_orb]; rw [if_pos rfl]
+        · intro o _ hne; dsimp only [r_orb]; rw [if_neg (Ne.symm hne)]
+        · intro hnot; exact (hnot (Finset.mem_univ _)).elim
+      have hr_orb_mem : ∀ o : Quotient orbRel, r_orb o ∈ properTransfers indAct := by
+        intro o
+        let c : G ⧸ H := Quotient.out o
+        by_cases hfix : ∀ k : K, k.val • c = c
+        · -- r_orb o = 0!
+          have hzero : r_orb o = 0 := by
+            apply Subtype.ext; ext g
+            dsimp only [r_orb]
+            split
+            · next ho =>
+              have hrel : ∃ k : K, k.val • (g : G ⧸ H) = c :=
+                Quotient.exact (ho.trans (Quotient.out_eq o).symm)
+              rcases hrel with ⟨k, hk⟩
+              have hgfix : ∀ k' : K, k'.val • (g : G ⧸ H) = (g : G ⧸ H) := by
+                intro k'
+                have h1 : k.val • (k'.val • (g : G ⧸ H)) = (k * k' * k⁻¹).val • (k.val • (g : G ⧸ H)) := by
+                  simp [mul_smul]
+                rw [hk, hfix (k * k' * k⁻¹), ← hk] at h1
+                exact smul_left_cancel k.val h1
+              exact hr_zero_on_fixed g hgfix
+            · rfl
+          rw [hzero]
+          exact AddSubgroup.zero_mem _
+        · -- Non-fixed orbit: stabilizer L = Stab_K(c) is proper, and r_orb o = transfer L f₀!
+          let L : Subgroup K :=
+            { carrier := { k : K | k.val • c = c }
+              mul_mem' := fun {a b} ha hb => by change (a.val * b.val) • c = c; rw [mul_smul, hb, ha]
+              one_mem' := by change (1 : G) • c = c; exact one_smul _ _
+              inv_mem' := fun {a} ha => by
+                change a.val⁻¹ • c = c
+                calc a.val⁻¹ • c = a.val⁻¹ • (a.val • c) := by rw [ha]
+                _ = c := inv_smul_smul _ _ }
+          have hLne : L ≠ ⊤ := by
+            intro htop
+            apply hfix
+            intro k
+            have : k ∈ L := by rw [htop]; trivial
+            exact this
+          let f₀ : indSubgroup H act := singleCosetInd H act c (r.val.val (Quotient.out c))
+          have hf₀ : ∀ l : L, indAct.smul l.val f₀ = f₀ := by
+            rintro ⟨l, hl⟩
+            ext g
+            dsimp only [indAct, resAction, indAction, f₀, singleCosetInd]
+            have hl_inv : l.val⁻¹ • c = c := L.inv_mem hl
+            have hiff : ((l.val⁻¹ * g : G) : G ⧸ H) = c ↔ (g : G ⧸ H) = c := by
+              constructor
+              · intro h
+                have h1 := congrArg (l.val • ·) h
+                rw [hl] at h1
+                simpa [← mul_assoc] using h1
+              · intro h
+                have h1 := congrArg (l.val⁻¹ • ·) h
+                rw [hl_inv] at h1
+                simpa using h1
+            by_cases hg : (g : G ⧸ H) = c
+            · rw [dif_pos (hiff.mpr hg), dif_pos hg]
+              let hg1 : H := ⟨(Quotient.out c)⁻¹ * (l.val⁻¹ * g), QuotientGroup.leftRel_apply.mp (Quotient.exact'
+                ((Quotient.out_eq c).trans (hiff.mpr hg).symm))⟩
+              let hg2 : H := ⟨(Quotient.out c)⁻¹ * g, QuotientGroup.leftRel_apply.mp (Quotient.exact'
+                ((Quotient.out_eq c).trans hg.symm))⟩
+              rw [← r.val.2 (Quotient.out c) hg1, ← r.val.2 (Quotient.out c) hg2]
+              have hm1 : Quotient.out c * hg1.val = l.val⁻¹ * g := by simp [hg1]
+              have hm2 : Quotient.out c * hg2.val = g := by simp [hg2]
+              rw [hm1, hm2]
+              exact congrFun (congrArg Subtype.val (r.2 l)) g
+            · rw [dif_neg (fun h => hg (hiff.mp h)), dif_neg hg]
+          apply AddSubgroup.subset_closure
+          refine ⟨L, hLne, f₀, hf₀, ?_⟩
+          ext g
+          change (r_orb o).val.val g = (transfer indAct L f₀ hf₀).val g
+          unfold transfer
+          let : Fintype (K ⧸ L) := Fintype.ofFinite (K ⧸ L)
+          have heval_sum : ∀ (s : Finset (K ⧸ L)) (F : K ⧸ L → indSubgroup H act),
+              (∑ x ∈ s, F x).val g = ∑ x ∈ s, (F x).val g := by
+            intro s F
+            induction s using Finset.induction_on with
+            | empty => simp
+            | insert a s ha ih => simp [Finset.sum_insert ha]
+          rw [heval_sum]
+          dsimp only [r_orb]
+          by_cases ho : Quotient.mk orbRel (g : G ⧸ H) = o
+          · rw [if_pos ho]
+            have hrel : ∃ k : K, k.val • c = (g : G ⧸ H) :=
+              Quotient.exact ((Quotient.out_eq o).trans ho.symm)
+            rcases hrel with ⟨k₀, hk₀⟩
+            symm
+            rw [Finset.sum_eq_single (k₀ : K ⧸ L)]
+            · change f₀.val (k₀.val⁻¹ * g) = r.val.val g
+              dsimp only [f₀, singleCosetInd]
+              have hk₀' : ((k₀.val⁻¹ * g : G) : G ⧸ H) = c := by
+                have h1 := congrArg (k₀.val⁻¹ • ·) hk₀
+                simpa using h1.symm
+              rw [dif_pos hk₀']
+              let hg1 : H := ⟨(Quotient.out c)⁻¹ * (k₀.val⁻¹ * g), QuotientGroup.leftRel_apply.mp (Quotient.exact'
+                ((Quotient.out_eq c).trans hk₀'.symm))⟩
+              rw [← r.val.2 (Quotient.out c) hg1]
+              have hm1 : Quotient.out c * hg1.val = k₀.val⁻¹ * g := by simp [hg1]
+              rw [hm1]
+              exact congrFun (congrArg Subtype.val (r.2 k₀)) g
+            · intro x _ hne
+              induction x using Quotient.inductionOn' with
+              | h k =>
+                change f₀.val (k.val⁻¹ * g) = 0
+                apply singleCosetInd_ne
+                intro heq
+                apply hne
+                apply Quotient.sound'
+                rw [QuotientGroup.leftRel_apply]
+                change (k.val⁻¹ * k₀.val) • c = c
+                rw [mul_smul, hk₀]
+                exact heq
+            · intro hnot; exact (hnot (Finset.mem_univ _)).elim
+          · rw [if_neg ho]
+            symm
+            refine Finset.sum_eq_zero (fun x _ => ?_)
+            induction x using Quotient.inductionOn' with
+            | h k =>
+              change f₀.val (k.val⁻¹ * g) = 0
+              apply singleCosetInd_ne
+              intro heq
+              apply ho
+              rw [← Quotient.out_eq o]
+              exact Quotient.sound ⟨k⁻¹, by simpa using heq⟩
+      have hr_mem : r ∈ properTransfers indAct := by
+        rw [hr_eq_sum]
+        exact AddSubgroup.sum_mem _ (fun o _ => hr_orb_mem o)
+      have hf_eq : f = r + f_fix := by simp [r]
+      rw [hf_eq]
+      exact AddSubgroup.add_mem _ hr_mem hf_fix_mem
+  exact ⟨AddEquiv.ofBijective Φ ⟨hΦ_inj, hΦ_surj⟩⟩
 
-/-! ### 3. Non-subconjugate vanishing -/
+/-! ### Part 3: Non-subconjugate vanishing -/
 
-private theorem part3_vanish_of_not_subconj
-    (G M : Type) [Group G] [Fintype G] [AddCommGroup M]
-    (H K : Subgroup G) (act : GAction H M) :
-    letI : Fintype K := Fintype.ofFinite K
-    (∀ g : G, ∃ k : K, g⁻¹ * k.val * g ∉ H) →
+private lemma geomFixed_vanishing (G M : Type) [Group G] [Fintype G] [AddCommGroup M]
+    (H K : Subgroup G) (act : GAction H M)
+    (hnsub : ∀ g : G, ∃ k : K, g⁻¹ * k.val * g ∉ H) :
+    let : Fintype K := Fintype.ofFinite K
     Subsingleton (GeomFixed (resAction K (indAction H act))) := by
-  let _ : Fintype K := Fintype.ofFinite K
-  let _ : ∀ q : FixedCosets G H K, Fintype (conjSubgroupInH q) :=
-    fun _ => Fintype.ofFinite _
-  intro hnot
-  obtain ⟨e⟩ := part2_geomFixed_splitting G M H K act
-  have hempty : IsEmpty (FixedCosets G H K) := by
+  let : Fintype K := Fintype.ofFinite K
+  letI : ∀ q : FixedCosets G H K, Fintype (conjSubgroupInH q) := fun _ => Fintype.ofFinite _
+  rcases geomFixed_splitting G M H K act with ⟨e⟩
+  have hemp : IsEmpty (FixedCosets G H K) := by
     refine ⟨fun q => ?_⟩
-    obtain ⟨k, hk⟩ := hnot (Quotient.out q.val)
-    exact hk (fixedCoset_conj_mem q k)
+    rcases hnsub (Quotient.out q.val) with ⟨k, hk⟩
+    have hfix : ∀ k' : K, (Quotient.out q.val)⁻¹ * k'.val * Quotient.out q.val ∈ H :=
+      (fixed_coset_iff H K (Quotient.out q.val)).mp (fun k' => by
+        have hq : ((Quotient.out q.val : G) : G ⧸ H) = q.val := Quotient.out_eq q.val
+        rw [hq]
+        exact q.2 k')
+    exact hk (hfix k)
   exact e.toEquiv.subsingleton
 
-/-! ### 4. Concrete non-degenerate instantiation on `S₃` -/
+/-! ### Part 4: Concrete instantiation on `S₃` -/
 
-private theorem s3Order2_mem_iff (σ : Equiv.Perm (Fin 3)) :
-    σ ∈ s3Order2 ↔ σ = 1 ∨ σ = Equiv.swap (0 : Fin 3) 1 := by
-  constructor
-  · intro h
-    rw [s3Order2, Subgroup.mem_zpowers_iff] at h
-    obtain ⟨k, rfl⟩ := h
-    have hsq : Equiv.swap (0 : Fin 3) 1 * Equiv.swap (0 : Fin 3) 1 = 1 := by decide
-    have hpow : ∀ n : ℕ, (Equiv.swap (0 : Fin 3) 1) ^ n = 1 ∨
-        (Equiv.swap (0 : Fin 3) 1) ^ n = Equiv.swap (0 : Fin 3) 1 := by
-      intro n
-      induction n with
-      | zero => exact Or.inl rfl
-      | succ n ih =>
-        rcases ih with h1 | h2
-        · exact Or.inr (by rw [pow_succ, h1, one_mul])
-        · exact Or.inl (by rw [pow_succ, h2, hsq])
-    cases k with
-    | ofNat n => exact hpow n
-    | negSucc n =>
-      rw [zpow_negSucc]
-      rcases hpow (n + 1) with h1 | h2
-      · exact Or.inl (by rw [h1, inv_one])
-      · exact Or.inr (by rw [h2]; decide)
-  · rintro (rfl | rfl)
-    · exact s3Order2.one_mem
-    · exact Subgroup.mem_zpowers _
-
-private theorem s3Order3_mem_iff (σ : Equiv.Perm (Fin 3)) :
-    σ ∈ s3Order3 ↔
-      σ = 1 ∨
-      σ = Equiv.swap (0 : Fin 3) 1 * Equiv.swap (1 : Fin 3) 2 ∨
-      σ = (Equiv.swap (0 : Fin 3) 1 * Equiv.swap (1 : Fin 3) 2) *
-          (Equiv.swap (0 : Fin 3) 1 * Equiv.swap (1 : Fin 3) 2) := by
-  set c : Equiv.Perm (Fin 3) := Equiv.swap (0 : Fin 3) 1 * Equiv.swap (1 : Fin 3) 2
-  constructor
-  · intro h
-    rw [s3Order3, Subgroup.mem_zpowers_iff] at h
-    obtain ⟨k, rfl⟩ := h
-    have hcube : c * c * c = 1 := by decide
-    have hpow : ∀ n : ℕ, c ^ n = 1 ∨ c ^ n = c ∨ c ^ n = c * c := by
-      intro n
-      induction n with
-      | zero => exact Or.inl rfl
-      | succ n ih =>
-        rcases ih with h1 | h2 | h3
-        · exact Or.inr (Or.inl (by rw [pow_succ, h1, one_mul]))
-        · exact Or.inr (Or.inr (by rw [pow_succ, h2]))
-        · exact Or.inl (by rw [pow_succ, h3, hcube])
-    cases k with
-    | ofNat n => exact hpow n
-    | negSucc n =>
-      rw [zpow_negSucc]
-      rcases hpow (n + 1) with h1 | h2 | h3
-      · exact Or.inl (by rw [h1, inv_one])
-      · exact Or.inr (Or.inr (by rw [h2]; decide))
-      · exact Or.inr (Or.inl (by rw [h3]; decide))
-  · rintro (rfl | rfl | rfl)
-    · exact s3Order3.one_mem
-    · exact Subgroup.mem_zpowers c
-    · exact s3Order3.mul_mem (Subgroup.mem_zpowers c) (Subgroup.mem_zpowers c)
-
-private theorem part4_s3_concrete :
-    letI : Fintype (FixedCosets (Equiv.Perm (Fin 3)) s3Order2 s3Order2) := Fintype.ofFinite _
-    letI : Fintype (FixedCosets (Equiv.Perm (Fin 3)) s3Order3 s3Order3) := Fintype.ofFinite _
-    letI : Fintype s3Order2 := Fintype.ofFinite _
-    letI : Fintype s3Order3 := Fintype.ofFinite _
+private lemma s3_instantiation :
+    let : Fintype (FixedCosets (Equiv.Perm (Fin 3)) s3Order2 s3Order2) := Fintype.ofFinite _
+    let : Fintype (FixedCosets (Equiv.Perm (Fin 3)) s3Order3 s3Order3) := Fintype.ofFinite _
+    let : Fintype s3Order2 := Fintype.ofFinite _
+    let : Fintype s3Order3 := Fintype.ofFinite _
     Fintype.card (FixedCosets (Equiv.Perm (Fin 3)) s3Order2 s3Order2) = 1 ∧
     Nontrivial (GeomFixed (resAction s3Order2 (indAction s3Order2 (trivAction s3Order2 ℤ)))) ∧
     Subsingleton (GeomFixed (resAction s3Order3 (indAction s3Order2 (trivAction s3Order2 ℤ)))) ∧
     Fintype.card (FixedCosets (Equiv.Perm (Fin 3)) s3Order3 s3Order3) = 2 := by
-  let _ : Fintype (FixedCosets (Equiv.Perm (Fin 3)) s3Order2 s3Order2) := Fintype.ofFinite _
-  let _ : Fintype (FixedCosets (Equiv.Perm (Fin 3)) s3Order3 s3Order3) := Fintype.ofFinite _
-  let _ : Fintype s3Order2 := Fintype.ofFinite _
-  let _ : Fintype s3Order3 := Fintype.ofFinite _
-  let s01 : Equiv.Perm (Fin 3) := Equiv.swap (0 : Fin 3) 1
-  let c : Equiv.Perm (Fin 3) := Equiv.swap (0 : Fin 3) 1 * Equiv.swap (1 : Fin 3) 2
-  have hs01_mem : s01 ∈ s3Order2 := Subgroup.mem_zpowers s01
-  have hc_mem : c ∈ s3Order3 := Subgroup.mem_zpowers c
-  -- 4a: card (S₃ / H₂)^{H₂} = 1
+  let : Fintype (FixedCosets (Equiv.Perm (Fin 3)) s3Order2 s3Order2) := Fintype.ofFinite _
+  let : Fintype (FixedCosets (Equiv.Perm (Fin 3)) s3Order3 s3Order3) := Fintype.ofFinite _
+  let : Fintype s3Order2 := Fintype.ofFinite _
+  let : Fintype s3Order3 := Fintype.ofFinite _
+  let τ : Equiv.Perm (Fin 3) := Equiv.swap (0 : Fin 3) 1
+  let σ : Equiv.Perm (Fin 3) := Equiv.swap (0 : Fin 3) 1 * Equiv.swap (1 : Fin 3) 2
+  have hτ_sq : τ * τ = 1 := by decide
+  have hmem_H2 : ∀ g : Equiv.Perm (Fin 3), g ∈ s3Order2 ↔ g = 1 ∨ g = τ := by
+    intro g
+    constructor
+    · rintro ⟨n, rfl⟩
+      dsimp only
+      rcases Int.emod_two_eq_zero_or_one n with h | h
+      · left
+        have : n = 2 * (n / 2) := by omega
+        rw [this, zpow_mul]
+        have h2 : τ ^ (2 : ℤ) = 1 := by decide
+        rw [h2, one_zpow]
+      · right
+        have : n = 2 * (n / 2) + 1 := by omega
+        rw [this, zpow_add, zpow_mul, zpow_one]
+        have h2 : τ ^ (2 : ℤ) = 1 := by decide
+        rw [h2, one_zpow, one_mul]
+    · rintro (rfl | rfl)
+      · exact s3Order2.one_mem
+      · exact Subgroup.mem_zpowers τ
+  have hmem_H3 : ∀ g : Equiv.Perm (Fin 3), g ∈ s3Order3 ↔ g = 1 ∨ g = σ ∨ g = σ * σ := by
+    intro g
+    constructor
+    · rintro ⟨n, rfl⟩
+      dsimp only
+      have h3 : σ ^ (3 : ℤ) = 1 := by decide
+      have hmod : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 := by omega
+      rcases hmod with h | h | h
+      · left
+        have : n = 3 * (n / 3) := by omega
+        rw [this, zpow_mul, h3, one_zpow]
+      · right; left
+        have : n = 3 * (n / 3) + 1 := by omega
+        rw [this, zpow_add, zpow_mul, h3, one_zpow, one_mul, zpow_one]
+      · right; right
+        change σ ^ n = σ * σ
+        have : n = 3 * (n / 3) + 2 := by omega
+        rw [this, zpow_add, zpow_mul, h3, one_zpow, one_mul]
+        decide
+    · rintro (rfl | rfl | rfl)
+      · exact s3Order3.one_mem
+      · exact Subgroup.mem_zpowers σ
+      · exact s3Order3.mul_mem (Subgroup.mem_zpowers σ) (Subgroup.mem_zpowers σ)
+  -- Part 4a: card (FixedCosets S3 H2 H2) = 1
   have hcard2 : Fintype.card (FixedCosets (Equiv.Perm (Fin 3)) s3Order2 s3Order2) = 1 := by
-    let q1 : FixedCosets (Equiv.Perm (Fin 3)) s3Order2 s3Order2 :=
-      ⟨((1 : Equiv.Perm (Fin 3)) : Equiv.Perm (Fin 3) ⧸ s3Order2),
-       (fixed_coset_iff s3Order2 s3Order2 1).mpr fun k => by simp [k.property]⟩
-    have huniq : ∀ q : FixedCosets (Equiv.Perm (Fin 3)) s3Order2 s3Order2, q = q1 := by
-      intro q
-      apply Subtype.ext
-      obtain ⟨g, hg⟩ := Quotient.exists_rep q.val
-      have hg_fix : ∀ k : s3Order2, g⁻¹ * k.val * g ∈ s3Order2 := by
-        rw [← fixed_coset_iff]
-        intro k
-        have := q.property k
-        rwa [← hg] at this
-      have hconj := hg_fix ⟨s01, hs01_mem⟩
-      rw [s3Order2_mem_iff] at hconj
-      have hg_in : g ∈ s3Order2 := by
-        have hcheck : ∀ σ : Equiv.Perm (Fin 3),
-            (σ⁻¹ * s01 * σ = 1 ∨ σ⁻¹ * s01 * σ = s01) → (σ = 1 ∨ σ = s01) := by decide
-        exact (s3Order2_mem_iff g).mpr (hcheck g hconj)
-      rw [← hg]
-      exact QuotientGroup.eq.mpr (by simp [s3Order2.inv_mem hg_in])
-    have : Unique (FixedCosets (Equiv.Perm (Fin 3)) s3Order2 s3Order2) :=
-      { default := q1, uniq := huniq }
-    exact Fintype.card_unique
-  -- 4b: Nontrivial Φ^{H₂}(Res Ind(ℤ)) via parity homomorphism
-  have hnontriv2 :
-      Nontrivial (GeomFixed (resAction s3Order2 (indAction s3Order2 (trivAction s3Order2 ℤ)))) := by
-    let act2 := resAction s3Order2 (indAction s3Order2 (trivAction s3Order2 ℤ))
-    have hL_bot : ∀ L : Subgroup s3Order2, L ≠ ⊤ → L = ⊥ := by
-      intro L hne
-      ext x
-      simp only [Subgroup.mem_bot]
-      constructor
-      · intro hx
-        by_contra h1
-        apply hne
-        ext y
-        simp only [Subgroup.mem_top, iff_true]
-        have hx2 : x.val = s01 := ((s3Order2_mem_iff x.val).mp x.property).resolve_left
-          (fun h => h1 (Subtype.ext h))
-        rcases (s3Order2_mem_iff y.val).mp y.property with hy1 | hy2
-        · have : y = 1 := Subtype.ext hy1
-          rw [this]; exact L.one_mem
-        · have : y = x := Subtype.ext (hy2.trans hx2.symm)
-          rw [this]; exact hx
-      · rintro rfl; exact L.one_mem
-    have heven : ∀ x : fixedSubgroup act2, x ∈ properTransfers act2 → Even (x.val.val 1) := by
-      intro x hx
-      refine AddSubgroup.closure_induction (p := fun y _ => Even (y.val.val 1)) ?_ ?_ ?_ ?_ hx
-      · rintro y ⟨L, hL, f, hf, hy⟩
-        have hbot : L = ⊥ := hL_bot L hL
-        subst hbot
-        let e2 : (s3Order2 ⧸ (⊥ : Subgroup s3Order2)) ≃ Fin 2 :=
-          { toFun := Quotient.lift (fun k : s3Order2 => if k.val = 1 then (0 : Fin 2) else 1)
-              (fun k₁ k₂ hk => by
-                have hk' : k₁⁻¹ * k₂ = 1 := QuotientGroup.leftRel_apply.mp hk
-                have : k₁ = k₂ := eq_of_inv_mul_eq_one hk'
-                rw [this])
-            invFun := fun i =>
-              if i = 0 then ((1 : s3Order2) : s3Order2 ⧸ (⊥ : Subgroup s3Order2))
-              else ((⟨s01, hs01_mem⟩ : s3Order2) : s3Order2 ⧸ (⊥ : Subgroup s3Order2))
-            left_inv := fun q => Quotient.inductionOn' q fun k => by
-              rcases (s3Order2_mem_iff k.val).mp k.property with h1 | h2
-              · have hk1 : k = 1 := Subtype.ext h1
-                subst hk1
-                change (if (0 : Fin 2) = 0 then _ else _) = _
-                simp
-              · have hks : k = ⟨s01, hs01_mem⟩ := Subtype.ext h2
-                subst hks
-                have hs01_ne : s01 ≠ 1 := by decide
-                change (if (if s01 = 1 then (0 : Fin 2) else 1) = 0 then _ else _) = _
-                simp [hs01_ne]
-            right_inv := fun i => by
-              fin_cases i
-              · change (if (1 : Equiv.Perm (Fin 3)) = 1 then (0 : Fin 2) else 1) = 0
-                simp
-              · change (if s01 = 1 then (0 : Fin 2) else 1) = 1
-                have : s01 ≠ 1 := by decide
-                simp [this] }
-        have hval_sum : ∀ (s : Finset (s3Order2 ⧸ (⊥ : Subgroup s3Order2)))
-            (F : (s3Order2 ⧸ (⊥ : Subgroup s3Order2)) → indSubgroup s3Order2 (trivAction s3Order2 ℤ)),
-            (∑ q ∈ s, F q).val 1 = ∑ q ∈ s, (F q).val 1 := by
-          intro s F
-          induction s using Finset.cons_induction with
-          | empty => rfl
-          | cons a s ha ih =>
-            rw [Finset.sum_cons, Finset.sum_cons]
-            exact congrArg (fun t => (F a).val 1 + t) ih
-        have hcalc : y.val.val 1 = f.val 1 + f.val s01⁻¹ := by
+    rw [Fintype.card_eq_one_iff]
+    refine ⟨⟨(1 : Equiv.Perm (Fin 3)), fun k => ?_⟩, fun q => ?_⟩
+    · rw [smul_coset_eq_iff]; simp [s3Order2.inv_mem k.2]
+    · apply Subtype.ext
+      rcases q with ⟨c, hc⟩
+      induction c using Quotient.inductionOn' with
+      | h g =>
+        change (g : Equiv.Perm (Fin 3) ⧸ s3Order2) = ((1 : Equiv.Perm (Fin 3)) : Equiv.Perm (Fin 3) ⧸ s3Order2)
+        rw [QuotientGroup.eq]
+        have h1 : g⁻¹ * τ * g ∈ s3Order2 :=
+          (fixed_coset_iff s3Order2 s3Order2 g).mp hc ⟨τ, Subgroup.mem_zpowers τ⟩
+        rw [hmem_H2] at h1
+        have hnorm2 : ∀ g : Equiv.Perm (Fin 3),
+            (g⁻¹ * τ * g = 1 ∨ g⁻¹ * τ * g = τ) → (g = 1 ∨ g = τ) := by decide
+        have hg_in : g ∈ s3Order2 := (hmem_H2 g).mpr (hnorm2 g h1)
+        simpa using s3Order2.inv_mem hg_in
+  -- Part 4b: Nontrivial GeomFixed for H2
+  have hnontriv : Nontrivial (GeomFixed (resAction s3Order2 (indAction s3Order2 (trivAction s3Order2 ℤ)))) := by
+    letI : ∀ q : FixedCosets (Equiv.Perm (Fin 3)) s3Order2 s3Order2, Fintype (conjSubgroupInH q) :=
+      fun _ => Fintype.ofFinite _
+    rcases geomFixed_splitting (Equiv.Perm (Fin 3)) ℤ s3Order2 s3Order2 (trivAction s3Order2 ℤ) with ⟨e⟩
+    let q0 : FixedCosets (Equiv.Perm (Fin 3)) s3Order2 s3Order2 :=
+      ⟨(1 : Equiv.Perm (Fin 3)), fun k => by rw [smul_coset_eq_iff]; simp [s3Order2.inv_mem k.2]⟩
+    -- Show GeomFixed (conjAction (trivAction s3Order2 ℤ) q0) is Nontrivial
+    have hq0_nontriv : Nontrivial (GeomFixed (conjAction (trivAction s3Order2 ℤ) q0)) := by
+      let oneFixed : fixedSubgroup (conjAction (trivAction s3Order2 ℤ) q0) := ⟨1, fun _ => rfl⟩
+      refine ⟨⟨QuotientAddGroup.mk oneFixed, 0, ?_⟩⟩
+      intro hzero
+      change QuotientAddGroup.mk oneFixed = (0 : fixedSubgroup (conjAction (trivAction s3Order2 ℤ) q0) ⧸
+        properTransfers (conjAction (trivAction s3Order2 ℤ) q0)) at hzero
+      rw [QuotientAddGroup.eq_zero_iff] at hzero
+      -- Every element of properTransfers has even .val!
+      have heven : ∀ x ∈ properTransfers (conjAction (trivAction s3Order2 ℤ) q0), (2 : ℤ) ∣ x.val := by
+        intro x hx
+        refine AddSubgroup.closure_induction (p := fun y _ => (2 : ℤ) ∣ y.val) ?_ ?_ ?_ ?_ hx
+        · rintro y ⟨L, hLne, m, _, hy⟩
           rw [hy]
           unfold transfer
-          rw [hval_sum]
-          calc _ = ∑ i : Fin 2, if i = 0 then f.val 1 else f.val s01⁻¹ := by
-                convert Fintype.sum_equiv e2 _ (fun i : Fin 2 => if i = 0 then f.val 1 else f.val s01⁻¹) fun q => ?_
-                refine Quotient.inductionOn' q fun k => ?_
-                rcases (s3Order2_mem_iff k.val).mp k.property with h1 | h2
-                · have hk1 : k = 1 := Subtype.ext h1
-                  subst hk1
-                  change f.val (1⁻¹ * 1) = if (0 : Fin 2) = 0 then f.val 1 else f.val s01⁻¹
-                  simp
-                · have hs01_ne : s01 ≠ 1 := by decide
-                  have hs01_inv : s01⁻¹ = s01 := by decide
-                  change f.val (k.val⁻¹ * 1) = if (if k.val = 1 then (0 : Fin 2) else 1) = 0 then _ else _
-                  rw [h2, mul_one, if_neg hs01_ne, if_neg (by decide : (1 : Fin 2) ≠ 0), hs01_inv]
-            _ = f.val 1 + f.val s01⁻¹ := by simp [Fin.sum_univ_two]
-        have hs01_eq : f.val s01⁻¹ = f.val 1 := by
-          have h1 := f.property 1 ⟨s01⁻¹, s3Order2.inv_mem hs01_mem⟩
-          simpa [trivAction] using h1
-        rw [hcalc, hs01_eq]
-        exact ⟨f.val 1, rfl⟩
-      · exact ⟨0, rfl⟩
-      · intro a b _ _ ha hb; exact ha.add hb
-      · intro a _ ha; exact ha.neg
-    let oneInd : fixedSubgroup act2 :=
-      ⟨cosetIndRaw (trivAction s3Order2 ℤ) 1 1, fun k =>
-        cosetIndRaw_smul_fixed (trivAction s3Order2 ℤ) 1 k.val 1
-          (by simp [k.property]) rfl⟩
-    refine ⟨QuotientAddGroup.mk oneInd, 0, fun h => ?_⟩
-    change QuotientAddGroup.mk oneInd = (0 : fixedSubgroup act2 ⧸ properTransfers act2) at h
-    rw [QuotientAddGroup.eq_zero_iff] at h
-    have hev := heven oneInd h
-    have hone : oneInd.val.val 1 = 1 := cosetIndRaw_apply_self (trivAction s3Order2 ℤ) 1 1
-    rw [hone] at hev
-    rcases hev with ⟨m, hm⟩
-    omega
-  -- 4c: Subsingleton Φ^{H₃}(Res_{H₃} Ind_{H₂}(ℤ))
-  have hvan32 :
-      Subsingleton (GeomFixed (resAction s3Order3 (indAction s3Order2 (trivAction s3Order2 ℤ)))) := by
-    refine part3_vanish_of_not_subconj (Equiv.Perm (Fin 3)) ℤ s3Order2 s3Order3
-      (trivAction s3Order2 ℤ) fun g => ?_
-    refine ⟨⟨c, hc_mem⟩, fun hmem => ?_⟩
-    rw [s3Order2_mem_iff] at hmem
-    have hcheck : ∀ σ : Equiv.Perm (Fin 3), ¬ (σ⁻¹ * c * σ = 1 ∨ σ⁻¹ * c * σ = s01) := by decide
-    exact hcheck g hmem
-  -- 4d: card (S₃ / H₃)^{H₃} = 2
+          let : Fintype (conjSubgroupInH q0 ⧸ L) := Fintype.ofFinite _
+          have hsum : (∑ _ : conjSubgroupInH q0 ⧸ L, m) =
+              (Fintype.card (conjSubgroupInH q0 ⧸ L) : ℤ) * m := by
+            simp [Finset.sum_const, nsmul_eq_mul]
+          have hcard_q0 : Fintype.card (conjSubgroupInH q0) = 2 := by
+            have heq : Fintype.card (conjSubgroupInH q0) = Fintype.card s3Order2 :=
+              Fintype.card_congr (conjEquiv q0).symm.toEquiv
+            rw [heq]
+            have heq2 : Fintype.card s3Order2 = 2 := by
+              let e2 : s3Order2 ≃ Bool :=
+                { toFun := fun x => decide (x.val = τ)
+                  invFun := fun b => if b then ⟨τ, Subgroup.mem_zpowers τ⟩ else ⟨1, s3Order2.one_mem⟩
+                  left_inv := fun ⟨x, hx⟩ => by
+                    have hne : (1 : Equiv.Perm (Fin 3)) ≠ τ := by decide
+                    rcases (hmem_H2 x).mp hx with rfl | rfl <;> apply Subtype.ext <;> simp [τ, hne]
+                  right_inv := fun b => by cases b <;> decide }
+              rw [Fintype.card_congr e2]; decide
+            exact heq2
+          let : Fintype L := Fintype.ofFinite L
+          have hcard_L : Fintype.card L = 1 := by
+            have hle : Fintype.card L ≤ 2 := by
+              have : Fintype.card L ≤ Fintype.card (conjSubgroupInH q0) :=
+                Fintype.card_le_of_injective Subtype.val Subtype.val_injective
+              omega
+            have hpos : 0 < Fintype.card L := Fintype.card_pos
+            have hne2 : Fintype.card L ≠ 2 := by
+              intro h2
+              apply hLne
+              rw [eq_top_iff]
+              have hsurj : Function.Surjective (Subtype.val : L → conjSubgroupInH q0) :=
+                (Fintype.bijective_iff_injective_and_card _).mpr ⟨Subtype.val_injective, by omega⟩ |>.2
+              intro x _
+              rcases hsurj x with ⟨⟨y, hy⟩, rfl⟩
+              exact hy
+            omega
+          have hcard_quot : Fintype.card (conjSubgroupInH q0 ⧸ L) = 2 := by
+            have hmul := Subgroup.card_eq_card_quotient_mul_card_subgroup L
+            simp only [Nat.card_eq_fintype_card] at hmul
+            rw [hcard_L, hcard_q0, mul_one] at hmul
+            exact hmul.symm
+          have hval : (∑ c : conjSubgroupInH q0 ⧸ L,
+              Quotient.liftOn' c (fun k => (conjAction (trivAction s3Order2 ℤ) q0).smul k m) (fun _ _ _ => rfl)) =
+              (Fintype.card (conjSubgroupInH q0 ⧸ L) : ℤ) * m := by
+            have : ∀ c : conjSubgroupInH q0 ⧸ L,
+                Quotient.liftOn' c (fun k => (conjAction (trivAction s3Order2 ℤ) q0).smul k m)
+                  (fun k₁ k₂ h => rfl) = m := fun c => by
+              induction c using Quotient.inductionOn' with | h k => rfl
+            simp [this, Finset.sum_const, nsmul_eq_mul]
+          rw [hval, hcard_quot]
+          exact dvd_mul_right 2 m
+        · exact dvd_zero 2
+        · intro a b _ _ ha hb; exact dvd_add ha hb
+        · intro a _ ha; exact dvd_neg.mpr ha
+      have h21 : (2 : ℤ) ∣ 1 := heven oneFixed hzero
+      omega
+    rcases hq0_nontriv with ⟨a, b, hab⟩
+    refine ⟨⟨e.symm (fun q => if h : q = q0 then h ▸ a else 0),
+             e.symm (fun q => if h : q = q0 then h ▸ b else 0), ?_⟩⟩
+    intro heq
+    have h1 := congrFun (e.symm.injective heq) q0
+    simp at h1
+    exact hab h1
+  -- Part 4c: Subsingleton GeomFixed for H3 on Ind_{H2}(Z)
+  have hvanish : Subsingleton (GeomFixed (resAction s3Order3 (indAction s3Order2 (trivAction s3Order2 ℤ)))) := by
+    apply geomFixed_vanishing
+    intro g
+    refine ⟨⟨σ, Subgroup.mem_zpowers σ⟩, ?_⟩
+    rw [hmem_H2]
+    revert g; decide
+  -- Part 4d: card (FixedCosets S3 H3 H3) = 2
   have hcard3 : Fintype.card (FixedCosets (Equiv.Perm (Fin 3)) s3Order3 s3Order3) = 2 := by
-    have hall_fix : ∀ g : Equiv.Perm (Fin 3), ∀ k : s3Order3, g⁻¹ * k.val * g ∈ s3Order3 := by
-      intro g k
-      have hcheck : ∀ σ τ : Equiv.Perm (Fin 3),
-          (τ = 1 ∨ τ = c ∨ τ = c * c) →
-          (σ⁻¹ * τ * σ = 1 ∨ σ⁻¹ * τ * σ = c ∨ σ⁻¹ * τ * σ = c * c) := by decide
-      exact (s3Order3_mem_iff _).mpr (hcheck g k.val ((s3Order3_mem_iff k.val).mp k.property))
-    let q0 : FixedCosets (Equiv.Perm (Fin 3)) s3Order3 s3Order3 :=
-      ⟨((1 : Equiv.Perm (Fin 3)) : Equiv.Perm (Fin 3) ⧸ s3Order3),
-       (fixed_coset_iff s3Order3 s3Order3 1).mpr (hall_fix 1)⟩
-    let q1 : FixedCosets (Equiv.Perm (Fin 3)) s3Order3 s3Order3 :=
-      ⟨(s01 : Equiv.Perm (Fin 3) ⧸ s3Order3),
-       (fixed_coset_iff s3Order3 s3Order3 s01).mpr (hall_fix s01)⟩
-    have hne : q0 ≠ q1 := by
-      intro heq
-      have hval : ((1 : Equiv.Perm (Fin 3)) : Equiv.Perm (Fin 3) ⧸ s3Order3) =
-          (s01 : Equiv.Perm (Fin 3) ⧸ s3Order3) := congrArg Subtype.val heq
-      have hmem : (1 : Equiv.Perm (Fin 3))⁻¹ * s01 ∈ s3Order3 := QuotientGroup.eq.mp hval
-      have hmem' : s01 ∈ s3Order3 := by simpa using hmem
-      rw [s3Order3_mem_iff] at hmem'
-      exact absurd hmem' (by decide)
-    let e2 : FixedCosets (Equiv.Perm (Fin 3)) s3Order3 s3Order3 ≃ Fin 2 :=
-      { toFun := fun q => if q = q0 then 0 else 1
-        invFun := fun i => if i = 0 then q0 else q1
+    have hnorm3' : ∀ g k : Equiv.Perm (Fin 3),
+        (k = 1 ∨ k = σ ∨ k = σ * σ) →
+        (g⁻¹ * k * g = 1 ∨ g⁻¹ * k * g = σ ∨ g⁻¹ * k * g = σ * σ) := by decide
+    have hnorm3 : ∀ g : Equiv.Perm (Fin 3), ∀ k : s3Order3, g⁻¹ * k.val * g ∈ s3Order3 := fun g k =>
+      (hmem_H3 _).mpr (hnorm3' g k.val ((hmem_H3 k.val).mp k.2))
+    let e3 : FixedCosets (Equiv.Perm (Fin 3)) s3Order3 s3Order3 ≃ Bool :=
+      { toFun := fun q => decide (Quotient.out q.val ∈ s3Order3)
+        invFun := fun b =>
+          if b then
+            ⟨((1 : Equiv.Perm (Fin 3)) : Equiv.Perm (Fin 3) ⧸ s3Order3), (fixed_coset_iff s3Order3 s3Order3 1).mpr (hnorm3 1)⟩
+          else
+            ⟨(τ : Equiv.Perm (Fin 3) ⧸ s3Order3), (fixed_coset_iff s3Order3 s3Order3 τ).mpr (hnorm3 τ)⟩
         left_inv := fun q => by
-          by_cases hq : q = q0
-          · simp [hq]
-          · simp only [hq, ↓reduceIte]
-            have hq1 : q = q1 := by
-              apply Subtype.ext
-              obtain ⟨g, hg⟩ := Quotient.exists_rep q.val
-              have hcases : ∀ σ : Equiv.Perm (Fin 3),
-                  (σ = 1 ∨ σ = c ∨ σ = c * c) ∨
-                  (σ⁻¹ * s01 = 1 ∨ σ⁻¹ * s01 = c ∨ σ⁻¹ * s01 = c * c) := by decide
-              rcases hcases g with h3 | hs3
-              · exfalso
-                apply hq
-                apply Subtype.ext
-                rw [← hg]
-                exact QuotientGroup.eq.mpr (by simp [s3Order3.inv_mem ((s3Order3_mem_iff g).mpr h3)])
-              · rw [← hg]
-                exact QuotientGroup.eq.mpr ((s3Order3_mem_iff (g⁻¹ * s01)).mpr hs3)
-            exact hq1.symm
-        right_inv := fun i => by
-          fin_cases i
-          · simp
-          · simp [hne.symm] }
-    rw [Fintype.card_congr e2, Fintype.card_fin]
-  exact ⟨hcard2, hnontriv2, hvan32, hcard3⟩
+          apply Subtype.ext
+          have h1 : ∀ g : Equiv.Perm (Fin 3), g ∈ s3Order3 ∨ τ⁻¹ * g ∈ s3Order3 := by
+            intro g; simp only [hmem_H3]; revert g; decide
+          by_cases hmem : Quotient.out q.val ∈ s3Order3
+          · simp [hmem]
+            rw [← Quotient.out_eq q.val]
+            change ((1 : Equiv.Perm (Fin 3)) : Equiv.Perm (Fin 3) ⧸ s3Order3) =
+              ((Quotient.out q.val : Equiv.Perm (Fin 3)) : Equiv.Perm (Fin 3) ⧸ s3Order3)
+            rw [QuotientGroup.eq]
+            simpa using hmem
+          · simp [hmem]
+            rw [← Quotient.out_eq q.val]
+            change (τ : Equiv.Perm (Fin 3) ⧸ s3Order3) =
+              ((Quotient.out q.val : Equiv.Perm (Fin 3)) : Equiv.Perm (Fin 3) ⧸ s3Order3)
+            rw [QuotientGroup.eq]
+            rcases h1 (Quotient.out q.val) with h | h
+            · exact (hmem h).elim
+            · exact h
+        right_inv := fun b => by
+          cases b with
+          | true =>
+            simp only [ite_true, decide_eq_true_eq]
+            have h1 : ((Quotient.out ((1 : Equiv.Perm (Fin 3)) : Equiv.Perm (Fin 3) ⧸ s3Order3) : Equiv.Perm (Fin 3)) :
+                Equiv.Perm (Fin 3) ⧸ s3Order3) = ((1 : Equiv.Perm (Fin 3)) : Equiv.Perm (Fin 3) ⧸ s3Order3) := Quotient.out_eq _
+            rw [QuotientGroup.eq] at h1
+            simpa using s3Order3.inv_mem h1
+          | false =>
+            simp only [Bool.false_eq_true, ite_false, decide_eq_false_iff_not]
+            intro hmem
+            have h1 : ((Quotient.out ((τ : Equiv.Perm (Fin 3)) : Equiv.Perm (Fin 3) ⧸ s3Order3) : Equiv.Perm (Fin 3)) :
+                Equiv.Perm (Fin 3) ⧸ s3Order3) = (τ : Equiv.Perm (Fin 3) ⧸ s3Order3) := Quotient.out_eq _
+            rw [QuotientGroup.eq] at h1
+            have hτ_in : τ ∈ s3Order3 := by
+              have h2 := s3Order3.mul_mem hmem h1
+              simpa using h2
+            have hτ_not : τ ∉ s3Order3 := by rw [hmem_H3]; decide
+            exact hτ_not hτ_in }
+    rw [Fintype.card_congr e3]; decide
+  exact ⟨hcard2, hnontriv, hvanish, hcard3⟩
 
-end OMA.S_mo_371653
-
-theorem OMA.solution : type_of% @OMA.S_mo_371653.main :=
-  ⟨fun _G _ _ H K g =>
-    ⟨OMA.S_mo_371653.fixed_coset_iff H K g, OMA.S_mo_371653.fixed_coset_normalizer_iff H g⟩,
-   fun G M _ _ _ H K act => OMA.S_mo_371653.part2_geomFixed_splitting G M H K act,
-   fun G M _ _ _ H K act => OMA.S_mo_371653.part3_vanish_of_not_subconj G M H K act,
-   OMA.S_mo_371653.part4_s3_concrete⟩
+theorem OMA.solution : type_of% @OMA.S_mo_371653.main := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro G _ _ H K g
+    exact ⟨fixed_coset_iff H K g, fixed_coset_self_iff_normalizer H g⟩
+  · exact geomFixed_splitting
+  · exact geomFixed_vanishing
+  · exact s3_instantiation

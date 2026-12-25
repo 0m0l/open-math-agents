@@ -1,49 +1,34 @@
 import OMAReductions.R_ReedOmegaDeltaChi_reed_omega_delta_chi_conjecture_R1_H2_R2_H1_R1
-import Mathlib
 
-/-! A coloring extension for the triangle-free branch of Reed’s conjecture. -/
 -- Credit: @pankajarm
-open SimpleGraph Finset
-open scoped BigOperators ENat
+-- Shorter proof by KoaOkano.
+open SimpleGraph
 
-/-- The neighbors receive one fresh color. The center can reuse any old color. -/
-private theorem extendStar {V : Type} [Finite V] (G : SimpleGraph V) (k : ℕ) (v : V)
-    (ht : G.CliqueFree 3) (hk : 0 < k)
-    (hc : (G.induce ((G.neighborSet v ∪ {v})ᶜ : Set V)).Colorable k) :
-    G.Colorable (k + 1) := by
+theorem OMA.solution : OMA.R_ReedOmegaDeltaChi_reed_omega_delta_chi_conjecture_R1_H2_R2_H1_R1.H2 := by
   classical
-  obtain ⟨C⟩ := hc
-  let S : Set V := (G.neighborSet v ∪ {v})ᶜ
-  let old (x : V) : Fin k := if h : x ∈ S then C ⟨x, h⟩ else ⟨0, hk⟩
-  refine ⟨Coloring.mk (fun x => if x ∈ G.neighborSet v then Fin.last k else
-    (old x).castSucc) ?_⟩
-  intro x y hxy
-  by_cases hx : x ∈ G.neighborSet v
-  · by_cases hy : y ∈ G.neighborSet v
-    · exact (G.isIndepSet_neighborSet_of_triangleFree ht v hx hy hxy.ne hxy).elim
-    · rw [if_pos hx, if_neg hy]
-      exact (Fin.castSucc_ne_last _).symm
-  rw [if_neg hx]
-  by_cases hy : y ∈ G.neighborSet v
-  · rw [if_pos hy]
-    exact Fin.castSucc_ne_last _
-  rw [if_neg hy]
-  have xs : x ∈ S := by
-    rintro (h | h)
-    · exact hx h
-    · change x = v at h
-      subst x
-      exact hy hxy
-  have ys : y ∈ S := by
-    rintro (h | h)
-    · exact hy h
-    · change y = v at h
-      subst y
-      exact hx hxy.symm
-  apply (Fin.castSucc_injective k).ne
-  dsimp only [old]
-  rw [dif_pos xs, dif_pos ys]
-  exact C.valid hxy
-
-theorem OMA.solution : OMA.R_ReedOmegaDeltaChi_reed_omega_delta_chi_conjecture_R1_H2_R2_H1_R1.H2 :=
-  @extendStar
+  rintro V _ G k v ht hk ⟨C⟩
+  let S := ((G.neighborSet v ∪ {v})ᶜ : Set V)
+  let f (x : V) : Fin (k+1) :=
+    if h : G.Adj v x then 0
+    else if e : x = v then (⟨0,hk⟩ : Fin k).succ
+    else (C ⟨x, show x ∈ S from fun h' => h'.elim h e⟩).succ
+  have hn (x : V) (h : ¬ G.Adj v x) : f x ≠ 0 := by
+    dsimp [f]
+    rw [dif_neg h]
+    split
+    · exact Fin.succ_ne_zero (⟨0,hk⟩ : Fin k)
+    · exact Fin.succ_ne_zero _
+  refine ⟨Coloring.mk f ?_⟩
+  intro x y h
+  by_cases hx : G.Adj v x
+  · have hy : ¬ G.Adj v y := fun hy =>
+      ht {v,x,y} (is3Clique_triple_iff.mpr ⟨hx,hy,h⟩)
+    rw [show f x = 0 by simp [f,hx]]
+    exact (hn y hy).symm
+  by_cases hy : G.Adj v y
+  · rw [show f y = 0 by simp [f,hy]]
+    exact hn x hx
+  have ex : x ≠ v := fun e => hy (e ▸ h)
+  have ey : y ≠ v := fun e => hx (e ▸ h.symm)
+  simp only [f,dif_neg hx,dif_neg hy,dif_neg ex,dif_neg ey,ne_eq,Fin.succ_inj]
+  exact C.valid h

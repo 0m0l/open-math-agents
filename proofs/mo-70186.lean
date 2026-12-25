@@ -1,39 +1,23 @@
 import OMAStatements.S_mo_70186
 
-section
 open OMA.S_mo_70186
 
 theorem OMA.solution : type_of% @OMA.S_mo_70186.main := by
   intro R _
-  refine ⟨?_, ?_, ?_⟩
-  · intro u
-    refine ⟨u, rfl, ?_⟩
-    intro m hm
-    exact Units.ext hm
-  · refine ⟨fun x y => ?_⟩
-    induction x using Quotient.inductionOn with
-    | h a =>
-      induction y using Quotient.inductionOn with
-      | h b =>
-        apply Quotient.sound
-        exact ⟨b, a, b.isUnit, a.isUnit, mul_comm a b⟩
-  · intro M _ α
+  have characterize (M : Type) [CommMonoid M] (α : M →* R) :
+      Subsingleton (Characteristic α) ↔ ∀ m : M, IsUnit (α m) := by
     constructor
-    · intro hsub m
-      have hq : ((charCon α).mk' m) = ((charCon α).mk' 1) := Subsingleton.elim _ _
-      have hrel : (charCon α) m 1 := (Con.eq _).mp hq
-      rcases hrel with ⟨u, v, hu, hv, huv⟩
+    · intro h m
+      have eq : (m : Characteristic α) = ((1 : M) : Characteristic α) :=
+        h.elim _ _
+      obtain ⟨u, v, _, hv, huv⟩ := (charCon α).eq.mp eq
       rw [one_mul] at huv
-      have hmap : α m * α u = α v := by
-        rw [← map_mul, huv]
-      exact isUnit_of_mul_isUnit_left (hmap.symm ▸ hv)
-    · intro hall
-      refine ⟨fun x y => ?_⟩
-      induction x using Quotient.inductionOn with
-      | h a =>
-        induction y using Quotient.inductionOn with
-        | h b =>
-          apply Quotient.sound
-          exact ⟨b, a, hall b, hall a, mul_comm a b⟩
-
-end
+      apply isUnit_of_mul_isUnit_left (y := α u)
+      rwa [← map_mul, huv]
+    · intro h
+      refine ⟨fun x y => Con.induction_on₂ x y ?_⟩
+      intro a b
+      exact (charCon α).eq.mpr ⟨b, a, h b, h a, mul_comm a b⟩
+  refine ⟨?_, (characterize Rˣ (Units.coeHom R)).mpr (fun u => u.isUnit), characterize⟩
+  intro u
+  exact ⟨u, rfl, fun v hv => Units.coeHom_injective hv⟩

@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a301891_R1_H2_R1
 
+-- Credit: @pankajarm
+-- Shorter proof by KoaOkano.
 theorem OMA.solution : OMA.R_oeis_a301891_R1_H2_R1.H2 := by
   intro n hn
   let j := Nat.clog 16 (2*n^2)

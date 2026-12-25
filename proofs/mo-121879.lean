@@ -1,81 +1,53 @@
 import OMAStatements.S_mo_121879
 import Mathlib
 
-namespace OMA.MO121879
-
-open OMA.S_mo_121879
-
-open OMA.S_mo_121879
-
-open OMA.S_mo_121879
-theorem main' : 
-    (∀ p : ℚ × ℚ, M (M (M p)) = p) ∧
-    (∀ a b c d : ℚ,
-      b = -c → -a-b = -d → d = a-c → -c-d = b-d →
-      a*a+b*c = a → a*b+b*d = b → c*a+d*c = c → c*b+d*d = d →
-      (a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0) ∨ (a = 1 ∧ b = 0 ∧ c = 0 ∧ d = 1)) ∧
-    ∀ (F V : Type) [Field F] [AddCommGroup V] [Module F V] [Nontrivial V]
-      (z : F), z^2 + z + 1 = 0 →
-      (∃ p : V × V, line z p ∧ p ≠ 0) ∧
-      (∃ p : V × V, ¬ line z p) ∧
-      (∀ p q : V × V, line z p → line z q → line z (p+q)) ∧
-      (∀ (r : F) (p : V × V), line z p → line z (r • p)) ∧
-      (∀ (T : V →ₗ[F] V) (n : ℕ) (p : V × V), line z p →
-        line z ((M^[n]) (T p.1,T p.2)))
-    := by
+open OMA.S_mo_121879 in
+theorem OMA.solution : type_of% @OMA.S_mo_121879.main := by
   refine ⟨?_, ?_, ?_⟩
-  · intro p
-    exact Prod.ext (show -(-p.2 - (p.1 - p.2)) = p.1 by ring) (show -(p.1 - p.2) - (-p.2 - (p.1 - p.2)) = p.2 by ring)
-  · intro a b c d h1 h2 _ _ e1 e2 _ _
-    have hc : c = -b := by linarith
-    have hd : d = a + b := by linarith
-    rw [hc] at e1
-    rw [hd] at e2
-    have hb : b * (2 * a + b - 1) = 0 := by linarith
-    rcases mul_eq_zero.mp hb with hb0 | hb1
-    · have ha : a * (a - 1) = 0 := by
-        rw [hb0] at e1
-        linarith
-      rcases mul_eq_zero.mp ha with ha0 | ha1
-      · exact Or.inl ⟨ha0, hb0, by rw [hc, hb0, neg_zero], by rw [hd, ha0, hb0, add_zero]⟩
-      · exact Or.inr ⟨by linarith, hb0, by rw [hc, hb0, neg_zero], by linarith⟩
+  · rintro ⟨a, b⟩
+    simp only [M, Prod.mk.injEq]
+    constructor <;> ring
+  · intro a b c d h1 h2 h3 h4 e1 e2 e3 e4
+    subst h1
+    subst h3
+    by_cases hc : c = 0
+    · subst hc
+      have : a * (a - 1) = 0 := by linarith
+      rcases mul_eq_zero.mp this with h | h
+      · left; refine ⟨h, by simp, rfl, by rw [h]; ring⟩
+      · right; refine ⟨by linarith, by simp, rfl, by linarith⟩
     · exfalso
-      have hb2 : b = 1 - 2 * a := by linarith
-      rw [hb2] at e1
+      have h5 : c * (2 * a - c - 1) = 0 := by linarith
+      have h6 : 2 * a - c - 1 = 0 := by
+        rcases mul_eq_zero.mp h5 with h | h
+        · exact absurd h hc
+        · exact h
+      have : c = 2 * a - 1 := by linarith
+      subst this
       nlinarith [sq_nonneg (2 * a - 1)]
   · intro F V _ _ _ _ z hz
     obtain ⟨v, hv⟩ := exists_ne (0 : V)
-    have hM : ∀ q : V × V, line z q → line z (M q) := by
-      intro q hq
-      have hq' : q.2 = -(z • q.1) := hq
-      have h0 : (z ^ 2 + z + 1) • q.1 = 0 := by rw [hz, zero_smul]
-      rw [add_smul, add_smul, one_smul, pow_two, mul_smul] at h0
-      show q.1 - q.2 = -(z • (-q.2))
-      rw [hq', neg_neg, sub_neg_eq_add, eq_neg_iff_add_eq_zero]
-      exact (by abel : q.1 + z • q.1 + z • z • q.1 = z • z • q.1 + z • q.1 + q.1).trans h0
-    refine ⟨⟨(v, -(z • v)), rfl, fun h => hv (congrArg Prod.fst h)⟩, ⟨(0, v), fun h => hv ?_⟩, ?_, ?_, ?_⟩
-    · have h1 : v = -(z • (0 : V)) := h
-      rw [h1, smul_zero, neg_zero]
-    · intro p q hp hq
-      have hp' : p.2 = -(z • p.1) := hp
-      have hq' : q.2 = -(z • q.1) := hq
-      show p.2 + q.2 = -(z • (p.1 + q.1))
-      rw [hp', hq', smul_add, neg_add]
-    · intro r p hp
-      have hp' : p.2 = -(z • p.1) := hp
-      show r • p.2 = -(z • (r • p.1))
-      rw [hp', smul_neg, smul_comm]
+    have key : ∀ p : V × V, line z p → line z (M p) := by
+      rintro ⟨a, b⟩ h
+      simp only [line, M] at *
+      subst h
+      have h0 : (z ^ 2 + z + 1) • a = 0 := by rw [hz, zero_smul]
+      linear_combination (norm := module) h0
+    refine ⟨⟨(v, -(z • v)), rfl, ?_⟩, ⟨(0, v), ?_⟩, ?_, ?_, ?_⟩
+    · intro h; exact hv (congrArg Prod.fst h)
+    · simp [line, hv]
+    · rintro ⟨a, b⟩ ⟨c, d⟩ h1 h2
+      simp only [line, Prod.fst_add, Prod.snd_add] at *
+      rw [h1, h2, smul_add, neg_add]
+    · rintro r ⟨a, b⟩ h
+      simp only [line, Prod.smul_fst, Prod.smul_snd] at *
+      rw [h, smul_neg, smul_smul, smul_smul, mul_comm]
     · intro T n p hp
-      have hp' : p.2 = -(z • p.1) := hp
+      have hq : line z (T p.1, T p.2) := by
+        simp only [line] at *
+        rw [hp, map_neg, map_smul]
       induction n with
-      | zero =>
-        show T p.2 = -(z • T p.1)
-        rw [hp', map_neg, map_smul]
+      | zero => simpa using hq
       | succ n ih =>
         rw [Function.iterate_succ_apply']
-        exact hM _ ih
-
-end OMA.MO121879
-
-theorem OMA.solution : type_of% @OMA.S_mo_121879.main := by
-  exact OMA.MO121879.main'
+        exact key _ ih

@@ -1,28 +1,28 @@
 import OMAStatements.S_mo_303323
-import Mathlib.Tactic.Ring
+import Mathlib
 
-open OMA.S_mo_303323
-
+open OMA.S_mo_303323 in
+/-- The Pluecker relation is a polynomial identity; a minor of the twisted shift is either the minor (i+1, j+1) of A or, when j is the last column, the minor (0, i+1) of A. -/
 theorem OMA.solution : type_of% @OMA.S_mo_303323.main := by
   constructor
   · intro R _ A
-    unfold minor2
+    simp only [minor2]
     ring
   · intro n A hA i j hij
     have hi : (i : ℕ) < n := by
-      have hjle : (j : ℕ) ≤ n := Nat.lt_succ_iff.mp j.isLt
-      exact lt_of_lt_of_le hij hjle
-    unfold minor2 twistedShift
+      have h1 := j.2
+      have h2 : (i : ℕ) < j := hij
+      omega
+    simp only [minor2, twistedShift]
+    rw [dif_pos hi, dif_pos hi]
     by_cases hj : (j : ℕ) < n
-    · simp only [hi, hj, ↓reduceDIte]
-      have hlt : (⟨(i : ℕ) + 1, Nat.succ_lt_succ hi⟩ : Fin (n + 1)) <
-          ⟨(j : ℕ) + 1, Nat.succ_lt_succ hj⟩ := Nat.succ_lt_succ hij
-      exact hA _ _ hlt
-    · simp only [hi, hj, ↓reduceDIte]
-      have heq : A 0 ⟨(i : ℕ) + 1, Nat.succ_lt_succ hi⟩ * -A 1 0 -
-          A 1 ⟨(i : ℕ) + 1, Nat.succ_lt_succ hi⟩ * -A 0 0 =
-          minor2 A 0 ⟨(i : ℕ) + 1, Nat.succ_lt_succ hi⟩ := by
-        unfold minor2
-        ring
-      rw [heq]
-      exact hA 0 ⟨(i : ℕ) + 1, Nat.succ_lt_succ hi⟩ (Nat.succ_pos (i : ℕ))
+    · rw [dif_pos hj, dif_pos hj]
+      have h := hA ⟨i + 1, Nat.succ_lt_succ hi⟩ ⟨j + 1, Nat.succ_lt_succ hj⟩
+        (by rw [Fin.lt_def]; show (i : ℕ) + 1 < j + 1; have h2 : (i : ℕ) < j := hij; omega)
+      simp only [minor2] at h
+      exact h
+    · rw [dif_neg hj, dif_neg hj]
+      have h := hA 0 ⟨i + 1, Nat.succ_lt_succ hi⟩
+        (by rw [Fin.lt_def]; show (0 : ℕ) < i + 1; omega)
+      simp only [minor2] at h
+      linarith

@@ -1,111 +1,90 @@
 import OMAStatements.S_mo_148611
-import Mathlib
 
-/-!
-The stabilizer at one is SL and the determinant is onto. Lift a simplex by
-transporting the given unit along its arrows from zero. Localization then
-inverts the stabilizer comparison by the stated hypothesis.
--/
+open CategoryTheory OMA.S_mo_148611 Matrix
 
-open CategoryTheory OMA.S_mo_148611 in
+namespace OMA_Helpers
+
+universe u
+
+theorem eq_conj {G Q : Type u} [Group G] [CommGroup Q] {d : G →* Q} {x y x' y' : Transport d}
+    (f : x ⟶ y) (g : x' ⟶ y') (e1 : x = x') (e2 : y' = y) (h : f.val = g.val) :
+    f = eqToHom e1 ≫ g ≫ eqToHom e2 := by
+  subst e1 e2
+  rw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+  exact Subtype.ext h
+
+theorem T_ext {G Q : Type u} [Group G] [CommGroup Q] {d : G →* Q} {x y : Transport d}
+    (h : x.unit = y.unit) : x = y := by
+  cases x; cases y; simp_all
+
+def lift {G Q : Type u} [Group G] [CommGroup Q] (d : G →* Q) (n : ℕ) (u : Q)
+    (F : Fin (n+1) ⥤ SingleObj G) : Fin (n+1) ⥤ Transport d where
+  obj i := ⟨d (F.map (homOfLE (Fin.zero_le i))) * u⟩
+  map {i j} f := ⟨F.map f, by
+    have h1 : F.map (homOfLE (Fin.zero_le j)) =
+        F.map (homOfLE (Fin.zero_le i) ≫ f) := congrArg F.map (Subsingleton.elim _ _)
+    rw [h1, F.map_comp, SingleObj.comp_as_mul, map_mul, mul_assoc]⟩
+  map_id i := Subtype.ext (F.map_id i)
+  map_comp f g := Subtype.ext (F.map_comp f g)
+
+theorem bij {G Q : Type u} [Group G] [CommGroup Q] (d : G →* Q) (n : ℕ) :
+    Function.Bijective
+        (fun s : ComposableArrows (Transport d) n =>
+          ((s.obj 0).unit, s ⋙ Transport.project d)) := by
+  rw [Function.bijective_iff_has_inverse]
+  refine ⟨fun p => lift d n p.1 p.2, ?_, ?_⟩
+  · intro s
+    refine CategoryTheory.Functor.ext (fun i => T_ext (s.map _).property) (fun i j f => ?_)
+    exact eq_conj _ _ _ _ rfl
+  · rintro ⟨u, F⟩
+    refine Prod.ext ?_ ?_
+    · change d (F.map (homOfLE (Fin.zero_le 0))) * u = u
+      have : (homOfLE (Fin.zero_le (0 : Fin (n+1)))) = 𝟙 _ := Subsingleton.elim _ _
+      rw [this, F.map_id, SingleObj.id_as_one, map_one, one_mul]
+    · refine CategoryTheory.Functor.ext (fun _ => rfl) (fun i j f => ?_)
+      simp
+      rfl
+
+theorem isEq (R : Type u) [CommRing R] (r : ℕ) : (includeSL R r).IsEquivalence := by
+  refine { faithful := ⟨?_⟩, full := ⟨?_⟩, essSurj := ⟨?_⟩ }
+  · intro X Y f g h
+    have h2 := congrArg (fun z => (z.val : Matrix.GeneralLinearGroup _ R).val) h
+    exact Subtype.ext h2
+  · intro X Y g
+    refine ⟨⟨g.val.val, ?_⟩, ?_⟩
+    · have := g.property
+      change _ * 1 = 1 at this
+      have h3 := congrArg Units.val this
+      simpa using h3
+    · apply Subtype.ext
+      apply Units.ext
+      rfl
+  · intro Y
+    obtain ⟨M, hM⟩ := Matrix.GeneralLinearGroup.det_surjective (n := Fin (r + 1)) Y.unit
+    let f : (includeSL R r).obj (SingleObj.star _) ⟶ Y := ⟨M, by
+      change GeneralLinearGroup.det M * 1 = _
+      simpa using hM⟩
+    exact ⟨SingleObj.star _, ⟨asIso f⟩⟩
+
+end OMA_Helpers
+
 theorem OMA.solution : type_of% @OMA.S_mo_148611.main := by
-  constructor
-  · intro R _ r
-    have eh {x y : Transport (det R r)} (e : x = y) :
-        (eqToHom e : x ⟶ y).val = 1 := by
-      subst y
-      rfl
-    refine ⟨?_, rfl, ?_, ?_, ?_, fun _ => rfl⟩
-    · refine ⟨⟨?_⟩, ⟨?_⟩, ⟨?_⟩⟩
-      · intro x y a b h
-        exact Matrix.SpecialLinearGroup.toGL_injective
-          (congrArg (fun f : (includeSL R r).obj x ⟶ (includeSL R r).obj y => f.val) h)
-      · intro x y f
-        have h : det R r f.val * 1 = 1 := f.property
-        rw [mul_one] at h
-        let g : Matrix.SpecialLinearGroup (Fin (r + 1)) R := ⟨f.val.val, congrArg Units.val h⟩
-        exact ⟨g, Subtype.ext (Units.ext rfl)⟩
-      · intro y
-        obtain ⟨g, hg⟩ := Matrix.GeneralLinearGroup.det_surjective (n := Fin (r + 1)) y.unit
-        let x := SingleObj.star (Matrix.SpecialLinearGroup (Fin (r + 1)) R)
-        let f : (includeSL R r).obj x ⟶ y := ⟨g, (mul_one _).trans hg⟩
-        exact ⟨x, ⟨asIso f⟩⟩
-    · intro n
-      let z (i : Fin (n+1)) : (0 : Fin (n+1)) ⟶ i := homOfLE (Fin.zero_le i)
-      let G := Matrix.GeneralLinearGroup (Fin (r+1)) R
-      constructor
-      · intro s t h
-        have h0 : (s.obj 0).unit = (t.obj 0).unit := congrArg Prod.fst h
-        have hm {i j : Fin (n+1)} (f : i ⟶ j) : (s.map f).val = (t.map f).val :=
-          congrArg (fun F : Fin (n+1) ⥤ SingleObj G => (F.map f : G)) (congrArg Prod.snd h)
-        have ho (i) : s.obj i = t.obj i := by
-          have hu := (s.map (z i)).property
-          rw [hm, h0, (t.map (z i)).property] at hu
-          exact congrArg Transport.mk hu.symm
-        refine CategoryTheory.Functor.ext ho (fun i j f => ?_)
-        apply Subtype.ext
-        change (s.map f).val = ((eqToHom (ho j).symm).val * (t.map f).val) * (eqToHom (ho i)).val
-        rw [eh, eh, one_mul, mul_one, hm]
-      · rintro ⟨a, F⟩
-        let s : Fin (n+1) ⥤ Transport (det R r) :=
-          { obj := fun i => ⟨det R r (F.map (z i)) * a⟩
-            map := fun {i j} f => ⟨F.map f, by
-              have hc : (F.map (z j) : G) = @HMul.hMul G G G inferInstance (F.map f) (F.map (z i)) := by
-                exact (congrArg F.map (show z j = z i ≫ f from Subsingleton.elim _ _)).trans (F.map_comp _ _)
-              change det R r (F.map f) * (det R r (F.map (z i)) * a) = det R r (F.map (z j)) * a
-              rw [hc, map_mul, mul_assoc]⟩
-            map_id := fun i => Subtype.ext (F.map_id i)
-            map_comp := fun f g => Subtype.ext (F.map_comp f g) }
-        refine ⟨s, Prod.ext ?_ ?_⟩
-        · change det R r (F.map (z 0)) * a = a
-          rw [show z 0 = 𝟙 _ from Subsingleton.elim _ _, F.map_id]
-          exact (congrArg (· * a) (map_one (det R r))).trans (one_mul _)
-        · change s ⋙ Transport.project (det R r) = F
-          refine CategoryTheory.Functor.ext (fun _ => rfl) (fun _ _ f => ?_)
-          simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
-          rfl
-    · refine CategoryTheory.Functor.ext (fun x => congrArg Transport.mk (mul_one x.unit))
-        (fun x y f => ?_)
-      apply Subtype.ext
-      change f.val = ((eqToHom (congrArg (Transport.mk (d := det R r)) (mul_one y.unit)).symm).val * f.val) * (eqToHom (congrArg (Transport.mk (d := det R r)) (mul_one x.unit))).val
-      rw [eh, eh, one_mul, mul_one]
-    · intro a b
-      refine CategoryTheory.Functor.ext (fun x => congrArg Transport.mk (mul_assoc x.unit a b))
-        (fun x y f => ?_)
-      apply Subtype.ext
-      change f.val = ((eqToHom (congrArg (Transport.mk (d := det R r)) (mul_assoc y.unit a b)).symm).val * f.val) * (eqToHom (congrArg (Transport.mk (d := det R r)) (mul_assoc x.unit a b))).val
-      rw [eh, eh, one_mul, mul_one]
-  · intro r
-    constructor
-    · intro R S f a
-      have eh {x y : Transport (det S r)} (e : x = y) :
-          (eqToHom e : x ⟶ y).val = 1 := by
-        subst y
-        rfl
-      let b := Units.map f.hom.toMonoidHom
-      refine CategoryTheory.Functor.ext (fun x => congrArg Transport.mk (map_mul b x.unit a))
-        (fun x y g => ?_)
-      apply Subtype.ext
-      let m := Matrix.GeneralLinearGroup.map (n := Fin (r+1)) f.hom
-      change m g.val = ((eqToHom (congrArg (Transport.mk (d := det S r)) (map_mul b y.unit a)).symm).val * m g.val) * (eqToHom (congrArg (Transport.mk (d := det S r)) (map_mul b x.unit a))).val
-      rw [eh, eh, one_mul, mul_one]
-    · intro C _ A D _ L h
-      have he (R : CommRingCat.{0}) : (includeSL R r).IsEquivalence := by
-        refine ⟨⟨?_⟩, ⟨?_⟩, ⟨?_⟩⟩
-        · intro x y a b h
-          exact Matrix.SpecialLinearGroup.toGL_injective
-            (congrArg (fun f : (includeSL R r).obj x ⟶ (includeSL R r).obj y => f.val) h)
-        · intro x y f
-          have h : det R r f.val * 1 = 1 := f.property
-          rw [mul_one] at h
-          let g : Matrix.SpecialLinearGroup (Fin (r + 1)) R := ⟨f.val.val, congrArg Units.val h⟩
-          exact ⟨g, Subtype.ext (Units.ext rfl)⟩
-        · intro y
-          obtain ⟨g, hg⟩ := Matrix.GeneralLinearGroup.det_surjective (n := Fin (r + 1)) y.unit
-          let x := SingleObj.star (Matrix.SpecialLinearGroup (Fin (r + 1)) R)
-          let f : (includeSL R r).obj x ⟶ y := ⟨g, (mul_one _).trans hg⟩
-          exact ⟨x, ⟨asIso f⟩⟩
-      have hi := h (affineCompare r) (fun c => he (A.obj c))
-      refine ⟨asIso (L.map ((testNerve A).map (affineCompare r))), ?_⟩
-      rw [asIso_hom, ← L.map_comp, ← (testNerve A).map_comp]
-      rfl
+  refine ⟨fun R _ r => ⟨OMA_Helpers.isEq R r, rfl, fun n => OMA_Helpers.bij _ n, ?_, ?_, ?_⟩,
+    fun r => ⟨?_, ?_⟩⟩
+  · refine CategoryTheory.Functor.ext (fun x => by cases x; simp [Transport.translate])
+      (fun x y f => ?_)
+    exact OMA_Helpers.eq_conj _ _ _ _ rfl
+  · intro a b
+    refine CategoryTheory.Functor.ext (fun x => by simp [Transport.translate, mul_assoc])
+      (fun x y f => ?_)
+    exact OMA_Helpers.eq_conj _ _ _ _ rfl
+  · intro a; rfl
+  · intro R S f a
+    refine CategoryTheory.Functor.ext
+      (fun x => by simp [Transport.translate, changeRing, Transport.change]) (fun x y g => ?_)
+    exact OMA_Helpers.eq_conj _ _ _ _ rfl
+  · intro C _ A D _ L hL
+    have hi := hL (affineCompare r) (fun c => OMA_Helpers.isEq _ r)
+    refine ⟨asIso (L.map ((testNerve A).map (affineCompare r))), ?_⟩
+    rw [asIso_hom, ← L.map_comp, ← Functor.map_comp]
+    rfl

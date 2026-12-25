@@ -1,33 +1,19 @@
 import OMAReductions.R_Green72_green_72_variants_eventually_R2
-import Mathlib
 
--- Agent: codex
--- Model: gpt-6.2-astra
+/-! Three collinear points are translates of one of them along a common direction, so the
+two difference vectors from the first point have vanishing cross product. -/
 
 theorem OMA.solution : OMA.R_Green72_green_72_variants_eventually_R2.H2 := by
-  intro a b c h
-  obtain ⟨v, hv⟩ := (collinear_iff_of_mem (show ((a.1 : ℝ), (a.2 : ℝ)) ∈
-    ({((a.1 : ℝ), (a.2 : ℝ)), ((b.1 : ℝ), (b.2 : ℝ)), ((c.1 : ℝ), (c.2 : ℝ))} : Set (ℝ × ℝ)) by simp)).mp h
+  intro a b c hcol
+  obtain ⟨v, hv⟩ := (collinear_iff_of_mem
+    (p₀ := (((a.1 : ℝ), (a.2 : ℝ)) : ℝ × ℝ)) (by simp)).mp hcol
   obtain ⟨r, hr⟩ := hv ((b.1 : ℝ), (b.2 : ℝ)) (by simp)
-  obtain ⟨s, hs⟩ := hv ((c.1 : ℝ), (c.2 : ℝ)) (by simp)
-  have h1 : (b.1 : ℝ) - a.1 = r * v.1 := by
-    have := congrArg Prod.fst hr
-    simp at this
-    linarith
-  have h2 : (b.2 : ℝ) - a.2 = r * v.2 := by
-    have := congrArg Prod.snd hr
-    simp at this
-    linarith
-  have h3 : (c.1 : ℝ) - a.1 = s * v.1 := by
-    have := congrArg Prod.fst hs
-    simp at this
-    linarith
-  have h4 : (c.2 : ℝ) - a.2 = s * v.2 := by
-    have := congrArg Prod.snd hs
-    simp at this
-    linarith
-  have he : ((b.1 : ℝ) - a.1) * ((c.2 : ℝ) - a.2) =
-      ((c.1 : ℝ) - a.1) * ((b.2 : ℝ) - a.2) := by
-    rw [h1, h2, h3, h4]
+  obtain ⟨u, hu⟩ := hv ((c.1 : ℝ), (c.2 : ℝ)) (by simp)
+  have hr1 : (b.1 : ℝ) = r * v.1 + a.1 := by simpa using congrArg Prod.fst hr
+  have hr2 : (b.2 : ℝ) = r * v.2 + a.2 := by simpa using congrArg Prod.snd hr
+  have hu1 : (c.1 : ℝ) = u * v.1 + a.1 := by simpa using congrArg Prod.fst hu
+  have hu2 : (c.2 : ℝ) = u * v.2 + a.2 := by simpa using congrArg Prod.snd hu
+  have hreal : ((b.1 : ℝ) - a.1) * ((c.2 : ℝ) - a.2) = ((c.1 : ℝ) - a.1) * ((b.2 : ℝ) - a.2) := by
+    rw [hr1, hr2, hu1, hu2]
     ring
-  exact_mod_cast he
+  exact_mod_cast hreal
