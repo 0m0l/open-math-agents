@@ -2,116 +2,108 @@ import OMAStatements.S_mo_279060
 
 open OMA.S_mo_279060
 
-namespace OMA.P_mo_279060
+namespace OMA_Helpers
 
-lemma mapCons {D F : Type} (f : D → F) (z : D) (env : Nat → D) :
-    (fun i => f (consEnv z env i)) = consEnv (f z) (fun i => f (env i)) := by
+variable {M N : SetModel} (E : EndExtension M N)
+
+lemma mapCons (z : M.Dom) (e : Nat → M.Dom) :
+    E.emb ∘ consEnv z e = consEnv (E.emb z) (E.emb ∘ e) := by
   funext i
   cases i <;> rfl
 
-lemma deltaAbsolute {M N : SetModel} (E : EndExtension M N)
-    (φ : Delta0Formula) (env : Nat → M.Dom) :
-    evalDelta0 M env φ ↔ evalDelta0 N (fun i => E.emb (env i)) φ := by
-  induction φ generalizing env with
-  | eq i j =>
-    exact ⟨congrArg E.emb, E.inj _ _⟩
-  | mem i j =>
-    exact E.pres_mem _ _
-  | not φ ih =>
-    exact not_congr (ih env)
-  | and φ ψ ihφ ihψ =>
-    exact and_congr (ihφ env) (ihψ env)
-  | or φ ψ ihφ ihψ =>
-    exact or_congr (ihφ env) (ihψ env)
-  | bExists b φ ih =>
-    simp only [evalDelta0]
+lemma absolute (e : Nat → M.Dom) (p : Delta0Formula) :
+    evalDelta0 M e p ↔ evalDelta0 N (E.emb ∘ e) p := by
+  induction p generalizing e with
+  | eq i j => exact Iff.intro (congrArg E.emb) (E.inj _ _)
+  | mem i j => exact E.pres_mem _ _
+  | not p ih => exact not_congr (ih e)
+  | and p q hp hq => exact and_congr (hp e) (hq e)
+  | or p q hp hq => exact or_congr (hp e) (hq e)
+  | bExists b p ih =>
+    simp only [evalDelta0, Function.comp_apply, ih, mapCons]
     constructor
-    · rintro ⟨z, hz, he⟩
-      exact ⟨E.emb z, (E.pres_mem _ _).mp hz,
-        by simpa only [mapCons] using (ih (consEnv z env)).mp he⟩
-    · rintro ⟨z, hz, he⟩
-      obtain ⟨w, rfl, hw⟩ := E.end_ext (env b) z hz
-      exact ⟨w, hw, (ih (consEnv w env)).mpr (by simpa only [mapCons] using he)⟩
-  | bForall b φ ih =>
-    simp only [evalDelta0]
+    · rintro ⟨z, hz, h⟩
+      exact ⟨E.emb z, (E.pres_mem _ _).mp hz, h⟩
+    · rintro ⟨w, hw, h⟩
+      obtain ⟨z, rfl, hz⟩ := E.end_ext _ _ hw
+      exact ⟨z, hz, h⟩
+  | bForall b p ih =>
+    simp only [evalDelta0, Function.comp_apply, ih, mapCons]
     constructor
-    · intro h z hz
-      obtain ⟨w, rfl, hw⟩ := E.end_ext (env b) z hz
-      simpa only [mapCons] using (ih (consEnv w env)).mp (h w hw)
     · intro h w hw
-      apply (ih (consEnv w env)).mpr
-      simpa only [mapCons] using h (E.emb w) ((E.pres_mem _ _).mp hw)
+      obtain ⟨z, rfl, hz⟩ := E.end_ext _ _ hw
+      exact h z hz
+    · intro h z hz
+      exact h _ ((E.pres_mem _ _).mp hz)
 
-lemma sigmaUp {M N : SetModel} (E : EndExtension M N)
-    (φ : Sigma1Formula) (env : Nat → M.Dom) :
-    evalSigma1 M env φ → evalSigma1 N (fun i => E.emb (env i)) φ := by
-  induction φ generalizing env with
-  | ofDelta0 φ =>
-    exact (deltaAbsolute E φ env).mp
-  | and φ ψ ihφ ihψ =>
-    exact fun h => ⟨ihφ env h.1, ihψ env h.2⟩
-  | or φ ψ ihφ ihψ =>
-    exact fun h => h.elim (fun hφ => Or.inl (ihφ env hφ)) (fun hψ => Or.inr (ihψ env hψ))
-  | bExists b φ ih =>
-    rintro ⟨z, hz, he⟩
-    exact ⟨E.emb z, (E.pres_mem _ _).mp hz, by simpa only [mapCons] using ih _ he⟩
-  | bForall b φ ih =>
-    intro h z hz
-    obtain ⟨w, rfl, hw⟩ := E.end_ext (env b) z hz
-    simpa only [mapCons] using ih _ (h w hw)
-  | uExists φ ih =>
-    rintro ⟨z, hz⟩
-    exact ⟨E.emb z, by simpa only [mapCons] using ih _ hz⟩
+lemma persist (e : Nat → M.Dom) (p : Sigma1Formula) :
+    evalSigma1 M e p → evalSigma1 N (E.emb ∘ e) p := by
+  induction p generalizing e with
+  | ofDelta0 p => exact (absolute E e p).mp
+  | and p q hp hq => exact fun h => ⟨hp e h.1, hq e h.2⟩
+  | or p q hp hq => exact Or.imp (hp e) (hq e)
+  | bExists b p ih =>
+    simp only [evalSigma1]
+    rintro ⟨z, hz, h⟩
+    exact ⟨E.emb z, (E.pres_mem _ _).mp hz, by rw [← mapCons]; exact ih _ h⟩
+  | bForall b p ih =>
+    simp only [evalSigma1, Function.comp_apply]
+    intro h w hw
+    obtain ⟨z, rfl, hz⟩ := E.end_ext _ _ hw
+    rw [← mapCons]
+    exact ih _ (h z hz)
+  | uExists p ih =>
+    simp only [evalSigma1]
+    rintro ⟨z, h⟩
+    exact ⟨E.emb z, by rw [← mapCons]; exact ih _ h⟩
 
-lemma renameCons {D : Type} (z : D) (env : Nat → D) (σ : Nat → Nat) :
-    (fun i => consEnv z env (upRen σ i)) = consEnv z (fun i => env (σ i)) := by
+lemma liftEnv (e : Nat → M.Dom) (σ : Nat → Nat) (z : M.Dom) :
+    consEnv z e ∘ upRen σ = consEnv z (e ∘ σ) := by
   funext i
   cases i <;> rfl
 
-lemma deltaRename (M : SetModel) (φ : Delta0Formula) (env : Nat → M.Dom)
-    (σ : Nat → Nat) :
-    evalDelta0 M env (substDelta0 σ φ) ↔ evalDelta0 M (fun i => env (σ i)) φ := by
-  induction φ generalizing env σ <;> simp only [substDelta0, evalDelta0, *, renameCons]
+lemma renameD (e : Nat → M.Dom) (σ : Nat → Nat) (p : Delta0Formula) :
+    evalDelta0 M e (substDelta0 σ p) ↔ evalDelta0 M (e ∘ σ) p := by
+  induction p generalizing e σ <;>
+    simp_all only [substDelta0, evalDelta0, Function.comp_apply, liftEnv]
 
-lemma sigmaRename (M : SetModel) (φ : Sigma1Formula) (env : Nat → M.Dom)
-    (σ : Nat → Nat) :
-    evalSigma1 M env (substSigma1 σ φ) ↔ evalSigma1 M (fun i => env (σ i)) φ := by
-  induction φ generalizing env σ <;>
-    simp only [substSigma1, evalSigma1, deltaRename, *, renameCons]
+lemma renameS (e : Nat → M.Dom) (σ : Nat → Nat) (p : Sigma1Formula) :
+    evalSigma1 M e (substSigma1 σ p) ↔ evalSigma1 M (e ∘ σ) p := by
+  induction p generalizing e σ <;>
+    simp_all only [substSigma1, evalSigma1, renameD, Function.comp_apply, liftEnv]
 
-lemma graphComp (M : SetModel) (φ ψ : Sigma1Formula) (x y : M.Dom) :
-    Graph M (compSigma1 φ ψ) x y ↔ ∃ z, Graph M φ x z ∧ Graph M ψ z y := by
-  simp only [Graph, compSigma1, evalSigma1, sigmaRename]
-  have hf (z : M.Dom) :
-      (fun i => consEnv z (env2 x y) (if i = 0 then 1 else 0)) = env2 x z := by
+lemma composition (p q : Sigma1Formula) (x y : M.Dom) :
+    Graph M (compSigma1 p q) x y ↔ ∃ z, Graph M p x z ∧ Graph M q z y := by
+  simp only [Graph, compSigma1, evalSigma1, renameS]
+  apply exists_congr
+  intro z
+  have h₁ : consEnv z (env2 x y) ∘ (fun i => if i = 0 then 1 else 0) = env2 x z := by
     funext i
     cases i <;> rfl
-  have hg (z : M.Dom) :
-      (fun i => consEnv z (env2 x y) (if i = 0 then 0 else 2)) = env2 z y := by
+  have h₂ : consEnv z (env2 x y) ∘ (fun i => if i = 0 then 0 else 2) = env2 z y := by
     funext i
     cases i <;> rfl
-  simp only [hf, hg]
+  rw [h₁, h₂]
 
-end OMA.P_mo_279060
+end OMA_Helpers
 
-open OMA.P_mo_279060
+open OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_279060.main := by
   constructor
-  · intro M N E φ h x y hy z
-    have he : (fun i => E.emb (env2 x y i)) = env2 (E.emb x) (E.emb y) := by
+  · intro M N E p hf x y h z
+    have he : E.emb ∘ env2 x y = env2 (E.emb x) (E.emb y) := by
       funext i
       cases i <;> rfl
-    have hyN : Graph N φ (E.emb x) (E.emb y) := by
-      have hp := sigmaUp E φ (env2 x y) hy
-      rw [he] at hp
-      exact hp
-    exact ⟨fun hz => h _ _ _ hz hyN, fun hz => hz ▸ hyN⟩
-  · intro φ ψ
-    refine ⟨compSigma1 φ ψ, fun M => ⟨graphComp M φ ψ, ?_⟩⟩
-    intro hf hg x y₁ y₂ h₁ h₂
-    obtain ⟨z₁, h₁f, h₁g⟩ := (graphComp M φ ψ x y₁).mp h₁
-    obtain ⟨z₂, h₂f, h₂g⟩ := (graphComp M φ ψ x y₂).mp h₂
-    have h : z₁ = z₂ := hf _ _ _ h₁f h₂f
-    subst z₂
-    exact hg _ _ _ h₁g h₂g
+    have hy : Graph N p (E.emb x) (E.emb y) := by
+      unfold Graph
+      rw [← he]
+      exact persist E _ p h
+    exact ⟨fun hz => hf _ _ _ hz hy, fun hz => hz.symm ▸ hy⟩
+  · intro p q
+    refine ⟨compSigma1 p q, fun M => ⟨composition p q, ?_⟩⟩
+    intro hp hq x y z hy hz
+    obtain ⟨a, ha, hay⟩ := (composition p q x y).mp hy
+    obtain ⟨b, hb, hbz⟩ := (composition p q x z).mp hz
+    obtain rfl := hp x a b ha hb
+    exact hq _ _ _ hay hbz
