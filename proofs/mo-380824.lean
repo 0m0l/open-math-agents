@@ -3,51 +3,33 @@ import OMAStatements.S_mo_380824
 open OMA.S_mo_380824
 
 theorem OMA.solution : type_of% @OMA.S_mo_380824.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro R _ p _ _ x m
-    have h : (1 + x) ^ (p ^ m) = 1 + x ^ (p ^ m) := by
+  refine ⟨fun R _ p _ _ x m => ?_, fun R _ x k hk => ?_, fun A _ p m _ hp ht => ?_,
+    fun A M _ _ p f hp a ⟨r, hr⟩ => ?_⟩
+  · have h : (1 + x) ^ (p ^ m) = 1 + x ^ (p ^ m) := by
       simpa using add_pow_char_pow (1 : R) x p m
-    refine ⟨h, ?_⟩
-    intro k hk hle
-    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hle
-    rw [h, hd, pow_add, hk, zero_mul, add_zero]
-  · intro R _ x k hk
-    have hz : (-x) ^ k = 0 := by
-      rw [neg_eq_neg_one_mul, mul_pow, hk, mul_zero]
-    have hs := geom_sum_mul (-x) k
-    rw [hz] at hs
+    exact ⟨h, fun k hk hle => by simp [h, pow_eq_zero_of_le hle hk]⟩
+  · have hs := geom_sum_mul (-x) k
+    rw [neg_pow, hk] at hs
     linear_combination -hs
-  · intro A _ p m _ hp ht
-    have aux (a : A) : ∃ t : ℤ, t • (m • a) = a := by
+  · have aux (a : A) : ∃ t : ℤ, t • (m • a) = a := by
       obtain ⟨r, hr⟩ := ht a
-      have hc : Nat.Coprime m (p ^ r) := hp.pow_right r
       have hg := Nat.gcd_eq_gcd_ab m (p ^ r)
-      rw [hc.gcd_eq_one] at hg
-      have hz : ((p ^ r : ℕ) : ℤ) • a = 0 := by rwa [natCast_zsmul]
+      rw [(hp.pow_right r : Nat.Coprime m (p ^ r)).gcd_eq_one] at hg
       refine ⟨Nat.gcdA m (p ^ r), ?_⟩
-      calc
-        _ = (((m : ℤ) * Nat.gcdA m (p ^ r)) +
-            (((p ^ r : ℕ) : ℤ) * Nat.gcdB m (p ^ r))) • a := by
-          rw [add_zsmul, mul_comm (m : ℤ), mul_zsmul, natCast_zsmul,
-            mul_comm (((p ^ r : ℕ) : ℤ)), mul_zsmul, hz, smul_zero, add_zero]
-        _ = a := by rw [← hg, Int.natCast_one, one_zsmul]
-    constructor
-    · intro a b hab
-      change m • a = m • b at hab
-      obtain ⟨t, ht⟩ := aux (a - b)
-      rw [smul_sub, hab, sub_self, smul_zero] at ht
+      have := congrArg (· • a) hg
+      have hz : (p : ℤ) ^ r • a = 0 := mod_cast hr
+      simp [add_smul, mul_comm _ (Nat.gcdB _ _), mul_smul, hz] at this
+      rw [smul_comm] at this
+      exact this.symm
+    refine ⟨fun a b hab => ?_, fun a => ?_⟩
+    · obtain ⟨t, ht⟩ := aux (a - b)
+      simp only [smul_sub, show m • a = m • b from hab, sub_self, smul_zero] at ht
       exact sub_eq_zero.mp ht.symm
-    · intro a
-      obtain ⟨t, ht⟩ := aux a
+    · obtain ⟨t, ht⟩ := aux a
       exact ⟨t • a, (smul_comm m t a).trans ht⟩
-  · intro A M _ _ p f hp a ha
-    obtain ⟨r, hr⟩ := ha
-    have h : (p ^ r) • f a = 0 := by
+  · have h : (p ^ r) • f a = 0 := by
       rw [← map_nsmul, hr, map_zero]
     clear hr
     induction r with
     | zero => simpa using h
-    | succ r ih =>
-      apply ih
-      apply hp
-      rwa [← mul_smul, mul_comm, ← pow_succ]
+    | succ r ih => exact ih (hp _ (by rwa [← mul_smul, mul_comm, ← pow_succ]))
